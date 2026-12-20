@@ -1003,7 +1003,7 @@ async function pageSettings() {
     ${row('Width', '', `<input id="sW" type="number" value="${s.width}" style="width:120px">`)}
     ${row('Height', '', `<input id="sH" type="number" value="${s.height}" style="width:120px">`)}`;
   if (sec === 'about') body = `
-    <div class="card" style="padding:20px;display:flex;gap:16px;align-items:center"><img src="icon.png" style="width:64px;height:64px;image-rendering:pixelated" alt="">
+    <div class="card" style="padding:20px;display:flex;gap:16px;align-items:center"><img src="icon.png" style="width:72px;height:72px" alt="">
       <div><div style="font-family:var(--font-head);font-size:22px;font-weight:800">Epic Launcher ${esc(info.version)}</div>
       <div class="muted">Mods and packs from Modrinth. Not affiliated with Mojang or Microsoft.</div></div></div>
     ${row('Data folder', esc(info.dataDir), `<button class="btn sm" id="sData">${ic('folder')} Open</button>`)}`;
