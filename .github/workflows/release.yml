@@ -1,0 +1,41 @@
+name: Build and release Epic Launcher
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Build Windows installer and portable exe
+        run: npx electron-builder --win nsis portable --publish never
+      - name: Read version
+        id: v
+        shell: bash
+        run: echo "version=$(node -p "require('./package.json').version")" >> "$GITHUB_OUTPUT"
+      - name: Publish release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ steps.v.outputs.version }}
+          name: Epic Launcher ${{ steps.v.outputs.version }}
+          make_latest: true
+          body: |
+            Download one of these:
+            - **Epic-Launcher-Setup-${{ steps.v.outputs.version }}.exe**: installer with Start Menu and desktop shortcuts (recommended)
+            - **Epic-Launcher-${{ steps.v.outputs.version }}-portable.exe**: a single file you just double-click, with nothing to install
+
+            If Windows shows "Windows protected your PC", click More info, then Run anyway. The app isn't code-signed.
+          files: |
+            dist/Epic-Launcher-Setup-*.exe
+            dist/Epic-Launcher-*-portable.exe
