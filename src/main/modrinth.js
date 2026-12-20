@@ -15,6 +15,9 @@ function loaderList(i, kind) {
   if (kind !== 'mod') return null;
   if (i.loader === 'quilt') return ['quilt', 'fabric'];
   if (i.loader === 'fabric') return ['fabric'];
+  if (i.loader === 'legacyfabric') return ['legacy-fabric'];
+  if (i.loader === 'forge') return ['forge'];
+  if (i.loader === 'neoforge') return ['neoforge'];
   return null;
 }
 
@@ -22,7 +25,8 @@ async function search({ query = '', type = 'mod', gameVersion, loader, offset = 
   const facets = [[`project_type:${type}`]];
   if (gameVersion) facets.push([`versions:${gameVersion}`]);
   if (type === 'mod' && loader && loader !== 'vanilla') {
-    facets.push(loader === 'quilt' ? ['categories:quilt', 'categories:fabric'] : [`categories:${loader}`]);
+    const tag = loader === 'legacyfabric' ? 'legacy-fabric' : loader;
+    facets.push(loader === 'quilt' ? ['categories:quilt', 'categories:fabric'] : [`categories:${tag}`]);
   }
   for (const c of categories) facets.push([`categories:${c}`]);
   const q = new URLSearchParams({ query, facets: JSON.stringify(facets), offset: String(offset), limit: String(limit), index });
@@ -73,7 +77,7 @@ async function install(instanceId, { projectId, versionId }, onProgress, _visite
   const kind = kindFromType(project.project_type);
   if (project.project_type === 'modpack') throw new Error('This is a modpack. Use "Install modpack" to create a new instance from it.');
   if (kind === 'datapack') throw new Error('Data packs are installed per world. Download it from Modrinth and put it in your world\'s datapacks folder.');
-  if (kind === 'mod' && i.loader === 'vanilla') throw new Error('This instance is vanilla. Create a Fabric or Quilt instance to use mods.');
+  if (kind === 'mod' && i.loader === 'vanilla') throw new Error('This instance is vanilla. Create a Fabric, Quilt, Forge, NeoForge or Legacy Fabric instance to use mods.');
 
   const version = versionId ? await getVersion(versionId) : await bestVersion(i, project.id, kind);
   const file = version.files.find((f) => f.primary) || version.files[0];
@@ -138,11 +142,17 @@ async function installMrpack(mrpackPath, { name, icon } = {}, onProgress) {
   const zip = new AdmZip(mrpackPath);
   const idx = JSON.parse(zip.readAsText('modrinth.index.json'));
   const deps = idx.dependencies || {};
-  if (deps.forge || deps.neoforge) throw new Error('Forge and NeoForge modpacks are not supported yet. Pick a Fabric or Quilt pack.');
-  const loader = deps['fabric-loader'] ? 'fabric' : deps['quilt-loader'] ? 'quilt' : 'vanilla';
+  let loader = deps['fabric-loader'] ? 'fabric' : deps['quilt-loader'] ? 'quilt' : deps.neoforge ? 'neoforge' : deps.forge ? 'forge' : 'vanilla';
+  let forgeVersion = deps.forge || null;
+  // Old Forge builds carry the Minecraft version as a suffix (e.g. 11.15.1.2318-1.8.9)
+  if (loader === 'forge' && deps.minecraft && /^1\.([0-9]|1[0-2])(\.|$)/.test(deps.minecraft)) {
+    const list = await require('./forge').listForge(deps.minecraft);
+    const hit = list.find((v) => v.version === forgeVersion || v.version.startsWith(forgeVersion + '-'));
+    if (hit) forgeVersion = hit.version;
+  }
   const created = inst.create({
     name: name || idx.name || 'Modpack', gameVersion: deps.minecraft, loader,
-    loaderVersion: deps['fabric-loader'] || deps['quilt-loader'] || null, icon: icon || null,
+    loaderVersion: deps['fabric-loader'] || deps['quilt-loader'] || deps.neoforge || forgeVersion || null, icon: icon || null,
   });
   const root = path.resolve(created.dir);
   const safe = (rel) => {

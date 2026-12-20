@@ -6,6 +6,11 @@ const { getJson, download } = require('./net');
 const MANIFEST_URL = 'https://piston-meta.mojang.com/mc/game/version_manifest_v2.json';
 const FABRIC_META = 'https://meta.fabricmc.net/v2';
 const QUILT_META = 'https://meta.quiltmc.org/v3';
+const LEGACY_FABRIC_META = 'https://meta.legacyfabric.net/v2';
+const forge = require('./forge');
+
+/** Loaders that use a Fabric-style meta server. */
+const FABRIC_LIKE = { fabric: FABRIC_META, quilt: QUILT_META, legacyfabric: LEGACY_FABRIC_META };
 
 let manifestCache = null;
 
@@ -24,6 +29,13 @@ async function getManifest() {
   }
 }
 
+let legacyFabricGames = null;
+/** Minecraft versions Legacy Fabric supports (1.3 - 1.13.2). */
+async function legacyFabricGameVersions() {
+  if (!legacyFabricGames) legacyFabricGames = (await getJson(`${LEGACY_FABRIC_META}/versions/game`)).map((v) => v.version);
+  return legacyFabricGames;
+}
+
 async function listGameVersions(includeSnapshots = false) {
   const m = await getManifest();
   return {
@@ -39,6 +51,12 @@ async function listLoaderVersions(loader, mcVersion) {
     const list = await getJson(`${FABRIC_META}/versions/loader/${encodeURIComponent(mcVersion)}`);
     return list.map((x) => ({ version: x.loader.version, stable: x.loader.stable !== false }));
   }
+  if (loader === 'legacyfabric') {
+    const list = await getJson(`${LEGACY_FABRIC_META}/versions/loader/${encodeURIComponent(mcVersion)}`);
+    return list.map((x) => ({ version: x.loader.version, stable: x.loader.stable !== false }));
+  }
+  if (loader === 'forge') return forge.listForge(mcVersion);
+  if (loader === 'neoforge') return forge.listNeoForge(mcVersion);
   if (loader === 'quilt') {
     const list = await getJson(`${QUILT_META}/versions/loader/${encodeURIComponent(mcVersion)}`);
     return list.map((x) => ({ version: x.loader.version, stable: !/beta|pre|rc/i.test(x.loader.version) }));
@@ -63,7 +81,7 @@ async function getLoaderProfile(loader, mcVersion, loaderVersion) {
   const file = path.join(P.versions, id, `${id}.json`);
   const cached = readJson(file, null);
   if (cached) return cached;
-  const base = loader === 'fabric' ? FABRIC_META : QUILT_META;
+  const base = FABRIC_LIKE[loader];
   const url = `${base}/versions/loader/${encodeURIComponent(mcVersion)}/${encodeURIComponent(loaderVersion)}/profile/json`;
   const data = await getJson(url);
   writeJson(file, data);
@@ -99,11 +117,16 @@ function mergeProfiles(parent, child) {
 /** Resolve the full launch profile for an instance. */
 async function resolveProfile(inst) {
   const vanilla = await getVanillaJson(inst.gameVersion);
-  if (inst.loader === 'fabric' || inst.loader === 'quilt') {
+  if (inst.loader === 'forge' || inst.loader === 'neoforge') {
+    const child = forge.readInstalled(inst.loader, inst.gameVersion, inst.loaderVersion);
+    if (!child) throw new Error(`${inst.loader} ${inst.loaderVersion} is not installed yet`);
+    return { profile: mergeProfiles(vanilla, child), vanilla };
+  }
+  if (FABRIC_LIKE[inst.loader]) {
     const child = await getLoaderProfile(inst.loader, inst.gameVersion, inst.loaderVersion);
     return { profile: mergeProfiles(vanilla, child), vanilla };
   }
   return { profile: vanilla, vanilla };
 }
 
-module.exports = { getManifest, listGameVersions, listLoaderVersions, resolveProfile, getVanillaJson };
+module.exports = { legacyFabricGameVersions, getManifest, listGameVersions, listLoaderVersions, resolveProfile, getVanillaJson };
