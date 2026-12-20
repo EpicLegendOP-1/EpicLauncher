@@ -1700,6 +1700,8 @@ function splash(pct, text) {
   setupChrome();
   splash(35, 'Signing you in…');
   try { S.accounts = await api.call('accounts:list'); } catch {}
+  // accounts can also change from inside Minecraft (Epic Launcher's in-game account switcher)
+  if (api.onAccounts) api.onAccounts(async () => { try { S.accounts = await api.call('accounts:list'); renderRight(); } catch {} });
   try { (await api.call('game:running')).forEach((id) => S.running.add(id)); } catch {}
   splash(60, 'Loading your instances…');
   await refreshInstances();

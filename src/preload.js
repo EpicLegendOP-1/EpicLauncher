@@ -18,5 +18,6 @@ contextBridge.exposeInMainWorld('epic', {
   onLog: on('game:log'),
   onGameState: on('game:state'),
   onUpdate: on('update'),
+  onAccounts: on('accounts:changed'),
   filePath: (file) => webUtils.getPathForFile(file),
 });

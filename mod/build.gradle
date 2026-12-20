@@ -1,0 +1,52 @@
+plugins {
+	id 'net.fabricmc.fabric-loom' version "${loom_version}" apply false
+	id 'net.fabricmc.fabric-loom-remap' version "${loom_version}" apply false
+}
+
+def t = new Properties()
+file("targets/${project.target}.properties").withInputStream { t.load(it) }
+def obf = t.java == '21'
+apply plugin: (obf ? 'net.fabricmc.fabric-loom-remap' : 'net.fabricmc.fabric-loom')
+
+version = "${project.mod_version}+mc${t.minecraft_version}"
+group = 'com.epicstudios'
+base { archivesName = 'epiclauncher-mod' }
+layout.buildDirectory = file("build/${project.target}")
+
+sourceSets {
+	main {
+		java { srcDirs = ['src/common/java'] + t.src.split(',').collect { "src/${it}/java" } }
+		resources { srcDirs = ['src/common/resources'] }
+	}
+}
+
+dependencies {
+	minecraft "com.mojang:minecraft:${t.minecraft_version}"
+	if (obf) {
+		mappings loom.officialMojangMappings()
+		modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
+		modImplementation "net.fabricmc.fabric-api:fabric-api:${t.fabric_api_version}"
+	} else {
+		implementation "net.fabricmc:fabric-loader:${project.loader_version}"
+		implementation "net.fabricmc.fabric-api:fabric-api:${t.fabric_api_version}"
+	}
+}
+
+processResources {
+	def props = [version: project.version, mc_range: t.mc_range, java: t.java]
+	inputs.properties props
+	filesMatching(['fabric.mod.json', '*.mixins.json']) { expand props }
+}
+
+tasks.withType(JavaCompile).configureEach { it.options.release = t.java as int }
+java {
+	sourceCompatibility = JavaVersion.toVersion(t.java)
+	targetCompatibility = JavaVersion.toVersion(t.java)
+	toolchain { languageVersion = JavaLanguageVersion.of(t.java as int) }
+}
+
+loom {
+	runs {
+		client { runDir = "run/${project.target}" }
+	}
+}
