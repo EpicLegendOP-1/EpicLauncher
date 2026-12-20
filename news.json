@@ -1,6 +1,12 @@
 {
   "items": [
     {
+      "version": "1.3.5",
+      "date": "2026-12-20T14:30:00Z",
+      "title": "New update screen",
+      "text": "Restart to update now shows an Updating Epic Launcher screen with progress, then an update window finishes the install and Epic Launcher opens again by itself. Linux gets the same Restart to update button and installs right inside the launcher. Minecraft keeps running the whole time."
+    },
+    {
       "version": "1.3.4",
       "date": "2026-12-20T14:15:00Z",
       "title": "Fixed Restart to update",

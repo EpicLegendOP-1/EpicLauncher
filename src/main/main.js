@@ -70,7 +70,7 @@ app.whenReady().then(() => {
   });
   reattachGames();
   createWindow();
-  updater = updaterMod.init((e) => send('update', e));
+  updater = updaterMod.init((e) => { if (e.error) updating = false; send('update', e); });
 });
 app.on('window-all-closed', () => app.quit());
 

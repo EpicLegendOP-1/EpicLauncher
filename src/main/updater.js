@@ -3,6 +3,8 @@ const { UA } = require('./net');
 
 const REPO = 'EpicLegendOP-1/EpicLauncher';
 const fs = require('fs');
+const os = require('os');
+const { spawn } = require('child_process');
 const path = require('path');
 const isPortable = !!process.env.PORTABLE_EXECUTABLE_FILE;
 // The .deb build ships resources/package-type = "deb", so the launcher can download and install updates itself.
@@ -59,11 +61,45 @@ function init(send) {
   };
   setTimeout(check, 4000);
   setInterval(check, 2 * 60 * 1000);
+  const fail = (msg) => emit({ state: 'ready', version: last.version, error: msg });
+
+  // Windows: our own "Updating Epic Launcher" window runs the installer silently, shows progress and reopens the launcher.
+  const installWindows = () => {
+    const inst = autoUpdater.installerPath;
+    if (!inst) return autoUpdater.quitAndInstall(false, true);
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'epic-update-'));
+    const ps1 = path.join(dir, 'update-window.ps1');
+    const logo = path.join(dir, 'logo.png');
+    fs.writeFileSync(ps1, fs.readFileSync(path.join(__dirname, 'update-window.ps1')));
+    try { fs.writeFileSync(logo, fs.readFileSync(path.join(__dirname, '..', 'renderer', 'icon.png'))); } catch {}
+    autoUpdater.autoInstallOnAppQuit = false;
+    const child = spawn('powershell.exe', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-WindowStyle', 'Hidden', '-File', ps1,
+      '-Installer', inst, '-App', process.execPath, '-Version', String(last.version || ''), '-Logo', logo], { detached: true, stdio: 'ignore', windowsHide: true });
+    child.on('error', () => { autoUpdater.autoInstallOnAppQuit = true; autoUpdater.quitAndInstall(false, true); });
+    child.unref();
+    setTimeout(() => app.quit(), 900);
+  };
+
+  // Linux .deb: install while the launcher stays open and shows progress, then restart into the new version.
+  const installDeb = () => {
+    const deb = autoUpdater.installerPath;
+    if (!deb) return fail('The update file is missing. It will download again.');
+    const run = spawn('pkexec', ['dpkg', '-i', deb], { stdio: 'ignore' });
+    run.on('error', () => autoUpdater.quitAndInstall(false, true));
+    run.on('exit', (code) => {
+      if (code === 0) {
+        emit({ state: 'installing', version: last.version, step: 'restart' });
+        setTimeout(() => { app.relaunch(); app.quit(); }, 1500);
+      } else if (code === 126 || code === 127) fail('Update cancelled. Press Restart to update to try again.');
+      else fail(`The installer stopped with code ${code}.`);
+    });
+  };
+
   return { check, install: () => {
-    // Not silent: Windows shows the "Installing Epic Launcher" window, then reopens the launcher.
-    // On Linux this asks for the password, installs the new .deb and relaunches.
-    emit({ state: 'installing', version: last.version });
-    setTimeout(() => autoUpdater.quitAndInstall(false, true), 400);
+    emit({ state: 'installing', version: last.version, step: 'install', platform: process.platform });
+    setTimeout(() => {
+      try { if (isDeb) installDeb(); else installWindows(); } catch (e) { fail(e.message); }
+    }, 1200);
   } };
 }
 

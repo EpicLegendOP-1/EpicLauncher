@@ -1621,7 +1621,72 @@ document.addEventListener('drop', async (e) => {
   render();
 });
 
-api.onUpdate((u) => { S.update = u; renderRight(); if (u.error) toast(`Update failed: ${u.error}`, 'err'); else if (u.state === 'ready') toast(`Update ${u.version} downloaded. Restart to install.`, 'ok'); });
+api.onUpdate((u) => { S.update = u; renderRight(); updateScreen(u); if (u.error) toast(`Update failed: ${u.error}`, 'err'); else if (u.state === 'ready') toast(`Update ${u.version} downloaded. Restart to install.`, 'ok'); });
+
+// ---- full-screen "Updating Epic Launcher" screen (1.3.5)
+let updTimer = null;
+function updateScreen(u) {
+  let el = $('#updScreen');
+  if (!u || u.state !== 'installing') {
+    if (el) { el.classList.add('out'); setTimeout(() => el.remove(), 600); }
+    clearInterval(updTimer); updTimer = null;
+    return;
+  }
+  const linux = u.platform === 'linux' || /Linux/i.test(navigator.userAgent);
+  if (!el) {
+    el = document.createElement('div');
+    el.id = 'updScreen';
+    el.innerHTML = `<div class="sp-glow"></div><img src="icon.png" class="sp-logo" alt="">
+      <div class="sp-title">Updating <b>Epic</b> Launcher</div>
+      <div class="upd-ver">to version ${esc(u.version || '')}</div>
+      <div class="upd-steps"><span class="done" data-s="dl">✓ Downloaded</span><span data-s="install">Installing</span><span data-s="restart">Restarting</span></div>
+      <div class="sp-bar"><div id="updBar"></div></div>
+      <div class="sp-status" id="updStatus"></div>
+      ${S.running.size ? '<div class="upd-note">Minecraft keeps running while the launcher updates.</div>' : ''}`;
+    document.body.appendChild(el);
+    sfx.play('open');
+    const t0 = Date.now();
+    clearInterval(updTimer);
+    updTimer = setInterval(() => {
+      const t = (Date.now() - t0) / 1000;
+      const bar = $('#updBar'); if (!bar) return;
+      const cur = S.update || {};
+      const pct = cur.step === 'restart' ? 100 : Math.min(92, 6 + 86 * (1 - Math.exp(-t / (linux ? 12 : 4))));
+      bar.style.width = pct.toFixed(1) + '%';
+    }, 120);
+  }
+  const step = u.step || 'install';
+  el.querySelectorAll('.upd-steps span').forEach((sp) => {
+    const order = ['dl', 'install', 'restart'];
+    const i = order.indexOf(sp.dataset.s), cur = order.indexOf(step);
+    sp.className = i < cur ? 'done' : i === cur ? 'now' : '';
+    if (i < cur && !sp.textContent.startsWith('✓')) sp.textContent = '✓ ' + sp.textContent;
+  });
+  $('#updStatus').textContent = step === 'restart' ? 'Installed! Restarting Epic Launcher…'
+    : linux ? 'Installing the update. Enter your password if your computer asks for it.'
+    : 'Installing the update. The launcher closes for a moment and the update window finishes the job, then Epic Launcher opens again by itself.';
+}
+
+/** After the launcher reopens on a new version, celebrate it once. */
+async function showUpdatedNote() {
+  try {
+    const info = await api.call('app:info');
+    const prev = localStorage.getItem('epicLastVersion');
+    localStorage.setItem('epicLastVersion', info.version);
+    if (!prev || prev === info.version) return;
+    const item = (S.news || []).find((n) => n.source === 'epic' && n.tag === 'v' + info.version);
+    const el = document.createElement('div');
+    el.id = 'updDone';
+    el.innerHTML = `<div class="card upd-done-card"><img src="icon.png" alt=""><div><b>Updated to Epic Launcher ${esc(info.version)}</b>
+      <div class="muted small">${esc(item ? item.title + '. ' + item.text : 'You are on the newest version.')}</div></div>
+      <button class="iconbtn" title="Close">✕</button></div>`;
+    document.body.appendChild(el);
+    sfx.play('success');
+    const close = () => { el.classList.add('out'); setTimeout(() => el.remove(), 500); };
+    el.querySelector('button').onclick = close;
+    setTimeout(close, 12000);
+  } catch {}
+}
 
 function splash(pct, text) {
   const b = $('#spBar'), t = $('#spStatus');
@@ -1648,5 +1713,6 @@ function splash(pct, text) {
     sp.classList.add('out');
     sfx.play('success');
     setTimeout(() => sp.remove(), 700);
+    showUpdatedNote();
   }, Math.max(350, 1400 - (Date.now() - t0)));
 })();
