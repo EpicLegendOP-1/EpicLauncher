@@ -327,7 +327,7 @@ async function newInstanceModal() {
     ['vanilla', 'Vanilla', 'The pure game, no mods.', 'box'],
     ['fabric', 'Fabric', 'Light and fast. Most popular for mods like Sodium and Iris.', 'sparkles'],
     ['quilt', 'Quilt', 'Fabric-compatible, with extra features.', 'layout'],
-    ['forge', 'Forge', 'The classic loader. Every version from 1.1 to today, including 1.8.9 and 1.12.2.', 'anvil'],
+    ['forge', 'Forge', 'The classic mod loader, from 1.6 to today, including 1.8.9 and 1.12.2.', 'anvil'],
     ['neoforge', 'NeoForge', 'The modern Forge, for 1.20.2 and newer.', 'hammer'],
     ['legacyfabric', 'Legacy Fabric', 'Fabric for old versions, 1.3 to 1.13.2 (great for 1.8.9 PvP).', 'hourglass'],
   ];

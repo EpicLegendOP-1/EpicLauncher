@@ -70,6 +70,9 @@ async function forgeVersionsAll() {
 
 /** Forge builds for one Minecraft version, newest first, recommended marked stable. */
 async function listForge(mc) {
+  // Forge before 1.6 has no installer jar (it was patched into minecraft.jar by hand).
+  const [maj, min] = mc.split('.').map((n) => parseInt(n, 10) || 0);
+  if (maj === 1 && min < 6) return [];
   const { versions, promos } = await forgeVersionsAll();
   const rec = promos[`${mc}-recommended`];
   const list = versions
