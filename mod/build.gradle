@@ -43,6 +43,7 @@ dependencies {
 }
 
 processResources {
+	duplicatesStrategy = DuplicatesStrategy.EXCLUDE // a lite layer's fabric.mod.json wins over src/common's
 	def props = [version: project.version, mc_range: t.mc_range, java: t.java, mixin_java: (t.java as int) >= 21 ? 'JAVA_21' : (t.java as int) >= 17 ? 'JAVA_17' : (t.java as int) >= 16 ? 'JAVA_16' : 'JAVA_8']
 	inputs.properties props
 	filesMatching(['fabric.mod.json', '*.mixins.json']) { expand props }

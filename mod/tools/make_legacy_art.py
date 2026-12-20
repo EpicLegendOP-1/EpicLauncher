@@ -39,4 +39,7 @@ old = Image.new('RGBA', ed.size, (0, 0, 0, 0))
 old.paste(text, ((98 * E - text.width) // 2, (14 * E - text.height) // 2), text)
 old.save(os.path.join(OUT, 'edition.png'))
 Image.open(os.path.join(SRC, 'epiclauncher', 'textures', 'logo.png')).convert('RGBA').save(os.path.join(OUT, 'logo.png'))
+# 1.20.0 - 1.20.1 already use the modern title layout but still have no sprite atlas.
+modern.save(os.path.join(OUT, 'title120.png'))
+Image.open(os.path.join(SRC, 'minecraft', 'textures', 'gui', 'title', 'edition.png')).convert('RGBA').save(os.path.join(OUT, 'edition120.png'))
 print('wrote', sorted(os.listdir(OUT)))
