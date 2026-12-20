@@ -168,13 +168,13 @@ function setupChrome() {
   $('#fwdBtn').innerHTML = ic('right');
   $('#backBtn').onclick = () => { if (S.back.length) { S.fwd.push(S.route); S.route = S.back.pop(); render(); } };
   $('#fwdBtn').onclick = () => { if (S.fwd.length) { S.back.push(S.route); S.route = S.fwd.pop(); render(); } };
-  const nav = { home: ['home', 'Home'], discover: ['compass', 'Discover content'], skins: ['shirt', 'Skins'], settings: ['gear', 'Settings'] };
+  const nav = { home: ['home', 'Home'], discover: ['compass', 'Discover'], skins: ['shirt', 'Skins'], settings: ['gear', 'Settings'] };
   for (const b of $$('[data-nav]')) {
     const [i, t] = nav[b.dataset.nav];
-    b.innerHTML = ic(i) + `<span class="tip">${t}</span>`;
+    b.innerHTML = ic(i) + `<span class="lbl">${t}</span>`;
     b.onclick = () => go({ page: b.dataset.nav });
   }
-  $('#sideNew').innerHTML = ic('plus') + '<span class="tip">Create new instance</span>';
+  $('#sideNew').innerHTML = ic('plus') + '<span>New instance</span>';
   $('#sideNew').onclick = () => newInstanceModal();
   $('#runningPill').onclick = () => {
     if (S.launch) { S.launch.hidden = !S.launch.hidden; S.launch.min = false; sfx.play(S.launch.hidden ? 'close' : 'open'); renderLaunchPanel(); }
@@ -185,8 +185,9 @@ function setupChrome() {
 function renderSidebar() {
   for (const b of $$('[data-nav]')) b.classList.toggle('active', S.route.page === b.dataset.nav && !S.route.inst);
   $('#sideInstances').innerHTML = S.instances.slice(0, S.settings.sidebarRecent ?? 5).map((i) => `
-    <button class="sbtn ${S.route.page === 'instance' && S.route.id === i.id ? 'active' : ''}" data-inst="${esc(i.id)}">
-      ${i.icon ? `<img src="${esc(i.icon)}" alt="">` : ic('box')}<span class="tip">${esc(i.name)}</span></button>`).join('');
+    <button class="side-inst ${S.route.page === 'instance' && S.route.id === i.id ? 'active' : ''}" data-inst="${esc(i.id)}" title="${esc(i.name)}">
+      ${instIcon(i, 34)}<span class="nm"><b>${esc(i.name)}</b><small>${loaderName(i.loader)} ${esc(i.gameVersion)}</small></span>
+      ${S.running.has(i.id) ? '<span class="live"></span>' : ''}</button>`).join('') || '<div class="muted small" style="padding:6px 12px">No instances yet</div>';
   for (const b of $$('[data-inst]', $('#sideInstances'))) b.onclick = () => go({ page: 'instance', id: b.dataset.inst, tab: 'content' });
 }
 
@@ -222,19 +223,6 @@ function renderRight() {
   const U = S.update;
   const runningInst = S.instances.filter((i) => S.running.has(i.id));
   $('#rightPanel').innerHTML = `
-    <div>
-      <div class="rp-title">Playing as</div>
-      <div class="card acct" id="acctBox">
-        ${a ? `<img src="${avatar(a)}" alt=""><div style="flex:1"><div class="n">${esc(a.name)}</div><div class="muted small">${a.type === 'msa' ? 'Microsoft account' : 'Offline account'}</div></div>`
-          : `<div class="icon-ph" style="width:36px;height:36px">${ic('user')}</div><div style="flex:1"><div class="n">Sign in</div><div class="muted small">Add a Minecraft account</div></div>`}
-        ${ic('chevron')}
-      </div>
-      ${S.acctOpen ? `<div class="card acct-menu">
-        ${S.accounts.accounts.map((x) => `<button data-sel="${x.id}"><img src="${avatar(x)}" alt=""><span style="flex:1">${esc(x.name)} <span class="muted small">${x.type === 'msa' ? '' : '(offline)'}</span></span>${x.id === S.accounts.selected ? ic('check') : ''}<span class="iconbtn" data-rm="${x.id}" title="Remove">${ic('trash')}</span></button>`).join('')}
-        <button id="addMs">${ic('plus')} Add Microsoft account</button>
-        <button id="addOff">${ic('user')} Add offline account</button>
-      </div>` : ''}
-    </div>
     ${tasks.length ? `<div><div class="rp-title">Downloads</div><div style="display:grid;gap:8px">${tasks.map(([, t]) => `
       <div class="card task"><div class="l"><span>${esc(t.label)}</span><span class="muted">${t.total > 1 ? `${t.done}/${t.total}` : ''}</span></div>
       <div class="bar ${t.total > 1 ? '' : 'indet'}"><div style="width:${t.total ? (100 * t.done / t.total).toFixed(1) : 0}%"></div></div></div>`).join('')}</div></div>` : ''}
@@ -247,7 +235,20 @@ function renderRight() {
         : U.state === 'ready' ? `<button class="btn sm play" id="updInstall">${ic('refresh')} Restart to update</button>`
         : `<button class="btn sm play" id="updGet">${ic('download')} Download update</button>`}
     </div>` : ''}
-    ${!a ? `<div class="tipbox"><b>Welcome to Epic Launcher!</b><div class="muted" style="margin-top:6px">1. Add your Microsoft account above.<br>2. Create an instance with the + button.<br>3. Add mods from Discover and hit Play.</div></div>` : ''}
+    ${!a ? `<div class="tipbox small"><b>Welcome!</b> Sign in below, create an instance, then add mods from Discover.</div>` : ''}
+    <div>
+      
+      <div class="card acct" id="acctBox">
+        ${a ? `<img src="${avatar(a)}" alt=""><div style="flex:1"><div class="n">${esc(a.name)}</div><div class="muted small">${a.type === 'msa' ? 'Microsoft account' : 'Offline account'}</div></div>`
+          : `<div class="icon-ph" style="width:36px;height:36px">${ic('user')}</div><div style="flex:1"><div class="n">Sign in</div><div class="muted small">Add a Minecraft account</div></div>`}
+        ${ic('chevron')}
+      </div>
+      ${S.acctOpen ? `<div class="card acct-menu">
+        ${S.accounts.accounts.map((x) => `<button data-sel="${x.id}"><img src="${avatar(x)}" alt=""><span style="flex:1">${esc(x.name)} <span class="muted small">${x.type === 'msa' ? '' : '(offline)'}</span></span>${x.id === S.accounts.selected ? ic('check') : ''}<span class="iconbtn" data-rm="${x.id}" title="Remove">${ic('trash')}</span></button>`).join('')}
+        <button id="addMs">${ic('plus')} Add Microsoft account</button>
+        <button id="addOff">${ic('user')} Add offline account</button>
+      </div>` : ''}
+    </div>
   `;
   $('#acctBox').onclick = () => { S.acctOpen = !S.acctOpen; renderRight(); };
   if ($('#updInstall')) $('#updInstall').onclick = () => api.call('update:install');
@@ -518,8 +519,8 @@ async function pageInstance() {
   const tab = r.tab || 'content';
   const main = $('#main');
   main.innerHTML = `
-    <div class="inst-head">
-      ${instIcon(inst, 72)}
+    <div class="inst-head hero" ${inst.icon ? `style="--hero:url('${esc(inst.icon)}')"` : ''}>
+      ${instIcon(inst, 88)}
       <div style="flex:1;min-width:0"><div class="t">${esc(inst.name)}</div>
         <div class="meta"><span>${ic('tag')} ${loaderName(inst.loader)} ${esc(inst.gameVersion)}${inst.loaderVersion ? ` <span class="muted small">(${esc(inst.loaderVersion)})</span>` : ''}</span>
         <span>${ic('timer')} ${fmtTime(inst.playTime)}</span><span>${ic('clock')} ${inst.lastPlayed ? 'Last played ' + ago(inst.lastPlayed) : 'Never played'}</span></div></div>
