@@ -21,6 +21,7 @@ public final class Textures {
 		TextureManager tm = mc.getTextureManager();
 		put(tm, LOGO, Art.load("logo.png"));
 		put(tm, new Identifier("textures/gui/title/minecraft.png"), Art.load("title.png"));
+		put(tm, new Identifier("textures/gui/title/edition.png"), Art.load("edition.png"));
 		try {
 			BufferedImage vanilla = Art.read(mc.getResourceManager().getResource(new Identifier("textures/gui/widgets.png")).getInputStream());
 			put(tm, new Identifier("textures/gui/widgets.png"), Art.widgets(vanilla));
