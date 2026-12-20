@@ -15,6 +15,9 @@ const { prepareLaunch, startProcess, attachProcess, killProcess, isJava } = requ
 const skins = require('./skins');
 const news = require('./news');
 const updaterMod = require('./updater');
+const ingame = require('./ingame');
+const bridge = require('./bridge');
+let accountBridge = null;
 let updater = null;
 
 let win;
@@ -70,6 +73,8 @@ app.whenReady().then(() => {
   });
   reattachGames();
   createWindow();
+  // lets the in-game account switcher (Epic Launcher mod) use the launcher's accounts
+  accountBridge = bridge.start({ onChange: () => send('accounts:changed') });
   updater = updaterMod.init((e) => { if (e.error) updating = false; send('update', e); });
 });
 app.on('window-all-closed', () => app.quit());
@@ -203,11 +208,16 @@ handle('game:launch', async (id) => {
   const prog = progress('launch:' + id);
   prog('Signing in', 0, 1);
   const account = await auth.getLaunchAccount();
+  const setupLog = [];
+  if (settings.ingameMod !== false) {
+    prog('Adding the Epic in-game UI', 0, 1);
+    await ingame.ensureMod(inst, modrinth, (l) => setupLog.push(l));
+  }
   const prepared = await prepareLaunch(inst, account, settings, prog);
   prog('Starting Minecraft', 1, 1);
-  logs.set(id, [`[Epic Launcher] Launching ${inst.name} (${inst.gameVersion} ${inst.loader}) as ${account.name}`]);
+  logs.set(id, [`[Epic Launcher] Launching ${inst.name} (${inst.gameVersion} ${inst.loader}) as ${account.name}`, ...setupLog]);
   const started = Date.now();
-  const proc = startProcess(prepared, gameLogger(id), gameExit(id, started));
+  const proc = startProcess(prepared, gameLogger(id), gameExit(id, started), { EPIC_BRIDGE_FILE: bridge.FILE });
   running.set(id, { proc, started });
   saveRunning();
   instances.update(id, { lastPlayed: Date.now() });

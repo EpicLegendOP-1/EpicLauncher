@@ -1,0 +1,70 @@
+/*
+ * Local bridge for the in-game account switcher. Listens on 127.0.0.1 only, on a random
+ * port, and needs a random token. Both are written to bridge.json in the launcher folder
+ * each time the launcher starts; the game finds that file through EPIC_BRIDGE_FILE, so it
+ * keeps working after an update restart. Accounts and their rules stay in auth.js
+ * (offline accounts still need a Microsoft account that owns Minecraft).
+ */
+const http = require('http');
+const path = require('path');
+const crypto = require('crypto');
+const { P, writeJson } = require('./paths');
+const auth = require('./auth');
+
+const FILE = path.join(P.root, 'bridge.json');
+
+function readBody(req) {
+  return new Promise((resolve, reject) => {
+    let size = 0; const chunks = [];
+    req.on('data', (c) => { size += c.length; if (size > 65536) { reject(new Error('too large')); req.destroy(); } else chunks.push(c); });
+    req.on('end', () => { try { resolve(chunks.length ? JSON.parse(Buffer.concat(chunks).toString('utf8')) : {}); } catch { resolve({}); } });
+    req.on('error', reject);
+  });
+}
+
+/** onChange is called after the account list changes, so the launcher window can refresh. */
+function start({ onChange = () => {} } = {}) {
+  const token = crypto.randomBytes(24).toString('hex');
+  let msLoginRunning = false;
+
+  const routes = {
+    'GET /accounts': async () => auth.publicList(),
+    'POST /accounts/microsoft': async () => {
+      if (msLoginRunning) throw new Error('A Microsoft sign-in window is already open.');
+      msLoginRunning = true;
+      try { return await auth.addMicrosoft(null, { onTop: true }); } finally { msLoginRunning = false; }
+    },
+    'POST /accounts/offline': async (b) => auth.addOffline(b.name),
+    'POST /accounts/remove': async (b) => auth.remove(String(b.id || '')),
+    'POST /accounts/use': async (b) => {
+      const id = String(b.id || '');
+      if (!auth.publicList().accounts.some((a) => a.id === id)) throw new Error('That account is not in Epic Launcher any more.');
+      auth.select(id);
+      const a = await auth.getLaunchAccount();
+      return { name: a.name, uuid: a.uuid, accessToken: a.accessToken || '0', type: a.type };
+    },
+  };
+
+  const server = http.createServer(async (req, res) => {
+    const reply = (status, obj) => { res.writeHead(status, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(obj)); };
+    const given = String(req.headers.authorization || '').replace(/^Bearer /, '');
+    if (given.length !== token.length || !crypto.timingSafeEqual(Buffer.from(given), Buffer.from(token))) return reply(403, { error: 'Not allowed' });
+    const route = routes[`${req.method} ${req.url}`];
+    if (!route) return reply(404, { error: 'Unknown request' });
+    try {
+      const body = req.method === 'POST' ? await readBody(req) : {};
+      const data = await route(body);
+      if (req.method === 'POST') onChange();
+      reply(200, { data });
+    } catch (e) {
+      reply(200, { error: e.message || 'Something went wrong' });
+    }
+  });
+  server.listen(0, '127.0.0.1', () => {
+    try { writeJson(FILE, { port: server.address().port, token }); } catch (e) { console.warn('bridge file', e.message); }
+  });
+  server.on('error', (e) => console.warn('account bridge', e.message));
+  return { file: FILE, close: () => server.close() };
+}
+
+module.exports = { start, FILE };

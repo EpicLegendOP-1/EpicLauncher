@@ -302,14 +302,14 @@ function tailFile(file, from, onLog) {
   return { flush: () => { read(); if (buf) { onLog(buf); buf = ''; } }, stop: () => { read(); stopped = true; clearInterval(timer); } };
 }
 
-function startProcess({ javaPath, args, gameDir }, onLog, onExit) {
+function startProcess({ javaPath, args, gameDir }, onLog, onExit, env = {}) {
   const logDir = path.join(gameDir, 'logs');
   fs.mkdirSync(logDir, { recursive: true });
   const logFile = path.join(logDir, 'epic-launcher-output.log');
   const fd = fs.openSync(logFile, 'w');
   let child;
   try {
-    child = spawn(javaPath, args, { cwd: gameDir, windowsHide: true, detached: true, stdio: ['ignore', fd, fd] });
+    child = spawn(javaPath, args, { cwd: gameDir, windowsHide: true, detached: true, stdio: ['ignore', fd, fd], env: { ...process.env, ...env } });
   } finally { fs.closeSync(fd); }
   const tail = tailFile(logFile, 0, onLog);
   let done = false;

@@ -29,7 +29,7 @@ function publicList() {
 }
 
 // ---------- Microsoft flow ----------
-function interactiveLogin(parent) {
+function interactiveLogin(parent, { onTop = false } = {}) {
   return new Promise((resolve, reject) => {
     const url = `https://login.live.com/oauth20_authorize.srf?client_id=${CLIENT_ID}&response_type=code` +
       `&scope=${encodeURIComponent(SCOPE)}&redirect_uri=${encodeURIComponent(REDIRECT)}&prompt=select_account`;
@@ -51,6 +51,11 @@ function interactiveLogin(parent) {
     win.webContents.on('did-navigate', (_e, u) => check(u));
     win.webContents.on('will-navigate', (_e, u) => check(u));
     win.on('closed', () => { if (!finished) { finished = true; reject(new Error('Sign in was cancelled')); } });
+    if (onTop) { // opened from inside Minecraft: show it above the game
+      win.setAlwaysOnTop(true, 'screen-saver');
+      win.once('ready-to-show', () => { win.show(); win.focus(); });
+      win.webContents.once('did-finish-load', () => { win.show(); win.focus(); });
+    }
     win.loadURL(url);
   });
 }
@@ -120,8 +125,8 @@ async function msTokenToMinecraft(msAccessToken) {
   };
 }
 
-async function addMicrosoft(parentWin) {
-  const code = await interactiveLogin(parentWin);
+async function addMicrosoft(parentWin, opts) {
+  const code = await interactiveLogin(parentWin, opts);
   const tok = await postForm('https://login.live.com/oauth20_token.srf', {
     client_id: CLIENT_ID, code, grant_type: 'authorization_code', redirect_uri: REDIRECT, scope: SCOPE,
   });
