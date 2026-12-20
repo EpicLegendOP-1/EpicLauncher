@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: https:; style-src 'self' 'unsafe-inline'; script-src 'self'" />
+  <title>Epic Launcher</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div id="titlebar">
+    <div class="brand"><img src="icon.png" alt="" /><span><b>Epic</b> Launcher</span></div>
+    <button class="navbtn" id="backBtn" title="Back"></button>
+    <button class="navbtn" id="fwdBtn" title="Forward"></button>
+    <div id="crumbs"></div>
+    <div class="spacer"></div>
+    <div id="runningPill" class="no-drag"><span class="dot"></span><span id="runningText">No instances running</span></div>
+  </div>
+  <div id="app">
+    <nav id="sidebar">
+      <button class="sbtn" data-nav="home"></button>
+      <button class="sbtn" data-nav="discover"></button>
+      <div class="sdiv"></div>
+      <div id="sideInstances"></div>
+      <div class="sdiv"></div>
+      <button class="sbtn" id="sideNew"></button>
+      <div class="spacer"></div>
+      <button class="sbtn" data-nav="settings"></button>
+    </nav>
+    <main id="main"></main>
+    <aside id="rightPanel"></aside>
+  </div>
+  <div id="modalRoot" class="hidden"></div>
+  <div id="toasts"></div>
+  <script src="app.js"></script>
+</body>
+</html>

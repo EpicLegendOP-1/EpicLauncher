@@ -1,0 +1,39 @@
+{
+  "name": "epic-launcher",
+  "productName": "Epic Launcher",
+  "version": "1.0.0",
+  "description": "Epic Launcher - a Minecraft launcher with instances and Modrinth mods",
+  "main": "src/main/main.js",
+  "author": "Epic Launcher",
+  "license": "MIT",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win"
+  },
+  "dependencies": {
+    "adm-zip": "^0.5.16"
+  },
+  "devDependencies": {
+    "electron": "45.8.2",
+    "electron-builder": "^26.18.0"
+  },
+  "build": {
+    "appId": "com.epiclauncher.app",
+    "productName": "Epic Launcher",
+    "artifactName": "Epic-Launcher-${version}.${ext}",
+    "directories": { "output": "dist", "buildResources": "build" },
+    "files": ["src/**/*", "package.json"],
+    "win": {
+      "target": [ { "target": "nsis", "arch": ["x64"] }, { "target": "portable", "arch": ["x64"] } ],
+      "icon": "build/icon.ico"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "shortcutName": "Epic Launcher",
+      "artifactName": "Epic-Launcher-Setup-${version}.${ext}"
+    },
+    "portable": { "artifactName": "Epic-Launcher-${version}-portable.${ext}" }
+  }
+}

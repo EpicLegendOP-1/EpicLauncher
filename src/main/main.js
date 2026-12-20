@@ -1,0 +1,166 @@
+const { app, BrowserWindow, ipcMain, dialog, shell, Menu } = require('electron');
+const path = require('path');
+const fs = require('fs');
+
+if (!app.requestSingleInstanceLock()) { app.quit(); process.exit(0); }
+
+const { P, readJson, writeJson } = require('./paths');
+const versions = require('./versions');
+const instances = require('./instances');
+const modrinth = require('./modrinth');
+const auth = require('./auth');
+const { prepareLaunch, startProcess } = require('./launch');
+
+let win;
+const running = new Map(); // instanceId -> { child, started }
+const logs = new Map(); // instanceId -> string[]
+
+const DEFAULT_SETTINGS = { memory: 4096, javaPath: '', jvmArgs: '', width: 854, height: 480, closeOnLaunch: false };
+const getSettings = () => ({ ...DEFAULT_SETTINGS, ...readJson(P.settings, {}) });
+
+function send(channel, payload) {
+  if (win && !win.isDestroyed()) win.webContents.send(channel, payload);
+}
+
+function progress(task) {
+  return (label, done, total) => send('progress', { task, label, done, total });
+}
+
+function createWindow() {
+  Menu.setApplicationMenu(null);
+  win = new BrowserWindow({
+    width: 1280, height: 800, minWidth: 980, minHeight: 620,
+    title: 'Epic Launcher', backgroundColor: '#111317', show: false,
+    icon: path.join(__dirname, '..', 'renderer', 'icon.png'),
+    titleBarStyle: 'hidden',
+    titleBarOverlay: { color: '#15171c', symbolColor: '#e8eaed', height: 48 },
+    webPreferences: { preload: path.join(__dirname, '..', 'preload.js'), contextIsolation: true, nodeIntegration: false, sandbox: false },
+  });
+  win.loadFile(path.join(__dirname, '..', 'renderer', 'index.html'));
+  win.once('ready-to-show', () => win.show());
+  win.webContents.setWindowOpenHandler(({ url }) => {
+    if (/^https?:\/\//.test(url)) shell.openExternal(url);
+    return { action: 'deny' };
+  });
+}
+
+app.on('second-instance', () => { if (win) { if (win.isMinimized()) win.restore(); win.focus(); } });
+app.whenReady().then(createWindow);
+app.on('window-all-closed', () => app.quit());
+
+/** Register an IPC handler that returns {ok,data}|{error} so errors reach the UI cleanly. */
+function handle(name, fn) {
+  ipcMain.handle(name, async (_e, ...args) => {
+    try { return { ok: true, data: await fn(...args) }; } catch (err) {
+      console.error(name, err);
+      return { ok: false, error: err && err.message ? err.message : String(err) };
+    }
+  });
+}
+
+// ---- meta
+handle('versions:game', (snap) => versions.listGameVersions(snap));
+handle('versions:loader', (loader, mc) => versions.listLoaderVersions(loader, mc));
+
+// ---- settings
+handle('settings:get', () => ({ ...getSettings(), totalMem: Math.floor(require('os').totalmem() / 1048576) }));
+handle('settings:set', (s) => { const n = { ...getSettings(), ...s }; delete n.totalMem; writeJson(P.settings, n); return n; });
+handle('app:info', () => ({ version: app.getVersion(), dataDir: P.root, totalMem: Math.floor(require('os').totalmem() / 1048576) }));
+
+// ---- instances
+const withRunning = (i) => ({ ...i, running: running.has(i.id) });
+handle('instances:list', () => instances.list().map(withRunning));
+handle('instances:get', (id) => withRunning(instances.get(id)));
+handle('instances:create', (opts) => instances.create(opts));
+handle('instances:update', (id, patch) => instances.update(id, patch));
+handle('instances:remove', (id) => { if (running.has(id)) throw new Error('Stop the game first'); return instances.remove(id); });
+handle('instances:duplicate', (id) => instances.duplicate(id));
+handle('instances:openFolder', (id, sub) => {
+  const dir = path.join(instances.get(id).dir, sub || '');
+  fs.mkdirSync(dir, { recursive: true });
+  return shell.openPath(dir);
+});
+handle('instances:pickIcon', async (id) => {
+  const r = await dialog.showOpenDialog(win, { filters: [{ name: 'Images', extensions: ['png', 'jpg', 'jpeg', 'gif', 'webp'] }], properties: ['openFile'] });
+  if (r.canceled || !r.filePaths[0]) return null;
+  const buf = fs.readFileSync(r.filePaths[0]);
+  if (buf.length > 2_000_000) throw new Error('Image is too big (max 2 MB)');
+  const ext = path.extname(r.filePaths[0]).slice(1).replace('jpg', 'jpeg');
+  const icon = `data:image/${ext};base64,${buf.toString('base64')}`;
+  if (id) instances.update(id, { icon });
+  return icon;
+});
+
+// ---- content
+handle('content:list', (id, kind) => instances.listContent(id, kind));
+handle('content:toggle', (id, kind, file, en) => instances.toggleContent(id, kind, file, en));
+handle('content:delete', (id, kind, file) => instances.deleteContent(id, kind, file));
+handle('content:addFiles', async (id, kind, paths) => {
+  if (!paths || !paths.length) {
+    const ext = kind === 'mod' ? ['jar'] : ['zip'];
+    const r = await dialog.showOpenDialog(win, { title: 'Add files', filters: [{ name: 'Files', extensions: ext }], properties: ['openFile', 'multiSelections'] });
+    if (r.canceled) return [];
+    paths = r.filePaths;
+  }
+  return instances.addLocalFiles(id, kind, paths);
+});
+
+// ---- modrinth
+handle('mr:search', (opts) => modrinth.search(opts));
+handle('mr:project', (id) => modrinth.getProject(id));
+handle('mr:versions', (id, opts) => modrinth.getVersions(id, opts));
+handle('mr:installed', (instId) => modrinth.installedProjects(instId));
+handle('mr:install', (instId, ref) => modrinth.install(instId, ref, progress('install')));
+handle('mr:updates', (instId, kind) => modrinth.checkUpdates(instId, kind));
+handle('mr:installModpack', (projectId, versionId) => modrinth.installModpackFromModrinth(projectId, versionId, progress('modpack')));
+handle('mr:importMrpack', async () => {
+  const r = await dialog.showOpenDialog(win, { title: 'Import modpack', filters: [{ name: 'Modrinth modpack', extensions: ['mrpack'] }], properties: ['openFile'] });
+  if (r.canceled || !r.filePaths[0]) return null;
+  return modrinth.installMrpack(r.filePaths[0], {}, progress('modpack'));
+});
+
+// ---- accounts
+handle('accounts:list', () => auth.publicList());
+handle('accounts:addMicrosoft', () => auth.addMicrosoft(win));
+handle('accounts:addOffline', (name) => auth.addOffline(name));
+handle('accounts:remove', (id) => auth.remove(id));
+handle('accounts:select', (id) => auth.select(id));
+
+// ---- launch
+handle('game:launch', async (id) => {
+  if (running.has(id)) throw new Error('This instance is already running');
+  const inst = instances.get(id);
+  const settings = getSettings();
+  const account = await auth.getLaunchAccount();
+  const prog = progress('launch:' + id);
+  const prepared = await prepareLaunch(inst, account, settings, prog);
+  prog('Starting Minecraft', 1, 1);
+  logs.set(id, [`[Epic Launcher] Launching ${inst.name} (${inst.gameVersion} ${inst.loader}) as ${account.name}`]);
+  const started = Date.now();
+  const child = startProcess(
+    prepared,
+    (line) => {
+      const l = logs.get(id); l.push(line); if (l.length > 5000) l.splice(0, l.length - 5000);
+      send('game:log', { id, line });
+    },
+    (code) => {
+      running.delete(id);
+      const played = Math.round((Date.now() - started) / 1000);
+      try { const cur = instances.get(id); instances.update(id, { playTime: (cur.playTime || 0) + played }); } catch {}
+      send('game:log', { id, line: `[Epic Launcher] Game exited with code ${code}` });
+      send('game:state', { id, running: false, code });
+      if (win && !win.isVisible()) win.show();
+    },
+  );
+  running.set(id, { child, started });
+  instances.update(id, { lastPlayed: Date.now() });
+  send('game:state', { id, running: true });
+  send('progress', { task: 'launch:' + id, done: true });
+  if (settings.closeOnLaunch && win) win.hide();
+  return true;
+});
+handle('game:stop', (id) => { const r = running.get(id); if (r) r.child.kill(); return true; });
+handle('game:logs', (id) => logs.get(id) || []);
+handle('game:running', () => [...running.keys()]);
+handle('shell:open', (url) => { if (/^https:\/\//.test(url)) shell.openExternal(url); return true; });
+handle('shell:openData', () => shell.openPath(P.root));
