@@ -1,7 +1,7 @@
 const fs = require('fs');
 const path = require('path');
 const os = require('os');
-const { spawn } = require('child_process');
+const { spawn, execFileSync } = require('child_process');
 const AdmZip = require('adm-zip');
 const { P, readJson } = require('./paths');
 const { download, downloadMany } = require('./net');
@@ -239,22 +239,88 @@ async function prepareLaunch(inst, account, settings, onProgress) {
   return { javaPath, args: [...jvm, ...jvmArgs, profile.mainClass, ...gameArgs], gameDir };
 }
 
-function startProcess({ javaPath, args, gameDir }, onLog, onExit) {
-  const child = spawn(javaPath, args, { cwd: gameDir, windowsHide: true });
-  const pipe = (stream) => {
-    let buf = '';
-    stream.on('data', (d) => {
-      buf += d.toString();
-      const lines = buf.split(/\r?\n/);
-      buf = lines.pop();
-      for (const l of lines) onLog(l);
-    });
+/*
+ * Minecraft runs as its own detached process with its output going to a log file.
+ * A normal (attached) child on Windows sits in Node's job object, which Windows kills
+ * the moment the launcher exits, so an update restart used to take the game down.
+ * Detached, the game survives a launcher restart; the launcher kills it on purpose
+ * when the player closes the launcher themselves (see killProcess / main.js).
+ */
+function tailFile(file, from, onLog) {
+  let pos = from, buf = '', busy = false, stopped = false;
+  const read = () => {
+    if (busy || stopped) return;
+    busy = true;
+    try {
+      const size = fs.statSync(file).size;
+      if (size < pos) pos = 0;
+      if (size > pos) {
+        const fd = fs.openSync(file, 'r');
+        const chunk = Buffer.alloc(Math.min(size - pos, 4 * 1024 * 1024));
+        const n = fs.readSync(fd, chunk, 0, chunk.length, pos);
+        fs.closeSync(fd);
+        pos += n;
+        buf += chunk.slice(0, n).toString();
+        const lines = buf.split(/\r?\n/);
+        buf = lines.pop();
+        for (const l of lines) onLog(l);
+      }
+    } catch {}
+    busy = false;
   };
-  pipe(child.stdout);
-  pipe(child.stderr);
-  child.on('error', (e) => { onLog(`[Epic Launcher] Failed to start Java: ${e.message}`); onExit(-1); });
-  child.on('exit', (code) => onExit(code));
-  return child;
+  const timer = setInterval(read, 300);
+  return { flush: () => { read(); if (buf) { onLog(buf); buf = ''; } }, stop: () => { read(); stopped = true; clearInterval(timer); } };
 }
 
-module.exports = { prepareLaunch, startProcess, ruleAllows, mavenPath, planLibraries };
+function startProcess({ javaPath, args, gameDir }, onLog, onExit) {
+  const logDir = path.join(gameDir, 'logs');
+  fs.mkdirSync(logDir, { recursive: true });
+  const logFile = path.join(logDir, 'epic-launcher-output.log');
+  const fd = fs.openSync(logFile, 'w');
+  let child;
+  try {
+    child = spawn(javaPath, args, { cwd: gameDir, windowsHide: true, detached: true, stdio: ['ignore', fd, fd] });
+  } finally { fs.closeSync(fd); }
+  const tail = tailFile(logFile, 0, onLog);
+  let done = false;
+  const finish = (code) => { if (done) return; done = true; tail.stop(); tail.flush(); onExit(code); };
+  child.on('error', (e) => { onLog(`[Epic Launcher] Failed to start Java: ${e.message}`); finish(-1); });
+  child.on('exit', (code) => finish(code));
+  child.unref();
+  return { pid: child.pid, logFile };
+}
+
+function isAlive(pid) { try { process.kill(pid, 0); return true; } catch (e) { return e.code === 'EPERM'; } }
+
+/** True only if pid is alive and is a Java process, so a reused pid is never touched. */
+function isJava(pid) {
+  if (!pid || !isAlive(pid)) return false;
+  try {
+    if (process.platform === 'win32') {
+      const out = execFileSync('tasklist', ['/FI', `PID eq ${pid}`, '/FO', 'CSV', '/NH'], { windowsHide: true }).toString();
+      return /"javaw?\.exe"/i.test(out);
+    }
+    return /java/i.test(fs.readFileSync(`/proc/${pid}/cmdline`, 'utf8'));
+  } catch { return false; }
+}
+
+/** Re-attach to a game that kept running while the launcher restarted. */
+function attachProcess({ pid, logFile }, onLog, onExit) {
+  let from = 0;
+  try { from = fs.statSync(logFile).size; } catch {}
+  const tail = tailFile(logFile, from, onLog);
+  const timer = setInterval(() => {
+    if (!isAlive(pid)) { clearInterval(timer); tail.stop(); tail.flush(); onExit(null); }
+  }, 1000);
+  return { pid, logFile };
+}
+
+function killProcess(pid) {
+  if (!pid) return;
+  try {
+    if (process.platform === 'win32') execFileSync('taskkill', ['/PID', String(pid), '/T', '/F'], { windowsHide: true, stdio: 'ignore' });
+    else process.kill(pid, 'SIGTERM');
+  } catch {}
+}
+
+module.exports = { prepareLaunch, startProcess, attachProcess, killProcess, isJava, ruleAllows, mavenPath, planLibraries };

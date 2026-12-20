@@ -51,7 +51,7 @@ function init(send) {
   };
   setTimeout(check, 4000);
   setInterval(check, 2 * 60 * 1000);
-  return { check, install: () => autoUpdater.quitAndInstall(true, true), setAutoInstall: (on) => { autoUpdater.autoInstallOnAppQuit = on; } };
+  return { check, install: () => autoUpdater.quitAndInstall(true, true) };
 }
 
 module.exports = { init };

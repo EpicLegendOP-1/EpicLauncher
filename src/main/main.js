@@ -11,14 +11,14 @@ const versions = require('./versions');
 const instances = require('./instances');
 const modrinth = require('./modrinth');
 const auth = require('./auth');
-const { prepareLaunch, startProcess } = require('./launch');
+const { prepareLaunch, startProcess, attachProcess, killProcess, isJava } = require('./launch');
 const skins = require('./skins');
 const news = require('./news');
 const updaterMod = require('./updater');
 let updater = null;
 
 let win;
-const running = new Map(); // instanceId -> { child, started }
+const running = new Map(); // instanceId -> { proc: {pid, logFile}, started }
 const logs = new Map(); // instanceId -> string[]
 
 const DEFAULT_SETTINGS = {
@@ -68,6 +68,7 @@ app.whenReady().then(() => {
     if (!file.startsWith(path.resolve(P.root) + path.sep)) return new Response('Forbidden', { status: 403 });
     return net.fetch(pathToFileURL(file).toString());
   });
+  reattachGames();
   createWindow();
   updater = updaterMod.init((e) => send('update', e));
 });
@@ -152,6 +153,49 @@ handle('accounts:remove', (id) => auth.remove(id));
 handle('accounts:select', (id) => auth.select(id));
 
 // ---- launch
+const RUNNING_FILE = path.join(P.root, 'running.json');
+let updating = false; // true only while the launcher restarts itself to install an update
+function saveRunning() {
+  try { writeJson(RUNNING_FILE, [...running].map(([id, r]) => ({ id, pid: r.proc.pid, logFile: r.proc.logFile, started: r.started }))); } catch {}
+}
+function gameLogger(id) {
+  return (line) => {
+    const l = logs.get(id) || []; logs.set(id, l);
+    l.push(line); if (l.length > 5000) l.splice(0, l.length - 5000);
+    send('game:log', { id, line });
+  };
+}
+function gameExit(id, started) {
+  return (code) => {
+    running.delete(id);
+    saveRunning();
+    const played = Math.round((Date.now() - started) / 1000);
+    try { const cur = instances.get(id); instances.update(id, { playTime: (cur.playTime || 0) + played }); } catch {}
+    send('game:log', { id, line: code == null ? '[Epic Launcher] Game closed' : `[Epic Launcher] Game exited with code ${code}` });
+    send('game:state', { id, running: false, code });
+    if (win && (!win.isVisible() || win.isMinimized())) { win.show(); win.restore(); }
+  };
+}
+/** After an update restart, pick up games that kept running. */
+function reattachGames() {
+  let list = [];
+  try { list = readJson(RUNNING_FILE, []) || []; } catch {}
+  for (const g of list) {
+    if (!g || !g.id || running.has(g.id) || !isJava(g.pid)) continue;
+    logs.set(g.id, ['[Epic Launcher] Reconnected to the running game after the launcher update']);
+    const proc = attachProcess({ pid: g.pid, logFile: g.logFile }, gameLogger(g.id), gameExit(g.id, g.started || Date.now()));
+    running.set(g.id, { proc, started: g.started || Date.now() });
+  }
+  saveRunning();
+}
+// The player closing the launcher closes their games too. An update restart leaves them running.
+app.on('before-quit', () => {
+  if (updating) return;
+  for (const r of running.values()) killProcess(r.proc.pid);
+  running.clear();
+  saveRunning();
+});
+
 handle('game:launch', async (id) => {
   if (running.has(id)) throw new Error('This instance is already running');
   const inst = instances.get(id);
@@ -163,25 +207,9 @@ handle('game:launch', async (id) => {
   prog('Starting Minecraft', 1, 1);
   logs.set(id, [`[Epic Launcher] Launching ${inst.name} (${inst.gameVersion} ${inst.loader}) as ${account.name}`]);
   const started = Date.now();
-  const child = startProcess(
-    prepared,
-    (line) => {
-      const l = logs.get(id); l.push(line); if (l.length > 5000) l.splice(0, l.length - 5000);
-      send('game:log', { id, line });
-    },
-    (code) => {
-      running.delete(id);
-      syncAutoInstall();
-      if (pendingInstall && running.size === 0 && updater) { pendingInstall = false; setTimeout(() => updater.install(), 1500); }
-      const played = Math.round((Date.now() - started) / 1000);
-      try { const cur = instances.get(id); instances.update(id, { playTime: (cur.playTime || 0) + played }); } catch {}
-      send('game:log', { id, line: `[Epic Launcher] Game exited with code ${code}` });
-      send('game:state', { id, running: false, code });
-      if (win && (!win.isVisible() || win.isMinimized())) { win.show(); win.restore(); }
-    },
-  );
-  running.set(id, { child, started });
-  syncAutoInstall();
+  const proc = startProcess(prepared, gameLogger(id), gameExit(id, started));
+  running.set(id, { proc, started });
+  saveRunning();
   instances.update(id, { lastPlayed: Date.now() });
   send('game:state', { id, running: true });
   send('progress', { task: 'launch:' + id, done: true });
@@ -189,7 +217,7 @@ handle('game:launch', async (id) => {
   if (win && settings.onLaunch === 'minimize') win.minimize();
   return true;
 });
-handle('game:stop', (id) => { const r = running.get(id); if (r) r.child.kill(); return true; });
+handle('game:stop', (id) => { const r = running.get(id); if (r) killProcess(r.proc.pid); return true; });
 handle('game:logs', (id) => logs.get(id) || []);
 handle('game:running', () => [...running.keys()]);
 handle('shell:open', (url) => { if (/^https:\/\//.test(url)) shell.openExternal(url); return true; });
@@ -220,12 +248,11 @@ handle('skins:cape', (id) => skins.setCape(id));
 
 // ---- updates
 handle('update:check', () => (updater ? updater.check() : { state: 'none' }));
-let pendingInstall = false;
-// Never install an update while Minecraft is running: the installer closes the launcher, which can take the game down with it.
-function syncAutoInstall() { if (updater && updater.setAutoInstall) updater.setAutoInstall(running.size === 0); }
+// Minecraft keeps running through an update restart, so installing never has to wait for the game.
 handle('update:install', () => {
   if (!updater) return { installed: false };
-  if (running.size > 0) { pendingInstall = true; syncAutoInstall(); return { deferred: true }; }
+  updating = true;
+  saveRunning();
   updater.install();
   return { installed: true };
 });
