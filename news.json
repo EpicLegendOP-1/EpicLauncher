@@ -1,10 +1,16 @@
 {
   "items": [
     {
+      "version": "1.3.4",
+      "date": "2026-12-20T14:15:00Z",
+      "title": "Fixed Restart to update",
+      "text": "Restart to update now shows the installing window on Windows and reopens the launcher when it is done. On Linux, updates download and install right inside the launcher instead of opening GitHub. Minecraft keeps running while the launcher updates."
+    },
+    {
       "version": "1.3.3",
       "date": "2026-12-20T14:00:00Z",
       "title": "Minecraft keeps running through updates",
-      "text": "The launcher can now update while you play: Minecraft keeps running when the launcher restarts for an update, and closing the launcher yourself still closes Minecraft. Restart to update now shows the installing window and reopens the launcher. On Linux, updates download and install right inside the launcher."
+      "text": "Minecraft keeps running when the launcher restarts for an update, and closing the launcher yourself still closes Minecraft."
     },
     {
       "version": "1.3.2",
