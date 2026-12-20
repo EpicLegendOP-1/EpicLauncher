@@ -33,7 +33,7 @@ public final class Textures {
 		Minecraft mc = Minecraft.getInstance();
 		TextureManager tm = mc.getTextureManager();
 		try {
-			BufferedImage vanilla = Art.read(mc.getResourceManager().getResource(new ResourceLocation("textures/gui/widgets.png")).getInputStream());
+			BufferedImage vanilla = Art.read(Compat.open(new ResourceLocation("textures/gui/widgets.png")));
 			put(tm, new ResourceLocation("textures/gui/widgets.png"), Art.widgets(vanilla));
 			widgets = true;
 		} catch (Exception e) {

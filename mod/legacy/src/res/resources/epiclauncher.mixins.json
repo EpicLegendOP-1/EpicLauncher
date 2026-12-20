@@ -3,5 +3,5 @@
 	"package": "com.epicstudios.epiclauncher.legacy.mixin",
 	"compatibilityLevel": "JAVA_8",
 	"client": ["ClientAccessor", "HudMixin", "TitleScreenMixin"],
-	"injectors": { "defaultRequire": 1 }
+	"injectors": { "defaultRequire": 0 }
 }

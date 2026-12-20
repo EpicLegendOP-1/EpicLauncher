@@ -2,12 +2,9 @@ package com.epicstudios.epiclauncher.lite.mc;
 
 import com.epicstudios.epiclauncher.lite.AccountUi;
 import com.epicstudios.epiclauncher.lite.Link;
-import com.epicstudios.epiclauncher.lite.mc.mixin.ClientAccessor;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.User;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.network.chat.TextComponent;
 
 /** Shell screen that hosts the shared account switcher. */
 public class AccountsScreen extends Screen implements AccountUi.Host {
@@ -15,7 +12,7 @@ public class AccountsScreen extends Screen implements AccountUi.Host {
 	private final AccountUi ui;
 
 	public AccountsScreen(Screen parent) {
-		super(new TextComponent("Accounts"));
+		super(Compat.text("Accounts"));
 		this.parent = parent;
 		this.ui = new AccountUi(this);
 	}
@@ -42,10 +39,7 @@ public class AccountsScreen extends Screen implements AccountUi.Host {
 
 	@Override public String playerUuid() { return Minecraft.getInstance().getUser().getUuid(); }
 
-	@Override public void apply(Link.Creds c) {
-		User u = new User(c.name, c.uuid.replace("-", ""), c.microsoft() ? c.accessToken : "0", c.microsoft() ? "msa" : "legacy");
-		((ClientAccessor) Minecraft.getInstance()).epic$setUser(u);
-	}
+	@Override public void apply(Link.Creds c) throws Exception { Compat.apply(c); }
 
 	@Override public void close() { Minecraft.getInstance().setScreen(parent); }
 
