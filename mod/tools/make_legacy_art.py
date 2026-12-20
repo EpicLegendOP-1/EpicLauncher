@@ -29,6 +29,14 @@ sheet.paste(wide.crop((0, 0, 155 * S, 44 * S)), (0, 0))
 sheet.paste(wide.crop((155 * S, 0, 310 * S, 44 * S)), (0, 45 * S))
 sheet.save(os.path.join(OUT, 'title.png'))
 
-Image.open(os.path.join(SRC, 'minecraft', 'textures', 'gui', 'title', 'edition.png')).convert('RGBA').save(os.path.join(OUT, 'edition.png'))
+# Old title screens show only the left 98 of the edition sheet's 128 units, so fit the text in there.
+ed = Image.open(os.path.join(SRC, 'minecraft', 'textures', 'gui', 'title', 'edition.png')).convert('RGBA')
+E = ed.width // 128
+text = ed.crop(ed.getbbox())
+k = min(1.0, (96 * E) / text.width)
+text = text.resize((int(text.width * k), int(text.height * k)), Image.LANCZOS)
+old = Image.new('RGBA', ed.size, (0, 0, 0, 0))
+old.paste(text, ((98 * E - text.width) // 2, (14 * E - text.height) // 2), text)
+old.save(os.path.join(OUT, 'edition.png'))
 Image.open(os.path.join(SRC, 'epiclauncher', 'textures', 'logo.png')).convert('RGBA').save(os.path.join(OUT, 'logo.png'))
 print('wrote', sorted(os.listdir(OUT)))

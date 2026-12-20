@@ -25,6 +25,7 @@ public abstract class TitleScreenMixin extends Screen {
 
 	@Inject(method = "render", at = @At("TAIL"))
 	private void epic$render(PoseStack pose, int mx, int my, float delta, CallbackInfo ci) {
+		Textures.ensureWidgets();
 		DrawImpl g = new DrawImpl(pose);
 		Badge.title(g);
 		TitleButton.paint(g, Minecraft.getInstance().getUser().getName(), mx, my);
