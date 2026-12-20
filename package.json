@@ -1,7 +1,7 @@
 {
   "name": "epic-launcher",
   "productName": "Epic Launcher",
-  "version": "1.3.0",
+  "version": "1.3.1",
   "description": "Epic Launcher - a Minecraft launcher with instances and Modrinth mods",
   "main": "src/main/main.js",
   "author": {
@@ -52,12 +52,14 @@
       "icon": "build/icon.ico"
     },
     "nsis": {
-      "oneClick": false,
-      "allowToChangeInstallationDirectory": true,
+      "oneClick": true,
+      "perMachine": false,
       "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
       "shortcutName": "Epic Launcher",
-      "artifactName": "Epic-Launcher-Setup-${version}.${ext}",
-      "deleteAppDataOnUninstall": false
+      "runAfterFinish": true,
+      "deleteAppDataOnUninstall": false,
+      "artifactName": "Epic-Launcher-Setup-${version}.${ext}"
     },
     "portable": {
       "artifactName": "Epic-Launcher-${version}-portable.${ext}"

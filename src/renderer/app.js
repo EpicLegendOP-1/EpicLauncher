@@ -232,7 +232,7 @@ function renderRight() {
     ${U && (U.state === 'ready' || U.state === 'available' || U.state === 'downloading') ? `<div class="card update-card">
       <b>${ic('sparkles')} Epic Launcher ${esc(U.version)} ${U.state === 'downloading' ? 'is downloading' : 'is ready'}</b>
       ${U.state === 'downloading' ? `<div class="bar"><div style="width:${U.percent || 0}%"></div></div>`
-        : U.state === 'ready' ? `<button class="btn sm play" id="updInstall">${ic('refresh')} Restart to update</button>`
+        : U.state === 'ready' ? (S.running.size ? `<div class="muted small">${U.deferred ? 'Installs automatically when you close the game.' : 'Minecraft is running. Update after you close the game, or queue it now.'}</div>${U.deferred ? '' : `<button class="btn sm" id="updInstall">${ic('clock')} Update when game closes</button>`}` : `<button class="btn sm play" id="updInstall">${ic('refresh')} Restart to update</button>`)
         : `<button class="btn sm play" id="updGet">${ic('download')} Download update</button>`}
     </div>` : ''}
     ${!a ? `<div class="tipbox small"><b>Welcome!</b> Sign in below, create an instance, then add mods from Discover.</div>` : ''}
@@ -251,7 +251,7 @@ function renderRight() {
     </div>
   `;
   $('#acctBox').onclick = () => { S.acctOpen = !S.acctOpen; renderRight(); };
-  if ($('#updInstall')) $('#updInstall').onclick = () => api.call('update:install');
+  if ($('#updInstall')) $('#updInstall').onclick = async () => { const r = await api.call('update:install'); if (r && r.deferred) { S.update.deferred = true; toast('The update will install when you close Minecraft.', 'ok'); renderRight(); } };
   if ($('#updGet')) $('#updGet').onclick = () => api.call('shell:openRelease', S.update.url);
   const am = $('#addMs');
   if (am) am.onclick = async () => {

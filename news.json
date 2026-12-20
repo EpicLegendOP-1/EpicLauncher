@@ -1,6 +1,12 @@
 {
   "items": [
     {
+      "version": "1.3.1",
+      "date": "2026-12-20T13:30:00Z",
+      "title": "Smoother updates",
+      "text": "The installer no longer asks who to install for, and updates now wait until you close Minecraft so your game never crashes."
+    },
+    {
       "version": "1.3.0",
       "date": "2026-12-20T13:30:00Z",
       "title": "Epic Launcher 1.3",

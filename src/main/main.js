@@ -171,6 +171,8 @@ handle('game:launch', async (id) => {
     },
     (code) => {
       running.delete(id);
+      syncAutoInstall();
+      if (pendingInstall && running.size === 0 && updater) { pendingInstall = false; setTimeout(() => updater.install(), 1500); }
       const played = Math.round((Date.now() - started) / 1000);
       try { const cur = instances.get(id); instances.update(id, { playTime: (cur.playTime || 0) + played }); } catch {}
       send('game:log', { id, line: `[Epic Launcher] Game exited with code ${code}` });
@@ -179,6 +181,7 @@ handle('game:launch', async (id) => {
     },
   );
   running.set(id, { child, started });
+  syncAutoInstall();
   instances.update(id, { lastPlayed: Date.now() });
   send('game:state', { id, running: true });
   send('progress', { task: 'launch:' + id, done: true });
@@ -217,7 +220,15 @@ handle('skins:cape', (id) => skins.setCape(id));
 
 // ---- updates
 handle('update:check', () => (updater ? updater.check() : { state: 'none' }));
-handle('update:install', () => { if (updater) updater.install(); return true; });
+let pendingInstall = false;
+// Never install an update while Minecraft is running: the installer closes the launcher, which can take the game down with it.
+function syncAutoInstall() { if (updater && updater.setAutoInstall) updater.setAutoInstall(running.size === 0); }
+handle('update:install', () => {
+  if (!updater) return { installed: false };
+  if (running.size > 0) { pendingInstall = true; syncAutoInstall(); return { deferred: true }; }
+  updater.install();
+  return { installed: true };
+});
 handle('shell:openRelease', (url) => { if (/^https:\/\/github\.com\/EpicLegendOP-1\/EpicLauncher\//i.test(url)) shell.openExternal(url); return true; });
 
 handle('news:get', () => news.getNews());
