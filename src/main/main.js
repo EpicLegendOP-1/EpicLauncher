@@ -51,7 +51,7 @@ function createWindow() {
   // look for updates whenever the launcher window comes back into focus (at most once a minute)
   let lastFocusCheck = 0;
   win.on('focus', () => {
-    if (updater && Date.now() - lastFocusCheck > 60 * 1000) { lastFocusCheck = Date.now(); updater.check(); }
+    if (updater && Date.now() - lastFocusCheck > 30 * 1000) { lastFocusCheck = Date.now(); updater.check(); }
   });
   win.webContents.setWindowOpenHandler(({ url }) => {
     if (/^https?:\/\//.test(url)) shell.openExternal(url);

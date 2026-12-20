@@ -21,7 +21,8 @@ function init(send) {
         if (!r.ok) return { state: 'none' };
         const rel = await r.json();
         if (newer(rel.tag_name, app.getVersion())) {
-          const asset = (rel.assets || []).find((a) => /portable\.exe$/i.test(a.name));
+          const want = process.platform === 'linux' ? /\.deb$/i : /portable\.exe$/i;
+          const asset = (rel.assets || []).find((a) => want.test(a.name));
           const ev = { state: 'available', version: rel.tag_name.replace(/^v/, ''), url: asset ? asset.browser_download_url : rel.html_url, portable: true };
           send(ev);
           return ev;
@@ -30,7 +31,7 @@ function init(send) {
       return { state: 'none' };
     };
     setTimeout(check, 4000);
-    setInterval(check, 5 * 60 * 1000);
+    setInterval(check, 2 * 60 * 1000);
     return { check, install: () => {} };
   }
 
@@ -49,7 +50,7 @@ function init(send) {
     return last;
   };
   setTimeout(check, 4000);
-  setInterval(check, 5 * 60 * 1000);
+  setInterval(check, 2 * 60 * 1000);
   return { check, install: () => autoUpdater.quitAndInstall(false, true) };
 }
 

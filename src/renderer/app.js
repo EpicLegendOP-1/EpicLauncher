@@ -317,66 +317,114 @@ function popMenu(anchor, items) {
 
 // ---------- new instance ----------
 async function newInstanceModal() {
-  const st = { loader: 'fabric', icon: null, snaps: false };
-  const m = modal(`<h3>Create new instance <button class="iconbtn" data-close>${ic('x')}</button></h3>
-    <div class="form">
-      <div class="row"><button id="niIcon" title="Choose icon">${instIcon(null, 72)}</button>
-        <label style="flex:1">Name <input id="niName" placeholder="My Fabric world"></label></div>
-      <label>Loader <div class="seg" id="niLoader">
-        <button data-l="vanilla">Vanilla</button><button data-l="fabric" class="active">Fabric</button><button data-l="quilt">Quilt</button></div></label>
-      <label>Game version <select id="niVer"><option>Loading...</option></select></label>
-      <label class="switchrow" style="font-weight:400"><span>Show snapshots</span><input type="checkbox" id="niSnaps" style="width:auto"></label>
-      <label id="niLvWrap">Loader version <select id="niLv"><option>Loading...</option></select></label>
-      <div class="row"><span class="spacer"></span><button class="btn ghost sm" id="niImport">${ic('upload')} Import .mrpack modpack</button></div>
+  const st = { loader: 'fabric', icon: null, customIcon: false, seed: 0, snaps: false, versions: [], ver: null, lv: null, lvs: [], vq: '', nameTouched: false };
+  const LOADERS = [
+    ['vanilla', 'Vanilla', 'The pure game, no mods.', 'box'],
+    ['fabric', 'Fabric', 'Light and fast. Most popular for mods like Sodium and Iris.', 'sparkles'],
+    ['quilt', 'Quilt', 'Fabric-compatible, with extra features.', 'layout'],
+  ];
+  const m = modal(`
+    <div class="ni-head"><div><div class="ni-kicker">New instance</div><h3 style="margin:0">Create your world</h3></div><button class="iconbtn" data-close>${ic('x')}</button></div>
+    <div class="ni">
+      <div class="ni-preview card">
+        <div class="ni-icon" id="niIconBox"></div>
+        <div class="ni-name" id="niPrevName"></div>
+        <div class="muted" id="niPrevSub"></div>
+        <div class="row" style="justify-content:center;gap:8px;margin-top:6px">
+          <button class="btn sm" id="niShuffle" title="New random picture">${ic('refresh')} Shuffle</button>
+          <button class="btn sm" id="niUpload" title="Use your own image">${ic('image')} Upload</button>
+        </div>
+      </div>
+      <div class="ni-form">
+        <label class="ni-lbl">Name</label>
+        <input id="niName" placeholder="My Fabric world" maxlength="40">
+        <label class="ni-lbl">Mod loader</label>
+        <div class="ni-loaders">${LOADERS.map(([k, n, d, i]) => `<button class="ni-loader ${k === st.loader ? 'active' : ''}" data-l="${k}">
+          <span class="ni-li">${ic(i)}</span><b>${n}</b><small>${d}</small></button>`).join('')}</div>
+        <div class="row" style="justify-content:space-between;margin-top:6px"><label class="ni-lbl" style="margin:0">Minecraft version</label>
+          <label class="row small muted" style="gap:6px;cursor:pointer"><input type="checkbox" id="niSnaps" style="width:auto"> Snapshots</label></div>
+        <div class="search">${ic('search')}<input id="niVq" placeholder="Search versions…"></div>
+        <div class="ni-vers" id="niVers"><div class="muted">Loading versions…</div></div>
+        <details class="ni-adv" id="niAdv"><summary>${ic('sliders')} Advanced: loader version</summary>
+          <select id="niLv"><option>Loading…</option></select></details>
+      </div>
     </div>
-    <div class="actions"><button class="btn" data-close>Cancel</button><button class="btn primary" id="niCreate">${ic('plus')} Create</button></div>`);
+    <div class="actions" style="justify-content:space-between">
+      <button class="btn ghost" id="niImport">${ic('upload')} Import .mrpack modpack</button>
+      <div class="row"><button class="btn" data-close>Cancel</button><button class="btn primary" id="niCreate">${ic('rocket')} Create instance</button></div>
+    </div>`, { wide: true });
   const el = m.el;
+  const defaultName = () => `${loaderName(st.loader)} ${st.ver || ''}`.trim();
+  function preview() {
+    const name = $('#niName', el).value.trim() || defaultName();
+    if (!st.customIcon) st.icon = autoIcon(name, st.loader, st.seed);
+    $('#niIconBox', el).innerHTML = `<img src="${st.icon}" alt="">`;
+    $('#niPrevName', el).textContent = name || 'New instance';
+    $('#niPrevSub', el).textContent = `${loaderName(st.loader)} ${st.ver || ''}${st.lv && st.loader !== 'vanilla' ? ' · loader ' + st.lv : ''}`;
+    $('#niName', el).placeholder = defaultName();
+  }
+  function drawVersions() {
+    const q = st.vq.toLowerCase();
+    const list = st.versions.filter((v) => v.id.toLowerCase().includes(q)).slice(0, 60);
+    const latest = st.versions.find((v) => v.type === 'release');
+    $('#niVers', el).innerHTML = list.map((v) => `<button class="ni-ver ${v.id === st.ver ? 'active' : ''}" data-v="${esc(v.id)}">${esc(v.id)}
+      ${latest && v.id === latest.id ? '<span class="badge release">Latest</span>' : v.type !== 'release' ? `<span class="badge beta">${esc(v.type)}</span>` : ''}</button>`).join('') || '<div class="muted">No versions match.</div>';
+    for (const b of $$('[data-v]', el)) b.onclick = () => { st.ver = b.dataset.v; drawVersions(); loadLoaders(); preview(); };
+  }
   async function loadVersions() {
     try {
       const v = await api.call('versions:game', st.snaps);
-      $('#niVer', el).innerHTML = v.versions.map((x) => `<option value="${esc(x.id)}">${esc(x.id)}${x.type !== 'release' ? ' (' + x.type + ')' : ''}</option>`).join('');
-      await loadLoaders();
-    } catch (e) { $('#niVer', el).innerHTML = `<option>Could not load versions</option>`; toast(e.message, 'err'); }
+      st.versions = v.versions;
+      if (!st.ver || !st.versions.some((x) => x.id === st.ver)) st.ver = (st.versions.find((x) => x.type === 'release') || st.versions[0] || {}).id;
+      drawVersions(); await loadLoaders(); preview();
+    } catch (e) { $('#niVers', el).innerHTML = `<div class="muted">Couldn't load versions: ${esc(e.message)}</div>`; }
   }
   async function loadLoaders() {
-    $('#niLvWrap', el).classList.toggle('hidden', st.loader === 'vanilla');
-    if (st.loader === 'vanilla') return;
+    $('#niAdv', el).classList.toggle('hidden', st.loader === 'vanilla');
+    if (st.loader === 'vanilla') { st.lv = null; preview(); return; }
     const sel = $('#niLv', el);
-    sel.innerHTML = '<option>Loading...</option>';
+    sel.innerHTML = '<option>Loading…</option>';
     try {
-      const l = await api.call('versions:loader', st.loader, $('#niVer', el).value);
-      sel.innerHTML = l.length ? l.map((x, i) => `<option value="${esc(x.version)}">${esc(x.version)}${i === 0 || x.stable ? '' : ' (beta)'}</option>`).join('')
-        : `<option value="">${loaderName(st.loader)} is not available for this version</option>`;
-      const firstStable = l.find((x) => x.stable);
-      if (firstStable) sel.value = firstStable.version;
-    } catch (e) { sel.innerHTML = '<option value="">Could not load</option>'; }
+      st.lvs = await api.call('versions:loader', st.loader, st.ver);
+      sel.innerHTML = st.lvs.map((x) => `<option value="${esc(x.version)}">${esc(x.version)}${x.stable ? '' : ' (beta)'}</option>`).join('') || `<option value="">Not available for ${esc(st.ver)}</option>`;
+      const s1 = st.lvs.find((x) => x.stable) || st.lvs[0];
+      st.lv = s1 ? s1.version : null;
+      if (st.lv) sel.value = st.lv;
+    } catch { sel.innerHTML = '<option value="">Could not load</option>'; st.lv = null; }
+    preview();
   }
   for (const b of $$('[data-l]', el)) b.onclick = () => {
     st.loader = b.dataset.l;
     $$('[data-l]', el).forEach((x) => x.classList.toggle('active', x === b));
-    loadLoaders();
+    loadLoaders(); preview();
   };
-  $('#niVer', el).onchange = loadLoaders;
+  $('#niLv', el).onchange = (e) => { st.lv = e.target.value; preview(); };
+  $('#niVq', el).oninput = (e) => { st.vq = e.target.value; drawVersions(); };
   $('#niSnaps', el).onchange = (e) => { st.snaps = e.target.checked; loadVersions(); };
-  $('#niIcon', el).onclick = async () => {
+  $('#niName', el).oninput = preview;
+  $('#niShuffle', el).onclick = () => { st.customIcon = false; st.seed++; preview(); };
+  $('#niUpload', el).onclick = async () => {
     const icon = await call('instances:pickIcon', null);
-    if (icon) { st.icon = icon; $('#niIcon', el).innerHTML = instIcon({ icon }, 72); }
+    if (icon) { st.icon = icon; st.customIcon = true; preview(); }
   };
   $('#niImport', el).onclick = async () => { m.close(); await importMrpack(); };
   $('#niCreate', el).onclick = async () => {
-    const gameVersion = $('#niVer', el).value;
-    const loaderVersion = st.loader === 'vanilla' ? null : $('#niLv', el).value;
-    if (st.loader !== 'vanilla' && !loaderVersion) return toast(`${loaderName(st.loader)} isn't available for ${gameVersion}`, 'err');
-    const name = $('#niName', el).value.trim() || `${loaderName(st.loader)} ${gameVersion}`;
+    if (!st.ver) return toast('Pick a Minecraft version', 'err');
+    if (st.loader !== 'vanilla' && !st.lv) return toast(`${loaderName(st.loader)} isn't available for ${st.ver}`, 'err');
+    const name = $('#niName', el).value.trim() || defaultName();
+    const btn = $('#niCreate', el);
+    btn.disabled = true;
     try {
-      const inst = await call('instances:create', { name, gameVersion, loader: st.loader, loaderVersion, icon: st.icon });
+      const inst = await call('instances:create', { name, gameVersion: st.ver, loader: st.loader, loaderVersion: st.loader === 'vanilla' ? null : st.lv, icon: st.icon });
       m.close();
       await refreshInstances();
       toast(`Created ${inst.name}`, 'ok');
       go({ page: 'instance', id: inst.id, tab: 'content' });
-    } catch {}
+    } catch { btn.disabled = false; }
   };
+  preview();
   loadVersions();
+  setTimeout(() => $('#niName', el).focus(), 50);
 }
 
 async function importMrpack() {
@@ -1097,6 +1145,38 @@ function drawSkinFront(canvas, img, slim) {
     part(4, 36, 4, 12, 4, 20); part(4, 52, 4, 12, 8, 20);
   }
 }
+let thumbViewer = null, thumbFailed = false, thumbQueue = Promise.resolve();
+function skinThumb(data, slim, cape) {
+  thumbQueue = thumbQueue.then(async () => {
+    try {
+      if (thumbFailed) throw new Error('no webgl');
+      if (!thumbViewer) {
+        thumbViewer = new skinview3d.SkinViewer({ width: 180, height: 240, preserveDrawingBuffer: true, renderPaused: true });
+        thumbViewer.zoom = 0.82;
+        thumbViewer.playerWrapper.rotation.y = 0.55;
+        thumbViewer.playerObject.skin.leftArm.rotation.x = 0.25;
+        thumbViewer.playerObject.skin.rightArm.rotation.x = -0.25;
+      }
+      await thumbViewer.loadSkin(data, { model: slim ? 'slim' : 'default' });
+      if (cape) await thumbViewer.loadCape(cape); else thumbViewer.loadCape(null);
+      thumbViewer.render();
+      return thumbViewer.canvas.toDataURL('image/png');
+    } catch (e) {
+      thumbFailed = true;
+      // no WebGL: flat but correctly proportioned 2D front view
+      const c = document.createElement('canvas');
+      drawSkinFront(c, await loadImg(data), slim);
+      return c.toDataURL('image/png');
+    }
+  });
+  return thumbQueue;
+}
+let CAPES = null;
+async function epicCapes() {
+  if (!CAPES) { try { CAPES = await (await fetch('capes/capes.json')).json(); } catch { CAPES = []; } }
+  return CAPES;
+}
+
 function loadImg(src) { return new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = src; }); }
 
 let skinViewer = null;
@@ -1119,10 +1199,11 @@ async function pageSkins() {
         <div id="skCurrent"></div>
         <div class="sec-title">${ic('chevron')} Saved skins <span class="muted small">(${saved.length})</span></div>
         ${saved.length ? `<div class="skin-grid" id="savedGrid">${saved.map((x, i) => `<div class="card skin-card ${st.sel === x.id ? 'sel' : ''}" data-sk="${i}">
-          <canvas data-prev="${i}"></canvas><div class="n">${esc(x.name)}</div><span class="chip">${x.variant === 'slim' ? 'Slim arms' : 'Wide arms'}</span></div>`).join('')}</div>`
+          <img class="prev" data-prev="${i}" alt=""><div class="n">${esc(x.name)}</div><span class="chip">${x.variant === 'slim' ? 'Slim arms' : 'Wide arms'}</span></div>`).join('')}</div>`
           : `<div class="empty card">${ic('shirt')}<div style="font-weight:700;color:var(--text);font-size:16px">No saved skins yet</div>
              <div>Click <b>Add skin</b> or drop a 64x64 skin PNG here.</div></div>`}
         <div id="skCapes"></div>
+        <div id="epicCapes"></div>
       </div>
     </div>`;
 
@@ -1149,7 +1230,7 @@ async function pageSkins() {
   for (const b of $$('[data-an]')) b.onclick = () => { setAnim(b.dataset.an); $$('[data-an]').forEach((x) => x.classList.toggle('active', x === b)); };
 
   // previews
-  saved.forEach(async (x, i) => { try { drawSkinFront($(`[data-prev="${i}"]`), await loadImg(x.data), x.variant === 'slim'); } catch {} });
+  saved.forEach(async (x, i) => { try { const u = await skinThumb(x.data, x.variant === 'slim'); const im = $(`[data-prev="${i}"]`); if (im) im.src = u; } catch {} });
 
   let profile = null;
   function showSkin(data, variant) {
@@ -1200,11 +1281,11 @@ async function pageSkins() {
     try {
       profile = await api.call('skins:profile');
       $('#skCurrent').innerHTML = `<div class="sec-title" style="margin-top:0">${ic('user')} Current skin <span class="muted small">on ${esc(profile.name)}</span></div>
-        <div class="row"><div class="card skin-card" id="curCard" style="width:150px"><canvas id="curPrev"></canvas><div class="n">Active now</div>
+        <div class="row"><div class="card skin-card" id="curCard" style="width:170px"><img class="prev" id="curPrev" alt=""><div class="n">Active now</div>
         <span class="chip">${profile.skin && profile.skin.variant === 'slim' ? 'Slim arms' : 'Wide arms'}</span><span class="badge-on">${ic('check')}</span></div>
         <div class="muted small" style="max-width:280px">Click a saved skin to preview it in 3D, then press <b>Use this skin</b> to change it in Minecraft.</div></div>`;
       if (profile.skin && profile.skin.data) {
-        drawSkinFront($('#curPrev'), await loadImg(profile.skin.data), profile.skin.variant === 'slim');
+        skinThumb(profile.skin.data, profile.skin.variant === 'slim').then((u) => { if ($('#curPrev')) $('#curPrev').src = u; });
         if (!st.sel) showSkin(profile.skin.data, profile.skin.variant);
         $('#curCard').onclick = () => { st.sel = null; $$('[data-sk]').forEach((k) => k.classList.remove('sel')); showSkin(profile.skin.data, profile.skin.variant); actions(); };
       }
@@ -1229,6 +1310,31 @@ async function pageSkins() {
   }
   const selX = saved.find((k) => k.id === st.sel);
   if (selX) showSkin(selX.data, selX.variant);
+
+  // Epic Capes (free)
+  const capes = await epicCapes();
+  const eq = S.settings.epicCape || null;
+  $('#epicCapes').innerHTML = `<div class="sec-title">${ic('sparkles')} Epic Capes <span class="chip" style="color:var(--green);border-color:rgba(34,197,94,.4)">FREE</span></div>
+    <div class="muted small" style="margin:-4px 0 10px">Free capes made for Epic Launcher players. Click one to preview it, then Equip it.</div>
+    <div class="cape-row">
+      <div class="cape ecape ${!eq ? 'sel' : ''}" data-ecape="">None</div>
+      ${capes.map((c) => `<div class="cape ecape ${eq === c.id ? 'sel' : ''}" data-ecape="${c.id}" title="${esc(c.name)}"
+        style="background-image:url('capes/${c.id}.png');background-size:409.6px 204.8px;background-position:-6.4px -6.4px"><span class="ecn">${esc(c.name)}</span></div>`).join('')}
+    </div>
+    <div class="row" style="margin-top:12px"><button class="btn sm play hidden" id="equipCape">${ic('check')} Equip cape</button><span class="muted small" id="capeNote"></span></div>`;
+  let pick = eq;
+  if (eq && skinViewer) skinViewer.loadCape(`capes/${eq}.png`).catch(() => {});
+  for (const cp of $$('[data-ecape]')) cp.onclick = () => {
+    pick = cp.dataset.ecape || null;
+    $$('[data-ecape]').forEach((x) => x.classList.toggle('sel', x === cp));
+    if (skinViewer) { if (pick) skinViewer.loadCape(`capes/${pick}.png`).catch(() => {}); else skinViewer.loadCape(null); }
+    $('#equipCape').classList.toggle('hidden', pick === (S.settings.epicCape || null));
+  };
+  $('#equipCape').onclick = async () => {
+    await saveSetting({ epicCape: pick });
+    $('#equipCape').classList.add('hidden');
+    toast(pick ? `Equipped the ${capes.find((c) => c.id === pick).name} cape!` : 'Cape removed', 'ok');
+  };
   actions();
   loadProfile();
 }
@@ -1251,7 +1357,59 @@ function addSkinModal(presetPath) {
 // ---------- render / events ----------
 async function refreshInstances() {
   try { S.instances = await api.call('instances:list'); } catch {}
+  // give every instance without a picture an automatic one
+  for (const i of S.instances) {
+    if (!i.icon) {
+      i.icon = autoIcon(i.name, i.loader);
+      api.call('instances:update', i.id, { icon: i.icon }).catch(() => {});
+    }
+  }
   renderSidebar();
+}
+
+// ---------- automatic instance pictures ----------
+const FONT5 = {
+  A: '010101111101101', B: '110101110101110', C: '011100100100011', D: '110101101101110', E: '111100110100111', F: '111100110100100',
+  G: '011100101101011', H: '101101111101101', I: '111010010010111', J: '001001001101010', K: '101101110101101', L: '100100100100111',
+  M: '101111111101101', N: '110101101101101', O: '010101101101010', P: '110101110100100', Q: '010101101110011', R: '110101110101101',
+  S: '011100010001110', T: '111010010010010', U: '101101101101111', V: '101101101101010', W: '101101111111101', X: '101101010101101',
+  Y: '101101010010010', Z: '111001010100111', 0: '111101101101111', 1: '010110010010111', 2: '110001010100111', 3: '110001010001110',
+  4: '101101111001001', 5: '111100110001110', 6: '011100110101010', 7: '111001010010010', 8: '010101010101010', 9: '010101011001110',
+};
+function hashStr(str) { let h = 2166136261; for (const ch of String(str)) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; }
+function autoIcon(name, loader, seed = 0) {
+  const N = 16, P = 8;
+  const c = document.createElement('canvas');
+  c.width = c.height = N * P;
+  const x = c.getContext('2d');
+  let h = hashStr(name + ':' + seed);
+  const rnd = () => { h ^= h << 13; h ^= h >>> 17; h ^= h << 5; return ((h >>> 0) % 1000) / 1000; };
+  const hue = Math.floor(rnd() * 360), hue2 = (hue + 40 + Math.floor(rnd() * 80)) % 360;
+  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
+    const t = (i + j) / (2 * N);
+    const l = 42 + (rnd() - 0.5) * 10 - t * 10;
+    x.fillStyle = `hsl(${Math.round(hue + (hue2 - hue) * t)} 70% ${l}%)`;
+    x.fillRect(i * P, j * P, P, P);
+  }
+  // top highlight + bottom shade, like a block
+  x.fillStyle = 'rgba(255,255,255,.18)'; x.fillRect(0, 0, N * P, P);
+  x.fillStyle = 'rgba(0,0,0,.22)'; x.fillRect(0, (N - 1) * P, N * P, P);
+  // big letter
+  const ch = (String(name).trim().toUpperCase().match(/[A-Z0-9]/) || ['E'])[0];
+  const g = FONT5[ch] || FONT5.E;
+  const sc = 2, ox = Math.floor((N - 3 * sc) / 2), oy = Math.floor((N - 5 * sc) / 2);
+  for (let k = 0; k < 15; k++) if (g[k] === '1') {
+    const gx = ox + (k % 3) * sc, gy = oy + Math.floor(k / 3) * sc;
+    x.fillStyle = 'rgba(0,0,0,.35)'; x.fillRect((gx + 0.5) * P, (gy + 0.5) * P, sc * P, sc * P);
+    x.fillStyle = '#fff'; x.fillRect(gx * P, gy * P, sc * P, sc * P);
+  }
+  // loader badge dot
+  if (loader && loader !== 'vanilla') {
+    x.fillStyle = loader === 'fabric' ? '#f5d6a0' : '#c49bff';
+    x.fillRect((N - 4) * P, P, 3 * P, 3 * P);
+    x.fillStyle = 'rgba(0,0,0,.3)'; x.fillRect((N - 4) * P, 3 * P, 3 * P, P);
+  }
+  return c.toDataURL('image/png');
 }
 
 async function render() {
@@ -1350,12 +1508,30 @@ document.addEventListener('drop', async (e) => {
 
 api.onUpdate((u) => { S.update = u; renderRight(); if (u.state === 'ready') toast(`Update ${u.version} downloaded. Restart to install.`, 'ok'); });
 
+function splash(pct, text) {
+  const b = $('#spBar'), t = $('#spStatus');
+  if (b) b.style.width = pct + '%';
+  if (t && text) t.textContent = text;
+}
 (async function init() {
+  const t0 = Date.now();
+  splash(10, 'Loading settings…');
   try { applySettings(await api.call('settings:get')); } catch {}
   setupChrome();
+  splash(35, 'Signing you in…');
   try { S.accounts = await api.call('accounts:list'); } catch {}
   try { (await api.call('game:running')).forEach((id) => S.running.add(id)); } catch {}
+  splash(60, 'Loading your instances…');
   await refreshInstances();
+  splash(80, 'Getting the news…');
+  try { S.news = await Promise.race([api.call('news:get'), new Promise((r) => setTimeout(() => r(null), 2500))]); } catch {}
   renderRight();
-  render();
+  await render();
+  splash(100, 'Ready!');
+  setTimeout(() => {
+    const sp = $('#splash');
+    sp.classList.add('out');
+    sfx.play('success');
+    setTimeout(() => sp.remove(), 700);
+  }, Math.max(350, 1400 - (Date.now() - t0)));
 })();
