@@ -30,6 +30,7 @@ function init(send) {
       return { state: 'none' };
     };
     setTimeout(check, 4000);
+    setInterval(check, 5 * 60 * 1000);
     return { check, install: () => {} };
   }
 
@@ -42,9 +43,13 @@ function init(send) {
   autoUpdater.on('download-progress', (p) => emit({ state: 'downloading', version: last.version, percent: Math.round(p.percent) }));
   autoUpdater.on('update-downloaded', (i) => emit({ state: 'ready', version: i.version }));
   autoUpdater.on('error', (e) => console.warn('updater', e && e.message));
-  const check = async () => { try { await autoUpdater.checkForUpdates(); } catch {} return last; };
+  const check = async () => {
+    if (last.state === 'downloading' || last.state === 'ready') return last;
+    try { await autoUpdater.checkForUpdates(); } catch {}
+    return last;
+  };
   setTimeout(check, 4000);
-  setInterval(check, 60 * 60 * 1000);
+  setInterval(check, 5 * 60 * 1000);
   return { check, install: () => autoUpdater.quitAndInstall(false, true) };
 }
 

@@ -47,6 +47,11 @@ function createWindow() {
   });
   win.loadFile(path.join(__dirname, '..', 'renderer', 'index.html'));
   win.once('ready-to-show', () => win.show());
+  // look for updates whenever the launcher window comes back into focus (at most once a minute)
+  let lastFocusCheck = 0;
+  win.on('focus', () => {
+    if (updater && Date.now() - lastFocusCheck > 60 * 1000) { lastFocusCheck = Date.now(); updater.check(); }
+  });
   win.webContents.setWindowOpenHandler(({ url }) => {
     if (/^https?:\/\//.test(url)) shell.openExternal(url);
     return { action: 'deny' };
