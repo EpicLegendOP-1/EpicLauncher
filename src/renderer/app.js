@@ -229,9 +229,10 @@ function renderRight() {
     ${runningInst.length ? `<div><div class="rp-title">Running</div>${runningInst.map((i) => `
       <div class="card run-item">${instIcon(i, 32)}<div style="flex:1;font-weight:700">${esc(i.name)}</div>
       <button class="iconbtn" data-logs="${i.id}" title="Logs">${ic('log')}</button><button class="iconbtn" data-stop="${i.id}" title="Stop">${ic('stop')}</button></div>`).join('')}</div>` : ''}
-    ${U && (U.state === 'ready' || U.state === 'available' || U.state === 'downloading') ? `<div class="card update-card">
-      <b>${ic('sparkles')} Epic Launcher ${esc(U.version)} ${U.state === 'downloading' ? 'is downloading' : 'is ready'}</b>
+    ${U && ['ready', 'available', 'downloading', 'installing'].includes(U.state) ? `<div class="card update-card">
+      <b>${ic('sparkles')} Epic Launcher ${esc(U.version)} ${U.state === 'downloading' ? 'is downloading' : U.state === 'installing' ? 'is installing' : 'is ready'}</b>
       ${U.state === 'downloading' ? `<div class="bar"><div style="width:${U.percent || 0}%"></div></div>`
+        : U.state === 'installing' ? `<div class="muted small">Closing the launcher to install. It reopens by itself when done.</div><div class="bar indet"><div></div></div>`
         : U.state === 'ready' ? `${S.running.size ? '<div class="muted small">Minecraft keeps running while the launcher updates.</div>' : ''}<button class="btn sm play" id="updInstall">${ic('refresh')} Restart to update</button>`
         : `<button class="btn sm play" id="updGet">${ic('download')} Download update</button>`}
     </div>` : ''}
@@ -1620,7 +1621,7 @@ document.addEventListener('drop', async (e) => {
   render();
 });
 
-api.onUpdate((u) => { S.update = u; renderRight(); if (u.state === 'ready') toast(`Update ${u.version} downloaded. Restart to install.`, 'ok'); });
+api.onUpdate((u) => { S.update = u; renderRight(); if (u.error) toast(`Update failed: ${u.error}`, 'err'); else if (u.state === 'ready') toast(`Update ${u.version} downloaded. Restart to install.`, 'ok'); });
 
 function splash(pct, text) {
   const b = $('#spBar'), t = $('#spStatus');

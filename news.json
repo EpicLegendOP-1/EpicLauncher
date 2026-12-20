@@ -4,7 +4,7 @@
       "version": "1.3.3",
       "date": "2026-12-20T14:00:00Z",
       "title": "Minecraft keeps running through updates",
-      "text": "The launcher can now update while you play. Minecraft keeps running when the launcher restarts for an update, and the launcher reconnects to it afterwards. Closing the launcher yourself still closes Minecraft."
+      "text": "The launcher can now update while you play: Minecraft keeps running when the launcher restarts for an update, and closing the launcher yourself still closes Minecraft. Restart to update now shows the installing window and reopens the launcher. On Linux, updates download and install right inside the launcher."
     },
     {
       "version": "1.3.2",
