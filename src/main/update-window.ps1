@@ -1,4 +1,4 @@
-param([string]$Installer, [string]$App, [string]$Version, [string]$Logo)
+param([string]$Installer, [string]$App, [string]$Version, [string]$Logo, [int]$LauncherPid = 0)
 # Epic Launcher update window: runs the installer silently, shows progress, then reopens the launcher.
 Add-Type -AssemblyName System.Windows.Forms
 Add-Type -AssemblyName System.Drawing
@@ -21,7 +21,7 @@ if ($Logo -and (Test-Path $Logo)) {
   $pic.SizeMode = 'Zoom'
   $pic.Size = New-Object System.Drawing.Size(76, 76)
   $pic.Location = New-Object System.Drawing.Point(192, 22)
-  $pic.Image = [System.Drawing.Image]::FromFile($Logo)
+  try { $pic.Image = [System.Drawing.Image]::FromFile($Logo) } catch {}
   $f.Controls.Add($pic)
 }
 
@@ -53,39 +53,91 @@ $f.Controls.Add($track)
 $pct = New-Label '0%' 202 9 $false ([System.Drawing.Color]::FromArgb(160, 166, 180))
 $note = New-Label 'Minecraft keeps running while the launcher updates.' 226 8 $false ([System.Drawing.Color]::FromArgb(110, 116, 130))
 
+$script:log = Join-Path $env:TEMP 'epic-launcher-update.log'
+function Log($m) { try { Add-Content -Path $script:log -Value ("[" + (Get-Date -Format 'HH:mm:ss') + "] " + $m) } catch {} }
+Log "Update to $Version, installer $Installer, app $App, launcher pid $LauncherPid"
+
+# The old launcher must be fully closed before the installer replaces its files.
+function Stop-OldLauncher {
+  if ($LauncherPid -gt 0) {
+    $deadline = (Get-Date).AddSeconds(15)
+    while ((Get-Process -Id $LauncherPid -ErrorAction SilentlyContinue) -and (Get-Date) -lt $deadline) { Start-Sleep -Milliseconds 200; [System.Windows.Forms.Application]::DoEvents() }
+  }
+  $dir = Split-Path -Parent $App
+  $left = Get-Process -ErrorAction SilentlyContinue | Where-Object { try { $_.Path -and $_.Path.StartsWith($dir, [System.StringComparison]::OrdinalIgnoreCase) } catch { $false } }
+  foreach ($p in $left) { Log "Closing leftover process $($p.Id) $($p.Path)"; try { $p.Kill() } catch {} }
+  if ($left) { Start-Sleep -Milliseconds 800 }
+}
+
+function Open-App {
+  $exe = $App
+  if (-not (Test-Path $exe)) { $exe = Join-Path $env:LOCALAPPDATA 'Programs\epic-launcher\Epic Launcher.exe' }
+  if (Test-Path $exe) { Log "Starting $exe"; try { Start-Process -FilePath $exe } catch { Log "Start failed: $_" } }
+  else { Log 'Launcher exe not found after the update' }
+}
+
 $script:start = Get-Date
 $script:proc = $null
 $script:doneAt = $null
 $script:value = 0.0
+$script:phase = 'wait'
 
 $timer = New-Object System.Windows.Forms.Timer
 $timer.Interval = 80
 $timer.Add_Tick({
-  $t = ((Get-Date) - $script:start).TotalSeconds
-  if ($script:proc -eq $null) {
-    if ($t -ge 1.2) {
-      $script:proc = Start-Process -FilePath $Installer -ArgumentList '--updated', '/S' -PassThru
+  try {
+    $t = ((Get-Date) - $script:start).TotalSeconds
+    if ($script:phase -eq 'wait') {
+      $target = 8 * [Math]::Min(1, $t / 1.2)
+      if ($t -ge 0.6) {
+        $timer.Stop()
+        Stop-OldLauncher
+        Log 'Running the installer silently'
+        $script:proc = Start-Process -FilePath $Installer -ArgumentList '--updated', '/S' -PassThru
+        $null = $script:proc.Handle
+        $script:phase = 'silent'
+        $script:start = Get-Date
+        $status.Text = 'Installing new files...'
+        $timer.Start()
+      }
+    } elseif (($script:phase -eq 'silent' -or $script:phase -eq 'visible') -and -not $script:proc.HasExited) {
+      $target = 8 + 84 * (1 - [Math]::Exp(-$t / 20))
+    } elseif ($script:phase -eq 'silent' -and $script:proc.ExitCode -ne 0) {
+      # The quiet install failed: show the normal installer so the player can finish the update.
+      Log "Silent install failed with code $($script:proc.ExitCode); opening the installer window"
+      $status.Text = 'Finishing the update in the installer window...'
+      $f.TopMost = $false
+      Stop-OldLauncher
+      $script:proc = Start-Process -FilePath $Installer -ArgumentList '--updated' -PassThru
       $null = $script:proc.Handle
-      $status.Text = 'Installing new files...'
+      $script:phase = 'visible'
+      $target = $script:value
+    } else {
+      if ($script:doneAt -eq $null) {
+        $script:doneAt = Get-Date
+        Log "Installer exited with code $($script:proc.ExitCode)"
+        if ($script:proc.ExitCode -eq 0) { $status.Text = 'Done! Starting Epic Launcher...' }
+        else { $status.Text = 'The update did not finish. Reopening Epic Launcher...' }
+        Open-App
+      }
+      $target = 100
+      if (((Get-Date) - $script:doneAt).TotalSeconds -ge 2.5) { $timer.Stop(); $f.Close() }
     }
-    $target = 8 * ($t / 1.2)
-  } elseif (-not $script:proc.HasExited) {
-    $ti = $t - 1.2
-    $target = 8 + 84 * (1 - [Math]::Exp(-$ti / 20))
-  } else {
-    if ($script:doneAt -eq $null) {
-      $script:doneAt = Get-Date
-      if ($script:proc.ExitCode -eq 0) { $status.Text = 'Done! Starting Epic Launcher...' }
-      else { $status.Text = 'The update did not finish. Reopening Epic Launcher...' }
-      Start-Process -FilePath $App
-    }
-    $target = 100
-    if (((Get-Date) - $script:doneAt).TotalSeconds -ge 2.5) { $timer.Stop(); $f.Close() }
+    $script:value = $script:value + ($target - $script:value) * 0.25
+    if ($target -eq 100 -and $script:value -gt 99.5) { $script:value = 100 }
+    $fill.Width = [int](360 * $script:value / 100)
+    $pct.Text = ([int]$script:value).ToString() + '%'
+  } catch {
+    Log "Update window error: $_"
+    $timer.Stop()
+    try { Start-Process -FilePath $Installer -ArgumentList '--updated' } catch { Open-App }
+    $f.Close()
   }
-  $script:value = $script:value + ($target - $script:value) * 0.25
-  if ($target -eq 100 -and $script:value -gt 99.5) { $script:value = 100 }
-  $fill.Width = [int](360 * $script:value / 100)
-  $pct.Text = ([int]$script:value).ToString() + '%'
 })
 $f.Add_Shown({ $timer.Start() })
-[void]$f.ShowDialog()
+try { [void]$f.ShowDialog() } catch {
+  Log "Window failed: $_"
+  Stop-OldLauncher
+  $p = Start-Process -FilePath $Installer -ArgumentList '--updated' -PassThru -Wait
+  Open-App
+}

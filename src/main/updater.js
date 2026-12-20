@@ -74,7 +74,7 @@ function init(send) {
     try { fs.writeFileSync(logo, fs.readFileSync(path.join(__dirname, '..', 'renderer', 'icon.png'))); } catch {}
     autoUpdater.autoInstallOnAppQuit = false;
     const child = spawn('powershell.exe', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-WindowStyle', 'Hidden', '-File', ps1,
-      '-Installer', inst, '-App', process.execPath, '-Version', String(last.version || ''), '-Logo', logo], { detached: true, stdio: 'ignore', windowsHide: true });
+      '-Installer', inst, '-App', process.execPath, '-Version', String(last.version || ''), '-Logo', logo, '-LauncherPid', String(process.pid)], { detached: true, stdio: 'ignore', windowsHide: true });
     child.on('error', () => { autoUpdater.autoInstallOnAppQuit = true; autoUpdater.quitAndInstall(false, true); });
     child.unref();
     setTimeout(() => app.quit(), 900);
