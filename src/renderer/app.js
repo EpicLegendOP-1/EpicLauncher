@@ -416,6 +416,7 @@ async function newInstanceModal() {
     btn.disabled = true;
     try {
       const inst = await call('instances:create', { name, gameVersion: st.ver, loader: st.loader, loaderVersion: st.loader === 'vanilla' ? null : st.lv, icon: st.icon });
+      if (st.customIcon) await api.call('instances:update', inst.id, { iconCustom: true }).catch(() => {});
       m.close();
       await refreshInstances();
       toast(`Created ${inst.name}`, 'ok');
@@ -808,12 +809,13 @@ async function renderInstSettings(inst) {
   const lbl = () => { $('#isMemLbl').textContent = $('#isMemDef').checked ? `(default, ${g.memory} MB)` : `${$('#isMem').value} MB`; $('#isMem').disabled = $('#isMemDef').checked; };
   $('#isMem').oninput = lbl; $('#isMemDef').onchange = lbl; lbl();
   let icon = inst.icon;
-  $('#isIcon').onclick = async () => { const i = await call('instances:pickIcon', null); if (i) { icon = i; $('#isIcon').innerHTML = instIcon({ icon }, 72); } };
+  let iconCustom = !!inst.iconCustom;
+  $('#isIcon').onclick = async () => { const i = await call('instances:pickIcon', null); if (i) { icon = i; iconCustom = true; $('#isIcon').innerHTML = instIcon({ icon }, 72); } };
   $('#isDel').onclick = () => deleteInstance(inst);
   $('#isChangeVer').onclick = () => changeVersionModal(inst);
   $('#isSave').onclick = async () => {
     await call('instances:update', inst.id, {
-      name: $('#isName').value.trim() || inst.name, icon,
+      name: $('#isName').value.trim() || inst.name, icon, iconCustom,
       memory: $('#isMemDef').checked ? null : +$('#isMem').value,
       jvmArgs: $('#isJvm').value.trim(), javaPath: $('#isJava').value.trim() || null,
       width: +$('#isW').value || null, height: +$('#isH').value || null,
@@ -1177,6 +1179,10 @@ async function epicCapes() {
   return CAPES;
 }
 
+async function toDataUrl(url) {
+  const b = await (await fetch(url)).blob();
+  return new Promise((res) => { const fr = new FileReader(); fr.onload = () => res(fr.result); fr.readAsDataURL(b); });
+}
 function loadImg(src) { return new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = src; }); }
 
 let skinViewer = null;
@@ -1202,6 +1208,7 @@ async function pageSkins() {
           <img class="prev" data-prev="${i}" alt=""><div class="n">${esc(x.name)}</div><span class="chip">${x.variant === 'slim' ? 'Slim arms' : 'Wide arms'}</span></div>`).join('')}</div>`
           : `<div class="empty card">${ic('shirt')}<div style="font-weight:700;color:var(--text);font-size:16px">No saved skins yet</div>
              <div>Click <b>Add skin</b> or drop a 64x64 skin PNG here.</div></div>`}
+        <div id="defSkins"></div>
         <div id="skCapes"></div>
         <div id="epicCapes"></div>
       </div>
@@ -1311,6 +1318,44 @@ async function pageSkins() {
   const selX = saved.find((k) => k.id === st.sel);
   if (selX) showSkin(selX.data, selX.variant);
 
+  // Default skins: Steve, Alex and the Epic Launcher skin
+  const DEFS = [['epic', 'Epic Launcher', 'classic'], ['steve', 'Steve', 'classic'], ['alex', 'Alex', 'slim']];
+  const defData = {};
+  $('#defSkins').innerHTML = `<div class="sec-title">${ic('user')} Default skins</div>
+    <div class="skin-grid">${DEFS.map(([k, n, v]) => `<div class="card skin-card" data-def="${k}"><img class="prev" data-defprev="${k}" alt="">
+      <div class="n">${n}</div><span class="chip">${v === 'slim' ? 'Slim arms' : 'Wide arms'}</span></div>`).join('')}</div>`;
+  for (const [k, , v] of DEFS) {
+    (async () => {
+      try {
+        defData[k] = k === 'epic' ? await toDataUrl('capes/epic-skin.png') : await api.call('skins:default', k);
+        const u = await skinThumb(defData[k], v === 'slim');
+        const im = $(`[data-defprev="${k}"]`); if (im) im.src = u;
+        // offline / no account: show Steve instead of an invisible player
+        const offline = !acct || acct.type !== 'msa';
+        if (offline && !st.sel && (k === (S.settings.offlineSkin || 'steve') || (k === 'epic' && !defData[S.settings.offlineSkin || 'steve']))) showSkin(defData[k], v);
+      } catch {
+        const card = $(`[data-def="${k}"]`); if (card) card.remove();
+      }
+    })();
+  }
+  for (const el of $$('[data-def]')) el.onclick = () => {
+    const [k, n, v] = DEFS.find((d) => d[0] === el.dataset.def);
+    if (!defData[k]) return;
+    st.sel = null;
+    $$('[data-sk],[data-def]').forEach((x) => x.classList.toggle('sel', x === el));
+    showSkin(defData[k], v);
+    const a2 = $('#skActions');
+    const msa = acct && acct.type === 'msa';
+    a2.innerHTML = `<button class="btn sm play" id="defUse">${ic('check')} ${msa ? 'Use this skin' : 'Use as offline skin'}</button>`;
+    $('#defUse').onclick = async () => {
+      if (!msa) { await saveSetting({ offlineSkin: k }); return toast(`${n} is now your offline skin in the launcher.`, 'ok'); }
+      $('#defUse').disabled = true;
+      try { await api.call('skins:applyData', defData[k], v); toast(`Skin changed to ${n}! Rejoin worlds to see it.`, 'ok'); }
+      catch (e) { toast(e.message, 'err'); }
+      $('#defUse').disabled = false;
+    };
+  };
+
   // Epic Capes (free)
   const capes = await epicCapes();
   const eq = S.settings.epicCape || null;
@@ -1358,6 +1403,10 @@ function addSkinModal(presetPath) {
 async function refreshInstances() {
   try { S.instances = await api.call('instances:list'); } catch {}
   // give every instance without a picture an automatic one
+  if (!S.settings.blockIcons) {
+    for (const i of S.instances) if (i.icon && !i.iconCustom && (await isOldAutoIcon(i.icon))) i.icon = null;
+    saveSetting({ blockIcons: true });
+  }
   for (const i of S.instances) {
     if (!i.icon) {
       i.icon = autoIcon(i.name, i.loader);
@@ -1377,39 +1426,104 @@ const FONT5 = {
   4: '101101111001001', 5: '111100110001110', 6: '011100110101010', 7: '111001010010010', 8: '010101010101010', 9: '010101011001110',
 };
 function hashStr(str) { let h = 2166136261; for (const ch of String(str)) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; }
+const BLOCKS = {
+  tnt: { bg: ['#ff6a3d', '#7a1020'], draw(px, r) {
+    for (let y = 0; y < 12; y++) for (let x = 0; x < 12; x++) px(x, y, y % 3 === 0 ? '#b3261e' : r() < 0.2 ? '#e0453a' : '#d23a2f');
+    for (let y = 4; y < 8; y++) for (let x = 0; x < 12; x++) px(x, y, r() < 0.15 ? '#e8e2d8' : '#f6f1e8');
+    for (const [x, y] of [[2,5],[3,5],[4,5],[3,6],[6,5],[6,6],[7,5],[8,6],[8,5],[10,5],[11,5],[10,6]]) px(x - 1, y, '#2a2a2a');
+    for (let x = 0; x < 12; x++) { px(x, 0, '#7d1a14'); px(x, 11, '#7d1a14'); }
+  } },
+  furnace: { bg: ['#ffb547', '#3b2a1a'], draw(px, r) {
+    for (let y = 0; y < 12; y++) for (let x = 0; x < 12; x++) px(x, y, ['#7d7d7d', '#8c8c8c', '#6e6e6e'][Math.floor(r() * 3)]);
+    for (let x = 0; x < 12; x++) px(x, 0, '#5a5a5a');
+    for (let y = 6; y < 11; y++) for (let x = 3; x < 9; x++) px(x, y, '#151515');
+    for (let x = 3; x < 9; x++) { px(x, 10, r() < 0.5 ? '#ffb300' : '#ff6f00'); if (r() < 0.7) px(x, 9, '#ff8f00'); if (r() < 0.35) px(x, 8, '#ffd54f'); }
+    for (let x = 2; x < 10; x++) px(x, 5, '#4a4a4a');
+  } },
+  chest: { bg: ['#ffd66b', '#6b3b12'], draw(px, r) {
+    for (let y = 0; y < 12; y++) for (let x = 0; x < 12; x++) px(x, y, r() < 0.25 ? '#8a5a2b' : '#a0692f');
+    for (let x = 0; x < 12; x++) { px(x, 0, '#5c3715'); px(x, 4, '#3d240e'); px(x, 11, '#5c3715'); }
+    for (let y = 0; y < 12; y++) { px(0, y, '#5c3715'); px(11, y, '#5c3715'); }
+    for (const [x, y] of [[5,3],[6,3],[5,4],[6,4],[5,5],[6,5]]) px(x, y, '#d9d9d9');
+    px(5, 5, '#8f8f8f'); px(6, 5, '#8f8f8f');
+  } },
+  craft: { bg: ['#9ee37d', '#2f5d2a'], draw(px, r) {
+    for (let y = 0; y < 12; y++) for (let x = 0; x < 12; x++) px(x, y, r() < 0.3 ? '#9c6b3c' : '#b07a45');
+    for (let i = 0; i < 12; i++) { px(i, 0, '#5b3a1c'); px(i, 11, '#5b3a1c'); px(0, i, '#5b3a1c'); px(11, i, '#5b3a1c'); }
+    for (let i = 1; i < 11; i++) { px(i, 4, '#6e4523'); px(4, i, '#6e4523'); px(i, 8, '#6e4523'); px(8, i, '#6e4523'); }
+    for (const [x, y] of [[2,2],[3,1],[6,2],[6,1],[10,2],[9,3]]) px(x, y, '#c8c8c8');
+  } },
+  grass: { bg: ['#7fd3ff', '#2a5ea8'], draw(px, r) {
+    for (let y = 0; y < 12; y++) for (let x = 0; x < 12; x++) px(x, y, ['#866043', '#79553a', '#96704f'][Math.floor(r() * 3)]);
+    for (let x = 0; x < 12; x++) { const d = 2 + Math.floor(r() * 3); for (let y = 0; y < d; y++) px(x, y, r() < 0.3 ? '#5fae3a' : '#6cc644'); }
+  } },
+  ore: { bg: ['#6ff3ff', '#14425c'], draw(px, r) {
+    for (let y = 0; y < 12; y++) for (let x = 0; x < 12; x++) px(x, y, ['#7a7a7a', '#878787', '#6c6c6c'][Math.floor(r() * 3)]);
+    for (const [cx, cy] of [[2,2],[7,3],[4,7],[9,8]]) for (const [dx, dy] of [[0,0],[1,0],[0,1],[1,1]]) px(cx + dx, cy + dy, (dx + dy) % 2 ? '#3fe0e8' : '#9ff7ff');
+  } },
+  pumpkin: { bg: ['#ffcf5c', '#5a2a0a'], draw(px, r) {
+    for (let y = 0; y < 12; y++) for (let x = 0; x < 12; x++) px(x, y, x % 3 === 0 ? '#d9771b' : r() < 0.2 ? '#f39a2e' : '#e8891f');
+    for (const [x, y] of [[2,3],[3,3],[8,3],[9,3],[2,4],[9,4],[3,7],[4,8],[5,8],[6,8],[7,8],[8,7]]) px(x, y, '#3a1a05');
+    for (const [x, y] of [[3,4],[8,4],[5,7],[6,7]]) px(x, y, '#ffd34d');
+  } },
+  slime: { bg: ['#c6ff8a', '#2d6b1e'], draw(px, r) {
+    for (let y = 0; y < 12; y++) for (let x = 0; x < 12; x++) px(x, y, r() < 0.25 ? '#77c856' : '#83d863');
+    for (let y = 2; y < 10; y++) for (let x = 2; x < 10; x++) px(x, y, '#6cb84f');
+    for (const [x, y] of [[3,4],[4,4],[7,4],[8,4],[3,5],[8,5],[6,8]]) px(x, y, '#1f3d14');
+  } },
+  lava: { bg: ['#ffe066', '#7a1800'], draw(px, r) {
+    for (let y = 0; y < 12; y++) for (let x = 0; x < 12; x++) { const v = Math.sin(x * 0.9 + y * 0.6) + r() * 0.8; px(x, y, v > 1 ? '#ffd23f' : v > 0.2 ? '#ff8c1a' : '#d9420b'); }
+  } },
+  ice: { bg: ['#e0f4ff', '#3b6fa8'], draw(px, r) {
+    for (let y = 0; y < 12; y++) for (let x = 0; x < 12; x++) px(x, y, r() < 0.3 ? '#9cc8f2' : '#b5d8f7');
+    for (let i = 0; i < 6; i++) { px(2 + i, 8 - i, '#ffffff'); px(5 + i, 10 - i, '#e8f5ff'); }
+  } },
+};
+const BLOCK_KEYS = Object.keys(BLOCKS);
 function autoIcon(name, loader, seed = 0) {
   const N = 16, P = 8;
   const c = document.createElement('canvas');
   c.width = c.height = N * P;
   const x = c.getContext('2d');
-  let h = hashStr(name + ':' + seed);
-  const rnd = () => { h ^= h << 13; h ^= h >>> 17; h ^= h << 5; return ((h >>> 0) % 1000) / 1000; };
-  const hue = Math.floor(rnd() * 360), hue2 = (hue + 40 + Math.floor(rnd() * 80)) % 360;
-  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
-    const t = (i + j) / (2 * N);
-    const l = 42 + (rnd() - 0.5) * 10 - t * 10;
-    x.fillStyle = `hsl(${Math.round(hue + (hue2 - hue) * t)} 70% ${l}%)`;
-    x.fillRect(i * P, j * P, P, P);
-  }
-  // top highlight + bottom shade, like a block
-  x.fillStyle = 'rgba(255,255,255,.18)'; x.fillRect(0, 0, N * P, P);
-  x.fillStyle = 'rgba(0,0,0,.22)'; x.fillRect(0, (N - 1) * P, N * P, P);
-  // big letter
-  const ch = (String(name).trim().toUpperCase().match(/[A-Z0-9]/) || ['E'])[0];
-  const g = FONT5[ch] || FONT5.E;
-  const sc = 2, ox = Math.floor((N - 3 * sc) / 2), oy = Math.floor((N - 5 * sc) / 2);
-  for (let k = 0; k < 15; k++) if (g[k] === '1') {
-    const gx = ox + (k % 3) * sc, gy = oy + Math.floor(k / 3) * sc;
-    x.fillStyle = 'rgba(0,0,0,.35)'; x.fillRect((gx + 0.5) * P, (gy + 0.5) * P, sc * P, sc * P);
-    x.fillStyle = '#fff'; x.fillRect(gx * P, gy * P, sc * P, sc * P);
-  }
-  // loader badge dot
-  if (loader && loader !== 'vanilla') {
-    x.fillStyle = loader === 'fabric' ? '#f5d6a0' : '#c49bff';
-    x.fillRect((N - 4) * P, P, 3 * P, 3 * P);
-    x.fillStyle = 'rgba(0,0,0,.3)'; x.fillRect((N - 4) * P, 3 * P, 3 * P, P);
-  }
+  let h = hashStr(name + ':' + seed) || 1;
+  const r = () => { h ^= h << 13; h ^= h >>> 17; h ^= h << 5; return ((h >>> 0) % 10000) / 10000; };
+  const key = BLOCK_KEYS[hashStr(name + '#' + seed) % BLOCK_KEYS.length];
+  const blk = BLOCKS[key];
+  const g = x.createLinearGradient(0, 0, N * P, N * P);
+  g.addColorStop(0, blk.bg[0]); g.addColorStop(1, blk.bg[1]);
+  x.fillStyle = g; x.fillRect(0, 0, N * P, N * P);
+  // sparkles
+  x.fillStyle = 'rgba(255,255,255,.35)';
+  for (let i = 0; i < 6; i++) x.fillRect(Math.floor(r() * N) * P, Math.floor(r() * N) * P, P / 2, P / 2);
+  // shadow under the block
+  x.fillStyle = 'rgba(0,0,0,.30)'; x.fillRect(3 * P, 14 * P, 12 * P, P);
+  x.fillRect(14 * P, 3 * P, P, 12 * P);
+  const px = (bx, by, col) => { x.fillStyle = col; x.fillRect((2 + bx) * P, (2 + by) * P, P, P); };
+  blk.draw(px, r);
+  // bevel: light top-left, dark bottom-right
+  x.fillStyle = 'rgba(255,255,255,.18)'; x.fillRect(2 * P, 2 * P, 12 * P, P / 2); x.fillRect(2 * P, 2 * P, P / 2, 12 * P);
+  x.fillStyle = 'rgba(0,0,0,.18)'; x.fillRect(2 * P, 13.5 * P, 12 * P, P / 2); x.fillRect(13.5 * P, 2 * P, P / 2, 12 * P);
   return c.toDataURL('image/png');
+}
+// was this picture made by the old letter style auto icon? (128x128 pixel grid, solid 8x8 cells)
+function isOldAutoIcon(dataUrl) {
+  return new Promise((res) => {
+    if (!/^data:image\/png/.test(dataUrl || '')) return res(false);
+    const im = new Image();
+    im.onload = () => {
+      if (im.width !== 128 || im.height !== 128) return res(false);
+      const c = document.createElement('canvas'); c.width = c.height = 128;
+      const x = c.getContext('2d'); x.drawImage(im, 0, 0);
+      const d = x.getImageData(0, 0, 128, 128).data;
+      const at = (px, py) => d.slice((py * 128 + px) * 4, (py * 128 + px) * 4 + 3).join(',');
+      // old style: top row is a light highlight band over the whole width and the cells are solid
+      let solid = true;
+      for (const [cx, cy] of [[1, 1], [5, 9], [9, 3], [12, 12]]) if (at(cx * 8, cy * 8) !== at(cx * 8 + 7, cy * 8 + 7)) solid = false;
+      res(solid && at(0, 0) !== at(0, 127));
+    };
+    im.onerror = () => res(false);
+    im.src = dataUrl;
+  });
 }
 
 async function render() {

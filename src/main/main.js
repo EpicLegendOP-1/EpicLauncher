@@ -112,7 +112,7 @@ handle('instances:pickIcon', async (id) => {
   if (buf.length > 2_000_000) throw new Error('Image is too big (max 2 MB)');
   const ext = path.extname(r.filePaths[0]).slice(1).replace('jpg', 'jpeg');
   const icon = `data:image/${ext};base64,${buf.toString('base64')}`;
-  if (id) instances.update(id, { icon });
+  if (id) instances.update(id, { icon, iconCustom: true });
   return icon;
 });
 
@@ -233,3 +233,18 @@ handle('shell:openRelease', (url) => { if (/^https:\/\/github\.com\/EpicLegendOP
 
 handle('news:get', () => news.getNews());
 handle('shell:openNews', (url) => { if (/^https:\/\/(www\.minecraft\.net|github\.com\/EpicLegendOP-1\/EpicLauncher)\//.test(url)) shell.openExternal(url); return true; });
+
+// default skins (Steve / Alex), fetched at runtime and cached
+const defaultSkinCache = {};
+handle('skins:default', async (k) => {
+  if (!['steve', 'alex'].includes(k)) throw new Error('unknown');
+  if (defaultSkinCache[k]) return defaultSkinCache[k];
+  const r = await fetch(`https://mc-heads.net/skin/MHF_${k === 'steve' ? 'Steve' : 'Alex'}`);
+  if (!r.ok) throw new Error('Could not load default skin');
+  defaultSkinCache[k] = 'data:image/png;base64,' + Buffer.from(await r.arrayBuffer()).toString('base64');
+  return defaultSkinCache[k];
+});
+handle('skins:applyData', async (data, variant) => {
+  const list = skins.addFromData(data, null, variant);
+  return skins.apply(list[0].id);
+});

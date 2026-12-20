@@ -1,6 +1,12 @@
 {
   "items": [
     {
+      "version": "1.3.2",
+      "date": "2026-12-20T13:45:00Z",
+      "title": "Block pictures, Epic skin and logo cape",
+      "text": "Instances now get cool block pictures (explosive, furnace, chest and more) with custom backgrounds. Offline players show as Steve or Alex, and there is a new Epic Launcher skin and Epic Logo cape."
+    },
+    {
       "version": "1.3.1",
       "date": "2026-12-20T13:30:00Z",
       "title": "Smoother updates",
