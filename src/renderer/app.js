@@ -477,13 +477,27 @@ async function pageHome() {
   let lib = S.instances.filter((i) => i.name.toLowerCase().includes(q.toLowerCase()));
   if (sort === 'name') lib.sort((a, b) => a.name.localeCompare(b.name));
   if (sort === 'created') lib.sort((a, b) => (b.created || 0) - (a.created || 0));
+  const acct = S.accounts.accounts.find((x) => x.id === S.accounts.selected);
+  const hour = new Date().getHours();
+  const greet = hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
   main.innerHTML = `
+    <div class="home-hero">
+      <img src="icon.png" class="hero-logo" alt="">
+      <div style="flex:1;min-width:0">
+        <div class="hero-kicker">${greet}${acct ? ', ' + esc(acct.name) : ''}</div>
+        <div class="hero-title"><b>Epic</b> Launcher</div>
+        <div class="muted">${S.instances.length} instance${S.instances.length === 1 ? '' : 's'} · ${S.running.size ? S.running.size + ' running' : 'ready to play'}</div>
+      </div>
+      <button class="btn primary" id="heroNew">${ic('plus')} New instance</button>
+    </div>
     ${recent.length ? `<h1>Jump in</h1><div class="jump">${recent.map((i) => `
       <div class="card"> ${instIcon(i, 56)}
         <div style="flex:1;cursor:pointer" data-open="${i.id}"><div class="t">${esc(i.name)}</div><div class="muted">${loaderName(i.loader)} ${esc(i.gameVersion)} · ${ago(i.lastPlayed)}</div></div>
         <button class="btn ${S.running.has(i.id) ? 'stop' : 'play'}" data-play="${i.id}">${ic(S.running.has(i.id) ? 'stop' : 'play')} ${S.running.has(i.id) ? 'Stop' : 'Play'}</button>
       </div>`).join('')}</div>` : ''}
-    <h2 style="${recent.length ? '' : 'margin-top:0'}">Library</h2>
+    <h2 class="row">${ic('sparkles')} News</h2>
+    <div class="news" id="newsRow"><div class="muted">Loading news…</div></div>
+    <h2>Library</h2>
     <div class="toolbar">
       <div class="search">${ic('search')}<input id="libSearch" placeholder="Search ${S.instances.length} instances..." value="${esc(q)}"></div>
       <select id="libSort"><option value="played">Last played</option><option value="name">Name</option><option value="created">Date created</option></select>
@@ -502,10 +516,25 @@ async function pageHome() {
   $('#libSearch').oninput = (e) => { S.route.q = e.target.value; pageHome().then(() => { const s = $('#libSearch'); s.focus(); s.setSelectionRange(s.value.length, s.value.length); }); };
   $('#libSort').onchange = (e) => { S.route.sort = e.target.value; pageHome(); };
   $('#newBtn').onclick = newInstanceModal;
+  $('#heroNew').onclick = newInstanceModal;
+  renderNews();
   if ($('#newBtn2')) $('#newBtn2').onclick = newInstanceModal;
   $('#impBtn').onclick = importMrpack;
   for (const el of $$('[data-open]')) el.onclick = (e) => { if (!e.target.closest('[data-play]')) go({ page: 'instance', id: el.dataset.open, tab: 'content' }); };
   for (const b of $$('[data-play]')) b.onclick = (e) => { e.stopPropagation(); playToggle(b.dataset.play); };
+}
+
+async function renderNews() {
+  if (!S.news) { try { S.news = await api.call('news:get'); } catch { S.news = []; } }
+  const row = $('#newsRow');
+  if (!row) return;
+  if (!S.news.length) { row.innerHTML = '<div class="muted">No news right now. Check your internet connection.</div>'; return; }
+  row.innerHTML = S.news.slice(0, 8).map((n, i) => `<div class="card news-card ${n.source}" data-news="${i}">
+    ${n.image ? `<div class="nimg" style="background-image:url('${esc(n.image)}')"></div>` : `<div class="nimg epic"><img src="icon.png" alt=""></div>`}
+    <div class="nb"><span class="chip ${n.source === 'epic' ? 'loader' : ''}">${esc(n.tag)}</span>
+      <div class="nt">${esc(n.title)}</div><div class="nx">${esc(n.text)}</div><div class="muted small">${n.date ? ago(n.date) : ''}</div></div></div>`).join('');
+  for (const c of $$('[data-news]', row)) c.onclick = () => api.call('shell:openNews', S.news[+c.dataset.news].url);
+  stagger(row.parentElement);
 }
 
 const KIND_TABS = [['mod', 'Mods'], ['resourcepack', 'Resource Packs'], ['shader', 'Shaders']];

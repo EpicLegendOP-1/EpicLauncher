@@ -13,6 +13,7 @@ const modrinth = require('./modrinth');
 const auth = require('./auth');
 const { prepareLaunch, startProcess } = require('./launch');
 const skins = require('./skins');
+const news = require('./news');
 const updaterMod = require('./updater');
 let updater = null;
 
@@ -218,3 +219,6 @@ handle('skins:cape', (id) => skins.setCape(id));
 handle('update:check', () => (updater ? updater.check() : { state: 'none' }));
 handle('update:install', () => { if (updater) updater.install(); return true; });
 handle('shell:openRelease', (url) => { if (/^https:\/\/github\.com\/EpicLegendOP-1\/EpicLauncher\//i.test(url)) shell.openExternal(url); return true; });
+
+handle('news:get', () => news.getNews());
+handle('shell:openNews', (url) => { if (/^https:\/\/(www\.minecraft\.net|github\.com\/EpicLegendOP-1\/EpicLauncher)\//.test(url)) shell.openExternal(url); return true; });
