@@ -20,6 +20,9 @@ const ICONS = {
   folder: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
   download: '<path d="M12 3v12M7 10l5 5 5-5M5 21h14"/>',
   heart: '<path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8z"/>',
+  anvil: '<path d="M4 7h13a3 3 0 0 0 3-3h1v4a4 4 0 0 1-4 4h-2v3h-6v-3H7a3 3 0 0 1-3-3z"/><path d="M7 20h10M9 15l-1 5M15 15l1 5"/>',
+  hammer: '<path d="M14 6l4 4M3 21l9-9M13 3l8 8-3 3-8-8z"/>',
+  hourglass: '<path d="M6 3h12M6 21h12M7 3c0 5 10 7 10 9s-10 4-10 9M17 3c0 5-10 7-10 9s10 4 10 9"/>',
   clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
   tag: '<path d="M20 12l-8 8-9-9V3h8z"/><circle cx="7.5" cy="7.5" r="1.5"/>',
   timer: '<circle cx="12" cy="13" r="8"/><path d="M12 9v4M9 2h6"/>',
@@ -75,7 +78,8 @@ function ago(t) {
   for (const [sec, name] of u) if (s >= sec) { const v = Math.floor(s / sec); return `${v} ${name}${v > 1 ? 's' : ''} ago`; }
 }
 const fmtTime = (sec) => { sec = sec || 0; const h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60); return h ? `${h}h ${m}m` : `${m} minutes`; };
-const loaderName = (l) => ({ vanilla: 'Vanilla', fabric: 'Fabric', quilt: 'Quilt' }[l] || l);
+const loaderName = (l) => ({ vanilla: 'Vanilla', fabric: 'Fabric', quilt: 'Quilt', forge: 'Forge', neoforge: 'NeoForge', legacyfabric: 'Legacy Fabric' }[l] || l);
+const ALL_LOADERS = ['vanilla', 'fabric', 'quilt', 'forge', 'neoforge', 'legacyfabric'];
 function instIcon(i, size = 48) {
   if (i && i.icon) return `<img class="icon-img" src="${esc(i.icon)}" style="width:${size}px;height:${size}px" alt="">`;
   return `<div class="icon-ph" style="width:${size}px;height:${size}px">${ic('box')}</div>`;
@@ -323,6 +327,9 @@ async function newInstanceModal() {
     ['vanilla', 'Vanilla', 'The pure game, no mods.', 'box'],
     ['fabric', 'Fabric', 'Light and fast. Most popular for mods like Sodium and Iris.', 'sparkles'],
     ['quilt', 'Quilt', 'Fabric-compatible, with extra features.', 'layout'],
+    ['forge', 'Forge', 'The classic mod loader, from 1.6 to today, including 1.8.9 and 1.12.2.', 'anvil'],
+    ['neoforge', 'NeoForge', 'The modern Forge, for 1.20.2 and newer.', 'hammer'],
+    ['legacyfabric', 'Legacy Fabric', 'Fabric for old versions, 1.3 to 1.13.2 (great for 1.8.9 PvP).', 'hourglass'],
   ];
   const m = modal(`
     <div class="ni-head"><div><div class="ni-kicker">New instance</div><h3 style="margin:0">Create your world</h3></div><button class="iconbtn" data-close>${ic('x')}</button></div>
@@ -387,7 +394,7 @@ async function newInstanceModal() {
     sel.innerHTML = '<option>Loading…</option>';
     try {
       st.lvs = await api.call('versions:loader', st.loader, st.ver);
-      sel.innerHTML = st.lvs.map((x) => `<option value="${esc(x.version)}">${esc(x.version)}${x.stable ? '' : ' (beta)'}</option>`).join('') || `<option value="">Not available for ${esc(st.ver)}</option>`;
+      sel.innerHTML = st.lvs.map((x) => `<option value="${esc(x.version)}">${esc(x.version)}${x.recommended ? ' (recommended)' : x.stable ? '' : ' (beta)'}</option>`).join('') || `<option value="">Not available for ${esc(st.ver)}</option>`;
       const s1 = st.lvs.find((x) => x.stable) || st.lvs[0];
       st.lv = s1 ? s1.version : null;
       if (st.lv) sel.value = st.lv;
@@ -831,7 +838,7 @@ async function changeVersionModal(inst) {
   const st = { loader: inst.loader };
   const m = modal(`<h3>Change version <button class="iconbtn" data-close>${ic('x')}</button></h3>
     <div class="form"><div class="muted">Mods may stop working if they don't support the new version. Use Check updates afterwards.</div>
-      <label>Loader <div class="seg">${['vanilla', 'fabric', 'quilt'].map((l) => `<button data-l="${l}" class="${l === inst.loader ? 'active' : ''}">${loaderName(l)}</button>`).join('')}</div></label>
+      <label>Loader <div class="seg">${ALL_LOADERS.map((l) => `<button data-l="${l}" class="${l === inst.loader ? 'active' : ''}">${loaderName(l)}</button>`).join('')}</div></label>
       <label>Game version <select id="cvVer"></select></label>
       <label id="cvLvW">Loader version <select id="cvLv"></select></label></div>
     <div class="actions"><button class="btn" data-close>Cancel</button><button class="btn primary" id="cvOk">Save</button></div>`);
@@ -892,7 +899,7 @@ async function pageDiscover() {
             <button class="btn sm ghost" id="unlockL">${r.unlockLoader ? 'Lock' : 'Unlock'}</button></div></div>` : ''}
           <div class="muted small">Filters are locked to this instance so everything you install is compatible.</div>`
         : `<div><div class="lbl">Game version</div><select id="fGv" style="width:100%"><option value="">Any version</option></select></div>
-          ${r.type === 'mod' || r.type === 'modpack' ? `<div><div class="lbl">Loader</div><select id="fLoader" style="width:100%"><option value="">Any loader</option><option value="fabric">Fabric</option><option value="quilt">Quilt</option></select></div>` : ''}
+          ${r.type === 'mod' || r.type === 'modpack' ? `<div><div class="lbl">Loader</div><select id="fLoader" style="width:100%"><option value="">Any loader</option><option value="fabric">Fabric</option><option value="quilt">Quilt</option><option value="forge">Forge</option><option value="neoforge">NeoForge</option><option value="legacyfabric">Legacy Fabric</option></select></div>` : ''}
           <div class="muted small">Tip: open an instance and click <b>Add content</b> to install straight into it.</div>`}
       </div></div>
     </div>`;
@@ -935,7 +942,7 @@ async function pageDiscover() {
         ${projIcon(h.icon_url, 80)}
         <div class="body"><div class="t">${esc(h.title)} <span class="by">by ${esc(h.author)}</span></div>
           <div class="desc">${esc(h.description)}</div>
-          <div class="row" style="flex-wrap:wrap;gap:6px">${(h.display_categories || h.categories || []).slice(0, 5).map((c) => `<span class="chip ${['fabric', 'quilt', 'forge', 'neoforge'].includes(c) ? 'loader' : ''}">${esc(c)}</span>`).join('')}</div></div>
+          <div class="row" style="flex-wrap:wrap;gap:6px">${(h.display_categories || h.categories || []).slice(0, 5).map((c) => `<span class="chip ${['fabric', 'quilt', 'forge', 'neoforge', 'legacy-fabric'].includes(c) ? 'loader' : ''}">${esc(c)}</span>`).join('')}</div></div>
         <div class="side">
           ${installed[h.project_id] ? `<button class="btn sm installed-btn" disabled>${ic('check')} Installed</button>`
             : `<button class="btn sm primary" data-inst-btn="${i}">${ic('download')} ${r.type === 'modpack' ? 'Install modpack' : 'Install'}</button>`}
@@ -1001,7 +1008,7 @@ async function projectModal(projectId, instId) {
   try {
     const inst = instId ? S.instances.find((i) => i.id === instId) : null;
     const p = await api.call('mr:project', projectId);
-    const opts = inst ? { gameVersions: [inst.gameVersion], loaders: p.project_type === 'mod' && inst.loader !== 'vanilla' ? (inst.loader === 'quilt' ? ['quilt', 'fabric'] : [inst.loader]) : undefined } : {};
+    const opts = inst ? { gameVersions: [inst.gameVersion], loaders: p.project_type === 'mod' && inst.loader !== 'vanilla' ? (inst.loader === 'quilt' ? ['quilt', 'fabric'] : inst.loader === 'legacyfabric' ? ['legacy-fabric'] : [inst.loader]) : undefined } : {};
     const versions = await api.call('mr:versions', projectId, opts);
     m.el.innerHTML = `
       <h3><span class="row">${projIcon(p.icon_url, 56)}<span><div>${esc(p.title)}</div><div class="muted small" style="font-weight:400">${esc(p.description)}</div></span></span>

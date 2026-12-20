@@ -5,7 +5,8 @@ const { spawn, execFileSync } = require('child_process');
 const AdmZip = require('adm-zip');
 const { P, readJson } = require('./paths');
 const { download, downloadMany } = require('./net');
-const { resolveProfile } = require('./versions');
+const { resolveProfile, getVanillaJson } = require('./versions');
+const { ensureForge } = require('./forge');
 const { ensureJava } = require('./java');
 
 const OS_NAME = process.platform === 'win32' ? 'windows' : process.platform === 'darwin' ? 'osx' : 'linux';
@@ -74,6 +75,14 @@ function planLibraries(libraries) {
       if (c) {
         const p = path.join(P.libraries, c.path);
         jobs.push({ url: c.url, path: p, sha1: c.sha1, size: c.size });
+        nativeJars.push({ path: p, exclude: (lib.extract || {}).exclude });
+      } else if (!dl.classifiers && lib.name) {
+        // Maven-style natives (Legacy Fabric's LWJGL 2, old Forge)
+        const [g, a, v] = lib.name.split(':');
+        const rel = mavenPath(`${g}:${a}:${v}:${key}`);
+        const base = (lib.url || 'https://libraries.minecraft.net/').replace(/\/?$/, '/');
+        const p = path.join(P.libraries, rel);
+        jobs.push({ url: base + rel, path: p });
         nativeJars.push({ path: p, exclude: (lib.extract || {}).exclude });
       }
     }
@@ -156,18 +165,39 @@ function buildArgs(list, vars, features) {
 async function prepareLaunch(inst, account, settings, onProgress) {
   const gameDir = inst.dir;
   onProgress('Fetching version info', 0, 1);
-  const { profile, vanilla } = await resolveProfile(inst);
+  const vanillaFirst = await getVanillaJson(inst.gameVersion);
 
   // Java
-  const component = (vanilla.javaVersion && vanilla.javaVersion.component) || 'jre-legacy';
+  const component = (vanillaFirst.javaVersion && vanillaFirst.javaVersion.component) || 'jre-legacy';
   let javaPath = inst.javaPath || settings.javaPath;
   if (!javaPath) javaPath = await ensureJava(component, onProgress);
 
   // Client jar
-  const clientJar = path.join(P.versions, vanilla.id, `${vanilla.id}.jar`);
-  const c = vanilla.downloads.client;
+  const vanillaJar = path.join(P.versions, vanillaFirst.id, `${vanillaFirst.id}.jar`);
+  const c = vanillaFirst.downloads.client;
   onProgress('Downloading Minecraft', 0, 1);
-  await download(c.url, clientJar, { sha1: c.sha1, size: c.size });
+  await download(c.url, vanillaJar, { sha1: c.sha1, size: c.size });
+
+  // Forge / NeoForge: run the installer once (needs Java and the client jar)
+  const isForge = inst.loader === 'forge' || inst.loader === 'neoforge';
+  if (isForge) {
+    await ensureForge(inst.loader, inst.gameVersion, inst.loaderVersion, {
+      javaPath, clientJar: vanillaJar, vanilla: vanillaFirst, onProgress,
+      log: (t) => console.log('[forge]', t.slice(-2000)),
+    });
+  }
+  const { profile, vanilla } = await resolveProfile(inst);
+
+  // Modern Forge ignores "${version_name}.jar" on its module path, like the official
+  // launcher's layout, so the client jar has to carry the profile's name.
+  let clientJar = vanillaJar;
+  if (isForge && profile.id !== vanilla.id) {
+    clientJar = path.join(P.versions, profile.id, `${profile.id}.jar`);
+    if (!fs.existsSync(clientJar) || fs.statSync(clientJar).size !== fs.statSync(vanillaJar).size) {
+      fs.mkdirSync(path.dirname(clientJar), { recursive: true });
+      fs.copyFileSync(vanillaJar, clientJar);
+    }
+  }
 
   // Libraries
   const plan = planLibraries(profile.libraries || []);

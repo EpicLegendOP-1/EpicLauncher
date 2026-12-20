@@ -87,6 +87,7 @@ function readJarInfo(file) {
     const qm = zip.getEntry('quilt.mod.json');
     const tm = zip.getEntry('META-INF/neoforge.mods.toml') || zip.getEntry('META-INF/mods.toml');
     const pm = zip.getEntry('pack.mcmeta');
+    const mi = zip.getEntry('mcmod.info');
     if (fm) {
       const j = JSON.parse(fm.getData().toString('utf8').replace(/^\uFEFF/, '').replace(/[\u0000-\u001f]+/g, ' '));
       info.title = j.name || j.id; info.version = j.version;
@@ -102,6 +103,15 @@ function readJarInfo(file) {
       const g = (k) => { const m = new RegExp(`^\\s*${k}\\s*=\\s*"([^"]*)"`, 'm').exec(t); return m && m[1]; };
       info.title = g('displayName'); info.version = g('version'); info.author = g('authors');
       iconPath = g('logoFile');
+    } else if (mi) {
+      try {
+        let j = JSON.parse(mi.getData().toString('utf8').replace(/^\uFEFF/, '').replace(/[\u0000-\u001f]+/g, ' '));
+        if (!Array.isArray(j)) j = j.modList || j.modlist || [];
+        const m = j[0] || {};
+        info.title = m.name || m.modid; info.version = m.version;
+        info.author = Array.isArray(m.authorList) ? m.authorList[0] : (Array.isArray(m.authors) ? m.authors[0] : null);
+        iconPath = m.logoFile || null;
+      } catch {}
     } else if (pm) {
       iconPath = 'pack.png';
     }

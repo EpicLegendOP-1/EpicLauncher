@@ -1,0 +1,7 @@
+{
+	"required": true,
+	"package": "com.epicstudios.epiclauncher.lite.mc.mixin",
+	"compatibilityLevel": "${mixin_java}",
+	"client": ["SessionAccessor", "HudMixin", "TitleScreenMixin", "RefreshMixin"],
+	"injectors": { "defaultRequire": 0 }
+}

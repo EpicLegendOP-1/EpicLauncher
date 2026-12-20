@@ -1,0 +1,15 @@
+{
+	"schemaVersion": 1,
+	"id": "epiclauncher",
+	"version": "${version}",
+	"name": "Epic Launcher",
+	"description": "Epic Launcher's watermark, title logo, themed buttons and account switcher.",
+	"authors": ["Epic Studios"],
+	"contact": { "sources": "https://github.com/EpicLegendOP-1/EpicLauncher" },
+	"license": "MIT",
+	"icon": "assets/epiclauncher/icon.png",
+	"environment": "client",
+	"entrypoints": { "client": ["com.epicstudios.epiclauncher.lite.mc.LiteMod"] },
+	"mixins": ["epiclauncher.mixins.json"],
+	"depends": { "fabricloader": ">=0.14.0", "minecraft": "${mc_range}" }
+}

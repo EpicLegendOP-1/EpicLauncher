@@ -1,0 +1,37 @@
+// Epic Launcher in-game mod for Legacy Fabric (Minecraft 1.8.9 - 1.12.2), yarn names.
+// Shares the version-free code in ../src/core with the Fabric build for 1.14 - 1.19.
+plugins { id 'legacy-looming' version '1.11.8' }
+
+def t = new Properties()
+file("targets/${project.target}.properties").withInputStream { t.load(it) }
+
+version = "${project.mod_version}+mc${t.minecraft_version}"
+group = 'com.epicstudios'
+base { archivesName = 'epiclauncher-mod' }
+layout.buildDirectory = file("build/${project.target}")
+
+repositories { maven { url = 'https://maven.legacyfabric.net/' } }
+
+sourceSets {
+	main {
+		java { srcDirs = ['../src/core/java'] + t.src.split(',').collect { "src/${it}/java" } }
+		resources { srcDirs = ['src/res/resources', '../src/core/resources'] }
+	}
+}
+
+dependencies {
+	minecraft "com.mojang:minecraft:${t.minecraft_version}"
+	mappings legacy.yarn(t.minecraft_version, t.yarn_build)
+	modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
+}
+
+processResources {
+	def props = [version: project.version, mc_range: t.mc_range]
+	inputs.properties props
+	filesMatching(['fabric.mod.json']) { expand props }
+}
+
+java { sourceCompatibility = 8; targetCompatibility = 8 }
+tasks.withType(JavaCompile).configureEach { options.release = 8; options.compilerArgs << '-Xlint:-options' }
+
+loom { runs { client { runDir = "run/${project.target}" } } }

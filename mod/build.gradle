@@ -5,7 +5,12 @@ plugins {
 
 def t = new Properties()
 file("targets/${project.target}.properties").withInputStream { t.load(it) }
-def obf = t.java == '21'
+// java 25 targets (26.x) are unobfuscated; everything older is remapped from Mojang names.
+def obf = t.java != '25'
+// "lite" targets (Minecraft 1.14 - 1.21.10, 26.1) use the version-free code in src/core plus a small
+// per-version layer, and don't need Fabric API unless the target sets fabric_api.
+def lite = t.lite == 'true'
+def fapi = t.fabric_api_version != null && t.fabric_api_version != ''
 apply plugin: (obf ? 'net.fabricmc.fabric-loom-remap' : 'net.fabricmc.fabric-loom')
 
 version = "${project.mod_version}+mc${t.minecraft_version}"
@@ -15,8 +20,13 @@ layout.buildDirectory = file("build/${project.target}")
 
 sourceSets {
 	main {
-		java { srcDirs = ['src/common/java'] + t.src.split(',').collect { "src/${it}/java" } }
-		resources { srcDirs = ['src/common/resources'] }
+		if (lite) {
+			java { srcDirs = ['src/core/java'] + t.src.split(',').collect { "src/${it}/java" } }
+			resources { srcDirs = ['src/core/resources'] + t.src.split(',').collect { "src/${it}/resources" } + (t.res ? t.res.split(',').collect { "src/${it}/resources" } : []) }
+		} else {
+			java { srcDirs = ['src/common/java'] + t.src.split(',').collect { "src/${it}/java" } }
+			resources { srcDirs = ['src/common/resources'] }
+		}
 	}
 }
 
@@ -25,7 +35,7 @@ dependencies {
 	if (obf) {
 		mappings loom.officialMojangMappings()
 		modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
-		modImplementation "net.fabricmc.fabric-api:fabric-api:${t.fabric_api_version}"
+		if (fapi) modImplementation "net.fabricmc.fabric-api:fabric-api:${t.fabric_api_version}"
 	} else {
 		implementation "net.fabricmc:fabric-loader:${project.loader_version}"
 		implementation "net.fabricmc.fabric-api:fabric-api:${t.fabric_api_version}"
@@ -33,7 +43,8 @@ dependencies {
 }
 
 processResources {
-	def props = [version: project.version, mc_range: t.mc_range, java: t.java]
+	duplicatesStrategy = DuplicatesStrategy.EXCLUDE // a lite layer's fabric.mod.json wins over src/common's
+	def props = [version: project.version, mc_range: t.mc_range, java: t.java, mixin_java: (t.java as int) >= 21 ? 'JAVA_21' : (t.java as int) >= 17 ? 'JAVA_17' : (t.java as int) >= 16 ? 'JAVA_16' : 'JAVA_8']
 	inputs.properties props
 	filesMatching(['fabric.mod.json', '*.mixins.json']) { expand props }
 }
@@ -42,7 +53,8 @@ tasks.withType(JavaCompile).configureEach { it.options.release = t.java as int }
 java {
 	sourceCompatibility = JavaVersion.toVersion(t.java)
 	targetCompatibility = JavaVersion.toVersion(t.java)
-	toolchain { languageVersion = JavaLanguageVersion.of(t.java as int) }
+	// Java 8 - 17 targets compile with the build JDK (21+) using --release.
+	toolchain { languageVersion = JavaLanguageVersion.of(Math.max(21, t.java as int)) }
 }
 
 loom {
