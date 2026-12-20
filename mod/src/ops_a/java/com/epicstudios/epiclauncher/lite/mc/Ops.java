@@ -5,6 +5,8 @@ import net.minecraft.resources.ResourceLocation;
 
 /** GuiGraphics calls that changed shape: 1.20.2 - 1.21.1. */
 final class Ops {
+	/** Screens draw their own background in render() (before 1.21.6). */
+	static final boolean MANUAL_BACKGROUND = true;
 	private Ops() {}
 	static void blit(GuiGraphics g, ResourceLocation id, int x, int y, int w, int h) {
 		com.mojang.blaze3d.systems.RenderSystem.enableBlend();

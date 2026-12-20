@@ -19,7 +19,7 @@ public class AccountsScreen extends Screen implements AccountUi.Host {
 	}
 
 	@Override public void render(GuiGraphics pose, int mx, int my, float delta) {
-		renderBackground(pose, mx, my, delta);
+		if (Ops.MANUAL_BACKGROUND) renderBackground(pose, mx, my, delta);
 		ui.paint(new DrawImpl(pose), mx, my);
 	}
 
