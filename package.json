@@ -1,7 +1,7 @@
 {
   "name": "epic-launcher",
   "productName": "Epic Launcher",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Epic Launcher - a Minecraft launcher with instances and Modrinth mods",
   "main": "src/main/main.js",
   "author": "Epic Launcher",
@@ -11,20 +11,41 @@
     "dist": "electron-builder --win"
   },
   "dependencies": {
-    "adm-zip": "^0.5.16"
+    "adm-zip": "^0.5.16",
+    "electron-updater": "^6.8.11"
   },
   "devDependencies": {
     "electron": "45.8.2",
-    "electron-builder": "^26.18.0"
+    "electron-builder": "^26.18.0",
+    "skinview3d": "^3.4.2"
   },
   "build": {
     "appId": "com.epiclauncher.app",
     "productName": "Epic Launcher",
     "artifactName": "Epic-Launcher-${version}.${ext}",
-    "directories": { "output": "dist", "buildResources": "build" },
-    "files": ["src/**/*", "package.json"],
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "src/**/*",
+      "package.json"
+    ],
     "win": {
-      "target": [ { "target": "nsis", "arch": ["x64"] }, { "target": "portable", "arch": ["x64"] } ],
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
       "icon": "build/icon.ico"
     },
     "nsis": {
@@ -32,8 +53,22 @@
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,
       "shortcutName": "Epic Launcher",
-      "artifactName": "Epic-Launcher-Setup-${version}.${ext}"
+      "artifactName": "Epic-Launcher-Setup-${version}.${ext}",
+      "deleteAppDataOnUninstall": false
     },
-    "portable": { "artifactName": "Epic-Launcher-${version}-portable.${ext}" }
-  }
+    "portable": {
+      "artifactName": "Epic-Launcher-${version}-portable.${ext}"
+    },
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "EpicLegendOP-1",
+        "repo": "EpicLauncher"
+      }
+    ],
+    "electronLanguages": [
+      "en-US"
+    ]
+  },
+  "repository": "https://github.com/EpicLegendOP-1/EpicLauncher"
 }

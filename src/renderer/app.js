@@ -37,6 +37,20 @@ const ICONS = {
   image: '<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="M21 15l-5-5L5 21"/>',
   sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
   upload: '<path d="M12 21V9M7 14l5-5 5 5M5 3h14"/>',
+  shirt: '<path d="M8 3l-5 3 2 5 3-1v11h8V10l3 1 2-5-5-3a4 4 0 0 1-8 0z"/>',
+  globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>',
+  camera: '<path d="M4 7h3l2-3h6l2 3h3v13H4z"/><circle cx="12" cy="13" r="4"/>',
+  palette: '<circle cx="12" cy="12" r="9"/><circle cx="8" cy="10" r="1.2"/><circle cx="12" cy="7.5" r="1.2"/><circle cx="16" cy="10" r="1.2"/><path d="M12 21a3 3 0 0 1 0-6h2"/>',
+  volume: '<path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16 9a4 4 0 0 1 0 6M19 6a8 8 0 0 1 0 12"/>',
+  sparkles: '<path d="M12 3l2 5 5 2-5 2-2 5-2-5-5-2 5-2zM19 15l1 2 2 1-2 1-1 2-1-2-2-1 2-1z"/>',
+  info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>',
+  sliders: '<path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/>',
+  cpu: '<rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/>',
+  minus: '<path d="M5 12h14"/>',
+  rocket: '<path d="M5 15c-1.5 1.5-2 5-2 5s3.5-.5 5-2M14 4c3-1 6-1 6-1s0 3-1 6l-7 7-5-5z"/><circle cx="15" cy="9" r="1.5"/>',
+  layout: '<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18"/>',
+  monitor: '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/>',
+  github: '<path d="M9 19c-4 1.5-4-2-6-2.5M15 21v-3.5a3 3 0 0 0-1-2.5c3 0 6-1.5 6-6.5a5 5 0 0 0-1.5-3.5 4.5 4.5 0 0 0 0-3.5S17 1.5 15 3a12 12 0 0 0-6 0C7 1.5 6 1.5 6 1.5a4.5 4.5 0 0 0 0 3.5A5 5 0 0 0 4.5 8.5c0 5 3 6.5 6 6.5a3 3 0 0 0-1 2.5V21"/>',
 };
 const ic = (n, cls = '') => `<svg class="i ${cls}" viewBox="0 0 24 24">${ICONS[n] || ''}</svg>`;
 
@@ -46,6 +60,7 @@ function toast(msg, kind = '') {
   el.className = `toast card ${kind}`;
   el.textContent = msg;
   $('#toasts').appendChild(el);
+  sfx.play(kind === 'err' ? 'error' : kind === 'ok' ? 'success' : 'open');
   setTimeout(() => el.remove(), kind === 'err' ? 7000 : 4000);
 }
 async function call(ch, ...args) {
@@ -81,7 +96,65 @@ const S = {
   tasks: new Map(),
   acctOpen: false,
   logs: new Map(),
+  settings: {},
+  update: null,
+  launch: null,
 };
+
+// ---------- appearance & sounds ----------
+function applySettings(st) {
+  S.settings = st;
+  const b = document.body;
+  b.dataset.theme = st.theme || 'dark';
+  b.dataset.font = st.font || 'jakarta';
+  b.dataset.anim = st.animations || 'full';
+  b.dataset.effects = st.effects === false ? 'off' : 'on';
+  const acc = st.accent || '#8b5cf6';
+  document.documentElement.style.setProperty('--accent', acc);
+  document.documentElement.style.setProperty('--accent-soft', acc + '29');
+  sfx.configure({ on: st.sounds !== false, volume: (st.volume ?? 60) / 100, hover: st.hoverSounds !== false });
+  $('#navSkins').classList.toggle('hidden', st.sidebarSkins === false);
+}
+async function saveSetting(patch) {
+  try { applySettings(await api.call('settings:set', patch)); } catch (e) { toast(e.message, 'err'); }
+}
+
+// global feel: click sounds, hover ticks, ripples, card tilt
+document.addEventListener('pointerdown', (e) => {
+  const b = e.target.closest('button, .inst-card, .result, .skin-card, [data-open]');
+  if (!b || b.disabled) return;
+  if (!b.dataset.sfx) sfx.play('click');
+  if (b.classList.contains('btn')) {
+    const r = b.getBoundingClientRect(), d = Math.max(r.width, r.height);
+    const rp = document.createElement('span');
+    rp.className = 'ripple';
+    rp.style.cssText = `width:${d}px;height:${d}px;left:${e.clientX - r.left - d / 2}px;top:${e.clientY - r.top - d / 2}px`;
+    b.appendChild(rp);
+    setTimeout(() => rp.remove(), 600);
+  }
+}, true);
+document.addEventListener('pointerover', (e) => {
+  const b = e.target.closest('.btn, .sbtn, .inst-card, .result, .skin-card, .tabs button, .theme-card');
+  if (b && !b.contains(e.relatedTarget)) sfx.play('hover');
+});
+document.addEventListener('pointermove', (e) => {
+  if (document.body.dataset.anim !== 'full') return;
+  const c = e.target.closest('.inst-card');
+  if (!c) return;
+  const r = c.getBoundingClientRect();
+  const x = (e.clientX - r.left) / r.width - 0.5, y = (e.clientY - r.top) / r.height - 0.5;
+  c.style.transform = `perspective(700px) rotateY(${x * 10}deg) rotateX(${-y * 10}deg) translateY(-4px)`;
+});
+document.addEventListener('pointerout', (e) => {
+  const c = e.target.closest('.inst-card');
+  if (c && !c.contains(e.relatedTarget)) c.style.transform = '';
+});
+function stagger(root = document) {
+  for (const list of $$('.grid, .results, .jump, .skin-grid, .worlds, .shots, tbody, .vlist', root)) {
+    list.classList.add('stagger');
+    [...list.children].forEach((c, i) => c.style.setProperty('--i', Math.min(i, 16)));
+  }
+}
 
 function go(route, push = true) {
   if (push) { S.back.push(S.route); S.fwd = []; }
@@ -95,7 +168,7 @@ function setupChrome() {
   $('#fwdBtn').innerHTML = ic('right');
   $('#backBtn').onclick = () => { if (S.back.length) { S.fwd.push(S.route); S.route = S.back.pop(); render(); } };
   $('#fwdBtn').onclick = () => { if (S.fwd.length) { S.back.push(S.route); S.route = S.fwd.pop(); render(); } };
-  const nav = { home: ['home', 'Home'], discover: ['compass', 'Discover content'], settings: ['gear', 'Settings'] };
+  const nav = { home: ['home', 'Home'], discover: ['compass', 'Discover content'], skins: ['shirt', 'Skins'], settings: ['gear', 'Settings'] };
   for (const b of $$('[data-nav]')) {
     const [i, t] = nav[b.dataset.nav];
     b.innerHTML = ic(i) + `<span class="tip">${t}</span>`;
@@ -103,11 +176,15 @@ function setupChrome() {
   }
   $('#sideNew').innerHTML = ic('plus') + '<span class="tip">Create new instance</span>';
   $('#sideNew').onclick = () => newInstanceModal();
+  $('#runningPill').onclick = () => {
+    if (S.launch) { S.launch.hidden = !S.launch.hidden; S.launch.min = false; sfx.play(S.launch.hidden ? 'close' : 'open'); renderLaunchPanel(); }
+    else if (S.running.size) { const id = [...S.running][0]; S.launch = { ...launchState(id), status: 'playing', step: 'window', started: Date.now(), hidden: false }; renderLaunchPanel(); }
+  };
 }
 
 function renderSidebar() {
   for (const b of $$('[data-nav]')) b.classList.toggle('active', S.route.page === b.dataset.nav && !S.route.inst);
-  $('#sideInstances').innerHTML = S.instances.slice(0, 6).map((i) => `
+  $('#sideInstances').innerHTML = S.instances.slice(0, S.settings.sidebarRecent ?? 5).map((i) => `
     <button class="sbtn ${S.route.page === 'instance' && S.route.id === i.id ? 'active' : ''}" data-inst="${esc(i.id)}">
       ${i.icon ? `<img src="${esc(i.icon)}" alt="">` : ic('box')}<span class="tip">${esc(i.name)}</span></button>`).join('');
   for (const b of $$('[data-inst]', $('#sideInstances'))) b.onclick = () => go({ page: 'instance', id: b.dataset.inst, tab: 'content' });
@@ -119,6 +196,7 @@ function renderCrumbs() {
   let parts = [];
   if (r.page === 'home') parts = [['Home']];
   if (r.page === 'settings') parts = [['Settings']];
+  if (r.page === 'skins') parts = [['Skins']];
   if (r.page === 'instance' && inst) parts = [[inst.name]];
   if (r.page === 'discover') parts = inst ? [[inst.name, { page: 'instance', id: inst.id, tab: 'content' }], ['Discover content']] : [['Discover content']];
   $('#crumbs').innerHTML = parts.map((p, i) => (i ? `<span class="sep">${ic('right')}</span>` : '') +
@@ -130,6 +208,9 @@ function renderCrumbs() {
 
 function renderRunningPill() {
   const n = S.running.size;
+  const busy = S.launch && S.launch.status === 'launching' && !S.launch.error;
+  $('#runningPill').classList.toggle('busy', !!busy);
+  if (busy) { $('#runningPill').classList.add('on'); $('#runningText').textContent = `Launching ${S.launch.name}…`; return; }
   $('#runningPill').classList.toggle('on', n > 0);
   $('#runningText').textContent = n === 0 ? 'No instances running' : n === 1 ? `${(S.instances.find((i) => S.running.has(i.id)) || {}).name || '1 instance'} running` : `${n} instances running`;
 }
@@ -137,7 +218,8 @@ function renderRunningPill() {
 // ---------- right panel ----------
 function renderRight() {
   const a = S.accounts.accounts.find((x) => x.id === S.accounts.selected);
-  const tasks = [...S.tasks.entries()];
+  const tasks = [...S.tasks.entries()].filter(([k]) => !k.startsWith('launch:'));
+  const U = S.update;
   const runningInst = S.instances.filter((i) => S.running.has(i.id));
   $('#rightPanel').innerHTML = `
     <div>
@@ -159,9 +241,17 @@ function renderRight() {
     ${runningInst.length ? `<div><div class="rp-title">Running</div>${runningInst.map((i) => `
       <div class="card run-item">${instIcon(i, 32)}<div style="flex:1;font-weight:700">${esc(i.name)}</div>
       <button class="iconbtn" data-logs="${i.id}" title="Logs">${ic('log')}</button><button class="iconbtn" data-stop="${i.id}" title="Stop">${ic('stop')}</button></div>`).join('')}</div>` : ''}
+    ${U && (U.state === 'ready' || U.state === 'available' || U.state === 'downloading') ? `<div class="card update-card">
+      <b>${ic('sparkles')} Epic Launcher ${esc(U.version)} ${U.state === 'downloading' ? 'is downloading' : 'is ready'}</b>
+      ${U.state === 'downloading' ? `<div class="bar"><div style="width:${U.percent || 0}%"></div></div>`
+        : U.state === 'ready' ? `<button class="btn sm play" id="updInstall">${ic('refresh')} Restart to update</button>`
+        : `<button class="btn sm play" id="updGet">${ic('download')} Download update</button>`}
+    </div>` : ''}
     ${!a ? `<div class="tipbox"><b>Welcome to Epic Launcher!</b><div class="muted" style="margin-top:6px">1. Add your Microsoft account above.<br>2. Create an instance with the + button.<br>3. Add mods from Discover and hit Play.</div></div>` : ''}
   `;
   $('#acctBox').onclick = () => { S.acctOpen = !S.acctOpen; renderRight(); };
+  if ($('#updInstall')) $('#updInstall').onclick = () => api.call('update:install');
+  if ($('#updGet')) $('#updGet').onclick = () => api.call('shell:openRelease', S.update.url);
   const am = $('#addMs');
   if (am) am.onclick = async () => {
     am.disabled = true;
@@ -188,7 +278,8 @@ function modal(html, { wide = false } = {}) {
   const root = $('#modalRoot');
   root.innerHTML = `<div class="modal card ${wide ? 'wide' : ''}">${html}</div>`;
   root.classList.remove('hidden');
-  const close = () => { root.classList.add('hidden'); root.innerHTML = ''; };
+  sfx.play('open');
+  const close = () => { if (root.classList.contains('hidden')) return; sfx.play('close'); root.classList.add('hidden'); root.innerHTML = ''; };
   root.onclick = (e) => { if (e.target === root) close(); };
   for (const b of $$('[data-close]', root)) b.onclick = close;
   return { el: $('.modal', root), close };
@@ -294,13 +385,86 @@ async function importMrpack() {
   } catch {}
 }
 
-// ---------- launching ----------
+// ---------- launching + control panel ----------
+const LSTEPS = [
+  ['auth', 'Signing in', /^Signing in/],
+  ['version', 'Fetching game info', /^Fetching version/],
+  ['java', 'Getting Java', /^Downloading Java/],
+  ['client', 'Downloading Minecraft', /^Downloading Minecraft/],
+  ['libs', 'Downloading libraries', /^Downloading libraries/],
+  ['assets', 'Downloading assets', /^Downloading assets/],
+  ['natives', 'Preparing natives', /^Extracting natives/],
+  ['start', 'Starting Minecraft', /^Starting Minecraft/],
+  ['window', 'Opening game window', null],
+];
+const READY_RE = /Backend library|Sound engine started|OpenAL initialized|Created: \d+x\d+|Reloading ResourceManager/;
+
+function launchState(id) {
+  const i = S.instances.find((x) => x.id === id) || { name: 'Minecraft' };
+  return { id, name: i.name, icon: i.icon, step: 'auth', counts: {}, error: null, status: 'launching', started: null, lastLog: '', min: false, hidden: !S.settings.launchPanel && S.settings.launchPanel !== undefined };
+}
+
+function lpSetStep(key, done, total) {
+  const L = S.launch; if (!L) return;
+  const idx = LSTEPS.findIndex((x) => x[0] === key), cur = LSTEPS.findIndex((x) => x[0] === L.step);
+  if (idx >= cur) L.step = key;
+  if (total > 1) L.counts[key] = [done, total];
+  renderLaunchPanel();
+}
+
+function renderLaunchPanel() {
+  const el = $('#launchPanel');
+  const L = S.launch;
+  if (!L || L.hidden) { el.classList.add('hidden'); renderRunningPill(); return; }
+  el.classList.remove('hidden');
+  el.classList.toggle('min', !!L.min);
+  const cur = LSTEPS.findIndex((x) => x[0] === L.step);
+  const pct = L.status === 'playing' || L.status === 'closed' ? 100 : Math.round((cur / LSTEPS.length) * 100);
+  const title = L.error ? 'Launch failed' : L.status === 'playing' ? 'Playing' : L.status === 'closed' ? 'Game closed' : `Launching… ${pct}%`;
+  const elapsed = L.started ? fmtClock((Date.now() - L.started) / 1000) : '';
+  el.innerHTML = `
+    <div class="lp-head" id="lpHead">${instIcon(L, 32)}
+      <div style="flex:1;min-width:0"><div class="t">${esc(L.name)}</div><div class="muted small">${title}${L.status === 'playing' ? ' · ' + elapsed : ''}</div></div>
+      <button class="iconbtn" id="lpMin" title="${L.min ? 'Expand' : 'Minimize'}">${ic(L.min ? 'chevron' : 'minus')}</button>
+      <button class="iconbtn" id="lpClose" title="Hide (click the status pill at the top to reopen)">${ic('x')}</button>
+    </div>
+    <div class="lp-mini-bar"><div style="width:${pct}%"></div></div>
+    <div class="lp-body">
+      ${LSTEPS.map(([k, label], i) => {
+        const st = L.error && i === cur ? 'err' : i < cur || (i === cur && (L.status === 'playing' || L.status === 'closed')) ? 'done' : i === cur ? 'active' : '';
+        const c = L.counts[k];
+        return `<div class="lp-step ${st}"><span class="ico">${st === 'done' ? ic('check') : st === 'err' ? ic('x') : ''}</span>${label}
+          ${st === 'active' && c ? `<span class="cnt">${c[0]}/${c[1]}</span>` : ''}</div>`;
+      }).join('')}
+      ${L.error ? `<div class="lp-log" style="white-space:normal;color:var(--red)">${esc(L.error)}</div>` : L.lastLog ? `<div class="lp-log" title="${esc(L.lastLog)}">${esc(L.lastLog)}</div>` : ''}
+      <div class="lp-actions">
+        ${L.error || L.status === 'closed' ? `<button class="btn sm play" id="lpRetry">${ic('play')} ${L.error ? 'Try again' : 'Play again'}</button>`
+          : `<button class="btn sm stop" id="lpStop" ${L.status === 'launching' && cur < 7 ? 'disabled' : ''}>${ic('stop')} Stop</button>`}
+        <button class="btn sm" id="lpLogs">${ic('log')} Logs</button>
+      </div>
+    </div>`;
+  $('#lpMin').onclick = (e) => { e.stopPropagation(); L.min = !L.min; renderLaunchPanel(); };
+  $('#lpHead').onclick = () => { L.min = !L.min; renderLaunchPanel(); };
+  $('#lpClose').onclick = (e) => { e.stopPropagation(); L.hidden = true; sfx.play('close'); renderLaunchPanel(); };
+  if ($('#lpStop')) $('#lpStop').onclick = () => call('game:stop', L.id);
+  if ($('#lpRetry')) $('#lpRetry').onclick = () => playToggle(L.id);
+  $('#lpLogs').onclick = () => go({ page: 'instance', id: L.id, tab: 'logs' });
+  renderRunningPill();
+}
+const fmtClock = (s) => { s = Math.floor(s); const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), x = s % 60; return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(x).padStart(2, '0'); };
+setInterval(() => { if (S.launch && S.launch.status === 'playing' && !S.launch.hidden && !S.launch.min) { const sm = $('#lpHead .small'); if (sm) sm.textContent = 'Playing · ' + fmtClock((Date.now() - S.launch.started) / 1000); } }, 1000);
+
 async function playToggle(id) {
   if (S.running.has(id)) return call('game:stop', id);
   if (!S.accounts.selected) { S.acctOpen = true; renderRight(); return toast('Add an account first (top right).', 'err'); }
-  S.tasks.set('launch:' + id, { label: 'Preparing launch', done: 0, total: 0 });
-  renderRight();
-  try { await call('game:launch', id); } catch {} finally { S.tasks.delete('launch:' + id); renderRight(); }
+  sfx.play('launch');
+  S.launch = launchState(id);
+  renderLaunchPanel();
+  try { await api.call('game:launch', id); }
+  catch (e) {
+    if (S.launch && S.launch.id === id) { S.launch.error = e.message; S.launch.hidden = false; S.launch.min = false; renderLaunchPanel(); }
+    toast(e.message, 'err');
+  } finally { S.tasks.delete('launch:' + id); renderRight(); }
 }
 
 // ---------- pages ----------
@@ -365,6 +529,8 @@ async function pageInstance() {
     </div>
     <div class="tabs" id="instTabs">
       <button data-tab="content">${ic('box')} Content</button>
+      <button data-tab="worlds">${ic('globe')} Worlds</button>
+      <button data-tab="screenshots">${ic('camera')} Screenshots</button>
       <button data-tab="logs">${ic('log')} Logs</button>
       <button data-tab="settings">${ic('gear')} Settings</button>
     </div>
@@ -380,6 +546,8 @@ async function pageInstance() {
   ]);
   if (tab === 'content') renderContentTab(inst);
   if (tab === 'logs') renderLogsTab(inst);
+  if (tab === 'worlds') renderWorldsTab(inst);
+  if (tab === 'screenshots') renderShotsTab(inst);
   if (tab === 'settings') renderInstSettings(inst);
 }
 
@@ -435,12 +603,13 @@ async function renderContentTab(inst) {
         <td class="ver"><div class="t">${esc(x.version || '-')}</div><div class="f">${esc(x.file)}</div></td>
         <td><div class="row" style="justify-content:flex-end">
           ${upMap[x.file] ? `<button class="iconbtn update-dot" data-up="${idx}" title="Update to ${esc(upMap[x.file].versionNumber)}">${ic('download')}</button>` : ''}
-          <button class="toggle ${x.enabled ? 'on' : ''}" data-tog="${idx}" title="${x.enabled ? 'Disable' : 'Enable'}"></button>
+          <button data-sfx="1" class="toggle ${x.enabled ? 'on' : ''}" data-tog="${idx}" title="${x.enabled ? 'Disable' : 'Enable'}"></button>
           <button class="iconbtn" data-del="${idx}" title="Remove">${ic('trash')}</button>
           ${x.projectId ? `<button class="iconbtn" data-proj="${idx}" title="View project">${ic('ext')}</button>` : ''}
         </div></td></tr>`).join('')}</tbody></table>`;
     for (const b of $$('[data-tog]')) b.onclick = async () => {
       const x = list[+b.dataset.tog];
+      sfx.play(x.enabled ? 'toggleOff' : 'toggleOn');
       await call('content:toggle', inst.id, kind, x.file, !x.enabled);
       x.enabled = !x.enabled; drawTable();
     };
@@ -477,6 +646,49 @@ async function renderContentTab(inst) {
     drawTable();
   };
   if (updates.length) $('#updBtn').innerHTML = `${ic('download')} Update all (${updates.length})`;
+}
+
+const fileUrl = (p) => 'epic-file://local/' + encodeURIComponent(p) + '?t=' + Date.now();
+async function renderWorldsTab(inst) {
+  const body = $('#instBody');
+  const worlds = await api.call('worlds:list', inst.id).catch(() => []);
+  body.innerHTML = `<div class="toolbar"><span class="muted">${worlds.length} world${worlds.length === 1 ? '' : 's'}</span><span class="spacer"></span>
+    <button class="btn sm" id="openSaves">${ic('folder')} Open saves folder</button></div>
+    ${worlds.length ? `<div class="worlds">${worlds.map((w, i) => `<div class="card world">
+      ${w.icon ? `<img src="${fileUrl(w.icon)}" alt="">` : `<div class="icon-ph">${ic('globe')}</div>`}
+      <div style="flex:1;min-width:0"><div style="font-weight:700">${esc(w.name)}</div><div class="muted small">Last played ${ago(w.played)}</div></div>
+      <button class="iconbtn" data-wopen="${i}" title="Open folder">${ic('folder')}</button>
+      <button class="iconbtn" data-wdel="${i}" title="Delete world">${ic('trash')}</button></div>`).join('')}</div>`
+      : `<div class="empty card">${ic('globe')}<div style="font-weight:700;color:var(--text);font-size:16px">No worlds yet</div><div>Play the game and create a world. It shows up here.</div></div>`}`;
+  $('#openSaves').onclick = () => call('instances:openFolder', inst.id, 'saves');
+  for (const b of $$('[data-wopen]')) b.onclick = () => call('shell:openPath', worlds[+b.dataset.wopen].path);
+  for (const b of $$('[data-wdel]')) b.onclick = async () => {
+    const w = worlds[+b.dataset.wdel];
+    if (await confirmBox(`Delete the world "${w.name}"? This can't be undone.`)) { await call('inst:deleteInside', inst.id, 'saves', w.name); renderWorldsTab(inst); }
+  };
+  stagger(body);
+}
+async function renderShotsTab(inst) {
+  const body = $('#instBody');
+  const shots = await api.call('screens:list', inst.id).catch(() => []);
+  body.innerHTML = `<div class="toolbar"><span class="muted">${shots.length} screenshot${shots.length === 1 ? '' : 's'} · press F2 in game to take one</span><span class="spacer"></span>
+    <button class="btn sm" id="openShots">${ic('folder')} Open folder</button></div>
+    ${shots.length ? `<div class="shots">${shots.map((x, i) => `<div class="shot" data-sh="${i}"><img loading="lazy" src="${fileUrl(x.path)}" alt="">
+      <div class="acts"><button data-shf="${i}" title="Show in folder">${ic('folder')}</button><button data-shd="${i}" title="Delete">${ic('trash')}</button></div></div>`).join('')}</div>`
+      : `<div class="empty card">${ic('camera')}<div style="font-weight:700;color:var(--text);font-size:16px">No screenshots yet</div><div>Press F2 while playing.</div></div>`}`;
+  $('#openShots').onclick = () => call('instances:openFolder', inst.id, 'screenshots');
+  for (const el of $$('[data-sh]')) el.onclick = (e) => {
+    if (e.target.closest('button')) return;
+    const lb = document.createElement('div');
+    lb.className = 'lightbox';
+    lb.innerHTML = `<img src="${fileUrl(shots[+el.dataset.sh].path)}" alt="">`;
+    lb.onclick = () => lb.remove();
+    document.body.appendChild(lb);
+    sfx.play('open');
+  };
+  for (const b of $$('[data-shf]')) b.onclick = () => call('shell:showItem', shots[+b.dataset.shf].path);
+  for (const b of $$('[data-shd]')) b.onclick = async () => { await call('inst:deleteInside', inst.id, 'screenshots', shots[+b.dataset.shd].name); renderShotsTab(inst); };
+  stagger(body);
 }
 
 function logClass(l) { return /\[Epic Launcher\]/.test(l) ? 'epic' : /ERROR|Exception|FATAL/.test(l) ? 'err' : /WARN/.test(l) ? 'warn' : ''; }
@@ -734,35 +946,275 @@ async function projectModal(projectId, instId) {
 }
 
 // ---------- settings ----------
+const THEMES = [['dark', 'Dark', '#1b1e24', '#e8eaed'], ['light', 'Light', '#ffffff', '#15171c'], ['oled', 'OLED', '#000000', '#e8eaed'], ['midnight', 'Midnight', '#181433', '#e8e6ff']];
+const ACCENTS = ['#8b5cf6', '#22c55e', '#3b82f6', '#ef4444', '#f59e0b', '#ec4899', '#06b6d4', '#14b8a6', '#f97316'];
+const FONTS = [['jakarta', 'Jakarta', '"Plus Jakarta Sans"', 'Clean & modern'], ['grotesk', 'Grotesk', '"Space Grotesk"', 'Techy'], ['pixel', 'Pixel', '"Pixelify Sans"', 'Blocky Minecraft vibe'], ['system', 'System', '"Segoe UI"', 'Windows default']];
+const SET_SECTIONS = [
+  ['DISPLAY'], ['appearance', 'Appearance', 'palette'], ['sounds', 'Sounds', 'volume'], ['sidebar', 'Sidebar', 'layout'],
+  ['LAUNCHER'], ['behavior', 'Behavior', 'sliders'], ['updates', 'Updates', 'refresh'],
+  ['INSTANCE DEFAULTS'], ['java', 'Java and memory', 'cpu'], ['window', 'Game window', 'monitor'],
+  ['ABOUT'], ['about', 'About', 'info'],
+];
+const tog = (key, on) => `<button class="toggle ${on ? 'on' : ''}" data-sfx="1" data-set="${key}"></button>`;
+const row = (title, desc, ctrl) => `<div class="set-row"><div class="l"><b>${title}</b>${desc ? `<span>${desc}</span>` : ''}</div>${ctrl}</div>`;
+
 async function pageSettings() {
+  const sec = S.route.sec || 'appearance';
   const s = await api.call('settings:get');
+  applySettings(s);
   const info = await api.call('app:info');
-  $('#main').innerHTML = `<h1>Settings</h1>
-    <div class="form">
-      <div class="card" style="padding:16px;display:grid;gap:16px">
-        <div style="font-weight:800;font-size:16px">Java and memory</div>
-        <label>Default memory: <span id="memLbl"></span><input type="range" id="sMem" min="1024" max="${Math.max(4096, info.totalMem || 16384)}" step="256" value="${s.memory}">
-          <span class="muted small">4096 MB is good for most mod setups. Don't use more than half your PC's RAM.</span></label>
-        <label>Extra Java arguments <input id="sJvm" value="${esc(s.jvmArgs)}" placeholder="e.g. -XX:+UseG1GC"></label>
-        <label>Custom Java path <input id="sJava" value="${esc(s.javaPath)}" placeholder="Automatic (recommended)"><span class="muted small">Leave empty and Epic Launcher downloads the right Java for each Minecraft version.</span></label>
+  let body = '';
+  if (sec === 'appearance') body = `
+    <div class="sec-title">Color theme</div>
+    <div class="theme-grid">${THEMES.map(([k, n, bg, fg]) => `<div class="theme-card ${s.theme === k ? 'sel' : ''}" data-theme-pick="${k}">
+      <div class="pv" style="background:${bg};color:${fg}"><i style="background:${s.accent}"></i><b></b></div>
+      <div class="lb"><span class="toggle-dot">${s.theme === k ? ic('check') : ''}</span>${n}</div></div>`).join('')}</div>
+    <div class="sec-title">Accent color</div>
+    <div class="accents">${ACCENTS.map((c) => `<button data-acc="${c}" class="${s.accent === c ? 'sel' : ''}" style="background:${c}" title="${c}"></button>`).join('')}
+      <label class="btn sm" style="cursor:pointer">${ic('palette')} Custom <input type="color" id="accCustom" value="${esc(s.accent)}" style="width:0;height:0;padding:0;border:0;opacity:0"></label></div>
+    <div class="sec-title">Font</div>
+    <div class="font-grid">${FONTS.map(([k, n, fam, d]) => `<button data-font-pick="${k}" class="${s.font === k ? 'sel' : ''}" style="font-family:${esc(fam)}">${n}<small>${d}</small></button>`).join('')}</div>
+    <div class="sec-title">Motion and effects</div>
+    ${row('Animations', 'Page transitions, card tilt, glowing Play button and more.', `<div class="tabs" id="animSeg">${['full', 'reduced', 'off'].map((a) => `<button data-anim-pick="${a}" class="${s.animations === a ? 'active' : ''}">${a[0].toUpperCase() + a.slice(1)}</button>`).join('')}</div>`)}
+    ${row('Advanced effects', 'Glass blur and the animated glow background. Turn off on slow PCs.', tog('effects', s.effects !== false))}`;
+  if (sec === 'sounds') body = `
+    ${row('Interface sounds', 'Clicks, page swooshes, launch and success sounds.', tog('sounds', s.sounds !== false))}
+    ${row('Hover sounds', 'A soft tick when you move over buttons and cards.', tog('hoverSounds', s.hoverSounds !== false))}
+    ${row(`Volume <span class="muted" id="volLbl">${s.volume}%</span>`, '', `<input type="range" id="vol" min="0" max="100" value="${s.volume}" style="width:220px">`)}
+    <div class="sec-title">Try them</div>
+    <div class="row" style="flex-wrap:wrap">${[['click', 'Click'], ['toggleOn', 'Toggle'], ['page', 'Page'], ['install', 'Install'], ['success', 'Success'], ['error', 'Error'], ['launch', 'Launch']].map(([k, n]) => `<button class="btn sm" data-sfx="1" data-try="${k}">${ic('volume')} ${n}</button>`).join('')}</div>`;
+  if (sec === 'sidebar') body = `
+    ${row('Show skins button', 'Adds the skin selector to the left sidebar.', tog('sidebarSkins', s.sidebarSkins !== false))}
+    ${row('Recent instances in sidebar', 'How many instance shortcuts to show.', `<select id="sideRecent">${[0, 3, 5, 8, 10].map((n) => `<option ${s.sidebarRecent == n ? 'selected' : ''}>${n}</option>`).join('')}</select>`)}`;
+  if (sec === 'behavior') body = `
+    ${row('When the game starts', 'What the launcher window does while you play.', `<select id="onLaunch"><option value="keep">Keep it open</option><option value="minimize">Minimize it</option><option value="hide">Hide it</option></select>`)}
+    ${row('Launch control panel', 'Shows each launch step, downloads and live logs. Click the status pill at the top to reopen it.', tog('launchPanel', s.launchPanel !== false))}
+    ${row('Open logs when the game crashes', '', tog('openLogsOnCrash', s.openLogsOnCrash !== false))}`;
+  if (sec === 'updates') body = `
+    ${row(`Epic Launcher ${esc(info.version)}`, S.update && S.update.state !== 'none' ? `Version ${esc(S.update.version)} is available.` : 'Updates are checked when the launcher starts.',
+      `<button class="btn sm" id="chkUpd">${ic('refresh')} Check now</button>`)}
+    ${row('Release notes and downloads', 'All versions are on GitHub.', `<button class="btn sm" id="ghRel">${ic('github')} Open GitHub</button>`)}`;
+  if (sec === 'java') body = `
+    ${row(`Default memory <span class="muted" id="memLbl">${s.memory} MB</span>`, `Your PC has ${Math.round((s.totalMem || 0) / 1024)} GB. 4096 MB suits most mod setups.`, `<input type="range" id="sMem" min="1024" max="${Math.max(4096, s.totalMem || 16384)}" step="256" value="${s.memory}" style="width:240px">`)}
+    ${row('Extra Java arguments', '', `<input id="sJvm" value="${esc(s.jvmArgs)}" placeholder="-XX:+UseG1GC" style="width:260px">`)}
+    ${row('Custom Java path', 'Leave empty and Epic Launcher downloads the right Java automatically.', `<input id="sJava" value="${esc(s.javaPath)}" placeholder="Automatic" style="width:260px">`)}`;
+  if (sec === 'window') body = `
+    ${row('Width', '', `<input id="sW" type="number" value="${s.width}" style="width:120px">`)}
+    ${row('Height', '', `<input id="sH" type="number" value="${s.height}" style="width:120px">`)}`;
+  if (sec === 'about') body = `
+    <div class="card" style="padding:20px;display:flex;gap:16px;align-items:center"><img src="icon.png" style="width:64px;height:64px;image-rendering:pixelated" alt="">
+      <div><div style="font-family:var(--font-head);font-size:22px;font-weight:800">Epic Launcher ${esc(info.version)}</div>
+      <div class="muted">Mods and packs from Modrinth. Not affiliated with Mojang or Microsoft.</div></div></div>
+    ${row('Data folder', esc(info.dataDir), `<button class="btn sm" id="sData">${ic('folder')} Open</button>`)}`;
+
+  $('#main').innerHTML = `<h1>Settings</h1><div class="settings">
+    <nav class="set-nav">${SET_SECTIONS.map((x) => x.length === 1 ? `<div class="grp">${x[0]}</div>` : `<button data-sec="${x[0]}" class="${sec === x[0] ? 'active' : ''}">${ic(x[2])} ${x[1]}</button>`).join('')}</nav>
+    <div class="set-body page-enter" id="setBody">${body}</div></div>`;
+
+  for (const b of $$('[data-sec]')) b.onclick = () => { S.route.sec = b.dataset.sec; sfx.play('page'); pageSettings(); };
+  for (const b of $$('[data-set]')) b.onclick = () => { const on = !b.classList.contains('on'); b.classList.toggle('on', on); sfx.play(on ? 'toggleOn' : 'toggleOff'); saveSetting({ [b.dataset.set]: on }); };
+  for (const b of $$('[data-theme-pick]')) b.onclick = async () => { await saveSetting({ theme: b.dataset.themePick }); pageSettings(); };
+  for (const b of $$('[data-acc]')) b.onclick = async () => { await saveSetting({ accent: b.dataset.acc }); pageSettings(); };
+  if ($('#accCustom')) $('#accCustom').onchange = async (e) => { await saveSetting({ accent: e.target.value }); pageSettings(); };
+  for (const b of $$('[data-font-pick]')) b.onclick = async () => { await saveSetting({ font: b.dataset.fontPick }); pageSettings(); };
+  for (const b of $$('[data-anim-pick]')) b.onclick = async () => { await saveSetting({ animations: b.dataset.animPick }); pageSettings(); };
+  for (const b of $$('[data-try]')) b.onclick = () => { const was = S.settings.sounds; sfx.configure({ on: true }); sfx.play(b.dataset.try); sfx.configure({ on: was !== false }); };
+  let t;
+  const debounced = (patch) => { clearTimeout(t); t = setTimeout(() => saveSetting(patch), 350); };
+  if ($('#vol')) $('#vol').oninput = (e) => { $('#volLbl').textContent = e.target.value + '%'; sfx.configure({ volume: e.target.value / 100 }); debounced({ volume: +e.target.value }); };
+  if ($('#vol')) $('#vol').onchange = () => sfx.play('click');
+  if ($('#sideRecent')) $('#sideRecent').onchange = async (e) => { await saveSetting({ sidebarRecent: +e.target.value }); renderSidebar(); };
+  if ($('#onLaunch')) { $('#onLaunch').value = s.onLaunch || 'keep'; $('#onLaunch').onchange = (e) => saveSetting({ onLaunch: e.target.value }); }
+  if ($('#chkUpd')) $('#chkUpd').onclick = async () => {
+    const u = await api.call('update:check').catch(() => null);
+    if (u && u.dev) toast('Updates only work in the installed app.', '');
+    else if (u && u.state && u.state !== 'none') { S.update = u; renderRight(); toast(`Version ${u.version} found!`, 'ok'); }
+    else toast("You're on the latest version.", 'ok');
+  };
+  if ($('#ghRel')) $('#ghRel').onclick = () => api.call('shell:openRelease', 'https://github.com/EpicLegendOP-1/EpicLauncher/releases');
+  if ($('#sMem')) $('#sMem').oninput = (e) => { $('#memLbl').textContent = e.target.value + ' MB'; debounced({ memory: +e.target.value }); };
+  for (const [id, key, num] of [['sJvm', 'jvmArgs'], ['sJava', 'javaPath'], ['sW', 'width', 1], ['sH', 'height', 1]]) {
+    if ($('#' + id)) $('#' + id).oninput = (e) => debounced({ [key]: num ? (+e.target.value || (key === 'width' ? 854 : 480)) : e.target.value.trim() });
+  }
+  if ($('#sData')) $('#sData').onclick = () => call('shell:openData');
+}
+
+// ---------- skins ----------
+function drawSkinFront(canvas, img, slim) {
+  const c = canvas.getContext('2d');
+  const S2 = 6;
+  canvas.width = 16 * S2; canvas.height = 32 * S2;
+  c.imageSmoothingEnabled = false;
+  c.clearRect(0, 0, canvas.width, canvas.height);
+  const legacy = img.height === 32;
+  const aw = slim ? 3 : 4;
+  const part = (sx, sy, w, h, dx, dy, flip) => {
+    if (flip) { c.save(); c.translate((dx + w) * S2, dy * S2); c.scale(-1, 1); c.drawImage(img, sx, sy, w, h, 0, 0, w * S2, h * S2); c.restore(); }
+    else c.drawImage(img, sx, sy, w, h, dx * S2, dy * S2, w * S2, h * S2);
+  };
+  const ax = 4 - aw;
+  // base layer
+  part(8, 8, 8, 8, 4, 0);                       // head
+  part(20, 20, 8, 12, 4, 8);                    // body
+  part(44, 20, aw, 12, ax, 8);                  // right arm (viewer left)
+  if (legacy) part(44, 20, aw, 12, 12, 8, true); else part(36, 52, aw, 12, 12, 8); // left arm
+  part(4, 20, 4, 12, 4, 20);                    // right leg
+  if (legacy) part(4, 20, 4, 12, 8, 20, true); else part(20, 52, 4, 12, 8, 20); // left leg
+  // overlays
+  part(40, 8, 8, 8, 4, 0);
+  if (!legacy) {
+    part(20, 36, 8, 12, 4, 8); part(44, 36, aw, 12, ax, 8); part(52, 52, aw, 12, 12, 8);
+    part(4, 36, 4, 12, 4, 20); part(4, 52, 4, 12, 8, 20);
+  }
+}
+function loadImg(src) { return new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = src; }); }
+
+let skinViewer = null;
+async function pageSkins() {
+  const acct = S.accounts.accounts.find((x) => x.id === S.accounts.selected);
+  const saved = await api.call('skins:list').catch(() => []);
+  const st = S.skinState || (S.skinState = { sel: null, anim: 'idle', rotate: true });
+  $('#main').innerHTML = `
+    <div class="row" style="margin-bottom:14px"><h1 style="margin:0;flex:1">Skin selector</h1>
+      <button class="btn primary" id="addSkin">${ic('plus')} Add skin</button></div>
+    <div class="skins">
+      <div class="card skin-stage">
+        <div class="nametag">${esc(acct ? acct.name : 'Steve')}</div>
+        <canvas id="skin3d"></canvas>
+        <div class="tabs" id="skAnim">${[['idle', 'Idle'], ['walk', 'Walk'], ['run', 'Run'], ['fly', 'Fly']].map(([k, n]) => `<button data-an="${k}" class="${st.anim === k ? 'active' : ''}">${n}</button>`).join('')}</div>
+        <div class="row small muted">${ic('refresh')} Drag to rotate · scroll to zoom</div>
+        <div id="skActions" class="row" style="flex-wrap:wrap;justify-content:center"></div>
       </div>
-      <div class="card" style="padding:16px;display:grid;gap:16px">
-        <div style="font-weight:800;font-size:16px">Game window</div>
-        <div class="row"><label style="flex:1">Width <input id="sW" type="number" value="${s.width}"></label><label style="flex:1">Height <input id="sH" type="number" value="${s.height}"></label></div>
-        <label class="switchrow" style="font-weight:400"><span>Hide the launcher while playing</span><input type="checkbox" id="sClose" style="width:auto" ${s.closeOnLaunch ? 'checked' : ''}></label>
+      <div>
+        <div id="skCurrent"></div>
+        <div class="sec-title">${ic('chevron')} Saved skins <span class="muted small">(${saved.length})</span></div>
+        ${saved.length ? `<div class="skin-grid" id="savedGrid">${saved.map((x, i) => `<div class="card skin-card ${st.sel === x.id ? 'sel' : ''}" data-sk="${i}">
+          <canvas data-prev="${i}"></canvas><div class="n">${esc(x.name)}</div><span class="chip">${x.variant === 'slim' ? 'Slim arms' : 'Wide arms'}</span></div>`).join('')}</div>`
+          : `<div class="empty card">${ic('shirt')}<div style="font-weight:700;color:var(--text);font-size:16px">No saved skins yet</div>
+             <div>Click <b>Add skin</b> or drop a 64x64 skin PNG here.</div></div>`}
+        <div id="skCapes"></div>
       </div>
-      <div class="row"><button class="btn primary" id="sSave">${ic('check')} Save settings</button></div>
-      <div class="card" style="padding:16px"><div style="font-weight:800;font-size:16px;margin-bottom:8px">About</div>
-        <div class="muted">Epic Launcher v${esc(info.version)}. Mods and packs come from Modrinth. Not affiliated with Mojang or Microsoft.</div>
-        <div class="muted small" style="margin-top:6px">Data folder: ${esc(info.dataDir)}</div>
-        <button class="btn sm" id="sData" style="margin-top:10px">${ic('folder')} Open data folder</button></div>
     </div>`;
-  const lbl = () => ($('#memLbl').textContent = `${$('#sMem').value} MB`);
-  $('#sMem').oninput = lbl; lbl();
-  $('#sData').onclick = () => call('shell:openData');
-  $('#sSave').onclick = async () => {
-    await call('settings:set', { memory: +$('#sMem').value, jvmArgs: $('#sJvm').value.trim(), javaPath: $('#sJava').value.trim(), width: +$('#sW').value || 854, height: +$('#sH').value || 480, closeOnLaunch: $('#sClose').checked });
-    toast('Settings saved', 'ok');
+
+  // 3D viewer
+  try {
+    if (skinViewer) { skinViewer.dispose(); skinViewer = null; }
+    skinViewer = new skinview3d.SkinViewer({ canvas: $('#skin3d'), width: 260, height: 380 });
+    skinViewer.zoom = 0.85;
+    skinViewer.autoRotate = st.rotate;
+    skinViewer.autoRotateSpeed = 0.6;
+    skinViewer.controls.enableZoom = true;
+    setAnim(st.anim);
+  } catch (e) {
+    console.warn('3D viewer failed, using 2D preview', e);
+    skinViewer = null;
+    const c = $('#skin3d'); c.style.width = '160px'; c.style.height = '320px'; c.style.imageRendering = 'pixelated'; c.dataset.flat = '1';
+    $('#skAnim').classList.add('hidden');
+  }
+  function setAnim(a) {
+    if (!skinViewer) return;
+    st.anim = a;
+    skinViewer.animation = a === 'walk' ? new skinview3d.WalkingAnimation() : a === 'run' ? new skinview3d.RunningAnimation() : a === 'fly' ? new skinview3d.FlyingAnimation() : new skinview3d.IdleAnimation();
+  }
+  for (const b of $$('[data-an]')) b.onclick = () => { setAnim(b.dataset.an); $$('[data-an]').forEach((x) => x.classList.toggle('active', x === b)); };
+
+  // previews
+  saved.forEach(async (x, i) => { try { drawSkinFront($(`[data-prev="${i}"]`), await loadImg(x.data), x.variant === 'slim'); } catch {} });
+
+  let profile = null;
+  function showSkin(data, variant) {
+    if (skinViewer && data) skinViewer.loadSkin(data, { model: variant === 'slim' ? 'slim' : 'default' }).catch(() => {});
+    else if (data && $('#skin3d') && $('#skin3d').dataset.flat) loadImg(data).then((im) => drawSkinFront($('#skin3d'), im, variant === 'slim')).catch(() => {});
+  }
+  function actions() {
+    const x = saved.find((k) => k.id === st.sel);
+    const a = $('#skActions');
+    if (!x) { a.innerHTML = profile ? `<button class="btn sm" id="skReset">${ic('refresh')} Reset to default skin</button>` : ''; if ($('#skReset')) $('#skReset').onclick = resetSkin; return; }
+    a.innerHTML = `<button class="btn sm play" id="skUse">${ic('check')} Use this skin</button>
+      <button class="btn sm" id="skVar">${x.variant === 'slim' ? 'Make wide' : 'Make slim'}</button>
+      <button class="btn sm" id="skRen">${ic('tag')} Rename</button>
+      <button class="iconbtn" id="skDel" title="Delete">${ic('trash')}</button>`;
+    $('#skUse').onclick = async () => {
+      $('#skUse').disabled = true; $('#skUse').innerHTML = `${ic('refresh')} Applying…`;
+      try { await api.call('skins:apply', x.id); toast(`Skin changed to ${x.name}! Rejoin worlds to see it.`, 'ok'); loadProfile(); }
+      catch (e) { toast(e.message, 'err'); }
+      actions();
+    };
+    $('#skVar').onclick = async () => { await call('skins:update', x.id, { variant: x.variant === 'slim' ? 'classic' : 'slim' }); pageSkins(); };
+    $('#skRen').onclick = () => {
+      const m = modal(`<h3>Rename skin</h3><div class="form"><input id="rn" value="${esc(x.name)}" maxlength="40"></div>
+        <div class="actions"><button class="btn" data-close>Cancel</button><button class="btn primary" id="rnOk">Save</button></div>`);
+      $('#rnOk', m.el).onclick = async () => { await call('skins:update', x.id, { name: $('#rn', m.el).value.trim() || x.name }); m.close(); pageSkins(); };
+    };
+    $('#skDel').onclick = async () => { if (await confirmBox(`Delete the saved skin "${x.name}"?`)) { st.sel = null; await call('skins:remove', x.id); pageSkins(); } };
+  }
+  async function resetSkin() {
+    if (!(await confirmBox('Reset your Minecraft skin to the default (Steve or Alex)?', 'Reset'))) return;
+    try { await api.call('skins:reset'); toast('Skin reset to default', 'ok'); loadProfile(); } catch (e) { toast(e.message, 'err'); }
+  }
+  for (const el of $$('[data-sk]')) el.onclick = () => {
+    const x = saved[+el.dataset.sk];
+    st.sel = st.sel === x.id ? null : x.id;
+    $$('[data-sk]').forEach((k) => k.classList.toggle('sel', saved[+k.dataset.sk].id === st.sel));
+    if (st.sel) showSkin(x.data, x.variant); else if (profile && profile.skin) showSkin(profile.skin.data, profile.skin.variant);
+    actions();
+  };
+  $('#addSkin').onclick = () => addSkinModal();
+
+  async function loadProfile() {
+    if (!acct || acct.type !== 'msa') {
+      $('#skCurrent').innerHTML = `<div class="card tipbox">${acct ? 'This is an offline account.' : 'No account yet.'} You can preview skins here, but changing your real Minecraft skin needs a Microsoft account. Pick one at the top right.</div>`;
+      return;
+    }
+    $('#skCurrent').innerHTML = `<div class="muted">Loading your current skin…</div>`;
+    try {
+      profile = await api.call('skins:profile');
+      $('#skCurrent').innerHTML = `<div class="sec-title" style="margin-top:0">${ic('user')} Current skin <span class="muted small">on ${esc(profile.name)}</span></div>
+        <div class="row"><div class="card skin-card" id="curCard" style="width:150px"><canvas id="curPrev"></canvas><div class="n">Active now</div>
+        <span class="chip">${profile.skin && profile.skin.variant === 'slim' ? 'Slim arms' : 'Wide arms'}</span><span class="badge-on">${ic('check')}</span></div>
+        <div class="muted small" style="max-width:280px">Click a saved skin to preview it in 3D, then press <b>Use this skin</b> to change it in Minecraft.</div></div>`;
+      if (profile.skin && profile.skin.data) {
+        drawSkinFront($('#curPrev'), await loadImg(profile.skin.data), profile.skin.variant === 'slim');
+        if (!st.sel) showSkin(profile.skin.data, profile.skin.variant);
+        $('#curCard').onclick = () => { st.sel = null; $$('[data-sk]').forEach((k) => k.classList.remove('sel')); showSkin(profile.skin.data, profile.skin.variant); actions(); };
+      }
+      $('#skCapes').innerHTML = `<div class="sec-title">${ic('sparkles')} Capes</div>
+        <div class="cape-row"><div class="cape ${profile.capes.some((c) => c.active) ? '' : 'sel'}" data-cape="">No cape</div>
+        ${profile.capes.map((c, i) => `<div class="cape ${c.active ? 'sel' : ''}" data-cape="${esc(c.id)}" data-ci="${i}" title="${esc(c.alias)}"
+          style="background-image:url('${c.data || ''}');background-size:409.6px 204.8px;background-position:-6.4px -6.4px"></div>`).join('')}</div>
+        ${profile.capes.length ? '' : '<div class="muted small" style="margin-top:6px">You don\'t own any capes yet.</div>'}`;
+      for (const cp of $$('[data-cape]')) cp.onclick = async () => {
+        try {
+          await api.call('skins:cape', cp.dataset.cape || null);
+          $$('[data-cape]').forEach((x) => x.classList.toggle('sel', x === cp));
+          const c = profile.capes[+cp.dataset.ci];
+          if (skinViewer) { if (c && c.data) skinViewer.loadCape(c.data).catch(() => {}); else skinViewer.loadCape(null); }
+          toast(c ? `Cape set to ${c.alias}` : 'Cape hidden', 'ok');
+        } catch (e) { toast(e.message, 'err'); }
+      };
+      const active = profile.capes.find((c) => c.active);
+      if (active && active.data && skinViewer) skinViewer.loadCape(active.data).catch(() => {});
+      actions();
+    } catch (e) { $('#skCurrent').innerHTML = `<div class="card tipbox">Couldn't load your skin: ${esc(e.message)}</div>`; }
+  }
+  const selX = saved.find((k) => k.id === st.sel);
+  if (selX) showSkin(selX.data, selX.variant);
+  actions();
+  loadProfile();
+}
+
+function addSkinModal(presetPath) {
+  const st = { variant: 'classic' };
+  const m = modal(`<h3>Add a skin <button class="iconbtn" data-close>${ic('x')}</button></h3>
+    <div class="form"><div class="muted">Choose a 64x64 skin PNG, for example one you downloaded from a skin site or made in an editor.</div>
+      <label>Arm style <div class="seg" style="grid-template-columns:1fr 1fr"><button data-v="classic" class="active">Wide (Steve)</button><button data-v="slim">Slim (Alex)</button></div></label></div>
+    <div class="actions"><button class="btn" data-close>Cancel</button><button class="btn primary" id="pickSkin">${ic('upload')} ${presetPath ? 'Add skin' : 'Choose PNG…'}</button></div>`);
+  for (const b of $$('[data-v]', m.el)) b.onclick = () => { st.variant = b.dataset.v; $$('[data-v]', m.el).forEach((x) => x.classList.toggle('active', x === b)); };
+  $('#pickSkin', m.el).onclick = async () => {
+    try {
+      const r = presetPath ? await api.call('skins:addPath', presetPath, st.variant) : await api.call('skins:add', st.variant);
+      if (r) { m.close(); toast('Skin saved!', 'ok'); S.skinState = { ...(S.skinState || {}), sel: r[0] && r[0].id }; pageSkins(); }
+    } catch (e) { toast(e.message, 'err'); }
   };
 }
 
@@ -777,20 +1229,43 @@ async function render() {
   renderCrumbs();
   renderRunningPill();
   const p = S.route.page;
-  $('#main').scrollTop = 0;
+  const main = $('#main');
+  main.scrollTop = 0;
+  if (p !== 'skins' && skinViewer) { try { skinViewer.dispose(); } catch {} skinViewer = null; }
+  if (S.lastPage !== JSON.stringify([p, S.route.id, S.route.tab])) {
+    S.lastPage = JSON.stringify([p, S.route.id, S.route.tab]);
+    main.classList.remove('page-enter'); void main.offsetWidth; main.classList.add('page-enter');
+    sfx.play('page');
+  }
   if (p === 'home') await pageHome();
   else if (p === 'instance') await pageInstance();
   else if (p === 'discover') await pageDiscover();
   else if (p === 'settings') await pageSettings();
+  else if (p === 'skins') await pageSkins();
+  stagger($('#main'));
   renderCrumbs();
 }
 
 api.onProgress((p) => {
+  if (p.task.startsWith('launch:') && S.launch && 'launch:' + S.launch.id === p.task) {
+    if (p.done === true) return;
+    const st = LSTEPS.find((x) => x[2] && x[2].test(p.label || ''));
+    if (st) lpSetStep(st[0], p.done, p.total);
+    return;
+  }
   if (p.done === true) S.tasks.delete(p.task);
   else S.tasks.set(p.task, { label: p.label, done: p.done, total: p.total });
   renderRight();
 });
 api.onLog(({ id, line }) => {
+  const L = S.launch;
+  if (L && L.id === id) {
+    const clean = line.replace(/<[^>]+>|<!\[CDATA\[|\]\]>/g, '').trim();
+    if (clean && !/^\s*$/.test(clean)) L.lastLog = clean.slice(0, 200);
+    if (L.status === 'launching' && READY_RE.test(line)) { L.status = 'playing'; L.step = 'window'; sfx.play('success'); if (S.settings.launchPanel !== false) L.min = true; }
+    if (!L.hidden && !L.min) { const lg = $('#launchPanel .lp-log'); if (lg) { lg.textContent = L.lastLog; } else renderLaunchPanel(); }
+    else if (L.status === 'playing' && L.step === 'window') renderLaunchPanel();
+  }
   if (S.route.page === 'instance' && S.route.id === id && (S.route.tab || 'content') === 'logs') {
     const box = $('#logBox');
     if (!box) return;
@@ -803,7 +1278,21 @@ api.onLog(({ id, line }) => {
 });
 api.onGameState(async ({ id, running, code }) => {
   if (running) S.running.add(id); else S.running.delete(id);
-  if (!running && code && code !== 0 && code !== 143 && code !== 1) toast('The game crashed. Check the Logs tab for details.', 'err');
+  const L = S.launch;
+  if (L && L.id === id) {
+    if (running) { L.step = 'window'; L.started = Date.now(); }
+    else {
+      const crashed = code && code !== 0 && code !== 143 && code !== 1 && code !== null;
+      L.status = 'closed';
+      if (crashed) { L.error = `The game crashed (exit code ${code}). Open Logs to see why.`; L.hidden = false; L.min = false; }
+      setTimeout(() => { if (S.launch === L && !L.error) { S.launch = null; renderLaunchPanel(); } }, 8000);
+    }
+    renderLaunchPanel();
+  }
+  if (!running && code && code !== 0 && code !== 143 && code !== 1) {
+    toast('The game crashed. Check the Logs tab for details.', 'err');
+    if (S.settings.openLogsOnCrash !== false) go({ page: 'instance', id, tab: 'logs' });
+  }
   await refreshInstances();
   renderRunningPill();
   renderRight();
@@ -819,6 +1308,7 @@ document.addEventListener('drop', async (e) => {
   e.preventDefault(); dragDepth = 0; document.body.classList.remove('dropzone-active');
   const files = [...e.dataTransfer.files].map((f) => api.filePath(f)).filter(Boolean);
   if (!files.length) return;
+  if (S.route.page === 'skins') { const png = files.find((f) => /\.png$/i.test(f)); return png ? addSkinModal(png) : toast('Skins must be .png files', 'err'); }
   if (S.route.page !== 'instance') return toast('Open an instance first, then drop mods on it.', 'err');
   const kind = S.route.kind || 'mod';
   const ok = files.filter((f) => (kind === 'mod' ? /\.jar$/i : /\.zip$/i).test(f));
@@ -828,7 +1318,10 @@ document.addEventListener('drop', async (e) => {
   render();
 });
 
+api.onUpdate((u) => { S.update = u; renderRight(); if (u.state === 'ready') toast(`Update ${u.version} downloaded. Restart to install.`, 'ok'); });
+
 (async function init() {
+  try { applySettings(await api.call('settings:get')); } catch {}
   setupChrome();
   try { S.accounts = await api.call('accounts:list'); } catch {}
   try { (await api.call('game:running')).forEach((id) => S.running.add(id)); } catch {}

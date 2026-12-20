@@ -188,7 +188,36 @@ function recordContent(id, kind, file, meta) {
   writeJson(metaFile(id), m);
 }
 
+function listWorlds(id) {
+  const dir = path.join(get(id).dir, 'saves');
+  if (!fs.existsSync(dir)) return [];
+  return fs.readdirSync(dir).filter((d) => fs.existsSync(path.join(dir, d, 'level.dat'))).map((d) => {
+    const full = path.join(dir, d);
+    const st = fs.statSync(path.join(full, 'level.dat'));
+    const icon = path.join(full, 'icon.png');
+    return { name: d, played: st.mtimeMs, icon: fs.existsSync(icon) ? icon : null, path: full };
+  }).sort((a, b) => b.played - a.played);
+}
+
+function listScreenshots(id) {
+  const dir = path.join(get(id).dir, 'screenshots');
+  if (!fs.existsSync(dir)) return [];
+  return fs.readdirSync(dir).filter((f) => /\.(png|jpe?g)$/i.test(f)).map((f) => {
+    const full = path.join(dir, f);
+    return { name: f, path: full, time: fs.statSync(full).mtimeMs };
+  }).sort((a, b) => b.time - a.time);
+}
+
+function deleteInside(id, sub, name) {
+  const base = path.resolve(get(id).dir, sub);
+  const full = path.resolve(base, name);
+  if (!full.startsWith(base + path.sep)) throw new Error('Bad name');
+  fs.rmSync(full, { recursive: true, force: true });
+  return true;
+}
+
 module.exports = {
+  listWorlds, listScreenshots, deleteInside,
   FOLDERS, list, get, create, update, remove, duplicate,
   listContent, toggleContent, deleteContent, addLocalFiles, recordContent, contentPath,
 };

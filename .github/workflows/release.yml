@@ -20,6 +20,8 @@ jobs:
       - run: npm ci
       - name: Build Windows installer and portable exe
         run: npx electron-builder --win nsis portable --publish never
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       - name: Read version
         id: v
         shell: bash
@@ -39,3 +41,5 @@ jobs:
           files: |
             dist/Epic-Launcher-Setup-*.exe
             dist/Epic-Launcher-*-portable.exe
+            dist/latest.yml
+            dist/*.blockmap

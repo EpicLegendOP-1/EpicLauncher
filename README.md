@@ -13,6 +13,11 @@ If Windows shows "Windows protected your PC", click **More info**, then **Run an
 - Import `.mrpack` modpacks.
 - Microsoft account sign in, plus offline accounts once a Microsoft account is added.
 - Live game logs, plus per-instance RAM, Java and window settings.
+- Launch control panel that shows every step of starting the game, with live logs. You can minimize it, close it, and reopen it from the status pill.
+- Skin selector with a 3D preview and walk, run and fly animations. Save skins, upload one to your account, and switch capes.
+- Worlds and Screenshots tabs for every instance.
+- Themes (Dark, Light, OLED, Midnight), accent colors, fonts, animations, and click and hover sounds.
+- Auto-updates from GitHub Releases. Your instances are kept when you update.
 
 ## Build from source
 ```

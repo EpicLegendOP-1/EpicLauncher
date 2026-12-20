@@ -1,4 +1,6 @@
-const { app, BrowserWindow, ipcMain, dialog, shell, Menu } = require('electron');
+const { app, BrowserWindow, ipcMain, dialog, shell, Menu, protocol, net } = require('electron');
+const { pathToFileURL } = require('url');
+protocol.registerSchemesAsPrivileged([{ scheme: 'epic-file', privileges: { standard: true, secure: true, supportFetchAPI: true } }]);
 const path = require('path');
 const fs = require('fs');
 
@@ -10,12 +12,19 @@ const instances = require('./instances');
 const modrinth = require('./modrinth');
 const auth = require('./auth');
 const { prepareLaunch, startProcess } = require('./launch');
+const skins = require('./skins');
+const updaterMod = require('./updater');
+let updater = null;
 
 let win;
 const running = new Map(); // instanceId -> { child, started }
 const logs = new Map(); // instanceId -> string[]
 
-const DEFAULT_SETTINGS = { memory: 4096, javaPath: '', jvmArgs: '', width: 854, height: 480, closeOnLaunch: false };
+const DEFAULT_SETTINGS = {
+  memory: 4096, javaPath: '', jvmArgs: '', width: 854, height: 480, onLaunch: 'keep', launchPanel: true, openLogsOnCrash: true,
+  theme: 'dark', accent: '#8b5cf6', font: 'jakarta', animations: 'full', effects: true, sounds: true, volume: 60, hoverSounds: true,
+  sidebarSkins: true, sidebarRecent: 5, autoUpdate: true,
+};
 const getSettings = () => ({ ...DEFAULT_SETTINGS, ...readJson(P.settings, {}) });
 
 function send(channel, payload) {
@@ -45,7 +54,17 @@ function createWindow() {
 }
 
 app.on('second-instance', () => { if (win) { if (win.isMinimized()) win.restore(); win.focus(); } });
-app.whenReady().then(createWindow);
+app.whenReady().then(() => {
+  // epic-file://local/<encoded absolute path> -> only files inside the launcher data folder
+  protocol.handle('epic-file', (req) => {
+    const u = new URL(req.url);
+    const file = path.resolve(decodeURIComponent(u.pathname.slice(1)));
+    if (!file.startsWith(path.resolve(P.root) + path.sep)) return new Response('Forbidden', { status: 403 });
+    return net.fetch(pathToFileURL(file).toString());
+  });
+  createWindow();
+  updater = updaterMod.init((e) => send('update', e));
+});
 app.on('window-all-closed', () => app.quit());
 
 /** Register an IPC handler that returns {ok,data}|{error} so errors reach the UI cleanly. */
@@ -131,8 +150,9 @@ handle('game:launch', async (id) => {
   if (running.has(id)) throw new Error('This instance is already running');
   const inst = instances.get(id);
   const settings = getSettings();
-  const account = await auth.getLaunchAccount();
   const prog = progress('launch:' + id);
+  prog('Signing in', 0, 1);
+  const account = await auth.getLaunchAccount();
   const prepared = await prepareLaunch(inst, account, settings, prog);
   prog('Starting Minecraft', 1, 1);
   logs.set(id, [`[Epic Launcher] Launching ${inst.name} (${inst.gameVersion} ${inst.loader}) as ${account.name}`]);
@@ -149,14 +169,15 @@ handle('game:launch', async (id) => {
       try { const cur = instances.get(id); instances.update(id, { playTime: (cur.playTime || 0) + played }); } catch {}
       send('game:log', { id, line: `[Epic Launcher] Game exited with code ${code}` });
       send('game:state', { id, running: false, code });
-      if (win && !win.isVisible()) win.show();
+      if (win && (!win.isVisible() || win.isMinimized())) { win.show(); win.restore(); }
     },
   );
   running.set(id, { child, started });
   instances.update(id, { lastPlayed: Date.now() });
   send('game:state', { id, running: true });
   send('progress', { task: 'launch:' + id, done: true });
-  if (settings.closeOnLaunch && win) win.hide();
+  if (win && settings.onLaunch === 'hide') win.hide();
+  if (win && settings.onLaunch === 'minimize') win.minimize();
   return true;
 });
 handle('game:stop', (id) => { const r = running.get(id); if (r) r.child.kill(); return true; });
@@ -164,3 +185,31 @@ handle('game:logs', (id) => logs.get(id) || []);
 handle('game:running', () => [...running.keys()]);
 handle('shell:open', (url) => { if (/^https:\/\//.test(url)) shell.openExternal(url); return true; });
 handle('shell:openData', () => shell.openPath(P.root));
+
+// ---- worlds & screenshots
+handle('worlds:list', (id) => instances.listWorlds(id));
+handle('screens:list', (id) => instances.listScreenshots(id));
+handle('inst:deleteInside', (id, sub, name) => { if (!['saves', 'screenshots'].includes(sub)) throw new Error('nope'); return instances.deleteInside(id, sub, name); });
+handle('shell:showItem', (p) => { if (path.resolve(p).startsWith(path.resolve(P.root) + path.sep)) shell.showItemInFolder(p); return true; });
+handle('shell:openPath', (p) => { if (path.resolve(p).startsWith(path.resolve(P.root) + path.sep)) shell.openPath(p); return true; });
+
+// ---- skins
+handle('skins:list', () => skins.list());
+handle('skins:add', async (variant) => {
+  const r = await dialog.showOpenDialog(win, { title: 'Add skin', filters: [{ name: 'Skin PNG', extensions: ['png'] }], properties: ['openFile'] });
+  if (r.canceled || !r.filePaths[0]) return null;
+  return skins.add(r.filePaths[0], null, variant);
+});
+handle('skins:addPath', (p, variant) => skins.add(p, null, variant));
+handle('skins:addData', (data, name, variant) => skins.addFromData(data, name, variant));
+handle('skins:update', (id, patch) => skins.update(id, patch));
+handle('skins:remove', (id) => skins.remove(id));
+handle('skins:profile', () => skins.profile());
+handle('skins:apply', (id) => skins.apply(id));
+handle('skins:reset', () => skins.resetDefault());
+handle('skins:cape', (id) => skins.setCape(id));
+
+// ---- updates
+handle('update:check', () => (updater ? updater.check() : { state: 'none' }));
+handle('update:install', () => { if (updater) updater.install(); return true; });
+handle('shell:openRelease', (url) => { if (/^https:\/\/github\.com\/EpicLegendOP-1\/EpicLauncher\//i.test(url)) shell.openExternal(url); return true; });
