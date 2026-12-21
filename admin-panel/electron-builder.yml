@@ -18,5 +18,5 @@ win:
   target:
     - target: portable
       arch: [x64]
-  icon: build/icon.ico
+  icon: build/admin-icon.ico
 publish: null
