@@ -1671,7 +1671,7 @@ function updateScreen(u) {
   });
   $('#updStatus').textContent = step === 'restart' ? 'Installed! Restarting Epic Launcher…'
     : linux ? 'Installing the update. Enter your password if your computer asks for it.'
-    : 'Installing the update. The launcher closes for a moment and the update window finishes the job, then Epic Launcher opens again by itself.';
+    : 'The launcher closes now and the Windows installer updates it. Epic Launcher opens again by itself when it is done.';
 }
 
 /** After the launcher reopens on a new version, celebrate it once. */

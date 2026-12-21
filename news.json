@@ -1,6 +1,12 @@
 {
   "items": [
     {
+      "version": "1.3.10",
+      "date": "2026-12-21T11:00:00Z",
+      "title": "Updates use the Windows installer again",
+      "text": "Restart to update on Windows now uses the normal Epic Launcher installer window, which updates and reopens the launcher. The in-game account switcher can now add offline accounts without a Microsoft account too."
+    },
+    {
       "version": "1.3.9",
       "date": "2026-12-21T10:30:00Z",
       "title": "Offline accounts on their own",

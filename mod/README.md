@@ -30,7 +30,7 @@ Art for old versions comes from `tools/make_legacy_art.py` (run after `make_art.
   passes the path to the game as `EPIC_BRIDGE_FILE`. Requests use `Authorization: Bearer <token>`:
   `GET /accounts`, `POST /accounts/microsoft`, `POST /accounts/offline {name}`, `POST /accounts/remove {id}`,
   `POST /accounts/use {id}` (returns `{name, uuid, accessToken, type}`). Replies are `{data}` or `{error}`.
-  Offline accounts need a Microsoft account that owns Minecraft first (enforced in `auth.js`).
+  Offline accounts can be added without a Microsoft account.
 
 ## Layout
 

@@ -3,7 +3,6 @@ const { UA } = require('./net');
 
 const REPO = 'EpicLegendOP-1/EpicLauncher';
 const fs = require('fs');
-const os = require('os');
 const { spawn } = require('child_process');
 const path = require('path');
 const isPortable = !!process.env.PORTABLE_EXECUTABLE_FILE;
@@ -63,21 +62,12 @@ function init(send) {
   setInterval(check, 2 * 60 * 1000);
   const fail = (msg) => emit({ state: 'ready', version: last.version, error: msg });
 
-  // Windows: our own "Updating Epic Launcher" window runs the installer silently, shows progress and reopens the launcher.
+  // Windows: the standard Epic Launcher installer window (the same one as a fresh install) updates the
+  // launcher and opens it again. The custom PowerShell update window from 1.3.5-1.3.9 was removed:
+  // it kept failing halfway on some PCs.
   const installWindows = () => {
-    const inst = autoUpdater.installerPath;
-    if (!inst) return autoUpdater.quitAndInstall(false, true);
-    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'epic-update-'));
-    const ps1 = path.join(dir, 'update-window.ps1');
-    const logo = path.join(dir, 'logo.png');
-    fs.writeFileSync(ps1, fs.readFileSync(path.join(__dirname, 'update-window.ps1')));
-    try { fs.writeFileSync(logo, fs.readFileSync(path.join(__dirname, '..', 'renderer', 'icon.png'))); } catch {}
-    autoUpdater.autoInstallOnAppQuit = false;
-    const child = spawn('powershell.exe', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-WindowStyle', 'Hidden', '-File', ps1,
-      '-Installer', inst, '-App', process.execPath, '-Version', String(last.version || ''), '-Logo', logo, '-LauncherPid', String(process.pid)], { detached: true, stdio: 'ignore', windowsHide: true });
-    child.on('error', () => { autoUpdater.autoInstallOnAppQuit = true; autoUpdater.quitAndInstall(false, true); });
-    child.unref();
-    setTimeout(() => app.quit(), 900);
+    autoUpdater.autoInstallOnAppQuit = true;
+    autoUpdater.quitAndInstall(false, true);
   };
 
   // Linux .deb: install while the launcher stays open and shows progress, then restart into the new version.
