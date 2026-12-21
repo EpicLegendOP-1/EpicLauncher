@@ -70,6 +70,8 @@ jobs:
         with:
           path: out
           merge-multiple: true
+      - name: Put every file at the top of out/ (the Windows artifact has dist/ and dist-admin/ folders)
+        run: find out -mindepth 2 -type f -exec mv -t out {} +
       - name: Publish release
         uses: softprops/action-gh-release@v2
         with:
