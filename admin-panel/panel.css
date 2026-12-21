@@ -19,12 +19,20 @@ button { font: inherit; cursor: pointer; }
 .screen { height: 100%; }
 
 /* login */
-#login { display: grid; place-items: center; background: radial-gradient(900px 500px at 50% -10%, #8b5cf633, transparent 70%), var(--bg); }
-.login-card { width: 440px; text-align: center; padding: 40px 36px; background: var(--panel); border: 1px solid var(--line); border-radius: 22px; box-shadow: 0 30px 80px -30px #000; }
+#login { display: grid; place-items: center; overflow: auto; background: radial-gradient(900px 500px at 50% -10%, #8b5cf633, transparent 70%), var(--bg); }
+.login-card { width: 460px; text-align: center; padding: 40px 36px; background: var(--panel); border: 1px solid var(--line); border-radius: 22px; box-shadow: 0 30px 80px -30px #000; }
 .login-logo { width: 84px; height: 84px; filter: drop-shadow(0 10px 30px #8b5cf688); }
 .login-card h1 { margin: 14px 0 6px; font-size: 28px; font-weight: 800; letter-spacing: -.02em; }
 .login-card h1 span { color: var(--accent2); }
 .login-card p { color: var(--muted); margin: 0 0 22px; }
+.login-form { display: flex; flex-direction: column; gap: 10px; text-align: left; }
+.login-form label { display: flex; flex-direction: column; gap: 5px; font-size: 12px; font-weight: 700; color: var(--muted); }
+.login-form input { background: var(--panel2); border: 1px solid var(--line); color: var(--text); border-radius: 10px; padding: 10px 12px; font: inherit; font-size: 14px; outline: none; }
+.login-form input:focus { border-color: var(--accent); }
+.login-form .q { margin-top: 6px; font-size: 11px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--accent2); }
+.login-form .two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.login-form .two label, .login-form input { min-width: 0; width: 100%; }
+.login-form .btn { margin-top: 8px; }
 .err { color: #fca5a5; min-height: 20px; margin-top: 14px; font-size: 13px; }
 .fine { font-size: 12px; color: var(--muted); margin-top: 8px; }
 

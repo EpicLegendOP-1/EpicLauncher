@@ -1,9 +1,8 @@
 // Epic Admin Panel - see Epic Launcher players (online status, instances, mods).
-// Only the Minecraft account EpicLegendOP gets in; the server checks this with Mojang.
+// Local owner login (username, password, two security answers), checked on the server.
 const { app, BrowserWindow, ipcMain, safeStorage, shell, Menu } = require('electron');
 const path = require('path');
 const fs = require('fs');
-const auth = require('./auth');
 
 const API = process.env.EPIC_ADMIN_API || 'https://epicstudios.vercel.app/api/launcher/admin';
 app.setName('Epic Admin Panel');
@@ -27,34 +26,28 @@ async function apiCall(action, { method = 'GET', id, body, token } = {}) {
   return j;
 }
 
-async function serverLogin(minecraftToken, refreshToken) {
-  const j = await apiCall('login', { method: 'POST', body: { minecraftToken } });
-  session = { token: j.session, name: j.name, uuid: j.uuid, expires: Date.now() + j.expiresIn * 1000 - 60000 };
-  save({ msRefresh: enc(refreshToken), session: enc(JSON.stringify(session)) });
-  return { name: session.name, uuid: session.uuid };
+async function serverLogin(creds) {
+  const j = await apiCall('login', { method: 'POST', body: creds });
+  session = { token: j.session, name: j.name, expires: Date.now() + j.expiresIn * 1000 - 60000 };
+  save({ session: enc(JSON.stringify(session)) }); // only the 12-hour session is kept, never the password
+  return { name: session.name };
 }
 
-/** Use the saved session, or sign in again silently with the saved Microsoft refresh token. */
+/** Use the saved session if it is still valid. */
 async function resume() {
   const d = load();
   if (!session && d.session) { try { session = JSON.parse(dec(d.session)); } catch {} }
-  if (session && session.expires > Date.now()) return { name: session.name, uuid: session.uuid };
+  if (session && session.expires > Date.now()) return { name: session.name };
   session = null;
-  const rt = dec(d.msRefresh);
-  if (!rt) return null;
-  const t = await auth.refresh(rt);
-  return serverLogin(t.minecraftToken, t.refreshToken);
+  return null;
 }
 
 async function authed(action, opts = {}) {
   if (!session) await resume();
   if (!session) throw Object.assign(new Error('Sign in again.'), { status: 401 });
   try { return await apiCall(action, { ...opts, token: session.token }); } catch (e) {
-    if (e.status !== 401) throw e;
-    session = null;
-    const d = load(); delete d.session; save(d);
-    if (!(await resume())) throw e;
-    return apiCall(action, { ...opts, token: session.token });
+    if (e.status === 401) { session = null; save({}); }
+    throw e;
   }
 }
 
@@ -62,7 +55,7 @@ function handle(name, fn) {
   ipcMain.handle(name, async (_e, ...a) => { try { return { ok: true, data: await fn(...a) }; } catch (e) { return { ok: false, error: e.message, status: e.status }; } });
 }
 handle('resume', () => resume().catch(() => null));
-handle('signIn', async () => { const t = await auth.signIn(win); return serverLogin(t.minecraftToken, t.refreshToken); });
+handle('signIn', (creds) => serverLogin(creds));
 handle('signOut', async () => { if (session) await apiCall('logout', { method: 'POST', token: session.token }).catch(() => {}); session = null; save({}); return true; });
 handle('players', () => authed('players'));
 handle('player', (id) => authed('player', { id }));

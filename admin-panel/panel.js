@@ -41,13 +41,17 @@ document.addEventListener('error', (e) => { const t = e.target; if (t.tagName ==
 async function signIn() {
   $('#loginErr').textContent = '';
   $('#signIn').disabled = true; $('#signIn').textContent = 'Signing in…';
-  try { S.me = await call('signIn'); enter(); } catch (e) { $('#loginErr').textContent = e.message; }
-  $('#signIn').disabled = false; $('#signIn').textContent = 'Sign in with Microsoft';
+  try {
+    S.me = await call('signIn', { username: $('#lUser').value, password: $('#lPass').value, creation: $('#lCreation').value, mouseName: $('#lMouseName').value, mouseModel: $('#lMouseModel').value });
+    $('#lPass').value = '';
+    enter();
+  } catch (e) { $('#loginErr').textContent = e.message; }
+  $('#signIn').disabled = false; $('#signIn').textContent = 'Sign in';
 }
 function enter() {
   $('#login').classList.add('hidden');
   $('#app').classList.remove('hidden');
-  $('#me').innerHTML = `<img src="https://mc-heads.net/avatar/${esc(S.me.uuid)}/26" alt="">${esc(S.me.name)}`;
+  $('#me').innerHTML = `<img src="https://mc-heads.net/avatar/${esc(S.me.name)}/26" alt="">${esc(S.me.name)}`;
   load();
 }
 function toLogin(msg) {
@@ -152,7 +156,7 @@ function renderDetail() {
 }
 
 // ---------- wiring ----------
-$('#signIn').onclick = signIn;
+$('#loginForm').onsubmit = (e) => { e.preventDefault(); signIn(); };
 $('#signOut').onclick = async () => { await call('signOut'); toLogin(); };
 $('#refreshBtn').onclick = () => { load(); toast('Refreshed'); };
 $('#search').oninput = (e) => { S.q = e.target.value.trim(); renderList(); if (S.detail) renderDetail(); };
