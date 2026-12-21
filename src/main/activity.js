@@ -8,7 +8,7 @@ const crypto = require('crypto');
 const os = require('os');
 const fs = require('fs');
 const path = require('path');
-const { app } = require('electron');
+const { app, net } = require('electron');
 const { P, readJson, writeJson } = require('./paths');
 const instances = require('./instances');
 const auth = require('./auth');
@@ -62,7 +62,8 @@ function inventory(list) {
 }
 
 async function post(body) {
-  const r = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal: AbortSignal.timeout(15000) });
+  // net.fetch = Chromium networking: follows the PC's proxy and certificate settings
+  const r = await net.fetch(API, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal: AbortSignal.timeout(15000) });
   return r.json().catch(() => ({}));
 }
 

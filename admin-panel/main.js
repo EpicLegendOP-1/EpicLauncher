@@ -1,6 +1,6 @@
 // Epic Admin Panel - see Epic Launcher players (online status, instances, mods).
 // Local owner login (username, password, two security answers), checked on the server.
-const { app, BrowserWindow, ipcMain, safeStorage, shell, Menu } = require('electron');
+const { app, BrowserWindow, ipcMain, safeStorage, shell, Menu, net } = require('electron');
 const path = require('path');
 const fs = require('fs');
 
@@ -20,7 +20,15 @@ async function apiCall(action, { method = 'GET', id, body, token } = {}) {
   const url = `${API}?action=${encodeURIComponent(action)}${id ? '&id=' + encodeURIComponent(id) : ''}`;
   const headers = { 'Content-Type': 'application/json' };
   if (token) headers.Authorization = 'Bearer ' + token;
-  const r = await fetch(url, { method, headers, body: body ? JSON.stringify(body) : undefined, signal: AbortSignal.timeout(20000) });
+  // Chromium networking (net.fetch) uses Windows' proxy settings and certificate store, so it also works
+  // behind antivirus HTTPS scanning or a proxy, where Node's fetch fails with "fetch failed".
+  let r;
+  try {
+    r = await net.fetch(url, { method, headers, body: body ? JSON.stringify(body) : undefined, signal: AbortSignal.timeout(20000) });
+  } catch (e) {
+    const why = (e && e.cause && (e.cause.code || e.cause.message)) || (e && e.message) || 'network error';
+    throw new Error(`Can't reach the Epic Studios server (${why}). Check your internet connection and try again.`);
+  }
   const j = await r.json().catch(() => ({}));
   if (!r.ok) throw Object.assign(new Error(j.error || `Server error (${r.status})`), { status: r.status });
   return j;
