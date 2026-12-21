@@ -53,6 +53,7 @@ const ICONS = {
   rocket: '<path d="M5 15c-1.5 1.5-2 5-2 5s3.5-.5 5-2M14 4c3-1 6-1 6-1s0 3-1 6l-7 7-5-5z"/><circle cx="15" cy="9" r="1.5"/>',
   layout: '<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18"/>',
   monitor: '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/>',
+  shield: '<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/>',
   github: '<path d="M9 19c-4 1.5-4-2-6-2.5M15 21v-3.5a3 3 0 0 0-1-2.5c3 0 6-1.5 6-6.5a5 5 0 0 0-1.5-3.5 4.5 4.5 0 0 0 0-3.5S17 1.5 15 3a12 12 0 0 0-6 0C7 1.5 6 1.5 6 1.5a4.5 4.5 0 0 0 0 3.5A5 5 0 0 0 4.5 8.5c0 5 3 6.5 6 6.5a3 3 0 0 0-1 2.5V21"/>',
 };
 const ic = (n, cls = '') => `<svg class="i ${cls}" viewBox="0 0 24 24">${ICONS[n] || ''}</svg>`;
@@ -280,6 +281,26 @@ function renderRight() {
 }
 
 // ---------- modal ----------
+// ---------- activity sharing (Epic Studios control panel) ----------
+const SHARE_LIST = `<div class="small"><b>What is shared</b>
+  <ul style="margin:6px 0 10px;padding-left:18px;line-height:1.7">
+    <li>Your selected Minecraft name and UUID, and whether it is a Microsoft or offline account</li>
+    <li>Whether the launcher is open, and which instance you are playing right now</li>
+    <li>Your instances: name, Minecraft version, mod loader and play time</li>
+    <li>The mods in each instance (name and version)</li>
+    <li>Your Epic Launcher version and operating system</li></ul>
+  <b>Never shared:</b> passwords or sign-in tokens, your files, worlds, screenshots, chat or anything else on your PC.
+  Only the Epic Studios owner can see it, after signing in. You can turn this off any time in Settings, Privacy, and the shared data is deleted.</div>`;
+function privacyNotice() {
+  const m = modal(`<h3><span style="display:flex;align-items:center;gap:10px">${ic('shield')} Help Epic Studios see who's playing</span></h3>
+    <div>Epic Launcher can share your activity with the Epic Studios team. Please pick an option.</div>
+    <div class="card" style="padding:14px;margin-top:10px">${SHARE_LIST}</div>
+    <div class="actions"><button class="btn" id="shareNo">Don't share</button><button class="btn primary" id="shareYes">Share</button></div>`);
+  $('#modalRoot').onclick = null; // a choice is needed, so clicking outside doesn't close it
+  const pick = async (on) => { m.close(); await saveSetting({ shareActivity: on }); toast(on ? 'Thanks! Sharing is on. You can change this in Settings, Privacy.' : 'Nothing will be shared. You can change this in Settings, Privacy.', 'ok'); };
+  $('#shareYes', m.el).onclick = () => pick(true);
+  $('#shareNo', m.el).onclick = () => pick(false);
+}
 function modal(html, { wide = false } = {}) {
   const root = $('#modalRoot');
   root.innerHTML = `<div class="modal card ${wide ? 'wide' : ''}">${html}</div>`;
@@ -1039,7 +1060,7 @@ const ACCENTS = ['#8b5cf6', '#22c55e', '#3b82f6', '#ef4444', '#f59e0b', '#ec4899
 const FONTS = [['jakarta', 'Jakarta', '"Plus Jakarta Sans"', 'Clean & modern'], ['grotesk', 'Grotesk', '"Space Grotesk"', 'Techy'], ['pixel', 'Pixel', '"Pixelify Sans"', 'Blocky Minecraft vibe'], ['system', 'System', '"Segoe UI"', 'Windows default']];
 const SET_SECTIONS = [
   ['DISPLAY'], ['appearance', 'Appearance', 'palette'], ['sounds', 'Sounds', 'volume'], ['sidebar', 'Sidebar', 'layout'],
-  ['LAUNCHER'], ['behavior', 'Behavior', 'sliders'], ['updates', 'Updates', 'refresh'],
+  ['LAUNCHER'], ['behavior', 'Behavior', 'sliders'], ['updates', 'Updates', 'refresh'], ['privacy', 'Privacy', 'shield'],
   ['INSTANCE DEFAULTS'], ['java', 'Java and memory', 'cpu'], ['window', 'Game window', 'monitor'],
   ['ABOUT'], ['about', 'About', 'info'],
 ];
@@ -1082,6 +1103,9 @@ async function pageSettings() {
     ${row(`Epic Launcher ${esc(info.version)}`, S.update && S.update.state !== 'none' ? `Version ${esc(S.update.version)} is available.` : 'Updates are checked when the launcher starts.',
       `<button class="btn sm" id="chkUpd">${ic('refresh')} Check now</button>`)}
     ${row('Release notes and downloads', 'All versions are on GitHub.', `<button class="btn sm" id="ghRel">${ic('github')} Open GitHub</button>`)}`;
+  if (sec === 'privacy') body = `
+    ${row('Share my activity with Epic Studios', 'Lets the Epic Studios team see in their control panel whether you are online, what you are playing, your instances and their mods. Turning it off deletes what was shared.', tog('shareActivity', s.shareActivity === true))}
+    <div class="card" style="padding:16px;margin-top:12px">${SHARE_LIST}</div>`;
   if (sec === 'java') body = `
     ${row(`Default memory <span class="muted" id="memLbl">${s.memory} MB</span>`, `Your PC has ${Math.round((s.totalMem || 0) / 1024)} GB. 4096 MB suits most mod setups.`, `<input type="range" id="sMem" min="1024" max="${Math.max(4096, s.totalMem || 16384)}" step="256" value="${s.memory}" style="width:240px">`)}
     ${row('Extra Java arguments', '', `<input id="sJvm" value="${esc(s.jvmArgs)}" placeholder="-XX:+UseG1GC" style="width:260px">`)}
@@ -1723,5 +1747,6 @@ function splash(pct, text) {
     sfx.play('success');
     setTimeout(() => sp.remove(), 700);
     showUpdatedNote();
+    if (S.settings.shareActivity === undefined) setTimeout(privacyNotice, 900);
   }, Math.max(350, 1400 - (Date.now() - t0)));
 })();

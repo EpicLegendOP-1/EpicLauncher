@@ -26,10 +26,13 @@ jobs:
         run: npx electron-builder --win nsis portable --publish never
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Build Epic Admin Panel (separate owner-only app)
+        run: npx electron-builder --win portable --config admin-panel/electron-builder.yml --publish never
       - uses: actions/upload-artifact@v4
         with:
           name: windows
           path: |
+            dist-admin/Epic-Admin-Panel-*.exe
             dist/Epic-Launcher-Setup-*.exe
             dist/Epic-Launcher-*-portable.exe
             dist/latest.yml
@@ -78,6 +81,7 @@ jobs:
             - **Epic-Launcher-Setup-${{ steps.v.outputs.version }}.exe**: Windows installer with Start Menu and desktop shortcuts (recommended)
             - **Epic-Launcher-${{ steps.v.outputs.version }}-portable.exe**: a single Windows file you just double-click, with nothing to install
             - **Epic-Launcher-${{ steps.v.outputs.version }}-amd64.deb**: Linux (Ubuntu, Debian, Mint)
+            - **Epic-Admin-Panel-${{ steps.v.outputs.version }}.exe**: the Epic Studios control panel. Only the owner account can sign in, players don't need it.
 
             If Windows shows "Windows protected your PC", click More info, then Run anyway. The app isn't code-signed.
           files: |
