@@ -1,0 +1,22 @@
+# Epic Admin Panel build (separate app from Epic Launcher, same repo and dependencies).
+# npx electron-builder --win portable --config admin-panel/electron-builder.yml --publish never
+appId: com.epicstudios.adminpanel
+productName: Epic Admin Panel
+artifactName: Epic-Admin-Panel-${version}.${ext}
+directories:
+  output: dist-admin
+  buildResources: build
+files:
+  - admin-panel/**/*
+  - "!admin-panel/electron-builder.yml"
+  - package.json
+extraMetadata:
+  main: admin-panel/main.js
+  name: epic-admin-panel
+  productName: Epic Admin Panel
+win:
+  target:
+    - target: portable
+      arch: [x64]
+  icon: build/icon.ico
+publish: null

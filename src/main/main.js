@@ -17,6 +17,7 @@ const news = require('./news');
 const updaterMod = require('./updater');
 const ingame = require('./ingame');
 const bridge = require('./bridge');
+const activity = require('./activity');
 let accountBridge = null;
 let updater = null;
 
@@ -74,8 +75,10 @@ app.whenReady().then(() => {
   reattachGames();
   createWindow();
   // lets the in-game account switcher (Epic Launcher mod) use the launcher's accounts
-  accountBridge = bridge.start({ onChange: () => send('accounts:changed') });
+  accountBridge = bridge.start({ onChange: () => { send('accounts:changed'); activity.nudge(); } });
   updater = updaterMod.init((e) => { if (e.error) updating = false; send('update', e); });
+  // Epic Studios control panel: only if the player said yes in the privacy notice
+  activity.init(getSettings().shareActivity === true, () => [...running].map(([id, r]) => ({ id, started: r.started })));
 });
 app.on('window-all-closed', () => app.quit());
 
@@ -95,7 +98,14 @@ handle('versions:loader', (loader, mc) => versions.listLoaderVersions(loader, mc
 
 // ---- settings
 handle('settings:get', () => ({ ...getSettings(), totalMem: Math.floor(require('os').totalmem() / 1048576) }));
-handle('settings:set', (s) => { const n = { ...getSettings(), ...s }; delete n.totalMem; writeJson(P.settings, n); return n; });
+handle('settings:set', async (s) => {
+  const before = getSettings();
+  const n = { ...before, ...s }; delete n.totalMem; writeJson(P.settings, n);
+  if ('shareActivity' in s && (before.shareActivity === true) !== (n.shareActivity === true)) {
+    if (n.shareActivity === true) activity.configure(true); else await activity.optOut();
+  }
+  return n;
+});
 handle('app:info', () => ({ version: app.getVersion(), dataDir: P.root, totalMem: Math.floor(require('os').totalmem() / 1048576) }));
 
 // ---- instances
@@ -152,10 +162,10 @@ handle('mr:importMrpack', async () => {
 
 // ---- accounts
 handle('accounts:list', () => auth.publicList());
-handle('accounts:addMicrosoft', () => auth.addMicrosoft(win));
-handle('accounts:addOffline', (name) => auth.addOffline(name));
-handle('accounts:remove', (id) => auth.remove(id));
-handle('accounts:select', (id) => auth.select(id));
+handle('accounts:addMicrosoft', async () => { const r = await auth.addMicrosoft(win); activity.nudge(); return r; });
+handle('accounts:addOffline', (name) => { const r = auth.addOffline(name); activity.nudge(); return r; });
+handle('accounts:remove', (id) => { const r = auth.remove(id); activity.nudge(); return r; });
+handle('accounts:select', (id) => { const r = auth.select(id); activity.nudge(); return r; });
 
 // ---- launch
 const RUNNING_FILE = path.join(P.root, 'running.json');
@@ -178,6 +188,7 @@ function gameExit(id, started) {
     try { const cur = instances.get(id); instances.update(id, { playTime: (cur.playTime || 0) + played }); } catch {}
     send('game:log', { id, line: code == null ? '[Epic Launcher] Game closed' : `[Epic Launcher] Game exited with code ${code}` });
     send('game:state', { id, running: false, code });
+    activity.nudge();
     if (win && (!win.isVisible() || win.isMinimized())) { win.show(); win.restore(); }
   };
 }
@@ -199,6 +210,14 @@ app.on('before-quit', () => {
   for (const r of running.values()) killProcess(r.proc.pid);
   running.clear();
   saveRunning();
+});
+// Tell the control panel this player went offline (waits at most 3 seconds).
+let offlineSent = false;
+app.on('before-quit', (e) => {
+  if (updating || offlineSent) return;
+  offlineSent = true;
+  e.preventDefault();
+  Promise.race([activity.goingOffline(), new Promise((r) => setTimeout(r, 3000))]).finally(() => app.quit());
 });
 
 handle('game:launch', async (id) => {
@@ -222,6 +241,7 @@ handle('game:launch', async (id) => {
   saveRunning();
   instances.update(id, { lastPlayed: Date.now() });
   send('game:state', { id, running: true });
+  activity.nudge();
   send('progress', { task: 'launch:' + id, done: true });
   if (win && settings.onLaunch === 'hide') win.hide();
   if (win && settings.onLaunch === 'minimize') win.minimize();
