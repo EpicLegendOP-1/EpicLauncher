@@ -1,5 +1,9 @@
 name: Build and release Epic Launcher
 
+# Windows and Linux build side by side. The GitHub release (which the launcher's updater watches)
+# is published only in the last job, after both builds succeeded, with every file at once.
+# So a new version never shows up in the launcher halfway through a build.
+
 on:
   push:
     branches: [main]
@@ -9,7 +13,7 @@ permissions:
   contents: write
 
 jobs:
-  build:
+  windows:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -22,30 +26,16 @@ jobs:
         run: npx electron-builder --win nsis portable --publish never
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-      - name: Read version
-        id: v
-        shell: bash
-        run: echo "version=$(node -p "require('./package.json').version")" >> "$GITHUB_OUTPUT"
-      - name: Publish release
-        uses: softprops/action-gh-release@v2
+      - uses: actions/upload-artifact@v4
         with:
-          tag_name: v${{ steps.v.outputs.version }}
-          name: Epic Launcher ${{ steps.v.outputs.version }}
-          make_latest: true
-          body: |
-            Download one of these:
-            - **Epic-Launcher-Setup-${{ steps.v.outputs.version }}.exe**: installer with Start Menu and desktop shortcuts (recommended)
-            - **Epic-Launcher-${{ steps.v.outputs.version }}-portable.exe**: a single file you just double-click, with nothing to install
-
-            If Windows shows "Windows protected your PC", click More info, then Run anyway. The app isn't code-signed.
-          files: |
+          name: windows
+          path: |
             dist/Epic-Launcher-Setup-*.exe
             dist/Epic-Launcher-*-portable.exe
             dist/latest.yml
             dist/*.blockmap
 
   linux:
-    needs: build
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -58,13 +48,37 @@ jobs:
         run: npx electron-builder --linux deb --publish never
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux
+          path: |
+            dist/*.deb
+            dist/latest-linux.yml
+
+  release:
+    needs: [windows, linux]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
       - name: Read version
         id: v
         run: echo "version=$(node -p "require('./package.json').version")" >> "$GITHUB_OUTPUT"
-      - name: Add .deb to the release
+      - uses: actions/download-artifact@v4
+        with:
+          path: out
+          merge-multiple: true
+      - name: Publish release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v${{ steps.v.outputs.version }}
+          name: Epic Launcher ${{ steps.v.outputs.version }}
+          make_latest: true
+          body: |
+            Download one of these:
+            - **Epic-Launcher-Setup-${{ steps.v.outputs.version }}.exe**: Windows installer with Start Menu and desktop shortcuts (recommended)
+            - **Epic-Launcher-${{ steps.v.outputs.version }}-portable.exe**: a single Windows file you just double-click, with nothing to install
+            - **Epic-Launcher-${{ steps.v.outputs.version }}-amd64.deb**: Linux (Ubuntu, Debian, Mint)
+
+            If Windows shows "Windows protected your PC", click More info, then Run anyway. The app isn't code-signed.
           files: |
-            dist/*.deb
-            dist/latest-linux.yml
+            out/*
