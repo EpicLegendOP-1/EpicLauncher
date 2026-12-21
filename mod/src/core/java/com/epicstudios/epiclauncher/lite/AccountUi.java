@@ -7,8 +7,7 @@ import java.util.concurrent.CompletableFuture;
 /**
  * The in-game account switcher for older Minecraft versions, drawn and handled without any
  * Minecraft widgets so the same code runs on 1.8.9 through 1.19. A tiny per-version screen
- * forwards drawing, clicks and keys here. Offline accounts follow the launcher's rule:
- * a Microsoft account that owns Minecraft has to be added first (the launcher enforces it).
+ * forwards drawing, clicks and keys here. Offline accounts can be added on their own.
  */
 public final class AccountUi {
 	public interface Host {
@@ -114,7 +113,7 @@ public final class AccountUi {
 		boolean bridge = Link.available();
 		int half = (inner - 4) / 2;
 		buttons.add(new Btn(left, y, half, 20, "+ Microsoft account", bridge && !busy, this::addMicrosoft));
-		final boolean canOffline = accounts != null && accounts.hasMicrosoft();
+		final boolean canOffline = accounts != null;
 		buttons.add(new Btn(left + half + 4, y, half, 20, "+ Offline account", bridge && !busy && canOffline, () -> addingOffline = !addingOffline));
 		y += 22;
 		if (addingOffline && canOffline) {
@@ -130,9 +129,7 @@ public final class AccountUi {
 		buttons.add(new Btn(cx - 50, bottom - 26, 100, 20, "Done", true, host::close));
 
 		for (Btn b : buttons) b.hitPaint(g, mx, my);
-		if (!canOffline && bridge && accounts != null && status == null) {
-			g.centeredText("Offline accounts need a Microsoft account that owns Minecraft first.", cx, bottom + 6, Colors.MUTED);
-		} else if (status != null) {
+		if (status != null) {
 			g.centeredText(status, cx, bottom + 6, statusColor);
 		}
 	}

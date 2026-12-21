@@ -153,9 +153,6 @@ function addOffline(name) {
   name = String(name || '').trim();
   if (!/^[A-Za-z0-9_]{3,16}$/.test(name)) throw new Error('Name must be 3-16 letters, numbers or underscores.');
   const d = load();
-  if (!d.accounts.some((a) => a.type === 'msa')) {
-    throw new Error('Add a Microsoft account that owns Minecraft first. Offline mode is for playing without internet.');
-  }
   const id = offlineUuid(name);
   d.accounts = d.accounts.filter((a) => a.id !== id);
   d.accounts.push({ id, name, type: 'offline' });

@@ -3,7 +3,7 @@
  * port, and needs a random token. Both are written to bridge.json in the launcher folder
  * each time the launcher starts; the game finds that file through EPIC_BRIDGE_FILE, so it
  * keeps working after an update restart. Accounts and their rules stay in auth.js
- * (offline accounts still need a Microsoft account that owns Minecraft).
+ * (offline accounts can be added on their own, no Microsoft account needed).
  */
 const http = require('http');
 const path = require('path');

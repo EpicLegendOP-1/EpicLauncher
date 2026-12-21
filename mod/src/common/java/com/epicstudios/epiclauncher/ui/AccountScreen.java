@@ -19,8 +19,7 @@ import net.minecraft.network.chat.Component;
 /**
  * In-game account switcher. Accounts live in Epic Launcher; this screen lists them,
  * switches the running game to one, and asks the launcher to add or remove accounts.
- * Offline accounts follow the launcher's rule: they need a Microsoft account that owns
- * Minecraft to be added first (the launcher checks this, the button only mirrors it).
+ * Offline accounts can be added on their own, without a Microsoft account.
  */
 public class AccountScreen extends EpicScreen {
 	private static final int PANEL_W = 300;
@@ -124,14 +123,12 @@ public class AccountScreen extends EpicScreen {
 			.bounds(left, y, half, 20).build();
 		ms.active = bridge && !busy;
 		add(ms);
-		boolean canOffline = list != null && list.hasMicrosoft();
+		boolean canOffline = list != null;
 		Button off = Button.builder(Component.literal("+ Offline account"), b -> {
 			addingOffline = !addingOffline;
 			rebuildWidgets();
 		}).bounds(left + half + 4, y, half, 20)
-			.tooltip(Tooltip.create(Component.literal(canOffline
-				? "Add a name to play offline with."
-				: "Add a Microsoft account that owns Minecraft first. Offline accounts are for playing without internet.")))
+			.tooltip(Tooltip.create(Component.literal("Add a name to play offline with.")))
 			.build();
 		off.active = bridge && !busy && canOffline;
 		add(off);

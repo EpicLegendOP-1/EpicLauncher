@@ -301,7 +301,7 @@ function confirmBox(text, okLabel = 'Delete') {
 function offlineModal() {
   const m = modal(`<h3>Add offline account <button class="iconbtn" data-close>${ic('x')}</button></h3>
     <div class="form"><label>Player name <input id="offName" maxlength="16" placeholder="Steve"></label>
-    <div class="muted small">Offline accounts work in singleplayer and on offline-mode servers. You need a Microsoft account that owns Minecraft added first.</div></div>
+    <div class="muted small">Offline accounts work in singleplayer and on offline-mode servers. No Microsoft account needed.</div></div>
     <div class="actions"><button class="btn" data-close>Cancel</button><button class="btn primary" id="offOk">Add</button></div>`);
   $('#offOk', m.el).onclick = async () => {
     try { S.accounts = await call('accounts:addOffline', $('#offName', m.el).value); m.close(); S.acctOpen = false; renderRight(); } catch {}
