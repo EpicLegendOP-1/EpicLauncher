@@ -1,5 +1,6 @@
 // Activity sharing for the Epic Studios control panel.
-// Runs only when the player chose "Share" in the privacy notice (settings.shareActivity === true).
+// Always on since 1.3.12 (anti-cheat, Amir's decision). It starts once the player has seen the one-time notice
+// (settings.activityNoticeSeen); the same list is in Settings > Privacy.
 // Sends: the selected account's name/UUID/type, launcher version, OS, which instances are running,
 // and each instance's name, game version, loader, play time and mod list. Nothing else
 // (no tokens, files, worlds, chat, IP-based tracking or hardware info).
@@ -102,13 +103,6 @@ function configure(enabled) {
   }
 }
 
-/** The player turned sharing off: stop, and ask the server to delete what it has for this PC. */
-async function optOut() {
-  configure(false);
-  const id = readJson(FILE, null);
-  if (id && id.installId) await post({ ...id, delete: true }).catch(() => {});
-}
-
 function init(enabled, runningGetter) {
   getRunning = runningGetter;
   configure(enabled);
@@ -120,4 +114,4 @@ function nudge() { if (timer) safeReport(); }
 /** Launcher is closing: mark the player offline (best effort, short timeout). */
 function goingOffline() { if (timer) { clearInterval(timer); timer = null; return report({ offline: true }).catch(() => {}); } return Promise.resolve(); }
 
-module.exports = { init, configure, optOut, nudge, goingOffline };
+module.exports = { init, configure, nudge, goingOffline };

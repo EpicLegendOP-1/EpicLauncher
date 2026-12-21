@@ -282,24 +282,22 @@ function renderRight() {
 
 // ---------- modal ----------
 // ---------- activity sharing (Epic Studios control panel) ----------
-const SHARE_LIST = `<div class="small"><b>What is shared</b>
+const SHARE_LIST = `<div class="small"><b>What Epic Launcher sends</b>
   <ul style="margin:6px 0 10px;padding-left:18px;line-height:1.7">
     <li>Your selected Minecraft name and UUID, and whether it is a Microsoft or offline account</li>
     <li>Whether the launcher is open, and which instance you are playing right now</li>
     <li>Your instances: name, Minecraft version, mod loader and play time</li>
     <li>The mods in each instance (name and version)</li>
     <li>Your Epic Launcher version and operating system</li></ul>
-  <b>Never shared:</b> passwords or sign-in tokens, your files, worlds, screenshots, chat or anything else on your PC.
-  Only the Epic Studios owner can see it, after signing in. You can turn this off any time in Settings, Privacy, and the shared data is deleted.</div>`;
+  <b>Never sent:</b> passwords or sign-in tokens, your files, worlds, screenshots, chat or anything else on your PC.
+  Only the Epic Studios developer can see it. This is required to use Epic Launcher. If you don't agree, please uninstall Epic Launcher.</div>`;
 function privacyNotice() {
-  const m = modal(`<h3><span style="display:flex;align-items:center;gap:10px">${ic('shield')} Help Epic Studios see who's playing</span></h3>
-    <div>Epic Launcher can share your activity with the Epic Studios team. Please pick an option.</div>
+  const m = modal(`<h3><span style="display:flex;align-items:center;gap:10px">${ic('shield')} Epic Launcher anti-cheat</span></h3>
+    <div>To help catch players who use hacked clients, Epic Launcher shares your activity with the Epic Studios developer.</div>
     <div class="card" style="padding:14px;margin-top:10px">${SHARE_LIST}</div>
-    <div class="actions"><button class="btn" id="shareNo">Don't share</button><button class="btn primary" id="shareYes">Share</button></div>`);
-  $('#modalRoot').onclick = null; // a choice is needed, so clicking outside doesn't close it
-  const pick = async (on) => { m.close(); await saveSetting({ shareActivity: on }); toast(on ? 'Thanks! Sharing is on. You can change this in Settings, Privacy.' : 'Nothing will be shared. You can change this in Settings, Privacy.', 'ok'); };
-  $('#shareYes', m.el).onclick = () => pick(true);
-  $('#shareNo', m.el).onclick = () => pick(false);
+    <div class="actions"><button class="btn primary" id="shareOk">OK</button></div>`);
+  $('#modalRoot').onclick = null; // read it and press OK; clicking outside doesn't close it
+  $('#shareOk', m.el).onclick = () => { m.close(); saveSetting({ activityNoticeSeen: true }); };
 }
 function modal(html, { wide = false } = {}) {
   const root = $('#modalRoot');
@@ -1104,7 +1102,7 @@ async function pageSettings() {
       `<button class="btn sm" id="chkUpd">${ic('refresh')} Check now</button>`)}
     ${row('Release notes and downloads', 'All versions are on GitHub.', `<button class="btn sm" id="ghRel">${ic('github')} Open GitHub</button>`)}`;
   if (sec === 'privacy') body = `
-    ${row('Share my activity with Epic Studios', 'Lets the Epic Studios team see in their control panel whether you are online, what you are playing, your instances and their mods. Turning it off deletes what was shared.', tog('shareActivity', s.shareActivity === true))}
+    ${row('Anti-cheat activity sharing', 'Epic Launcher shares your online status, what you play, your instances and their mods with the Epic Studios developer to help catch cheaters. It is always on.', `<span class="muted small" style="white-space:nowrap">Always on</span>`)}
     <div class="card" style="padding:16px;margin-top:12px">${SHARE_LIST}</div>`;
   if (sec === 'java') body = `
     ${row(`Default memory <span class="muted" id="memLbl">${s.memory} MB</span>`, `Your PC has ${Math.round((s.totalMem || 0) / 1024)} GB. 4096 MB suits most mod setups.`, `<input type="range" id="sMem" min="1024" max="${Math.max(4096, s.totalMem || 16384)}" step="256" value="${s.memory}" style="width:240px">`)}
@@ -1747,6 +1745,6 @@ function splash(pct, text) {
     sfx.play('success');
     setTimeout(() => sp.remove(), 700);
     showUpdatedNote();
-    if (S.settings.shareActivity === undefined) setTimeout(privacyNotice, 900);
+    if (!S.settings.activityNoticeSeen) setTimeout(privacyNotice, 900);
   }, Math.max(350, 1400 - (Date.now() - t0)));
 })();

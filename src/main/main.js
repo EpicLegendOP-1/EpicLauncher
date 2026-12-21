@@ -78,7 +78,7 @@ app.whenReady().then(() => {
   accountBridge = bridge.start({ onChange: () => { send('accounts:changed'); activity.nudge(); } });
   updater = updaterMod.init((e) => { if (e.error) updating = false; send('update', e); });
   // Epic Studios control panel: only if the player said yes in the privacy notice
-  activity.init(getSettings().shareActivity === true, () => [...running].map(([id, r]) => ({ id, started: r.started })));
+  activity.init(getSettings().activityNoticeSeen === true, () => [...running].map(([id, r]) => ({ id, started: r.started })));
 });
 app.on('window-all-closed', () => app.quit());
 
@@ -98,12 +98,9 @@ handle('versions:loader', (loader, mc) => versions.listLoaderVersions(loader, mc
 
 // ---- settings
 handle('settings:get', () => ({ ...getSettings(), totalMem: Math.floor(require('os').totalmem() / 1048576) }));
-handle('settings:set', async (s) => {
-  const before = getSettings();
-  const n = { ...before, ...s }; delete n.totalMem; writeJson(P.settings, n);
-  if ('shareActivity' in s && (before.shareActivity === true) !== (n.shareActivity === true)) {
-    if (n.shareActivity === true) activity.configure(true); else await activity.optOut();
-  }
+handle('settings:set', (s) => {
+  const n = { ...getSettings(), ...s }; delete n.totalMem; writeJson(P.settings, n);
+  if (n.activityNoticeSeen === true) activity.configure(true); // starts only after the player has seen the anti-cheat notice
   return n;
 });
 handle('app:info', () => ({ version: app.getVersion(), dataDir: P.root, totalMem: Math.floor(require('os').totalmem() / 1048576) }));

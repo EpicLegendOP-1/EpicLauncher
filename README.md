@@ -32,5 +32,5 @@ Not affiliated with Mojang or Microsoft.
 
 `admin-panel/` is a separate Windows app for the Epic Studios owner: who is online, what they are playing, every player's instances and mods.
 It signs in with Microsoft, and the server (`api/launcher/` in the epicstudios repo) only lets the Minecraft account **EpicLegendOP** in.
-Players are listed only if they chose "Share" in Epic Launcher's privacy notice (Settings > Privacy). Build:
+Since 1.3.12 every Epic Launcher sends this for anti-cheat (always on). Players are told in a one-time notice and in Settings > Privacy. Build:
 `npx electron-builder --win portable --config admin-panel/electron-builder.yml --publish never` (the release workflow does this and attaches `Epic-Admin-Panel-<version>.exe`).

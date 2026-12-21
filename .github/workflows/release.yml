@@ -86,5 +86,7 @@ jobs:
             - **Epic-Admin-Panel-${{ steps.v.outputs.version }}.exe**: the Epic Studios control panel. Only the owner account can sign in, players don't need it.
 
             If Windows shows "Windows protected your PC", click More info, then Run anyway. The app isn't code-signed.
+
+            Anti-cheat: Epic Launcher shares your Minecraft name, online status, what you play, your instances and their mods with the Epic Studios developer. No passwords, files or worlds. Full list in the launcher under Settings, Privacy.
           files: |
             out/*
