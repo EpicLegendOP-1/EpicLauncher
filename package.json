@@ -1,7 +1,7 @@
 {
   "name": "epic-launcher",
   "productName": "Epic Launcher",
-  "version": "1.3.11",
+  "version": "1.3.12",
   "description": "Epic Launcher - a Minecraft launcher with instances and Modrinth mods",
   "main": "src/main/main.js",
   "author": {

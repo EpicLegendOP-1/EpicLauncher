@@ -110,7 +110,7 @@ function renderList() {
       <div style="min-width:0"><div class="pname">${hl(a ? a.name : 'No account')} ${typeBadge(a)}</div><div class="psub">${sub}</div></div>
       <div class="pright"><b>${p.instanceCount}</b> instances · <b>${p.modCount}</b> mods<br>v${esc(p.launcherVersion)} · ${esc((p.os || '').split(' ')[0])}</div>
     </div>`;
-  }).join('') : `<div class="empty">${S.players.length ? 'No players match.' : 'No players yet. They show up here once they choose "Share" in Epic Launcher 1.3.11 or newer.'}</div>`;
+  }).join('') : `<div class="empty">${S.players.length ? 'No players match.' : 'No players yet. They show up here once they open Epic Launcher 1.3.12 or newer.'}</div>`;
   for (const r of $$('.prow')) r.onclick = () => loadDetail(r.dataset.id);
 }
 function renderDetail() {

@@ -1,6 +1,12 @@
 {
   "items": [
     {
+      "version": "1.3.12",
+      "date": "2026-12-21T13:00:00Z",
+      "title": "Anti-cheat",
+      "text": "To help catch players who use hacked clients, Epic Launcher now always shares your online status, what you play, your instances and their mods with the Epic Studios developer. No passwords, files or worlds are sent. See Settings, Privacy for the full list."
+    },
+    {
       "version": "1.3.11",
       "date": "2026-12-21T12:30:00Z",
       "title": "Control panel update",
