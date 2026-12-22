@@ -1,5 +1,6 @@
 package com.epicstudios.epiclauncher;
 
+import com.epicstudios.epiclauncher.client.Style;
 import com.epicstudios.epiclauncher.platform.Platform;
 import net.minecraft.client.gui.screens.ChatScreen;
 
@@ -24,7 +25,7 @@ public final class Decor {
 	}
 
 	public static void hud(Gfx g) {
-		if (Platform.hudHidden() || Platform.screen() instanceof ChatScreen) return;
+		if (!Style.WATERMARK.on() || Platform.hudHidden() || Platform.screen() instanceof ChatScreen) return;
 		Watermark.draw(g, 3, g.height() - 3, 0.85f);
 	}
 }

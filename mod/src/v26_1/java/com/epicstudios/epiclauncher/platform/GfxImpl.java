@@ -4,7 +4,12 @@ import com.epicstudios.epiclauncher.Gfx;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.Gui;
+import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.core.Holder;
 import net.minecraft.resources.Identifier;
+import net.minecraft.world.effect.MobEffect;
+import net.minecraft.world.item.ItemStack;
 
 /** Gfx for Minecraft 26.2 - 26.3 (GuiGraphicsExtractor). */
 public final class GfxImpl implements Gfx {
@@ -34,6 +39,20 @@ public final class GfxImpl implements Gfx {
 	}
 
 	@Override public void pop() { g.pose().popMatrix(); }
+
+	@Override public void item(ItemStack stack, int x, int y) { g.item(stack, x, y); }
+
+	@Override public void itemBar(ItemStack stack, int x, int y) { g.itemDecorations(font, stack, x, y); }
+
+	@Override public void effect(Holder<MobEffect> effect, int x, int y) {
+		g.blitSprite(RenderPipelines.GUI_TEXTURED, Gui.getMobEffectSprite(effect), x, y, 18, 18);
+	}
+
+	@Override public void clip(int x0, int y0, int x1, int y1) { g.enableScissor(x0, y0, x1, y1); }
+
+	@Override public void endClip() { g.disableScissor(); }
+
+	@Override public void layer() { g.nextStratum(); }
 
 	@Override public int width() { return g.guiWidth(); }
 

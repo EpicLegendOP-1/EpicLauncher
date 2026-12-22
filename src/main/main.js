@@ -16,6 +16,7 @@ const skins = require('./skins');
 const news = require('./news');
 const updaterMod = require('./updater');
 const ingame = require('./ingame');
+const epicClient = require('./client');
 const bridge = require('./bridge');
 const activity = require('./activity');
 let accountBridge = null;
@@ -26,7 +27,7 @@ const running = new Map(); // instanceId -> { proc: {pid, logFile}, started }
 const logs = new Map(); // instanceId -> string[]
 
 const DEFAULT_SETTINGS = {
-  memory: 4096, javaPath: '', jvmArgs: '', width: 854, height: 480, onLaunch: 'keep', launchPanel: true, openLogsOnCrash: true,
+  memory: 4096, javaPath: '', jvmArgs: '', width: 854, height: 480, onLaunch: 'keep', launchPanel: true, openLogsOnCrash: true, perfMods: true,
   theme: 'dark', accent: '#8b5cf6', font: 'jakarta', animations: 'full', effects: true, sounds: true, volume: 60, hoverSounds: true,
   sidebarSkins: true, sidebarRecent: 5, autoUpdate: true,
 };
@@ -228,6 +229,9 @@ handle('game:launch', async (id) => {
   if (settings.ingameMod !== false) {
     prog('Adding the Epic in-game UI', 0, 1);
     await ingame.ensureMod(inst, modrinth, (l) => setupLog.push(l));
+    if (settings.perfMods !== false && epicClient.hasClient(ingame.pickJar(inst.gameVersion))) {
+      await epicClient.ensurePerformance(inst, modrinth, (l) => setupLog.push(l), (n) => prog(`Adding ${n} for better FPS`, 0, 1));
+    }
   }
   const prepared = await prepareLaunch(inst, account, settings, prog);
   prog('Starting Minecraft', 1, 1);
@@ -249,6 +253,9 @@ handle('game:logs', (id) => logs.get(id) || []);
 handle('game:running', () => [...running.keys()]);
 handle('shell:open', (url) => { if (/^https:\/\//.test(url)) shell.openExternal(url); return true; });
 handle('shell:openData', () => shell.openPath(P.root));
+
+// ---- Epic Client & Epic Rewind
+handle('client:info', () => ({ versions: epicClient.VERSIONS, pack: epicClient.PACK, videos: epicClient.videos() }));
 
 // ---- worlds & screenshots
 handle('worlds:list', (id) => instances.listWorlds(id));

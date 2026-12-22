@@ -1,5 +1,9 @@
 package com.epicstudios.epiclauncher;
 
+import net.minecraft.core.Holder;
+import net.minecraft.world.effect.MobEffect;
+import net.minecraft.world.item.ItemStack;
+
 /** The few drawing calls the mod needs, implemented once per Minecraft version. */
 public interface Gfx {
 	void fill(int x0, int y0, int x1, int y1, int argb);
@@ -17,6 +21,23 @@ public interface Gfx {
 	void push(float x, float y, float scale);
 
 	void pop();
+
+	/** Draws an item icon (16 x 16). */
+	void item(ItemStack stack, int x, int y);
+
+	/** Durability bar and count over an item icon. */
+	void itemBar(ItemStack stack, int x, int y);
+
+	/** Potion effect icon (18 x 18). */
+	void effect(Holder<MobEffect> effect, int x, int y);
+
+	/** Only draws inside this box (current scale applies) until endClip(). */
+	void clip(int x0, int y0, int x1, int y1);
+
+	void endClip();
+
+	/** Puts what follows on top of everything drawn so far. */
+	void layer();
 
 	int width();
 
@@ -36,6 +57,40 @@ public interface Gfx {
 			int c = t < 0.5f ? Theme.mix(Theme.PURPLE, Theme.PINK, t * 2) : Theme.mix(Theme.PINK, Theme.ORANGE, (t - 0.5f) * 2);
 			fill(a, y0, b, y1, c);
 		}
+	}
+
+	/** Filled box with slightly rounded corners. */
+	default void round(int x0, int y0, int x1, int y1, int argb) {
+		if (argb >>> 24 == 0) return;
+		if (x1 - x0 < 6 || y1 - y0 < 6) {
+			fill(x0, y0, x1, y1, argb);
+			return;
+		}
+		fill(x0 + 2, y0, x1 - 2, y0 + 1, argb);
+		fill(x0 + 1, y0 + 1, x1 - 1, y0 + 2, argb);
+		fill(x0, y0 + 2, x1, y1 - 2, argb);
+		fill(x0 + 1, y1 - 2, x1 - 1, y1 - 1, argb);
+		fill(x0 + 2, y1 - 1, x1 - 2, y1, argb);
+	}
+
+	/** Outline that matches round(). */
+	default void roundLine(int x0, int y0, int x1, int y1, int argb) {
+		fill(x0 + 2, y0, x1 - 2, y0 + 1, argb);
+		fill(x0 + 2, y1 - 1, x1 - 2, y1, argb);
+		fill(x0, y0 + 2, x0 + 1, y1 - 2, argb);
+		fill(x1 - 1, y0 + 2, x1, y1 - 2, argb);
+		fill(x0 + 1, y0 + 1, x0 + 2, y0 + 2, argb);
+		fill(x1 - 2, y0 + 1, x1 - 1, y0 + 2, argb);
+		fill(x0 + 1, y1 - 2, x0 + 2, y1 - 1, argb);
+		fill(x1 - 2, y1 - 2, x1 - 1, y1 - 1, argb);
+	}
+
+	/** Shortens text with "..." so it fits in maxW. */
+	default String fit(String s, int maxW) {
+		if (textWidth(s) <= maxW) return s;
+		int n = s.length();
+		while (n > 1 && textWidth(s.substring(0, n) + "...") > maxW) n--;
+		return s.substring(0, n) + "...";
 	}
 
 	default void panel(int x0, int y0, int x1, int y1) {

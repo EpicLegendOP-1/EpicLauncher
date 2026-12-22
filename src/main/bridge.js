@@ -4,12 +4,14 @@
  * each time the launcher starts; the game finds that file through EPIC_BRIDGE_FILE, so it
  * keeps working after an update restart. Accounts and their rules stay in auth.js
  * (offline accounts can be added on their own, no Microsoft account needed).
+ * Epic Rewind also sends the frames of a video export through here (see video.js).
  */
 const http = require('http');
 const path = require('path');
 const crypto = require('crypto');
 const { P, writeJson } = require('./paths');
 const auth = require('./auth');
+const video = require('./video');
 
 const FILE = path.join(P.root, 'bridge.json');
 
@@ -18,6 +20,15 @@ function readBody(req) {
     let size = 0; const chunks = [];
     req.on('data', (c) => { size += c.length; if (size > 65536) { reject(new Error('too large')); req.destroy(); } else chunks.push(c); });
     req.on('end', () => { try { resolve(chunks.length ? JSON.parse(Buffer.concat(chunks).toString('utf8')) : {}); } catch { resolve({}); } });
+    req.on('error', reject);
+  });
+}
+
+function readBytes(req, max) {
+  return new Promise((resolve, reject) => {
+    let size = 0; const chunks = [];
+    req.on('data', (c) => { size += c.length; if (size > max) { reject(new Error('too large')); req.destroy(); } else chunks.push(c); });
+    req.on('end', () => resolve(Buffer.concat(chunks)));
     req.on('error', reject);
   });
 }
@@ -45,10 +56,21 @@ function start({ onChange = () => {} } = {}) {
     },
   };
 
+  video.register();
   const server = http.createServer(async (req, res) => {
     const reply = (status, obj) => { res.writeHead(status, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(obj)); };
     const given = String(req.headers.authorization || '').replace(/^Bearer /, '');
     if (given.length !== token.length || !crypto.timingSafeEqual(Buffer.from(given), Buffer.from(token))) return reply(403, { error: 'Not allowed' });
+    const v = req.method === 'POST' && req.url.match(/^\/video\/(start|frame|end|cancel)(?:\/(\d+))?$/);
+    if (v) {
+      try {
+        if (v[1] === 'start') return reply(200, { data: await video.start(await readBody(req)) });
+        const bytes = await readBytes(req, video.MAX_FRAME);
+        return reply(200, { data: await (v[1] === 'frame' ? video.frame(v[2], bytes) : video[v[1]](v[2])) });
+      } catch (e) {
+        return reply(200, { error: e.message || 'Something went wrong' });
+      }
+    }
     const route = routes[`${req.method} ${req.url}`];
     if (!route) return reply(404, { error: 'Unknown request' });
     try {

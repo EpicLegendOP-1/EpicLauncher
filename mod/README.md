@@ -32,6 +32,16 @@ Art for old versions comes from `tools/make_legacy_art.py` (run after `make_art.
   `POST /accounts/use {id}` (returns `{name, uuid, accessToken, type}`). Replies are `{data}` or `{error}`.
   Offline accounts can be added without a Microsoft account.
 
+## Epic Client and Epic Rewind (full mod only)
+
+- `src/client/.../client` – the Right Shift menu, the HUD editor and the mods (`Modules` lists them, `mods/` has them).
+  Settings are saved in `epic-client.json` next to `bridge.json`, so every instance shares them.
+- `src/client/.../client/rewind` – Epic Rewind. `Recorder` copies incoming packets to a background thread and takes one
+  `Sample` of the player per tick; `Replay` plays them back on a fake connection with its own clock; `EditorScreen` is the
+  editor; `Exporter` draws frames off screen and sends them to the launcher (`src/main/video.js`), which encodes the MP4.
+- Version folders: `x21`/`x26` (common mixins), `hud_*`, `hand_*`, `overlay_*`, `clock_*` and `rw*` (rendering calls Rewind needs).
+- `src/devtest` – a driver for testing with `runClient`; it reads commands from `$EPIC_TEST_DIR/cmd` and is not in the jar.
+
 ## Layout
 
 - `src/common` – code shared by every Minecraft version (Mojang names).

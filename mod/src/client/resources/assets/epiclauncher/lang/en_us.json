@@ -1,0 +1,12 @@
+{
+	"key.category.epiclauncher.client": "Epic Client",
+	"key.epiclauncher.menu": "Open Epic Client menu",
+	"key.epiclauncher.zoom": "Zoom",
+	"key.epiclauncher.freelook": "Freelook",
+	"key.epiclauncher.stopwatch": "Start / stop stopwatch",
+	"key.epiclauncher.waypoint": "Add waypoint here",
+	"key.epiclauncher.sneak": "Toggle sneak",
+	"key.epiclauncher.rewind_record": "Rewind: start / stop recording",
+	"key.epiclauncher.rewind_clip": "Rewind: clip the last moments",
+	"key.epiclauncher.rewind_mark": "Rewind: add a marker"
+}
