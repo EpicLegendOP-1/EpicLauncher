@@ -1,0 +1,7 @@
+{
+	"required": true,
+	"package": "com.epicstudios.epiclauncher.client.mixin.clock",
+	"compatibilityLevel": "JAVA_21",
+	"client": ["TimeMixin"],
+	"injectors": { "defaultRequire": 1 }
+}

@@ -1,0 +1,7 @@
+{
+	"required": true,
+	"package": "com.epicstudios.epiclauncher.client.mixin.hand",
+	"compatibilityLevel": "JAVA_21",
+	"client": ["HandMixin"],
+	"injectors": { "defaultRequire": 1 }
+}

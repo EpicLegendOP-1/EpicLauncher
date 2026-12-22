@@ -1,5 +1,8 @@
 package com.epicstudios.epiclauncher;
 
+import com.epicstudios.epiclauncher.client.EpicClient;
+import com.epicstudios.epiclauncher.client.rewind.RewindListScreen;
+import com.epicstudios.epiclauncher.client.ui.EpicMenu;
 import com.epicstudios.epiclauncher.platform.Platform;
 import com.epicstudios.epiclauncher.ui.AccountScreen;
 import net.fabricmc.api.ClientModInitializer;
@@ -20,11 +23,19 @@ public class EpicLauncherMod implements ClientModInitializer {
 
 	@Override
 	public void onInitializeClient() {
-		Platform.registerHud(Decor::hud);
+		EpicClient.init();
+		Platform.registerHud(g -> {
+			EpicClient.hud(g);
+			Decor.hud(g);
+		});
 		ScreenEvents.AFTER_INIT.register((mc, screen, w, h) -> {
 			if (screen instanceof TitleScreen) {
 				Platform.decorate(screen, Decor::titleBackground, Decor::titleForeground);
 				addAccountButton(mc, screen);
+				Platform.addWidget(screen, Button.builder(Component.literal("Epic Rewind"), b -> Platform.setScreen(new RewindListScreen(screen)))
+					.bounds(6, 30, 76, 20).tooltip(Tooltip.create(Component.literal("Watch, edit and export your recordings"))).build());
+				Platform.addWidget(screen, Button.builder(Component.literal("Epic Client"), b -> Platform.setScreen(new EpicMenu(screen)))
+					.bounds(6, 54, 76, 20).tooltip(Tooltip.create(Component.literal("Mods, HUD and appearance"))).build());
 			} else if (screen instanceof JoinMultiplayerScreen) {
 				addAccountButton(mc, screen);
 			}

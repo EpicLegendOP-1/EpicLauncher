@@ -1,0 +1,2 @@
+{ "schemaVersion": 1, "id": "epicdevtest", "version": "1.0.0", "name": "Epic dev test", "environment": "client",
+	"entrypoints": { "client": ["com.epicstudios.devtest.DevTest"] } }

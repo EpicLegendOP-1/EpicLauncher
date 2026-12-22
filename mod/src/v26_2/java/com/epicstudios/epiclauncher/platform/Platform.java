@@ -2,14 +2,27 @@ package com.epicstudios.epiclauncher.platform;
 
 import com.epicstudios.epiclauncher.Gfx;
 import com.mojang.authlib.minecraft.UserApiService;
+import com.mojang.blaze3d.platform.InputConstants;
 import java.util.function.Consumer;
+import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
 import net.fabricmc.fabric.api.client.screen.v1.Screens;
-import net.minecraft.client.gui.components.AbstractWidget;
+import net.minecraft.client.Camera;
+import net.minecraft.client.CloudStatus;
+import net.minecraft.client.GraphicsPreset;
+import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.Options;
+import net.minecraft.client.gui.components.AbstractWidget;
+import net.minecraft.client.gui.components.debug.DebugScreenEntries;
+import net.minecraft.client.gui.components.debug.DebugScreenEntryStatus;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.resources.sounds.SimpleSoundInstance;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.world.level.Level;
 
 /** Version-specific hooks for Minecraft 26.2 - 26.3. */
 public final class Platform {
@@ -42,5 +55,45 @@ public final class Platform {
 
 	public static UserApiService createUserApiService(Minecraft mc, String token) {
 		return Auth.create(mc, token);
+	}
+
+	private static KeyMapping.Category category;
+
+	/** Registers a key in the "Epic Client" group of Minecraft's controls screen. */
+	public static KeyMapping key(String id, int key) {
+		if (category == null) category = KeyMapping.Category.register(Identifier.fromNamespaceAndPath("epiclauncher", "client"));
+		return KeyMappingHelper.registerKeyMapping(new KeyMapping("key.epiclauncher." + id, key, category));
+	}
+
+	/** The key for a mouse button: 0 left, 1 right, 2 middle, 3 and up the side buttons. */
+	public static InputConstants.Key mouseKey(int button) {
+		return InputConstants.Type.MOUSE.getOrCreate(EpicScreen.gameButton(button));
+	}
+
+	public static Camera camera() {
+		return Minecraft.getInstance().gameRenderer.mainCamera();
+	}
+
+	public static long dayTime(Level level) {
+		return level.getOverworldClockTime();
+	}
+
+	public static void hitboxes(boolean on) {
+		Minecraft.getInstance().debugEntries.setStatus(DebugScreenEntries.ENTITY_HITBOXES, on ? DebugScreenEntryStatus.ALWAYS_ON : DebugScreenEntryStatus.NEVER);
+	}
+
+	public static void actionBar(String text) {
+		Minecraft mc = Minecraft.getInstance();
+		mc.gui.hud.setOverlayMessage(Component.literal(text), false);
+	}
+
+	public static void lowEndGraphics() {
+		Options o = Minecraft.getInstance().options;
+		o.applyGraphicsPreset(GraphicsPreset.FAST);
+		o.cloudStatus().set(CloudStatus.OFF);
+	}
+
+	public static void clickSound() {
+		Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK.value(), 1.25f, 0.18f));
 	}
 }

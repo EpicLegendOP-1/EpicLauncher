@@ -24,8 +24,18 @@ sourceSets {
 			java { srcDirs = ['src/core/java'] + t.src.split(',').collect { "src/${it}/java" } }
 			resources { srcDirs = ['src/core/resources'] + t.src.split(',').collect { "src/${it}/resources" } + (t.res ? t.res.split(',').collect { "src/${it}/resources" } : []) }
 		} else {
-			java { srcDirs = ['src/common/java'] + t.src.split(',').collect { "src/${it}/java" } }
-			resources { srcDirs = ['src/common/resources'] }
+			java { srcDirs = ['src/common/java', 'src/client/java'] + t.src.split(',').collect { "src/${it}/java" } }
+			resources { srcDirs = ['src/common/resources', 'src/client/resources'] + t.src.split(',').collect { "src/${it}/resources" } }
+		}
+	}
+}
+
+// Test driver for runClient (src/devtest); never part of the built jar. See DevTest.java.
+if (!lite) {
+	sourceSets {
+		devtest {
+			compileClasspath += sourceSets.main.compileClasspath + sourceSets.main.output
+			runtimeClasspath += sourceSets.main.runtimeClasspath
 		}
 	}
 }
@@ -59,6 +69,9 @@ java {
 
 loom {
 	runs {
-		client { runDir = "run/${project.target}" }
+		client {
+			runDir = "run/${project.target}"
+			if (!lite) source sourceSets.devtest
+		}
 	}
 }

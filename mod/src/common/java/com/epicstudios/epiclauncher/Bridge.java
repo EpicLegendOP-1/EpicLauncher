@@ -5,6 +5,7 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import java.io.IOException;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
@@ -93,6 +94,30 @@ public final class Bridge {
 			if (o.has("error")) throw new IllegalStateException(o.get("error").getAsString());
 			return o.get("data");
 		});
+	}
+
+	/** Sends data to the launcher and waits for the answer. Not for the game thread. */
+	public static JsonElement send(String path, byte[] body, String type) throws IOException {
+		Path f = file();
+		if (f == null) throw new IOException("Start Minecraft from Epic Launcher first.");
+		try {
+			JsonObject cfg = JsonParser.parseString(Files.readString(f)).getAsJsonObject();
+			HttpRequest r = HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + cfg.get("port").getAsInt() + path))
+				.timeout(Duration.ofSeconds(60))
+				.header("Authorization", "Bearer " + cfg.get("token").getAsString())
+				.header("Content-Type", type)
+				.POST(HttpRequest.BodyPublishers.ofByteArray(body)).build();
+			JsonObject o = JsonParser.parseString(HTTP.send(r, HttpResponse.BodyHandlers.ofString()).body()).getAsJsonObject();
+			if (o.has("error")) throw new IOException(o.get("error").getAsString());
+			return o.get("data");
+		} catch (InterruptedException e) {
+			Thread.currentThread().interrupt();
+			throw new IOException("Stopped.");
+		} catch (RuntimeException e) {
+			throw new IOException("Epic Launcher sent an unexpected reply.", e);
+		} catch (java.net.ConnectException e) {
+			throw new IOException("Could not reach Epic Launcher. Make sure it is still open.", e);
+		}
 	}
 
 	private static AccountList parseList(JsonElement e) {

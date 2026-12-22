@@ -1,0 +1,117 @@
+package com.epicstudios.devtest;
+
+import com.epicstudios.epiclauncher.client.Module;
+import com.epicstudios.epiclauncher.client.Modules;
+import com.epicstudios.epiclauncher.client.rewind.RewindListScreen;
+import com.epicstudios.epiclauncher.client.ui.EpicMenu;
+import com.epicstudios.epiclauncher.client.ui.HudEditor;
+import com.epicstudios.epiclauncher.platform.Platform;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.List;
+import net.fabricmc.api.ClientModInitializer;
+import net.minecraft.client.Minecraft;
+
+/**
+ * Drives the client from a command file, for automated checks. Only on the classpath of
+ * "gradlew runClient", never in the built mod. Set EPIC_TEST_DIR and write lines to its "cmd" file.
+ */
+public class DevTest implements ClientModInitializer {
+	private static final String DIR = System.getenv("EPIC_TEST_DIR");
+
+	@Override
+	public void onInitializeClient() {
+		if (DIR == null) return;
+		// between frames instead of on ticks, because a paused replay has no ticks
+		Thread t = new Thread(() -> {
+			Minecraft mc = Minecraft.getInstance();
+			while (true) {
+				try {
+					Thread.sleep(50);
+					if (Files.isRegularFile(Path.of(DIR, "cmd"))) mc.submit(() -> poll(mc)).join();
+				} catch (InterruptedException e) {
+					return;
+				}
+			}
+		}, "Epic test driver");
+		t.setDaemon(true);
+		t.start();
+	}
+
+	private void poll(Minecraft mc) {
+		Path f = Path.of(DIR, "cmd");
+		try {
+			List<String> lines = Files.readAllLines(f);
+			Files.delete(f);
+			for (String l : lines) {
+				String r;
+				try {
+					r = run(mc, l.trim().split(" "));
+				} catch (Throwable t) {
+					t.printStackTrace();
+					r = "ERROR " + t;
+				}
+				Files.writeString(Path.of(DIR, "out"), l + " => " + r + "\n", java.nio.file.StandardOpenOption.CREATE, java.nio.file.StandardOpenOption.APPEND);
+			}
+		} catch (java.io.IOException e) {
+			e.printStackTrace();
+		}
+	}
+
+	private String run(Minecraft mc, String[] a) throws Exception {
+		switch (a[0]) {
+			case "menu" -> Platform.setScreen(a.length > 1 ? new EpicMenu(null, find(a[1])) : new EpicMenu(null));
+			case "hudedit" -> Platform.setScreen(new HudEditor(null));
+			case "rewinds" -> Platform.setScreen(new RewindListScreen(null));
+			case "close" -> Platform.setScreen(null);
+			case "on" -> { for (Module m : Modules.ALL) if (a[1].equals("all") || m.id.equals(a[1])) m.setEnabled(true); }
+			case "off" -> { for (Module m : Modules.ALL) if (a[1].equals("all") || m.id.equals(a[1])) m.setEnabled(false); }
+			case "chat" -> mc.getConnection().sendCommand(String.join(" ", java.util.Arrays.copyOfRange(a, 1, a.length)));
+			case "key" -> {
+				for (var k : mc.options.keyMappings) if (k.getName().equals(a[1])) { if (a[2].equals("click")) net.minecraft.client.KeyMapping.click(com.mojang.blaze3d.platform.InputConstants.getKey(k.saveString())); else k.setDown(a[2].equals("down")); }
+			}
+			case "look" -> { mc.player.setYRot(Float.parseFloat(a[1])); mc.player.setXRot(Float.parseFloat(a[2])); }
+			case "state" -> { return "level=" + (mc.level != null) + " screen=" + Platform.screen() + " fps=" + mc.getFps() + (mc.player == null ? "" : " pos=" + mc.player.position()); }
+			case "call" -> { return String.valueOf(Class.forName(a[1]).getMethod(a[2]).invoke(null)); }
+			case "connect" -> net.minecraft.client.gui.screens.ConnectScreen.startConnecting(new net.minecraft.client.gui.screens.TitleScreen(), mc,
+				net.minecraft.client.multiplayer.resolver.ServerAddress.parseString(a[1]),
+				new net.minecraft.client.multiplayer.ServerData("test", a[1], net.minecraft.client.multiplayer.ServerData.Type.OTHER), false, null);
+			case "respawn" -> { mc.player.respawn(); Platform.setScreen(null); }
+			case "disconnect" -> mc.disconnectWithProgressScreen();
+			case "edit" -> { // edit <index> [clip]: opens a recording in the editor
+				var r = com.epicstudios.epiclauncher.client.rewind.Recording.list().get(Integer.parseInt(a[1]));
+				com.epicstudios.epiclauncher.client.rewind.EditorScreen.open(new net.minecraft.client.gui.screens.TitleScreen(), r, a.length > 2 ? r.meta.clips.get(Integer.parseInt(a[2])) : null);
+			}
+			case "ed" -> { // ed <method> [number]: runs an editor action by name
+				Object e = Platform.screen();
+				for (var m : e.getClass().getDeclaredMethods()) if (m.getName().equals(a[1]) && m.getParameterCount() == a.length - 2) {
+					m.setAccessible(true);
+					if (a.length == 2) m.invoke(e);
+					else m.invoke(e, m.getParameterTypes()[0] == int.class ? (Object) Integer.parseInt(a[2]) : (Object) Double.parseDouble(a[2]));
+				}
+			}
+			case "set" -> { // set <field.path> <value> on the current screen
+				Object o = Platform.screen();
+				String[] path = a[1].split("\\.");
+				for (int i = 0; ; i++) {
+					var f = o.getClass().getDeclaredField(path[i]);
+					f.setAccessible(true);
+					if (i < path.length - 1) { o = f.get(o); continue; }
+					if (f.getType() == int.class) f.setInt(o, Integer.parseInt(a[2]));
+					else if (f.getType() == boolean.class) f.setBoolean(o, a[2].equals("true"));
+					else if (f.getType() == float.class) f.setFloat(o, Float.parseFloat(a[2]));
+					else if (f.getType() == double.class) f.setDouble(o, Double.parseDouble(a[2]));
+					else f.set(o, a[2]);
+					break;
+				}
+			}
+			case "quit" -> mc.stop();
+			default -> { return "unknown"; }
+		}
+		return "ok";
+	}
+
+	private static Module find(String id) {
+		return Modules.ALL.stream().filter(m -> m.id.equals(id)).findFirst().orElseThrow();
+	}
+}
