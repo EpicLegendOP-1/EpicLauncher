@@ -28,9 +28,6 @@ npx electron-builder --win portable zip    # build the Windows .exe
 
 Not affiliated with Mojang or Microsoft.
 
-## Epic Admin Panel (owner only)
+## Activity sharing (anti-cheat)
 
-`admin-panel/` is a separate Windows app for the Epic Studios owner: who is online, what they are playing, every player's instances and mods.
-It has its own local owner login (username, password and two security questions), checked by the server (`api/launcher/` in the epicstudios repo) against salted hashes. Its icon is the orange shield, so it's easy to tell apart from the launcher.
-Since 1.3.12 every Epic Launcher sends this for anti-cheat (always on). Players are told in a one-time notice and in Settings > Privacy. Build:
-`npx electron-builder --win portable --config admin-panel/electron-builder.yml --publish never` (the release workflow does this and attaches `Epic-Admin-Panel-<version>.exe`).
+Since 1.3.12 every Epic Launcher shares the player's activity with the Epic Studios developer for anti-cheat (always on). Players are told in a one-time notice, and the full list is in Settings > Privacy.
