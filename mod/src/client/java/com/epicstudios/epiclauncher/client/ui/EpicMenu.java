@@ -248,14 +248,14 @@ public class EpicMenu extends Canvas {
 		List<Setting<?>> rest = new ArrayList<>(List.of(Style.SETTINGS));
 		rest.remove(Style.THEME);
 		y = settings(g, rest, y);
-		y = actionRow(g, y, "Every mod and colour", "Reset everything", () -> {
+		y = actionRow(g, y, "Every mod and color", "Reset everything", () -> {
 			for (Module m : Modules.ALL) m.reset();
 			for (Setting<?> s : Style.SETTINGS) s.reset();
 			ClientConfig.changed();
 		});
 		contentH = y - start + 4;
 		g.endClip();
-		g.text("Colours apply to this menu and to the HUD mods that use the accent.", X0, H - 16, Theme.MUTED, false);
+		g.text("Colors apply to this menu and to the HUD mods that use the accent.", X0, H - 16, Theme.MUTED, false);
 	}
 
 	private int rowBack(Gfx g, int y, int h, String label) {

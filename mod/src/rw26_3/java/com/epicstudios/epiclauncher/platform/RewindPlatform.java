@@ -81,6 +81,11 @@ public final class RewindPlatform {
 		mc.levelRenderer.endFrame();
 	}
 
+	/** After a jump, messages from the skipped part would all look new. */
+	public static void clearChat() {
+		net.minecraft.client.Minecraft.getInstance().gui.hud.getChat().clearMessages(false);
+	}
+
 	/** Pop-ups are part of playing, not of the replay. */
 	public static void clearToasts() {
 		net.minecraft.client.Minecraft.getInstance().gui.toastManager().clear();

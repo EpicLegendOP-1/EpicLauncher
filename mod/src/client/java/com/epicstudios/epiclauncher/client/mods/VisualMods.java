@@ -131,13 +131,13 @@ public final class VisualMods {
 		private final Setting.Num length = num("length", "Length", 8, 1, 24, 1, "");
 		private final Setting.Num gap = num("gap", "Gap", 4, 0, 20, 1, "");
 		private final Setting.Num thickness = num("thickness", "Thickness", 2, 1, 8, 1, "");
-		private final Setting.Color colour = color("colour", "Colour", 0xFFFFFFFF);
+		private final Setting.Color colour = color("color", "Color", 0xFFFFFFFF);
 		private final Setting.Bool outline = bool("outline", "Outline", true);
-		private final Setting.Bool target = bool("target", "Change colour on players and mobs", true);
-		private final Setting.Color targetColour = color("targetColour", "Target colour", 0xFFEF4444);
+		private final Setting.Bool target = bool("target", "Change color on players and mobs", true);
+		private final Setting.Color targetColour = color("targetColor", "Target color", 0xFFEF4444);
 		private final Setting.Bool third = bool("third", "Show in third person", false);
 
-		public Crosshair() { super("crosshair", "Crosshair", "Draw your own crosshair: shape, size, gap and colour.", Category.VISUAL, Items.TARGET, false); }
+		public Crosshair() { super("crosshair", "Crosshair", "Draw your own crosshair: shape, size, gap and color.", Category.VISUAL, Items.TARGET, false); }
 
 		public void draw(Gfx g) {
 			if (!third.on() && !mc.options.getCameraType().isFirstPerson()) return;
@@ -187,10 +187,10 @@ public final class VisualMods {
 	}
 
 	public static final class BlockOutline extends Module {
-		public final Setting.Color colour = color("colour", "Colour", 0xFF8B5CF6);
+		public final Setting.Color colour = color("color", "Color", 0xFF8B5CF6);
 		public final Setting.Num width = num("width", "Line width", 3, 1, 10, 0.5, "");
 
-		public BlockOutline() { super("outline", "Block Outline", "Colour and thickness of the box around the block you look at.", Category.VISUAL, Items.AMETHYST_BLOCK, false); }
+		public BlockOutline() { super("outline", "Block Outline", "Color and thickness of the box around the block you look at.", Category.VISUAL, Items.AMETHYST_BLOCK, false); }
 	}
 
 	public static final class Hitboxes extends Module {
@@ -225,9 +225,9 @@ public final class VisualMods {
 	}
 
 	public static final class HitColor extends Module {
-		public final Setting.Color colour = color("colour", "Colour", 0xB38B5CF6);
+		public final Setting.Color colour = color("color", "Color", 0xB38B5CF6);
 
-		public HitColor() { super("hitcolor", "Hit Color", "The colour entities flash when they get hit.", Category.VISUAL, Items.REDSTONE_BLOCK, false); }
+		public HitColor() { super("hitcolor", "Hit Color", "The color entities flash when they get hit.", Category.VISUAL, Items.REDSTONE_BLOCK, false); }
 
 		/** Colour for the hurt overlay; the texture's alpha is how much of the skin stays. */
 		public int overlay() {

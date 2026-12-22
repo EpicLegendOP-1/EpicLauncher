@@ -28,7 +28,7 @@ public abstract class HudModule extends Module {
 		this.dx = defDx = dx;
 		this.dy = defDy = dy;
 		this.background = bool("background", "Background", true);
-		this.text = color("text", "Text colour", 0xFFFFFFFF);
+		this.text = color("text", "Text color", 0xFFFFFFFF);
 	}
 
 	/** Set when the player turns the box on: it then looks for a free spot near its usual place. */

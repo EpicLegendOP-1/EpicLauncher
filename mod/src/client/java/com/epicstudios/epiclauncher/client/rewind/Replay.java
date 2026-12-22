@@ -363,6 +363,7 @@ public final class Replay {
 		if (settle > 0 && mc.level != null) {
 			// a few ticks without new data let every entity glide to where it belongs
 			for (; settle > 0; settle--) mc.tick();
+			RewindPlatform.clearChat();
 			chaseTime = Double.NaN;
 			timer.epic$partial(partial);
 		}

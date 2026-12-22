@@ -27,7 +27,7 @@ public final class Exporter {
 
 	private final Replay replay;
 	private final int width, height, fps;
-	private final int oldWidth, oldHeight;
+	private boolean levelSized;
 	final Path file;
 	final int total;
 	private final VideoSink sink;
@@ -52,8 +52,6 @@ public final class Exporter {
 		height = size[1];
 		fps = p.fps;
 		total = Math.max(1, (int) Math.round(p.seconds() * fps));
-		oldWidth = mc.getWindow().getWidth();
-		oldHeight = mc.getWindow().getHeight();
 		Path dir = folder();
 		Files.createDirectories(dir);
 		String name = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd_HH-mm-ss"));
@@ -92,7 +90,6 @@ public final class Exporter {
 	boolean begin() {
 		if (started || !replay.ready() || replay.settling()) return started;
 		started = true;
-		RewindPlatform.renderSize(width, height);
 		running = this;
 		return true;
 	}
@@ -108,6 +105,23 @@ public final class Exporter {
 			if (error != null || saved >= total) stop();
 			return;
 		}
+		// video frames are drawn at the video's size, the progress window at the window's own size
+		int windowWidth = mc.getWindow().getWidth();
+		int windowHeight = mc.getWindow().getHeight();
+		RewindPlatform.renderSize(width, height);
+		try {
+			drawFrames();
+		} finally {
+			RewindPlatform.renderSize(windowWidth, windowHeight);
+		}
+	}
+
+	/** The world stays set up for the video's size between frames; setting it up again each time would be slow. */
+	public static boolean keepsLevelSize() {
+		return running != null && running.levelSized;
+	}
+
+	private void drawFrames() {
 		long until = System.nanoTime() + 80_000_000;
 		ReplayTimer timer = (ReplayTimer) mc.getDeltaTracker();
 		do {
@@ -126,6 +140,7 @@ public final class Exporter {
 				if (!settled(until)) return;
 				waiting.incrementAndGet();
 				RewindPlatform.renderFrame(mc.getDeltaTracker(), frames::add);
+				levelSized = true;
 			} catch (RuntimeException e) {
 				fail("This frame could not be drawn.", e);
 			} finally {
@@ -146,7 +161,10 @@ public final class Exporter {
 		boolean jump = lastCamera == null || Math.abs(c[0] - lastCamera[0]) + Math.abs(c[1] - lastCamera[1]) + Math.abs(c[2] - lastCamera[2]) > 6;
 		int most = jump ? 600 : 4;
 		while (tries < most) {
-			if (tries > 0 || jump) RewindPlatform.renderFrame(mc.getDeltaTracker(), null);
+			if (tries > 0 || jump) {
+				RewindPlatform.renderFrame(mc.getDeltaTracker(), null);
+				levelSized = true;
+			}
 			// a few more frames after a jump, because the first look around finds new parts to build
 			if (RewindPlatform.worldReady() && (!jump || tries >= 5)) break;
 			tries++;
@@ -232,7 +250,7 @@ public final class Exporter {
 	private void stop() {
 		boolean ok = error == null;
 		running = null;
-		if (started) RewindPlatform.renderSize(oldWidth, oldHeight);
+		if (started) mc.levelRenderer.resize(mc.getWindow().getWidth(), mc.getWindow().getHeight());
 		frames.add(last);
 		if (!ok) {
 			sink.abort();

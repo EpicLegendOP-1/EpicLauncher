@@ -53,7 +53,7 @@ public class WaypointsScreen extends Canvas {
 			g.text(at, cw - 36 - g.textWidth(at), y + 6, Theme.MUTED, false);
 			g.text("x", cw - 25, y + 5, over(cw - 31, y, cw - 14, y + 19) ? Theme.RED : Theme.MUTED, false);
 		}
-		g.text("Click a name to rename it, or its colour to change it.", 12, ch - 16, Theme.MUTED, false);
+		g.text("Click a name to rename it, or its color to change it.", 12, ch - 16, Theme.MUTED, false);
 		button(g, "Done", cw - 62, ch - 22, 50, 16, false);
 	}
 

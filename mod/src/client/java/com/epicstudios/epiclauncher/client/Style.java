@@ -19,7 +19,7 @@ public final class Style {
 
 	public static final Setting.Choice THEME = new Setting.Choice("theme", "Theme", 0,
 		"Epic", "Crimson", "Ocean", "Emerald", "Gold", "Rose", "Mono", "Rainbow");
-	public static final Setting.Choice BASE = new Setting.Choice("base", "Menu colour", 0, "Launcher dark", "Black", "Midnight blue", "Plum");
+	public static final Setting.Choice BASE = new Setting.Choice("base", "Menu color", 0, "Launcher dark", "Black", "Midnight blue", "Plum");
 	public static final Setting.Num MENU_OPACITY = new Setting.Num("menuOpacity", "Menu opacity", 94, 50, 100, 1, "%");
 	public static final Setting.Num HUD_OPACITY = new Setting.Num("hudOpacity", "HUD background opacity", 45, 0, 100, 5, "%");
 	public static final Setting.Bool ANIMATIONS = new Setting.Bool("animations", "Menu animations", true);

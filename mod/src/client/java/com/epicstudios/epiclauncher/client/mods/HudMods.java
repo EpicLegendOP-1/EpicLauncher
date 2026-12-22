@@ -120,7 +120,7 @@ public final class HudMods {
 		private final Setting.Bool mouse = bool("mouse", "Show mouse buttons", true);
 		private final Setting.Bool cps = bool("cps", "CPS on mouse buttons", true);
 		private final Setting.Bool space = bool("space", "Show space bar", true);
-		private final Setting.Color pressed = color("pressed", "Pressed colour", 0xCC8B5CF6);
+		private final Setting.Color pressed = color("pressed", "Pressed color", 0xCC8B5CF6);
 		private final float[] glow = new float[7];
 		private long last;
 
