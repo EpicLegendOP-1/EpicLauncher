@@ -77,6 +77,11 @@ public final class RewindPlatform {
 		mc.levelRenderer.endFrame();
 	}
 
+	/** Pop-ups are part of playing, not of the replay. */
+	public static void clearToasts() {
+		net.minecraft.client.Minecraft.getInstance().getToastManager().clear();
+	}
+
 	/** False while parts of the visible world are still being built. */
 	public static boolean worldReady() {
 		return mc.levelRenderer.hasRenderedAllSections();

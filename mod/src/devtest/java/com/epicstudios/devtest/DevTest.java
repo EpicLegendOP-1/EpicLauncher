@@ -65,7 +65,7 @@ public class DevTest implements ClientModInitializer {
 			case "rewinds" -> Platform.setScreen(new RewindListScreen(null));
 			case "close" -> Platform.setScreen(null);
 			case "on" -> { for (Module m : Modules.ALL) if (a[1].equals("all") || m.id.equals(a[1])) m.setEnabled(true); }
-			case "off" -> { for (Module m : Modules.ALL) if (a[1].equals("all") || m.id.equals(a[1])) m.setEnabled(false); }
+			case "off" -> { for (Module m : Modules.ALL) if (a[1].equals("all") && !m.id.equals("rewind") || m.id.equals(a[1])) m.setEnabled(false); }
 			case "chat" -> mc.getConnection().sendCommand(String.join(" ", java.util.Arrays.copyOfRange(a, 1, a.length)));
 			case "key" -> {
 				for (var k : mc.options.keyMappings) if (k.getName().equals(a[1])) { if (a[2].equals("click")) net.minecraft.client.KeyMapping.click(com.mojang.blaze3d.platform.InputConstants.getKey(k.saveString())); else k.setDown(a[2].equals("down")); }
@@ -77,7 +77,12 @@ public class DevTest implements ClientModInitializer {
 				net.minecraft.client.multiplayer.resolver.ServerAddress.parseString(a[1]),
 				new net.minecraft.client.multiplayer.ServerData("test", a[1], net.minecraft.client.multiplayer.ServerData.Type.OTHER), false, null);
 			case "respawn" -> { mc.player.respawn(); Platform.setScreen(null); }
-			case "disconnect" -> mc.disconnectWithProgressScreen();
+			case "newworld" -> net.minecraft.client.gui.screens.worldselection.CreateWorldScreen.testWorld(mc, () -> {});
+			case "yes" -> { // answers yes on a confirm screen
+				if (Platform.screen() instanceof net.minecraft.client.gui.screens.ConfirmScreen c) for (var f : net.minecraft.client.gui.screens.ConfirmScreen.class.getDeclaredFields())
+					if (f.getType() == it.unimi.dsi.fastutil.booleans.BooleanConsumer.class) { f.setAccessible(true); ((it.unimi.dsi.fastutil.booleans.BooleanConsumer) f.get(c)).accept(true); return "ok"; }
+			}
+			case "disconnect" -> mc.disconnectFromWorld(net.minecraft.client.multiplayer.ClientLevel.DEFAULT_QUIT_MESSAGE);
 			case "edit" -> { // edit <index> [clip]: opens a recording in the editor
 				var r = com.epicstudios.epiclauncher.client.rewind.Recording.list().get(Integer.parseInt(a[1]));
 				com.epicstudios.epiclauncher.client.rewind.EditorScreen.open(new net.minecraft.client.gui.screens.TitleScreen(), r, a.length > 2 ? r.meta.clips.get(Integer.parseInt(a[2])) : null);

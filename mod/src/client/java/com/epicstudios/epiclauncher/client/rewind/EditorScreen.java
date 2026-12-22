@@ -438,6 +438,13 @@ public class EditorScreen extends Canvas {
 			v.z = c == null ? e.z : c[2];
 			v.yaw = c == null ? mc.player.getYRot() : (float) c[3];
 			v.pitch = c == null ? mc.player.getXRot() : (float) c[4];
+			if (c == null) {
+				// from the player's own eyes the view would start inside their head
+				Vec3 back = Vec3.directionFromRotation(v.pitch, v.yaw).scale(3.5);
+				v.x -= back.x;
+				v.y = Math.max(e.y, v.y - back.y);
+				v.z -= back.z;
+			}
 		} else if (m == Project.CHASE) {
 			v.yaw = 0;
 			v.pitch = 12;

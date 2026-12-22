@@ -301,6 +301,7 @@ public final class Replay {
 	}
 
 	public void endTick() {
+		RewindPlatform.clearToasts();
 		moveVehicle();
 	}
 
@@ -354,7 +355,7 @@ public final class Replay {
 			if (tick >= seekTo || ended) {
 				partial = ended ? 0 : seekPartial;
 				seekTo = -1;
-				settle = 4;
+				settle = 8;
 			}
 			timer.epic$partial(0);
 			return 0;
@@ -426,7 +427,7 @@ public final class Replay {
 		int t = (int) to;
 		if (t == tick && !ended) {
 			seekPartial = partial = (float) (to - t);
-			settle = 1;
+			settle = 8;
 			return;
 		}
 		if (t < tick || ended) {
