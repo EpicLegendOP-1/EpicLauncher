@@ -11,9 +11,22 @@ jobs:
         id: apk
         with:
           path: apk
-          key: am-${{ hashFiles('android/**', 'src/main/mod-jars/**', 'package.json') }}
+          key: am-${{ hashFiles('android/**', 'mod/**', 'src/main/mod-jars/**', 'package.json') }}
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: 21 }
+      - if: steps.apk.outputs.cache-hit != 'true'
+        uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 25 }
+      - if: steps.apk.outputs.cache-hit != 'true'
+        name: The mods of the coming version
+        run: |
+          cd mod
+          for v in 26.2; do ./gradlew build --no-daemon -q -Ptarget=$v; cp build/$v/libs/*+mc$v.jar /tmp/; done
+          cd legacy
+          for v in 1.8.9; do JAVA_HOME=$JAVA_HOME_21_X64 ./gradlew build --no-daemon -q -Ptarget=$v; cp build/$v/libs/*+mc$v.jar /tmp/; done
+          cd ../../src/main/mod-jars
+          rm -f *+mc26.2.jar *+mc1.8.9.jar; cp /tmp/epiclauncher-mod-*+mc*.jar .; ls -la
+          echo "JAVA_HOME=$JAVA_HOME_21_X64" >> $GITHUB_ENV; echo "$JAVA_HOME_21_X64/bin" >> $GITHUB_PATH
       - if: steps.apk.outputs.cache-hit != 'true'
         uses: gradle/actions/setup-gradle@v4
       - if: steps.apk.outputs.cache-hit != 'true'
@@ -30,8 +43,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { mc: "26.3", gpu: lavapipe, angle: 1, clicks: "1200,500 920,1009" }
-          - { mc: "26.4.1", gpu: lavapipe, angle: 1, clicks: "1200,500 920,1009" }
+          - { mc: "26.2", gpu: lavapipe, angle: 1, test: new }
+          - { mc: "1.8.9", gpu: swangle_indirect, test: new }
     env:
       WAIT: ${{ matrix.wait }}
       ANGLE: ${{ matrix.angle }}
@@ -49,7 +62,7 @@ jobs:
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
       - name: A screen drawn by Mesa for "-gpu host"
         run: |
-          sudo apt-get update -q > /dev/null; sudo apt-get install -y -q xvfb libgl1-mesa-dri libglx-mesa0 libegl-mesa0 mesa-vulkan-drivers libpulse0 > /dev/null
+          sudo apt-get update -q > /dev/null; sudo apt-get install -y -q xvfb imagemagick tesseract-ocr libgl1-mesa-dri libglx-mesa0 libegl-mesa0 mesa-vulkan-drivers libpulse0 > /dev/null
           Xvfb :99 -screen 0 2560x1440x24 +extension GLX > /dev/null 2>&1 &
           echo DISPLAY=:99 >> $GITHUB_ENV
       - uses: reactivecircus/android-emulator-runner@v2
