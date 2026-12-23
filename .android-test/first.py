@@ -42,10 +42,9 @@ for i in range(8):
     time.sleep(25)
     if i % 2: shot(f'game{i}')
 dump()
-if tap('Epic Client', 10):
-    shot('menu-controls'); dump()
-    for t in ('Mods', 'Appearance', 'Game'):
-        tap(t); time.sleep(1); shot('menu-' + t); dump()
-    tap('Controls'); tap('Move and edit the buttons'); time.sleep(3); shot('editor'); dump()
+def touch(x, y): sh(f'input touchscreen swipe {x} {y} {x} {y} 120')
+touch(1200, 500); time.sleep(6); shot('create-world')
+touch(884, 1008); time.sleep(50); shot('world'); time.sleep(20); shot('world2')
+need('Epic Client'); need('Mods'); shot('mods-in-world'); need('Open the Epic Client mods'); time.sleep(6); shot('ingame-menu'); dump()
 sh('input keyevent 4')
 print(sh('free -m; dumpsys meminfo ' + APP + ':game | head -40'))
