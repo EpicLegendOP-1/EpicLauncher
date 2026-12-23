@@ -1,0 +1,1494 @@
+diff --git a/ZalithLauncher/build.gradle.kts b/ZalithLauncher/build.gradle.kts
+index b4dbdb4..9f53c55 100644
+--- a/ZalithLauncher/build.gradle.kts
++++ b/ZalithLauncher/build.gradle.kts
+@@ -15,7 +15,6 @@ plugins {
+     id("com.google.devtools.ksp")
+     id("kotlinx-serialization")
+     id("kotlin-parcelize")
+-    id("com.movtery.buildkeys")
+ }
+ 
+ val zalithPackageName = "com.movtery.zalithlauncher"
+@@ -24,8 +23,9 @@ val launcherName = project.findProperty("launcher_name") as? String ?: error("Th
+ val launcherShortName = project.findProperty("launcher_short_name") as? String ?: error("The \"launcher_short_name\" property is not set in gradle.properties.")
+ val launcherUrl = project.findProperty("url_home") as? String ?: error("The \"url_home\" property is not set in gradle.properties.")
+ 
+-val launcherVersionCode = (project.findProperty("launcher_version_code") as? String)?.toIntOrNull() ?: error("The \"launcher_version_code\" property is not set as an integer in gradle.properties.")
+-val launcherVersionName = project.findProperty("launcher_version_name") as? String ?: error("The \"launcher_version_name\" property is not set in gradle.properties.")
++// The version comes from the launcher's package.json (EPIC_VERSION), so the .apk always matches the PC release
++val launcherVersionName = System.getenv("EPIC_VERSION")?.takeIf { it.isNotBlank() } ?: project.findProperty("launcher_version_name") as? String ?: error("The \"launcher_version_name\" property is not set in gradle.properties.")
++val launcherVersionCode = launcherVersionName.split('.').map { it.toInt() }.let { (major, minor, patch) -> major * 1_000_000 + minor * 1_000 + patch }
+ 
+ val defaultOAuthClientID = project.findProperty("oauth_client_id") as? String
+ val defaultStorePassword = project.findProperty("default_store_password") as? String ?: error("The \"default_store_password\" property is not set in gradle.properties.")
+@@ -219,10 +219,10 @@ android {
+ 
+     signingConfigs {
+         create("releaseBuild") {
+-            storeFile = file("zalith_launcher.jks")
+-            storePassword = getKeyFromLocal("STORE_PASSWORD", ".store_password.txt")
+-            keyAlias = "movtery_zalith"
+-            keyPassword = getKeyFromLocal("KEY_PASSWORD", ".key_password.txt")
++            storeFile = file(System.getenv("EPIC_KEYSTORE") ?: "epic-client.jks")
++            storePassword = getKeyFromLocal("EPIC_KEYSTORE_PASSWORD")
++            keyAlias = "epic-client"
++            keyPassword = getKeyFromLocal("EPIC_KEYSTORE_PASSWORD")
+         }
+         create("debugBuild") {
+             storeFile = file("zalith_launcher_debug.jks")
+@@ -233,21 +233,30 @@ android {
+     }
+ 
+     defaultConfig {
+-        applicationId = zalithPackageName
+-        applicationIdSuffix = ".v2"
++        applicationId = "com.epicstudios.epicclient"
+         minSdk = 26
+         targetSdk = 34
+         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+         versionCode = launcherVersionCode
+         versionName = launcherVersionName
+         manifestPlaceholders["launcher_name"] = launcherAPPName
++        mapOf(
++            "OAUTH_CLIENT_ID" to getKeyFromLocal("OAUTH_CLIENT_ID", ".oauth_client_id.txt", defaultOAuthClientID),
++            "LAUNCHER_NAME" to launcherAPPName,
++            "LAUNCHER_IDENTIFIER" to launcherName,
++            "LAUNCHER_SHORT_NAME" to launcherShortName,
++            "URL_HOME" to launcherUrl,
++            "CURSEFORGE_API" to getKeyFromLocal("CURSEFORGE_API_KEY", ".curseforge_api.txt", defaultCurseForgeApiKey ?: ""),
++            "BUILD_ARCH" to projectArch,
++        ).forEach { (name, value) -> buildConfigField("String", name, JsonOutput.toJson(value)) }
+     }
+ 
+     buildTypes {
+         release {
+             isMinifyEnabled = true
+             isShrinkResources = true
+-            signingConfig = signingConfigs.getByName("releaseBuild")
++            // Without the Epic Client key (someone else's build) the public debug key signs it
++            signingConfig = signingConfigs.getByName(if (System.getenv("EPIC_KEYSTORE") != null) "releaseBuild" else "debugBuild")
+             proguardFiles(
+                 getDefaultProguardFile("proguard-android-optimize.txt"),
+                 "proguard-rules.pro"
+@@ -324,19 +333,6 @@ androidComponents {
+                     task.inputs.property("lwjglArch", projectArch)
+                     task.doLast {
+                         val assetsDir = task.outputDir.get().asFile
+-                        val tag = "JREAssetsCleanup"
+-                        logger.lifecycle("[$tag] arch: $projectArch")
+-                        val jreList = listOf("jre-8", "jre-17", "jre-21", "jre-25")
+-                        jreList.forEach { jreVersion ->
+-                            val runtimeDir = File("$assetsDir/runtimes/$jreVersion")
+-                            logger.lifecycle("[$tag] runtimeDir: ${runtimeDir.absolutePath}")
+-                            runtimeDir.listFiles()?.forEach {
+-                                if (projectArch != "all" && it.name != "version" && !it.name.contains("universal") && it.name != "bin-$projectArch.tar.xz") {
+-                                    logger.lifecycle("[$tag] delete: $it : ${it.delete()}")
+-                                }
+-                            }
+-                        }
+-
+                         if (projectArch != "all") {
+                             val abi = when (projectArch) {
+                                 "arm" -> "armeabi-v7a"
+@@ -399,15 +395,6 @@ kotlin {
+     }
+ }
+ 
+-buildKeys {
+-    string("OAUTH_CLIENT_ID", getKeyFromLocal("OAUTH_CLIENT_ID", ".oauth_client_id.txt", defaultOAuthClientID), true)
+-    string("LAUNCHER_NAME", launcherAPPName, true)
+-    string("LAUNCHER_IDENTIFIER", launcherName, true)
+-    string("LAUNCHER_SHORT_NAME", launcherShortName, true)
+-    string("URL_HOME", launcherUrl, true)
+-    string("CURSEFORGE_API", getKeyFromLocal("CURSEFORGE_API_KEY", ".curseforge_api.txt", defaultCurseForgeApiKey), true)
+-    string("BUILD_ARCH", projectArch)
+-}
+ 
+ dependencies {
+     implementation(libs.androidx.core.ktx)
+@@ -451,14 +438,9 @@ dependencies {
+     implementation(project(":LayerController"))
+     implementation(project(":ColorPicker"))
+     implementation(project(":CardGrid"))
+-    implementation(project(":Terracotta"))
+     implementation(project(":InputMap"))
+     implementation(project(":Guide"))
+     implementation(project(":PetLib"))
+-    //NoteWeaver
+-    implementation(libs.noteweaver.core)
+-    implementation(libs.noteweaver.android)
+-    implementation(libs.noteweaver.provider.minecraft)
+     //Utils
+     implementation(libs.bytehook)
+     implementation(libs.gson)
+diff --git a/ZalithLauncher/gradle.properties b/ZalithLauncher/gradle.properties
+index 70b4b5e..545f288 100644
+--- a/ZalithLauncher/gradle.properties
++++ b/ZalithLauncher/gradle.properties
+@@ -1,11 +1,11 @@
+ # launcher name & url
+-launcher_name=ZalithLauncher
+-launcher_app_name=Zalith Launcher
+-launcher_short_name=ZL2
+-url_home=https://github.com/ZalithLauncher/ZalithLauncher2
++launcher_name=EpicClient
++launcher_app_name=Epic Client
++launcher_short_name=EpicClient
++url_home=https://github.com/EpicLegendOP-1/EpicLauncher
+ 
+ # your OAuth client id
+-#oauth_client_id=xxx
++oauth_client_id=00000000402b5328
+ 
+ # your CurseForge API key
+ #curseforge_api_key=xxx
+@@ -15,8 +15,7 @@ default_store_password=vh#nn%N(#eNjwfA78-77s6&f-cdd(@-7eana-e%!nhj%))!@c
+ default_key_password=sfv72ghSSNQaadf99-Q69!2
+ 
+ # launcher version
+-launcher_version_code=200053
+-launcher_version_name=2.9.3
++launcher_version_name=1.4.1
+ 
+ # 协议文件私有库固定 commit
+ # 更新协议文本后，与本模块 legal-docs.sha256 校验清单一并更新
+diff --git a/ZalithLauncher/src/main/AndroidManifest.xml b/ZalithLauncher/src/main/AndroidManifest.xml
+index c1c75a4..9e2a382 100644
+--- a/ZalithLauncher/src/main/AndroidManifest.xml
++++ b/ZalithLauncher/src/main/AndroidManifest.xml
+@@ -192,21 +192,6 @@
+                 android:value="Running the game engine and maintaining game process" />
+         </service>
+ 
+-        <service
+-            android:name=".terracotta.TerracottaVPNService"
+-            android:permission="android.permission.BIND_VPN_SERVICE"
+-            android:exported="true"
+-            android:process=":game"
+-            android:foregroundServiceType="specialUse"
+-            tools:ignore="VpnServicePolicy">
+-            <property
+-                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_TYPE"
+-                android:value="Establish VPN tunnel for the multiplayer feature" />
+-            <intent-filter>
+-                <action android:name="android.net.VpnService" />
+-            </intent-filter>
+-        </service>
+-
+         <service
+             android:name="androidx.appcompat.app.AppLocalesMetadataHolderService"
+             android:enabled="false"
+diff --git a/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/context/CopyLabels.kt b/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/context/CopyLabels.kt
+index 46a9895..5ae2260 100644
+--- a/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/context/CopyLabels.kt
++++ b/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/context/CopyLabels.kt
+@@ -38,8 +38,4 @@ val COPY_LABEL_SAVE_SEED: String = "${BuildKeys.LAUNCHER_SHORT_NAME}_SAVE_SEED"
+ /** 复制服务器IP */
+ val COPY_LABEL_SERVER_IP: String = "${BuildKeys.LAUNCHER_SHORT_NAME}_SERVER_IP"
+ 
+-/** 陶瓦联机邀请码 */
+-val COPY_LABEL_TERRACOTTA_INVITE_CODE: String = "${BuildKeys.LAUNCHER_SHORT_NAME}_TERRACOTTA_INVITE_CODE"
+ 
+-/** 陶瓦联机备用服务器链接 */
+-val COPY_LABEL_TERRACOTTA_SERVER_ADDRESS: String = "${BuildKeys.LAUNCHER_SHORT_NAME}_TERRACOTTA_SERVER_ADDRESS"
+\ No newline at end of file
+diff --git a/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/game/account/microsoft/MicrosoftAuthenticator.kt b/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/game/account/microsoft/MicrosoftAuthenticator.kt
+index 3113b0d..284fa0c 100644
+--- a/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/game/account/microsoft/MicrosoftAuthenticator.kt
++++ b/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/game/account/microsoft/MicrosoftAuthenticator.kt
+@@ -75,8 +75,8 @@ import kotlinx.serialization.json.jsonPrimitive
+ 
+ private const val TAG = "MicrosoftAuth"
+ 
+-private val SCOPES = listOf("XboxLive.signin", "offline_access", "openid", "profile", "email")
+-private const val TENANT = "/consumers"
++// The same sign-in as Epic Client on PC (src/main/auth.js), with a code instead of a browser window
++private const val SCOPE = "service::user.auth.xboxlive.com::MBI_SSL"
+ 
+ /**
+  * 轮询令牌时允许的最大连续网络失败次数
+@@ -84,7 +84,6 @@ private const val TENANT = "/consumers"
+  */
+ private const val MAX_CONSECUTIVE_POLL_FAILURES = 5
+ 
+-const val MICROSOFT_AUTH_URL = "https://login.microsoftonline.com"
+ const val LIVE_AUTH_URL = "https://login.live.com"
+ const val XBL_AUTH_URL = "https://user.auth.xboxlive.com"
+ const val XSTS_AUTH_URL = "https://xsts.auth.xboxlive.com"
+@@ -98,10 +97,11 @@ suspend fun fetchDeviceCodeResponse(context: CoroutineContext): DeviceCodeRespon
+     try {
+         withRetry {
+             submitForm(
+-                url = "$MICROSOFT_AUTH_URL$TENANT/oauth2/v2.0/devicecode",
++                url = "$LIVE_AUTH_URL/oauth20_connect.srf",
+                 parameters = Parameters.build {
+                     append("client_id", BuildKeys.OAUTH_CLIENT_ID)
+-                    append("scope", SCOPES.joinToString(" "))
++                    append("scope", SCOPE)
++                    append("response_type", "device_code")
+                 },
+                 context = context
+             )
+@@ -118,7 +118,7 @@ suspend fun fetchDeviceCodeResponse(context: CoroutineContext): DeviceCodeRespon
+ suspend fun getTokenResponse(
+     codeResponse: DeviceCodeResponse,
+     context: CoroutineContext,
+-    tokenUrl: String = "$MICROSOFT_AUTH_URL$TENANT/oauth2/v2.0/token",
++    tokenUrl: String = "$LIVE_AUTH_URL/oauth20_token.srf",
+     checkCancelled: suspend (time: Int) -> Boolean
+ ): TokenResponse = coroutineScope {
+     var pollingInterval = codeResponse.interval * 1000L
+@@ -146,7 +146,6 @@ suspend fun getTokenResponse(
+                         append("grant_type", "urn:ietf:params:oauth:grant-type:device_code")
+                         append("device_code", codeResponse.deviceCode)
+                         append("client_id", BuildKeys.OAUTH_CLIENT_ID)
+-                        append("tenant", TENANT)
+                     }
+                 ) {
+                     contentType(ContentType.Application.FormUrlEncoded)
+@@ -164,7 +163,7 @@ suspend fun getTokenResponse(
+                     Logger.debug(TAG, "Slowing down polling to ${pollingInterval}ms")
+                 }
+                 else -> {
+-                    if (response["token_type"]?.jsonPrimitive?.content == "Bearer") {
++                    if (response["token_type"]?.jsonPrimitive?.content.equals("bearer", ignoreCase = true)) {
+                         Logger.debug(TAG, "Access token successfully retrieved")
+                         return@coroutineScope TokenResponse(
+                             accessToken = response["access_token"].text(),
+@@ -293,6 +292,7 @@ private suspend fun refreshAccessToken(
+                     append("client_id", BuildKeys.OAUTH_CLIENT_ID)
+                     append("refresh_token", refreshToken)
+                     append("grant_type", "refresh_token")
++                    append("scope", SCOPE)
+                 },
+             )
+             Pair(
+@@ -347,13 +347,12 @@ private suspend fun authenticateXBL(accessToken: String, update: (AsyncStatus) -
+     return try {
+         withRetry {
+             try {
+-                requestXblToken("d=$accessToken")
++                requestXblToken(accessToken)
+             } catch (e: ClientRequestException) {
+-                // 参考 Wiki：RpsTicket 如遇 400 Bad Request，可尝试去掉 "d=" 前缀重新请求
+                 // https://zh.minecraft.wiki/w/Tutorial:%E7%BC%96%E5%86%99%E5%90%AF%E5%8A%A8%E5%99%A8#Xbox_Live%E8%BA%AB%E4%BB%BD%E9%AA%8C%E8%AF%81
+                 if (e.response.status.value == 400) {
+-                    Logger.warning(TAG, "XBL authentication rejected the d= prefixed RpsTicket, retrying without the prefix")
+-                    requestXblToken(accessToken)
++                    Logger.warning(TAG, "XBL authentication rejected the RpsTicket, retrying with the d= prefix")
++                    requestXblToken("d=$accessToken")
+                 } else throw e
+             }
+         }
+diff --git a/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/game/account/microsoft/models/DeviceCodeResponse.kt b/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/game/account/microsoft/models/DeviceCodeResponse.kt
+index f1a7854..8bda3bd 100644
+--- a/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/game/account/microsoft/models/DeviceCodeResponse.kt
++++ b/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/game/account/microsoft/models/DeviceCodeResponse.kt
+@@ -34,5 +34,5 @@ data class DeviceCodeResponse(
+     @SerialName("interval")
+     val interval: Int,
+     @SerialName("message")
+-    val message: String
++    val message: String = ""
+ )
+\ No newline at end of file
+diff --git a/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/game/download/jvm_server/GameJVMRunner.kt b/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/game/download/jvm_server/GameJVMRunner.kt
+index 1c80fad..3e50adf 100644
+--- a/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/game/download/jvm_server/GameJVMRunner.kt
++++ b/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/game/download/jvm_server/GameJVMRunner.kt
+@@ -18,6 +18,7 @@
+ 
+ package com.movtery.zalithlauncher.game.download.jvm_server
+ 
++import com.epicstudios.epicclient.EpicRuntimes
+ import android.content.Intent
+ import com.movtery.zalithlauncher.components.jre.Jre
+ import com.movtery.zalithlauncher.context.GlobalContext
+@@ -71,6 +72,7 @@ suspend fun runJvmRetryRuntimes(
+     start: () -> Unit = {},
+     logOutput: TaskLogOutput? = null
+ ): Unit = withContext(Dispatchers.Default) {
++    EpicRuntimes.ensure(jre)
+     waitForJvmExclusiveProcessesStopped(logId)
+ 
+     start()
+diff --git a/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/game/launch/GameLaunchFlow.kt b/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/game/launch/GameLaunchFlow.kt
+index 527f14c..01a88dc 100644
+--- a/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/game/launch/GameLaunchFlow.kt
++++ b/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/game/launch/GameLaunchFlow.kt
+@@ -18,6 +18,8 @@
+ 
+ package com.movtery.zalithlauncher.game.launch
+ 
++import com.epicstudios.epicclient.EpicRuntimes
++import com.epicstudios.epicclient.EpicMods
+ import android.content.Context
+ import com.movtery.zalithlauncher.R
+ import com.movtery.zalithlauncher.coroutine.Task
+@@ -209,6 +211,15 @@ class GameLaunchFlow(scope: CoroutineScope) {
+                 }
+             }
+ 
++            //Epic Client: the in-game mod and the performance mods
++            addTask(
++                icon = R.drawable.ic_extension_outlined,
++                title = androidText(R.string.epic_mods_task),
++                dispatcher = Dispatchers.IO
++            ) { task ->
++                EpicMods.prepare(version, hasNetwork, task)
++            }
++
+             // 检查游戏环境
+             // 扫描模组列表，开启对应功能，并检查渲染器兼容性
+             addTask(
+@@ -242,6 +253,15 @@ class GameLaunchFlow(scope: CoroutineScope) {
+                 }
+             }
+ 
++            //Epic Client: download the Java this version needs, if it isn't here yet
++            addTask(
++                icon = R.drawable.ic_download_2_filled,
++                title = androidText(R.string.epic_java_task),
++                dispatcher = Dispatchers.IO
++            ) { task ->
++                EpicRuntimes.ensureFor(version, launchManifest?.javaVersion?.majorVersion ?: 8, hasNetwork, task)
++            }
++
+             if (!version.skipGameIntegrityCheck()) {
+                 //校验并修复游戏文件
+                 addTask(
+diff --git a/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/game/launch/GameLauncher.kt b/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/game/launch/GameLauncher.kt
+index 257a032..192c975 100644
+--- a/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/game/launch/GameLauncher.kt
++++ b/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/game/launch/GameLauncher.kt
+@@ -18,6 +18,7 @@
+ 
+ package com.movtery.zalithlauncher.game.launch
+ 
++import com.epicstudios.epicclient.EpicMods
+ import android.app.Activity
+ import android.os.Build
+ import android.os.Parcelable
+@@ -219,6 +220,7 @@ class GameLauncher(
+         if (Renderers.isCurrentRendererValid()) {
+             setRendererEnv(envMap, version, configuredRenderer)
+         }
++        envMap["EPIC_BRIDGE_FILE"] = EpicMods.bridgeFile.absolutePath
+         envMap["ZALITH_VERSION_CODE"] = BuildConfig.VERSION_CODE.toString()
+ 
+         //lwjgl3ify 实例：注入 XDG 数据目录兜底，避免其向不存在的 ~/.local/share
+diff --git a/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/game/launch/handler/GameHandler.kt b/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/game/launch/handler/GameHandler.kt
+index a2daf17..92b7673 100644
+--- a/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/game/launch/handler/GameHandler.kt
++++ b/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/game/launch/handler/GameHandler.kt
+@@ -43,7 +43,6 @@ import com.movtery.zalithlauncher.game.version.installed.utils.isLowerVer
+ import com.movtery.zalithlauncher.setting.ControlSettings
+ import com.movtery.zalithlauncher.setting.GameUiSettings
+ import com.movtery.zalithlauncher.setting.enums.GamepadInputMode
+-import com.movtery.zalithlauncher.terracotta.Terracotta
+ import com.movtery.zalithlauncher.ui.control.gamepad.isGamepadKeyEvent
+ import com.movtery.zalithlauncher.ui.control.input.TextInputMode
+ import com.movtery.zalithlauncher.ui.screens.game.GameScreen
+@@ -143,7 +142,6 @@ class GameHandler(
+     }
+ 
+     override fun onDestroy() {
+-        Terracotta.setWaiting(false)
+     }
+ 
+     override fun onGraphicOutput() {
+diff --git a/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/game/renderer/Renderers.kt b/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/game/renderer/Renderers.kt
+index 8cb1da8..5c3232d 100644
+--- a/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/game/renderer/Renderers.kt
++++ b/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/game/renderer/Renderers.kt
+@@ -18,13 +18,10 @@
+ 
+ package com.movtery.zalithlauncher.game.renderer
+ 
+-import com.movtery.zalithlauncher.game.renderer.renderers.FreedrenoRenderer
+ import com.movtery.zalithlauncher.game.renderer.renderers.GL4ESRenderer
+ import com.movtery.zalithlauncher.game.renderer.renderers.KopperZinkRenderer
+ import com.movtery.zalithlauncher.game.renderer.renderers.MobileGluesRenderer
+ import com.movtery.zalithlauncher.game.renderer.renderers.NGGL4ESRenderer
+-import com.movtery.zalithlauncher.game.renderer.renderers.PanfrostRenderer
+-import com.movtery.zalithlauncher.game.renderer.renderers.VirGLRenderer
+ import com.movtery.zalithlauncher.utils.logging.Logger
+ 
+ private const val TAG = "Renderers"
+@@ -49,13 +46,11 @@ object Renderers {
+         }
+ 
+         addRenderers(
++            // The first one is the default: MobileGlues has no upper Minecraft version limit
++            MobileGluesRenderer,
+             NGGL4ESRenderer,
+             GL4ESRenderer,
+-            KopperZinkRenderer,
+-            MobileGluesRenderer,
+-            VirGLRenderer,
+-            FreedrenoRenderer,
+-            PanfrostRenderer
++            KopperZinkRenderer
+         )
+     }
+ 
+diff --git a/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/library/_Libraries.kt b/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/library/_Libraries.kt
+index 654cf09..0b25430 100644
+--- a/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/library/_Libraries.kt
++++ b/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/library/_Libraries.kt
+@@ -81,7 +81,6 @@ val libraryData = listOf(
+     LibraryInfo("SDL3", "Copyright (C) 1997-2026 Sam Lantinga <slouken@libsdl.org>", License("Zlib License", R.raw.sdl3_license), "https://github.com/libsdl-org/SDL"),
+     LibraryInfo("sora-editor", "Copyright (C) 2020-2026  Rosemoe", License("LGPL-2.1 License", R.raw.sora_editor_license), "https://github.com/Rosemoe/sora-editor"),
+     LibraryInfo("SimpleFPEWrapper", "Copyright © 2026 MobileGL-Dev", License(LICENSE_LGPL_3, R.raw.lgpl_3_license), "https://github.com/MobileGL-Dev/SimpleFPEWrapper"),
+-    LibraryInfo("Terracotta", "Copyright © 2025 Burning_TNT", License(LICENSE_AGPL_3, net.burningtnt.terracotta.R.raw.terracotta_license), "https://github.com/burningtnt/Terracotta"),
+     LibraryInfo("tm4e (TextMate for Eclipse)", "Copyright © Eclipse Foundation", License("EPL-2.0 License", R.raw.tm4e_license), "https://github.com/eclipse-tm4e/tm4e"),
+     LibraryInfo("XZ for Java", "Copyright © The XZ for Java authors and contributors", License("0BSD License", R.raw.xz_java_license), "https://tukaani.org/xz/java.html")
+ )
+diff --git a/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/notification/NotificationChannelData.kt b/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/notification/NotificationChannelData.kt
+index bfe3e88..0858da6 100644
+--- a/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/notification/NotificationChannelData.kt
++++ b/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/notification/NotificationChannelData.kt
+@@ -42,10 +42,5 @@ enum class NotificationChannelData(
+     /**
+      * 任务保活服务
+      */
+-    TASK_SERVICE_CHANNEL("task.service", { it.getString(R.string.notification_task_service_name) }, null, IMPORTANCE_LOW),
+-
+-    /**
+-     * 陶瓦联机 VPN 状态显示服务
+-     */
+-    TERRACOTTA_VPN_CHANNEL("terracotta_vpn_channel", { "Terracotta VPN" }, { it.getString(R.string.terracotta_terracotta) }, IMPORTANCE_LOW, false)
++    TASK_SERVICE_CHANNEL("task.service", { it.getString(R.string.notification_task_service_name) }, null, IMPORTANCE_LOW)
+ }
+\ No newline at end of file
+diff --git a/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/path/PathManager.kt b/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/path/PathManager.kt
+index 74d1fa1..52aa9b4 100644
+--- a/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/path/PathManager.kt
++++ b/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/path/PathManager.kt
+@@ -58,14 +58,12 @@ class PathManager {
+         lateinit var DIR_NATIVE_LOGS: File
+         lateinit var DIR_IMAGE_CACHE: File
+         lateinit var DIR_CONTROL_LAYOUTS: File
+-        lateinit var DIR_TERRACOTTA: File
+         lateinit var DIR_STYLES: File
+         lateinit var DIR_FFMPEG_BIN: File
+ 
+         lateinit var FILE_SETTINGS: File
+         lateinit var FILE_MINECRAFT_VERSIONS: File
+         lateinit var FILE_LAUNCHER_BACKGROUND: File
+-        lateinit var FILE_TERRACOTTA_LOG: File
+         lateinit var FILE_SPONSORS_CACHE: File
+ 
+         fun refreshPaths(context: Context) {
+@@ -97,14 +95,12 @@ class PathManager {
+             DIR_NATIVE_LOGS = File(launcherLogsDir, "native")
+             DIR_IMAGE_CACHE = File(DIR_CACHE, "images")
+             DIR_CONTROL_LAYOUTS = File(DIR_FILES_EXTERNAL, "control_layouts")
+-            DIR_TERRACOTTA = File(DIR_FILES_PRIVATE, "net.burningtnt.terracotta")
+             DIR_STYLES = File(DIR_FILES_PRIVATE, "special_styles")
+             DIR_FFMPEG_BIN = File(DIR_FILES_PRIVATE, "ffmpeg_bin")
+ 
+             FILE_SETTINGS = File(DIR_FILES_PRIVATE, "settings.json")
+             FILE_MINECRAFT_VERSIONS = File(DIR_GAME, "minecraft_versions.json")
+             FILE_LAUNCHER_BACKGROUND = File(DIR_BACKGROUND, "background01.file")
+-            FILE_TERRACOTTA_LOG = File(DIR_TERRACOTTA, "application.log")
+             FILE_SPONSORS_CACHE = File(DIR_CACHE, "monthly_sponsors.json")
+ 
+             createDirs()
+@@ -141,7 +137,7 @@ class PathManager {
+                 DIR_CACHE_GAME_DOWNLOADER, DIR_CACHE_MODPACK_DOWNLOADER, DIR_CACHE_MODPACK_EXPORTER,
+                 DIR_CACHE_SAVE_EXPORTER, DIR_CACHE_MOD_UPDATER, DIR_CACHE_APP_ICON, DIR_CACHE_HOME_PAGE,
+                 DIR_NATIVE_LOGS, DIR_IMAGE_CACHE, DIR_CONTROL_LAYOUTS,
+-                DIR_TERRACOTTA, DIR_STYLES,
++                DIR_STYLES,
+                 DIR_FFMPEG_BIN,
+             ).forEach(::ensureDirExists)
+         }
+diff --git a/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/path/UrlManager.kt b/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/path/UrlManager.kt
+index 7a45a77..8ed171e 100644
+--- a/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/path/UrlManager.kt
++++ b/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/path/UrlManager.kt
+@@ -50,14 +50,14 @@ const val URL_MCMOD: String = "https://www.mcmod.cn/"
+ const val URL_MINECRAFT_VERSION_REPOS: String = "https://piston-meta.mojang.com/mc/game/version_manifest_v2.json"
+ const val URL_MINECRAFT_ASSETS_INDEX: String = "https://launchermeta.mojang.com/v1/packages"
+ const val URL_MINECRAFT_PURCHASE = "https://www.xbox.com/games/store/minecraft-java-bedrock-edition-for-pc/9nxp44l49shj"
+-const val URL_PROJECT: String = "https://github.com/ZalithLauncher/ZalithLauncher2"
++const val URL_PROJECT: String = "https://github.com/EpicLegendOP-1/EpicLauncher"
++const val URL_UPSTREAM: String = "https://github.com/ZalithLauncher/ZalithLauncher2"
+ const val URL_PROJECT_INFO: String = "https://api.github.com/repos/ZalithLauncher/Zalith-Info/contents"
+ const val URL_PROJECT_INFO_GITEE: String = "https://gitee.com/movtery/Zalith-Info/raw/main"
+ const val URL_PROJECT_INFO_MIAWA: String = "https://repo.miawa.cn/zalith-info"
+ const val URL_COMMUNITY: String = "https://github.com/ZalithLauncher/ZalithLauncher2/graphs/contributors"
+ const val URL_WEBLATE: String = "https://hosted.weblate.org/projects/zalithlauncher2"
+ const val URL_SUPPORT: String = "https://ifdian.net/a/MovTery"
+-const val URL_EASYTIER: String = "https://easytier.cn/"
+ 
+ const val URL_GITHUB_RENDERER_PLUGINS = "https://github.com/ShirosakiMio/FCLRendererPlugin/releases/tag/Renderer"
+ const val URL_GITHUB_DRIVER_PLUGINS = "https://github.com/FCL-Team/FCLDriverPlugin/releases/tag/Turnip"
+diff --git a/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/setting/ControlSettings.kt b/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/setting/ControlSettings.kt
+index 4c3feea..1a8010c 100644
+--- a/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/setting/ControlSettings.kt
++++ b/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/setting/ControlSettings.kt
+@@ -99,9 +99,9 @@ object ControlSettings : SettingsRegistry() {
+     val mouseCaptureSensitivity = intSetting("mouseCaptureSensitivity", 100, 25..300)
+ 
+     /**
+-     * 虚拟鼠标控制模式
++     * 虚拟鼠标控制模式 (Epic Client: menus react where you tap)
+      */
+-    val mouseControlMode = enumSetting("mouseControlMode", MouseControlMode.SLIDE)
++    val mouseControlMode = enumSetting("mouseControlMode", MouseControlMode.CLICK)
+ 
+     /**
+      * 阻止半屏触摸虚拟鼠标
+diff --git a/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/setting/GameUiSettings.kt b/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/setting/GameUiSettings.kt
+index 012c073..7a1f589 100644
+--- a/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/setting/GameUiSettings.kt
++++ b/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/setting/GameUiSettings.kt
+@@ -27,7 +27,7 @@ object GameUiSettings : SettingsRegistry() {
+     /**
+      * 在游戏菜单悬浮窗上显示帧率
+      */
+-    val showFPS = boolSetting("showFPS", true)
++    val showFPS = boolSetting("showFPS", false)
+ 
+     /**
+      * 游戏内帧率的展示模式
+diff --git a/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/setting/LauncherSettings.kt b/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/setting/LauncherSettings.kt
+index ddc29df..66734ea 100644
+--- a/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/setting/LauncherSettings.kt
++++ b/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/setting/LauncherSettings.kt
+@@ -18,9 +18,6 @@
+ 
+ package com.movtery.zalithlauncher.setting
+ 
+-import android.os.Build
+-import androidx.compose.ui.graphics.Color
+-import androidx.compose.ui.graphics.toArgb
+ import com.materialkolor.PaletteStyle
+ import com.movtery.zalithlauncher.setting.enums.ActionMenuSide
+ import com.movtery.zalithlauncher.setting.enums.AppLanguage
+@@ -32,28 +29,26 @@ import com.movtery.zalithlauncher.ui.theme.ColorThemeType
+ object LauncherSettings : SettingsRegistry() {
+     /**
+      * 颜色主题色
+-     * Android 12+ 默认动态主题色
+      */
+     val launcherColorTheme = enumSetting(
+         "launcherColorTheme",
+-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) ColorThemeType.DYNAMIC
+-        else ColorThemeType.EMBERMIRE
++        ColorThemeType.CUSTOM
+     )
+ 
+     /**
+      * 自定义颜色主题色
+      */
+-    val launcherCustomColor = intSetting("launcherCustomColor", Color.Blue.toArgb())
++    val launcherCustomColor = intSetting("launcherCustomColor", 0xFF8B5CF6.toInt())
+ 
+     /**
+      * 自定义颜色配色风格
+      */
+-    val launcherCustomPaletteStyle = enumSetting("launcherCustomPaletteStyle", PaletteStyle.TonalSpot)
++    val launcherCustomPaletteStyle = enumSetting("launcherCustomPaletteStyle", PaletteStyle.Fidelity)
+ 
+     /**
+      * 启动器UI深色主题
+      */
+-    val launcherDarkMode = enumSetting("launcherDarkMode", DarkMode.FollowSystem)
++    val launcherDarkMode = enumSetting("launcherDarkMode", DarkMode.Enable)
+ 
+     /**
+      * 启动器语言
+diff --git a/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/setting/MiscSettings.kt b/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/setting/MiscSettings.kt
+index b5771a7..1bb02f9 100644
+--- a/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/setting/MiscSettings.kt
++++ b/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/setting/MiscSettings.kt
+@@ -43,21 +43,6 @@ object MiscSettings : SettingsRegistry() {
+      */
+     val showSponsorship = boolSetting("showSponsorship", true)
+ 
+-    /**
+-     * 是否启用陶瓦联机
+-     */
+-    val enableTerracotta = boolSetting("enableTerracotta", false)
+-
+-    /**
+-     * 是否使用自定义 EasyTier 服务器节点
+-     */
+-    val enableTerracottaNodes = boolSetting("enableTerracottaNodes", false)
+-
+-    /**
+-     * 陶瓦联机：自定义 EasyTier 服务器节点
+-     */
+-    val terracottaNodes = stringSetting("terracottaNodes", "")
+-
+     /**
+      * 搜索模组的初始搜索平台
+      */
+diff --git a/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/ui/activities/MainActivity.kt b/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/ui/activities/MainActivity.kt
+index 929d213..e5e8eb2 100644
+--- a/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/ui/activities/MainActivity.kt
++++ b/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/ui/activities/MainActivity.kt
+@@ -234,13 +234,6 @@ class MainActivity : BaseAppCompatActivity() {
+             }
+         }
+ 
+-        //拉取当月赞助者数据
+-        lifecycleScope.launch {
+-            sponsorsViewModel.loadOnStart(
+-                showLastMonth = GuideProgress.isPlayed(GuideKeys.Main) && !isImporting
+-            )
+-        }
+-
+         //错误信息展示
+         lifecycleScope.launch {
+             repeatOnLifecycle(Lifecycle.State.STARTED) {
+@@ -327,9 +320,6 @@ class MainActivity : BaseAppCompatActivity() {
+             }
+         }
+ 
+-        val finishedGame = MiscSettings.finishedGame
+-        val showSponsorship = MiscSettings.showSponsorship
+-
+         val festivals = getTodayFestivals(
+             containsChinese = isChinese(this@MainActivity)
+         )
+@@ -417,24 +407,6 @@ class MainActivity : BaseAppCompatActivity() {
+                     }
+                 }
+ 
+-                //显示赞助支持的小弹窗
+-                if (!isImporting && finishedGame.state >= 100 && showSponsorship.state) {
+-                    SimpleAlertDialog(
+-                        title = stringResource(R.string.about_sponsor),
+-                        text = stringResource(R.string.game_saponsorship_finished_game, finishedGame.state),
+-                        dismissText = stringResource(R.string.generic_close),
+-                        onDismiss = {
+-                            showSponsorship.save(false)
+-                        },
+-                        onConfirm = {
+-                            showSponsorship.save(false)
+-                            eventViewModel.sendEvent(
+-                                EventViewModel.Event.OpenLink(URL_SUPPORT)
+-                            )
+-                        }
+-                    )
+-                }
+-
+                 ModpackImportOperation(
+                     operation = modpackImportViewModel.importOperation,
+                     changeOperation = { modpackImportViewModel.importOperation = it },
+diff --git a/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/ui/activities/SplashActivity.kt b/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/ui/activities/SplashActivity.kt
+index 5ae7d63..d0323ae 100644
+--- a/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/ui/activities/SplashActivity.kt
++++ b/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/ui/activities/SplashActivity.kt
+@@ -38,7 +38,6 @@ import com.movtery.zalithlauncher.components.InstallableItem
+ import com.movtery.zalithlauncher.components.UnpackComponentsTask
+ import com.movtery.zalithlauncher.components.jre.Jre
+ import com.movtery.zalithlauncher.components.jre.UnpackJnaTask
+-import com.movtery.zalithlauncher.components.jre.UnpackJreTask
+ import com.movtery.zalithlauncher.context.readAssetFile
+ import com.movtery.zalithlauncher.legal.AvailableAgreement
+ import com.movtery.zalithlauncher.path.GLOBAL_JSON
+@@ -216,18 +215,6 @@ class SplashActivity : BaseAppCompatActivity() {
+                 )
+             )
+         }
+-        Jre.entries.forEach { jre ->
+-            val task = UnpackJreTask(this@SplashActivity, jre)
+-            if (!task.isCheckFailed()) {
+-                unpackItems.add(
+-                    InstallableItem(
+-                        jre.jreName,
+-                        getString(jre.summary),
+-                        task
+-                    )
+-                )
+-            }
+-        }
+         unpackItems.add(
+             InstallableItem(
+                 "JNA",
+@@ -347,12 +334,12 @@ class SplashActivity : BaseAppCompatActivity() {
+             return true
+         }
+ 
+-        val screen = if (run()) {
+-            SplashOperation.Loading
++        if (run()) {
++            switchScreen(SplashOperation.Loading)
+         } else {
+-            SplashOperation.Unpacking
++            // Without the Java copies this takes seconds, so it starts by itself. The button is for trying again.
++            startAllTask()
+         }
+-        switchScreen(screen)
+     }
+ 
+     private fun swapToMain() {
+diff --git a/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/ui/activities/VMActivity.kt b/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/ui/activities/VMActivity.kt
+index f97b65f..e4059af 100644
+--- a/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/ui/activities/VMActivity.kt
++++ b/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/ui/activities/VMActivity.kt
+@@ -117,13 +117,11 @@ import com.movtery.zalithlauncher.game.plugin.PluginLoader
+ import com.movtery.zalithlauncher.game.renderer.Renderers
+ import com.movtery.zalithlauncher.game.sdl.SdlBridge
+ import com.movtery.zalithlauncher.game.version.installed.Version
+-import com.movtery.zalithlauncher.note_weaver.ui.NoteWeaverPanel
+ import com.movtery.zalithlauncher.setting.ControlSettings
+ import com.movtery.zalithlauncher.setting.GameUiSettings
+ import com.movtery.zalithlauncher.setting.MiscSettings
+ import com.movtery.zalithlauncher.setting.RendererSettings
+ import com.movtery.zalithlauncher.setting.enums.ResolutionRule
+-import com.movtery.zalithlauncher.terracotta.TerracottaVPNService
+ import com.movtery.zalithlauncher.ui.base.BaseAppCompatActivity
+ import com.movtery.zalithlauncher.ui.base.ObserveFullScreenSetting
+ import com.movtery.zalithlauncher.ui.components.rememberBoxSize
+@@ -146,8 +144,6 @@ import com.movtery.zalithlauncher.utils.rememberGameRenderSize
+ import com.movtery.zalithlauncher.viewmodel.ErrorViewModel
+ import com.movtery.zalithlauncher.viewmodel.EventViewModel
+ import com.movtery.zalithlauncher.viewmodel.GamepadViewModel
+-import com.movtery.zalithlauncher.viewmodel.NoteWeaverOperation
+-import com.movtery.zalithlauncher.viewmodel.NoteWeaverViewModel
+ import kotlinx.coroutines.Dispatchers
+ import kotlinx.coroutines.Job
+ import kotlinx.coroutines.delay
+@@ -448,8 +444,6 @@ class VMActivity : BaseAppCompatActivity(), SurfaceTextureListener {
+ 
+     private val vmViewModel: VMViewModel by viewModels()
+ 
+-    private val noteWeaverViewModel: NoteWeaverViewModel by viewModels()
+-
+     /** View used to locate the layout hosting SDL's text input bridge. */
+     private var gameTextureView: TextureView? = null
+ 
+@@ -491,7 +485,6 @@ class VMActivity : BaseAppCompatActivity(), SurfaceTextureListener {
+ 
+     override fun onCreate(savedInstanceState: Bundle?) {
+         super.onCreate(savedInstanceState)
+-        noteWeaverViewModel.attach(this)
+ 
+         //初始化物理鼠标连接检查器
+         PhysicalMouseChecker.initChecker(this)
+@@ -532,9 +525,6 @@ class VMActivity : BaseAppCompatActivity(), SurfaceTextureListener {
+                     is EventViewModel.Event.Game.RefreshSize -> {
+                         vmViewModel.onConfigurationChanged()
+                     }
+-                    is EventViewModel.Event.Game.OpenNoteWeaver -> {
+-                        noteWeaverViewModel.openPlayer()
+-                    }
+                     is EventViewModel.Event.Game.SwitchIme -> {
+                         vmViewModel.textInputMode = event.mode ?: vmViewModel.textInputMode.switch()
+                     }
+@@ -623,8 +613,6 @@ class VMActivity : BaseAppCompatActivity(), SurfaceTextureListener {
+                         lifecycleScope = lifecycleScope
+                     )
+                 }
+-
+-                NoteWeaverPanel(viewModel = noteWeaverViewModel)
+             }
+         }
+ 
+@@ -919,16 +907,12 @@ class VMActivity : BaseAppCompatActivity(), SurfaceTextureListener {
+ 
+     private fun stopAllService() {
+         stopService(Intent(this, GameService::class.java))
+-        if (TerracottaVPNService.isRunning()) {
+-            //停止指令必须用 stopService 下发
+-            stopService(Intent(this, TerracottaVPNService::class.java))
+-        }
+     }
+ 
+     @SuppressLint("RestrictedApi")
+     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+         val layout = vmViewModel.currentLayout ?: return super.dispatchKeyEvent(event)
+-        if (noteWeaverViewModel.operation != NoteWeaverOperation.None || !vmViewModel.keyHandle) {
++        if (!vmViewModel.keyHandle) {
+             return super.dispatchKeyEvent(event)
+         }
+ 
+diff --git a/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/ui/screens/NormalNavKey.kt b/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/ui/screens/NormalNavKey.kt
+index 8fbbc99..02b9059 100644
+--- a/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/ui/screens/NormalNavKey.kt
++++ b/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/ui/screens/NormalNavKey.kt
+@@ -66,9 +66,6 @@ sealed interface NormalNavKey : TitledNavKey {
+         @Contextual override val title: AndroidStringText = androidText(R.string.page_title_select_files)
+     }
+     /** 多人联机屏幕 */
+-    @Serializable data object Multiplayer: NormalNavKey {
+-        @Contextual override val title: AndroidStringText = androidText(R.string.terracotta_terracotta)
+-    }
+ 
+     /** 查看日志屏幕 */
+     @Serializable data class LogView(
+diff --git a/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/ui/screens/content/download/game/SelectGameVersionScreen.kt b/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/ui/screens/content/download/game/SelectGameVersionScreen.kt
+index 29ffc1a..f9b0b87 100644
+--- a/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/ui/screens/content/download/game/SelectGameVersionScreen.kt
++++ b/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/ui/screens/content/download/game/SelectGameVersionScreen.kt
+@@ -18,6 +18,10 @@
+ 
+ package com.movtery.zalithlauncher.ui.screens.content.download.game
+ 
++import kotlinx.coroutines.withContext
++import kotlinx.coroutines.Dispatchers
++import androidx.compose.runtime.produceState
++import com.epicstudios.epicclient.EpicMods
+ import androidx.compose.animation.core.Animatable
+ import androidx.compose.foundation.Image
+ import androidx.compose.foundation.gestures.Orientation
+@@ -510,6 +514,9 @@ private fun VersionItemLayout(
+     contentColor: Color = onCardColor(),
+     blur: Int = LauncherSettings.backgroundBlur.state,
+ ) {
++    val hasEpicClient by produceState(false, version.version.id) {
++        value = withContext(Dispatchers.IO) { EpicMods.isRecommended(version.version.id) }
++    }
+     val scale = remember { Animatable(initialValue = 0.95f) }
+     LaunchedEffect(Unit) {
+         scale.animateTo(targetValue = 1f, animationSpec = getAnimateTween())
+@@ -556,6 +563,11 @@ private fun VersionItemLayout(
+                     LittleTextLabel(
+                         text = versionType
+                     )
++                    if (hasEpicClient) {
++                        LittleTextLabel(
++                            text = stringResource(R.string.epic_recommended)
++                        )
++                    }
+                 }
+ 
+                 summary?.let { text ->
+diff --git a/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/ui/screens/content/settings/AboutInfoScreen.kt b/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/ui/screens/content/settings/AboutInfoScreen.kt
+index aaabd05..904be67 100644
+--- a/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/ui/screens/content/settings/AboutInfoScreen.kt
++++ b/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/ui/screens/content/settings/AboutInfoScreen.kt
+@@ -18,6 +18,7 @@
+ 
+ package com.movtery.zalithlauncher.ui.screens.content.settings
+ 
++import com.movtery.zalithlauncher.path.URL_UPSTREAM
+ import androidx.compose.foundation.Image
+ import androidx.compose.foundation.clickable
+ import androidx.compose.foundation.layout.Arrangement
+@@ -108,7 +109,8 @@ fun AboutInfoScreen(
+                         ButtonIconItem(
+                             icon = painterResource(R.drawable.img_launcher),
+                             title = BuildKeys.LAUNCHER_NAME,
+-                            text = stringResource(R.string.about_launcher_version, BuildConfig.VERSION_NAME),
++                            text = stringResource(R.string.about_launcher_version, BuildConfig.VERSION_NAME) +
++                                    "\n" + stringResource(R.string.epic_unofficial),
+                             button = {
+                                 Button(
+                                     onClick = checkUpdate
+@@ -128,6 +130,11 @@ fun AboutInfoScreen(
+                             title = stringResource(R.string.about_launcher_author_movtery_title),
+                             text = stringResource(R.string.about_launcher_author_movtery_text, launcherName),
+                             button = {
++                                Button(
++                                    onClick = { openLink(URL_UPSTREAM) }
++                                ) {
++                                    Text(text = "Zalith Launcher 2")
++                                }
+                                 Button(
+                                     onClick = { openLink(URL_SUPPORT) }
+                                 ) {
+diff --git a/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/ui/screens/game/GameScreen.kt b/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/ui/screens/game/GameScreen.kt
+index 3d0dcf1..95813dc 100644
+--- a/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/ui/screens/game/GameScreen.kt
++++ b/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/ui/screens/game/GameScreen.kt
+@@ -85,10 +85,8 @@ import com.movtery.zalithlauncher.game.support.touch_controller.touchControllerT
+ import com.movtery.zalithlauncher.game.version.installed.Version
+ import com.movtery.zalithlauncher.setting.ControlSettings
+ import com.movtery.zalithlauncher.setting.GameUiSettings
+-import com.movtery.zalithlauncher.setting.MiscSettings
+ import com.movtery.zalithlauncher.setting.enums.isLauncherInDarkTheme
+ import com.movtery.zalithlauncher.setting.enums.toAction
+-import com.movtery.zalithlauncher.terracotta.Terracotta
+ import com.movtery.zalithlauncher.ui.components.BackgroundCard
+ import com.movtery.zalithlauncher.ui.components.LittleTextLabel
+ import com.movtery.zalithlauncher.ui.components.MenuState
+@@ -115,8 +113,6 @@ import com.movtery.zalithlauncher.ui.screens.game.elements.ReplacementControlOpe
+ import com.movtery.zalithlauncher.ui.screens.game.elements.ReplacementControlState
+ import com.movtery.zalithlauncher.ui.screens.game.elements.SendKeycodeOperation
+ import com.movtery.zalithlauncher.ui.screens.game.elements.SendKeycodeState
+-import com.movtery.zalithlauncher.ui.screens.game.multiplayer.TerracottaOperation
+-import com.movtery.zalithlauncher.ui.screens.game.multiplayer.rememberTerracottaViewModel
+ import com.movtery.zalithlauncher.ui.screens.main.control_editor.ControlEditor
+ import com.movtery.zalithlauncher.utils.GameDisplayLayoutState
+ import com.movtery.zalithlauncher.utils.logging.Logger
+@@ -386,6 +382,15 @@ private class GameViewModel(
+         }
+     }
+ 
++    /** Presses the key that opens the Epic Client mods menu inside the game (Right Shift unless it was rebound) */
++    fun openEpicMods() {
++        val key = mapToKeycode("key_key.epiclauncher.menu", "key.keyboard.right.shift") ?: return
++        viewModelScope.launch(Dispatchers.Main) {
++            delay(150L.milliseconds)
++            CallbackBridge.sendKeyPress(key)
++        }
++    }
++
+     /**
+      * 切换游戏菜单
+      */
+@@ -593,12 +598,6 @@ fun GameScreen(
+     val isGrabbing = remember(cursorMode) {
+         cursorMode == CURSOR_DISABLED
+     }
+-    val terracottaViewModel = rememberTerracottaViewModel(
+-        keyTag = gameHandler.toString() + "_Terracotta",
+-        gameHandler = gameHandler,
+-        eventViewModel = eventViewModel,
+-        getUserName = getAccountName
+-    )
+ 
+     LaunchedEffect(viewModel.isEditingLayout, viewModel.gameMenuState) {
+         //向VMActivity同步状态，编辑控制布局或打开游戏菜单时，不会继续处理按键事件
+@@ -616,7 +615,6 @@ fun GameScreen(
+         operation = viewModel.forceCloseState,
+         onChange = { viewModel.forceCloseState = it },
+         onForceClose = {
+-            Terracotta.setWaiting(false)
+             ZLNativeInvoker.jvmExit(0, false)
+         },
+         text = stringResource(R.string.game_menu_option_force_close_text)
+@@ -629,13 +627,6 @@ fun GameScreen(
+         replacementControl = { viewModel.replaceControlLayout(it) }
+     )
+ 
+-    TerracottaOperation(
+-        viewModel = terracottaViewModel,
+-        onShowToast = { text, duration ->
+-            eventViewModel.sendToast(text, duration)
+-        }
+-    )
+-
+     BoxWithConstraints(
+         modifier = Modifier.fillMaxSize()
+     ) {
+@@ -773,12 +764,6 @@ fun GameScreen(
+             closeScreen = { viewModel.gameMenuState = MenuState.HIDE },
+             onForceClose = { viewModel.forceCloseState = ForceCloseOperation.Show },
+             onSwitchLog = { onLogStateChange(logState.next()) },
+-            onOpenNoteWeaver = {
+-                viewModel.gameMenuState = MenuState.HIDE
+-                eventViewModel.sendEvent(EventViewModel.Event.Game.OpenNoteWeaver)
+-            },
+-            enableTerracotta = MiscSettings.enableTerracotta.state,
+-            onOpenTerracottaMenu = { terracottaViewModel.openMenu() },
+             onRefreshWindowSize = { eventViewModel.sendEvent(EventViewModel.Event.Game.RefreshSize) },
+             onInputMethod = {
+                 eventViewModel.sendEvent(EventViewModel.Event.Game.SwitchIme(null))
+@@ -792,6 +777,12 @@ fun GameScreen(
+             },
+             onShowToast = { text, duration ->
+                 eventViewModel.sendToast(text, duration)
++            },
++            version = version,
++            inWorld = isGrabbing,
++            onOpenModsMenu = {
++                viewModel.gameMenuState = MenuState.HIDE
++                viewModel.openEpicMods()
+             }
+         )
+ 
+diff --git a/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/ui/screens/game/elements/GameBall.kt b/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/ui/screens/game/elements/GameBall.kt
+index 9a696b8..938f1f1 100644
+--- a/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/ui/screens/game/elements/GameBall.kt
++++ b/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/ui/screens/game/elements/GameBall.kt
+@@ -129,12 +129,12 @@ private fun GameBallContent(
+                         modifier = Modifier.size(24.dp),
+                         painter = painterResource(
+                             if (state) {
+-                                R.drawable.ic_menu_open
++                                R.drawable.ic_close
+                             } else {
+-                                R.drawable.ic_menu
++                                R.drawable.ic_settings_filled
+                             }
+                         ),
+-                        contentDescription = null
++                        contentDescription = "Epic Client"
+                     )
+                 }
+             }
+diff --git a/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/ui/screens/game/elements/GameMenuSubscreen.kt b/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/ui/screens/game/elements/GameMenuSubscreen.kt
+index bfbe355..c5c4c21 100644
+--- a/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/ui/screens/game/elements/GameMenuSubscreen.kt
++++ b/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/ui/screens/game/elements/GameMenuSubscreen.kt
+@@ -18,6 +18,8 @@
+ 
+ package com.movtery.zalithlauncher.ui.screens.game.elements
+ 
++import com.movtery.zalithlauncher.game.version.installed.Version
++import com.epicstudios.epicclient.EpicMenu
+ import android.widget.Toast
+ import androidx.compose.animation.AnimatedVisibility
+ import androidx.compose.animation.expandVertically
+@@ -70,7 +72,6 @@ import com.movtery.zalithlauncher.setting.unit.floatRange
+ import com.movtery.zalithlauncher.ui.AndroidStringText
+ import com.movtery.zalithlauncher.ui.androidText
+ import com.movtery.zalithlauncher.ui.components.BackgroundCard
+-import com.movtery.zalithlauncher.ui.components.DualMenuSubscreen
+ import com.movtery.zalithlauncher.ui.components.IntInputField
+ import com.movtery.zalithlauncher.ui.components.MenuListLayout
+ import com.movtery.zalithlauncher.ui.components.MenuSliderLayout
+@@ -81,7 +82,6 @@ import com.movtery.zalithlauncher.ui.components.lazyScrollWithBar
+ import com.movtery.zalithlauncher.ui.control.HotbarRule
+ import com.movtery.zalithlauncher.ui.control.gyroscope.isGyroscopeAvailable
+ import com.movtery.zalithlauncher.ui.theme.cardColor
+-import com.movtery.zalithlauncher.ui.theme.cardTitleColor
+ import com.movtery.zalithlauncher.ui.theme.onCardColor
+ import com.movtery.zalithlauncher.utils.animation.getAnimateTween
+ import com.movtery.zalithlauncher.utils.customResolutionRange
+@@ -113,20 +113,24 @@ fun GameMenuSubscreen(
+     closeScreen: () -> Unit,
+     onForceClose: () -> Unit,
+     onSwitchLog: () -> Unit,
+-    onOpenNoteWeaver: () -> Unit,
+-    enableTerracotta: Boolean,
+-    onOpenTerracottaMenu: () -> Unit,
+     onRefreshWindowSize: () -> Unit,
+     onInputMethod: () -> Unit,
+     onSendKeycode: () -> Unit,
+     onReplacementControl: () -> Unit,
+     onEditLayout: () -> Unit,
+-    onShowToast: (AndroidStringText, Int) -> Unit
++    onShowToast: (AndroidStringText, Int) -> Unit,
++    version: Version,
++    inWorld: Boolean,
++    onOpenModsMenu: () -> Unit
+ ) {
+-    DualMenuSubscreen(
++    EpicMenu(
+         state = state,
++        version = version,
++        inWorld = inWorld,
+         closeScreen = closeScreen,
+-        leftMenuContent = {
++        onEditLayout = onEditLayout,
++        onOpenModsMenu = onOpenModsMenu,
++        controls = {
+             val pagerState = rememberPagerState(pageCount = { controlTabs.size })
+ 
+             LaunchedEffect(controlMenuTabIndex) {
+@@ -139,7 +143,7 @@ fun GameMenuSubscreen(
+                     selectedTabIndex = controlMenuTabIndex,
+                     edgePadding = 0.dp,
+                     minTabWidth = 58.dp,
+-                    containerColor = cardTitleColor(),
++                    containerColor = Color.Transparent,
+                 ) {
+                     controlTabs.forEachIndexed { index, iconTab ->
+                         Tab(
+@@ -172,8 +176,7 @@ fun GameMenuSubscreen(
+                                 closeScreen = closeScreen,
+                                 onInputMethod = onInputMethod,
+                                 onSendKeycode = onSendKeycode,
+-                                onReplacementControl = onReplacementControl,
+-                                onEditLayout = onEditLayout
++                                onReplacementControl = onReplacementControl
+                             )
+                         }
+                         1 -> ControlMouse(modifier = Modifier.fillMaxSize())
+@@ -187,21 +190,11 @@ fun GameMenuSubscreen(
+                 }
+             }
+         },
+-        rightMenuTitle = {
+-            Text(
+-                modifier = Modifier.padding(all = 8.dp),
+-                text = stringResource(R.string.game_menu_title),
+-                style = MaterialTheme.typography.titleMedium
+-            )
+-        },
+-        rightMenuContent = {
++        game = {
+             GameActionContent(
+                 modifier = Modifier.weight(1f),
+                 onForceClose = onForceClose,
+                 onSwitchLog = onSwitchLog,
+-                onOpenNoteWeaver = onOpenNoteWeaver,
+-                enableTerracotta = enableTerracotta,
+-                onOpenTerracottaMenu = onOpenTerracottaMenu,
+                 onRefreshWindowSize = onRefreshWindowSize,
+                 onShowToast = onShowToast
+             )
+@@ -213,9 +206,6 @@ fun GameMenuSubscreen(
+ private fun GameActionContent(
+     onForceClose: () -> Unit,
+     onSwitchLog: () -> Unit,
+-    onOpenNoteWeaver: () -> Unit,
+-    enableTerracotta: Boolean,
+-    onOpenTerracottaMenu: () -> Unit,
+     onRefreshWindowSize: () -> Unit,
+     onShowToast: (AndroidStringText, Int) -> Unit,
+     modifier: Modifier = Modifier,
+@@ -255,35 +245,6 @@ private fun GameActionContent(
+             Spacer(modifier = Modifier.height(8.dp))
+         }
+ 
+-        //如果开启多人联机，则展示这个按钮
+-        if (enableTerracotta) {
+-            //打开联机菜单
+-            item {
+-                MenuTextButton(
+-                    modifier = Modifier.fillMaxWidth(),
+-                    text = stringResource(R.string.terracotta_menu),
+-                    onClick = onOpenTerracottaMenu,
+-                    color = color,
+-                    contentColor = contentColor,
+-                )
+-            }
+-        }
+-
+-        //NoteWeaver 播放器
+-        item {
+-            MenuTextButton(
+-                modifier = Modifier.fillMaxWidth(),
+-                text = "NoteWeaver",
+-                onClick = onOpenNoteWeaver,
+-                color = color,
+-                contentColor = contentColor,
+-            )
+-        }
+-
+-        item {
+-            Spacer(modifier = Modifier.height(8.dp))
+-        }
+-
+         //开启菜单悬浮窗
+         item {
+             MenuSwitchButton(
+@@ -518,8 +479,7 @@ private fun ControlOverview(
+     closeScreen: () -> Unit,
+     onInputMethod: () -> Unit,
+     onSendKeycode: () -> Unit,
+-    onReplacementControl: () -> Unit,
+-    onEditLayout: () -> Unit
++    onReplacementControl: () -> Unit
+ ) {
+     val listState = rememberLazyListState()
+     val sdlEnabled by SdlBridge.enabled.collectAsState()
+@@ -597,19 +557,6 @@ private fun ControlOverview(
+                 contentColor = contentColor,
+             )
+         }
+-        //编辑布局
+-        item {
+-            MenuTextButton(
+-                modifier = Modifier.fillMaxWidth(),
+-                text = stringResource(R.string.control_manage_info_edit),
+-                onClick = {
+-                    onEditLayout()
+-                    closeScreen()
+-                },
+-                color = color,
+-                contentColor = contentColor,
+-            )
+-        }
+         //控制布局不透明度
+         item {
+             MenuSliderLayout(
+diff --git a/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/ui/screens/main/MainScreen.kt b/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/ui/screens/main/MainScreen.kt
+index 6a51edf..31b82ab 100644
+--- a/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/ui/screens/main/MainScreen.kt
++++ b/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/ui/screens/main/MainScreen.kt
+@@ -98,7 +98,6 @@ import com.movtery.zalithlauncher.ui.screens.content.FileSelectorScreen
+ import com.movtery.zalithlauncher.ui.screens.content.LauncherScreen
+ import com.movtery.zalithlauncher.ui.screens.content.LicenseScreen
+ import com.movtery.zalithlauncher.ui.screens.content.LogViewScreen
+-import com.movtery.zalithlauncher.ui.screens.content.MultiplayerScreen
+ import com.movtery.zalithlauncher.ui.screens.content.SettingsScreen
+ import com.movtery.zalithlauncher.ui.screens.content.VersionExportScreen
+ import com.movtery.zalithlauncher.ui.screens.content.VersionSettingsScreen
+@@ -196,12 +195,6 @@ fun MainScreen(
+                 toDownloadScreen = {
+                     screenBackStackModel.navigateToDownload()
+                 },
+-                toMultiplayerScreen = {
+-                    screenBackStackModel.mainScreen.removeAndNavigateTo(
+-                        removes = screenBackStackModel.clearBeforeNavKeys,
+-                        screenKey = NormalNavKey.Multiplayer
+-                    )
+-                },
+                 openFileManager = {
+                     eventViewModel.sendEvent(
+                         EventViewModel.Event.OpenFileManager(
+@@ -258,13 +251,11 @@ private fun <E: TitledNavKey> TopBar(
+     toMainScreen: () -> Unit,
+     toSettingsScreen: () -> Unit,
+     toDownloadScreen: () -> Unit,
+-    toMultiplayerScreen: () -> Unit,
+     openFileManager: () -> Unit,
+     changeExpandedState: () -> Unit,
+ ) {
+     val festivals = LocalFestivals.current
+ 
+-    val inMultiplayerScreen = mainScreenKey is NormalNavKey.Multiplayer
+     val inDownloadScreen = mainScreenKey is NestedNavKey.Download
+     val inSettingsScreen = mainScreenKey is NestedNavKey.Settings
+ 
+@@ -341,19 +332,28 @@ private fun <E: TitledNavKey> TopBar(
+                 val maxLines = 1
+ 
+                 if (parent == null) {
+-                    if (festivals.isEmpty()) {
++                    Column {
++                        if (festivals.isEmpty()) {
++                            Text(
++                                text = BuildKeys.LAUNCHER_NAME,
++                                style = style,
++                                softWrap = softWarp,
++                                maxLines = maxLines
++                            )
++                        } else {
++                            FestivalTitleText(
++                                festivals = festivals,
++                                style = style,
++                                maxLines = maxLines
++                            )
++                        }
++                        // Zalith Launcher 2's license asks modified versions to say this on the main screen
+                         Text(
+-                            text = BuildKeys.LAUNCHER_IDENTIFIER,
+-                            style = style,
++                            text = stringResource(R.string.epic_unofficial),
++                            style = MaterialTheme.typography.labelSmall,
+                             softWrap = softWarp,
+                             maxLines = maxLines
+                         )
+-                    } else {
+-                        FestivalTitleText(
+-                            festivals = festivals,
+-                            style = style,
+-                            maxLines = maxLines
+-                        )
+                     }
+                 } else {
+                     val titleText = if (child != null) {
+@@ -417,15 +417,6 @@ private fun <E: TitledNavKey> TopBar(
+                     )
+                 }
+ 
+-                TopBarRailItem(
+-                    selected = inMultiplayerScreen,
+-                    painter = painterResource(R.drawable.ic_group_filled),
+-                    text = stringResource(R.string.terracotta),
+-                    onClick = {
+-                        if (!inMultiplayerScreen) toMultiplayerScreen()
+-                    },
+-                )
+-
+                 TopBarRailItem(
+                     selected = inDownloadScreen,
+                     painter = painterResource(R.drawable.ic_download_2_filled),
+@@ -647,12 +638,6 @@ private fun NavigationUI(
+                         submitError = submitError,
+                     )
+                 }
+-                entry<NormalNavKey.Multiplayer> {
+-                    MultiplayerScreen(
+-                        backScreenViewModel = screenBackStackModel,
+-                        eventViewModel = eventViewModel
+-                    )
+-                }
+                 entry<NormalNavKey.LogView> { key ->
+                     LogViewScreen(
+                         key = key,
+diff --git a/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/utils/file/FileUtils.kt b/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/utils/file/FileUtils.kt
+index 8e08f60..151b16e 100644
+--- a/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/utils/file/FileUtils.kt
++++ b/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/utils/file/FileUtils.kt
+@@ -176,7 +176,8 @@ fun File.ensureDirectory(): File {
+     if (exists()) {
+         if (!canWrite()) throw IOException("Target directory is not writable, path = $this")
+     } else {
+-        if (!mkdirs()) throw IOException("Unable to create target directory, path = $this")
++        // mkdirs() also returns false when another thread created the folder a moment earlier
++        if (!mkdirs() && !isDirectory) throw IOException("Unable to create target directory, path = $this")
+     }
+     return this
+ }
+diff --git a/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/viewmodel/EventViewModel.kt b/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/viewmodel/EventViewModel.kt
+index 34a6969..d0207f8 100644
+--- a/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/viewmodel/EventViewModel.kt
++++ b/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/viewmodel/EventViewModel.kt
+@@ -62,21 +62,11 @@ class EventViewModel : ViewModel() {
+             data class SwitchIme(val mode: TextInputMode?) : Game
+             /** 刷新游戏画面分辨率 */
+             data object RefreshSize : Game
+-            /** 打开 NoteWeaver 播放器 */
+-            data object OpenNoteWeaver : Game
+             /** 用户按下系统返回键 */
+             data object OnBack : Game
+             /** [com.movtery.zalithlauncher.game.launch.handler.AbstractHandler.onResume] */
+             data object OnResume: Game
+         }
+-        sealed interface Terracotta : Event {
+-            /** 申请 VPN 权限 */
+-            data object RequestVPN : Terracotta
+-            /** 更新 VPN 状态文本 */
+-            data class VPNUpdateState(val stringRes: Int): Terracotta
+-            /** 关停 VPN */
+-            data object StopVPN : Terracotta
+-        }
+         /** 启动游戏相关的事件 */
+         sealed interface Launch : Event {
+             /** 主菜单的启动游戏 */
+diff --git a/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/viewmodel/LauncherUpgradeViewModel.kt b/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/viewmodel/LauncherUpgradeViewModel.kt
+index e265951..70ecddb 100644
+--- a/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/viewmodel/LauncherUpgradeViewModel.kt
++++ b/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/viewmodel/LauncherUpgradeViewModel.kt
+@@ -18,6 +18,7 @@
+ 
+ package com.movtery.zalithlauncher.viewmodel
+ 
++import com.epicstudios.epicclient.EpicUpdates
+ import androidx.compose.foundation.clickable
+ import androidx.compose.foundation.layout.Arrangement
+ import androidx.compose.foundation.layout.Column
+@@ -40,7 +41,6 @@ import androidx.lifecycle.ViewModel
+ import androidx.lifecycle.viewModelScope
+ import com.movtery.zalithlauncher.BuildConfig
+ import com.movtery.zalithlauncher.R
+-import com.movtery.zalithlauncher.projectInfoSources
+ import com.movtery.zalithlauncher.ui.components.MarqueeText
+ import com.movtery.zalithlauncher.ui.components.SimpleListDialog
+ import com.movtery.zalithlauncher.ui.screens.content.elements.DisabledAlpha
+@@ -50,7 +50,6 @@ import com.movtery.zalithlauncher.upgrade.RemoteData
+ import com.movtery.zalithlauncher.upgrade.TooFrequentOperationException
+ import com.movtery.zalithlauncher.upgrade.UpgradePrefs
+ import com.movtery.zalithlauncher.utils.logging.Logger
+-import com.movtery.zalithlauncher.utils.network.fetchJsonFromSources
+ import kotlinx.coroutines.CancellationException
+ import kotlinx.coroutines.Dispatchers
+ import kotlinx.coroutines.launch
+@@ -179,10 +178,7 @@ class LauncherUpgradeViewModel: ViewModel() {
+     private suspend fun fetchRemoteData(): RemoteData? {
+         return withContext(Dispatchers.IO) {
+             runCatching {
+-                fetchJsonFromSources(
+-                    sources = projectInfoSources("v2/latest_version_md.json"),
+-                    deserializer = RemoteData.serializer()
+-                )
++                EpicUpdates.latest()
+             }.getOrElse { e ->
+                 if (e is CancellationException) throw e
+                 Logger.warning(TAG, "Failed to check for launcher upgrade!", e)
+diff --git a/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/viewmodel/ScreenBackStackViewModel.kt b/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/viewmodel/ScreenBackStackViewModel.kt
+index 9d96cdf..be6797e 100644
+--- a/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/viewmodel/ScreenBackStackViewModel.kt
++++ b/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/viewmodel/ScreenBackStackViewModel.kt
+@@ -20,7 +20,6 @@ package com.movtery.zalithlauncher.viewmodel
+ 
+ import androidx.lifecycle.ViewModel
+ import com.movtery.zalithlauncher.ui.screens.NestedNavKey
+-import com.movtery.zalithlauncher.ui.screens.NormalNavKey
+ 
+ class ScreenBackStackViewModel : ViewModel() {
+     /** 主屏幕 */
+@@ -51,7 +50,6 @@ class ScreenBackStackViewModel : ViewModel() {
+      */
+     val clearBeforeNavKeys = listOf(
+         settingsScreen::class,
+-        downloadScreen::class,
+-        NormalNavKey.Multiplayer::class
++        downloadScreen::class
+     )
+ }
+\ No newline at end of file
+diff --git a/ZalithLauncher/src/main/res/drawable/ic_launcher_monochrome.xml b/ZalithLauncher/src/main/res/drawable/ic_launcher_monochrome.xml
+index 96cfe26..d44d9e7 100644
+--- a/ZalithLauncher/src/main/res/drawable/ic_launcher_monochrome.xml
++++ b/ZalithLauncher/src/main/res/drawable/ic_launcher_monochrome.xml
+@@ -1,18 +1,6 @@
+ <vector xmlns:android="http://schemas.android.com/apk/res/android"
+-    android:width="108dp"
+-    android:height="108dp"
+-    android:viewportWidth="1556"
+-    android:viewportHeight="1747.8">
+-  <group android:scaleX="0.44513103"
+-      android:scaleY="0.5"
+-      android:translateX="431.68808"
+-      android:translateY="436.95">
+-    <path
+-        android:pathData="M778,324c-17.3,0 -34.5,4.5 -50,13.4l-390,225.2c-30.9,17.9 -50,50.9 -50,86.6v450.3c0,35.7 19.1,68.7 50,86.6l390,225.2c15.5,8.9 32.7,13.4 50,13.4s34.5,-4.5 50,-13.4l390,-225.2c30.9,-17.9 50,-50.9 50,-86.6v-450.3c0,-35.7 -19.1,-68.7 -50,-86.6l-390,-225.2c-15.5,-8.9 -32.7,-13.4 -50,-13.4ZM79.3,379.5L698.5,21.3c49.2,-28.5 109.8,-28.5 159,0l619.2,358.2c49.1,28.4 79.3,80.8 79.3,137.4v714.7c0,56.7 -30.3,109.2 -79.4,137.5l-619.2,357.4c-49.1,28.4 -109.6,28.4 -158.7,0L79.4,1369.2C30.3,1340.8 0,1288.4 0,1231.7v-714.7c0,-56.7 30.2,-109.1 79.3,-137.4Z"
+-        android:fillColor="#fff"
+-        android:fillType="evenOdd"/>
+-    <path
+-        android:pathData="M428.4,627.5l309.8,-179.2c24.6,-14.2 54.9,-14.2 79.5,0l309.8,179.2c24.5,14.2 39.7,40.4 39.7,68.8v357.6c0,28.4 -15.1,54.6 -39.7,68.8l-309.8,178.8c-24.6,14.2 -54.8,14.2 -79.4,0l-309.8,-178.8c-24.6,-14.2 -39.7,-40.4 -39.7,-68.8v-357.6c0,-28.4 15.1,-54.6 39.7,-68.8Z"
+-        android:fillColor="#fff"/>
+-  </group>
++    android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
++    <path android:fillColor="#FFFFFFFF" android:pathData="M54,23L79,37.5L54,52L29,37.5Z"/>
++    <path android:fillColor="#99FFFFFF" android:pathData="M28,39.5L53,54V83L28,68.5Z"/>
++    <path android:fillColor="#FFFFFFFF" android:fillType="evenOdd" android:pathData="M80,39.5L55,54V83L80,68.5ZM58,56L77,45V49L61.5,58V62L74,54.8V58.8L61.5,66V72L77,63V67L58,78Z"/>
+ </vector>
+diff --git a/ZalithLauncher/src/main/res/values/ic_launcher_background.xml b/ZalithLauncher/src/main/res/values/ic_launcher_background.xml
+index 36612b9..a1a3e6c 100644
+--- a/ZalithLauncher/src/main/res/values/ic_launcher_background.xml
++++ b/ZalithLauncher/src/main/res/values/ic_launcher_background.xml
+@@ -1,4 +1,4 @@
+ <?xml version="1.0" encoding="utf-8"?>
+ <resources>
+-    <color name="ic_launcher_background">#FFE08F</color>
++    <color name="ic_launcher_background">#141126</color>
+ </resources>
+\ No newline at end of file
+diff --git a/ZalithLauncher/src/main/res/xml/provider_paths.xml b/ZalithLauncher/src/main/res/xml/provider_paths.xml
+index 60a55a0..543ffcf 100644
+--- a/ZalithLauncher/src/main/res/xml/provider_paths.xml
++++ b/ZalithLauncher/src/main/res/xml/provider_paths.xml
+@@ -1,6 +1,5 @@
+ <?xml version="1.0" encoding="utf-8"?>
+ <paths>
+-    <files-path name="terracotta" path="net.burningtnt.terracotta" />
+     <external-files-path name="external_files_path" path="." />
+     <external-cache-path name="external_cache_path" path="." />
+     <cache-path name="cache" path="." />
+diff --git a/build.gradle.kts b/build.gradle.kts
+index 30bdb9e..59fdaa8 100644
+--- a/build.gradle.kts
++++ b/build.gradle.kts
+@@ -10,11 +10,7 @@ plugins {
+ 
+ buildscript {
+     repositories {
+-        maven { url = uri("https://jitpack.io") }
+         google()
+         mavenCentral()
+     }
+-    dependencies {
+-        classpath(libs.buildkeys)
+-    }
+-}
+\ No newline at end of file
++}
+diff --git a/gradlew b/gradlew
+old mode 100644
+new mode 100755
+diff --git a/settings.gradle.kts b/settings.gradle.kts
+index aa774f8..83b56e5 100644
+--- a/settings.gradle.kts
++++ b/settings.gradle.kts
+@@ -21,7 +21,6 @@ dependencyResolutionManagement {
+     repositories {
+         google()
+         mavenCentral()
+-        maven("https://jitpack.io")
+     }
+ }
+ 
+@@ -38,7 +37,6 @@ project(":LWJGL:lwjgl-3.4.1").projectDir = file("LWJGL/3.4.1")
+ include(":LayerController")
+ include(":ColorPicker")
+ include(":CardGrid")
+-include(":Terracotta")
+ include(":InputMap")
+ include(":Guide")
+ include(":PetLib")

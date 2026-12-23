@@ -1,0 +1,11 @@
+{
+	"required": true,
+	"package": "com.epicstudios.epiclauncher.client.mixin",
+	"compatibilityLevel": "JAVA_21",
+	"client": [
+		"CameraMixin", "ChatAccessor", "ClientLevelMixin", "ConnectionMixin", "LocalPlayerMixin", "MinecraftMixin", "TimerMixin", "EntityCullMixin", "FramerateLimitMixin", "GameRendererMixin", "KeyMappingMixin",
+		"LevelMixin", "LevelRendererMixin", "LineWidthMixin", "MouseHandlerMixin", "PacketListenerMixin", "ParticleEngineMixin",
+		"PlayerFovMixin", "ScreenEffectMixin", "TitleScreenMixin"
+	],
+	"injectors": { "defaultRequire": 1 }
+}

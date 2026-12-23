@@ -1,5 +1,7 @@
 package com.epicstudios.epiclauncher.platform;
 
+import com.epicstudios.epiclauncher.client.rewind.Playback;
+import com.epicstudios.epiclauncher.client.rewind.Seen;
 import com.epicstudios.epiclauncher.EpicLauncherMod;
 import com.epicstudios.epiclauncher.client.EpicClient;
 import com.epicstudios.epiclauncher.client.Game;
@@ -13,7 +15,6 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import net.fabricmc.loader.api.FabricLoader;
-import net.minecraft.SharedConstants;
 import net.minecraft.client.Camera;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.CloudStatus;
@@ -26,7 +27,6 @@ import net.minecraft.client.multiplayer.PlayerInfo;
 import net.minecraft.client.multiplayer.ServerData;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.repository.Pack;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.effect.MobEffectInstance;
@@ -44,7 +44,7 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
-/** Game for Minecraft 1.21.11 and newer. */
+/** Game for Minecraft 1.21 and newer. */
 public final class ModernGame extends Game {
 	private static final Minecraft mc = Minecraft.getInstance();
 	private static final EquipmentSlot[] ARMOR = {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET};
@@ -134,7 +134,7 @@ public final class ModernGame extends Game {
 
 	// ---- the game ----
 
-	@Override public String version() { return SharedConstants.getCurrentVersion().name(); }
+	@Override public String version() { return Api.version(); }
 
 	@Override public String config() { return FabricLoader.getInstance().getConfigDir().toString(); }
 
@@ -146,26 +146,33 @@ public final class ModernGame extends Game {
 
 	@Override public boolean windowActive() { return mc.isWindowActive(); }
 
-	@Override public int fps() { return mc.getFps(); }
+	@Override public int fps() { return Seen.or(Seen.FPS, mc.getFps()); }
 
 	@Override public int ping() {
+		if (Seen.now != null) return Seen.or(Seen.PING, 0);
 		if (mc.getConnection() == null || mc.player == null) return 0;
 		PlayerInfo i = mc.getConnection().getPlayerInfo(mc.player.getUUID());
 		return i == null ? 0 : i.getLatency();
 	}
 
-	@Override public int players() { return mc.getConnection() == null ? 0 : mc.getConnection().getOnlinePlayers().size(); }
+	@Override public int players() {
+		return Seen.now != null ? Seen.or(Seen.PLAYERS, 0) : mc.getConnection() == null ? 0 : mc.getConnection().getOnlinePlayers().size();
+	}
 
-	@Override public boolean singleplayer() { return mc.getSingleplayerServer() != null; }
+	@Override public boolean singleplayer() {
+		return Playback.active() != null ? Playback.active().recording.meta.server == null : mc.getSingleplayerServer() != null;
+	}
 
 	@Override public String server() {
+		if (Playback.active() != null) return Playback.active().recording.meta.server;
 		ServerData d = mc.getCurrentServer();
 		return d == null ? null : d.ip;
 	}
 
 	@Override public String world() {
-		ServerData s = mc.getCurrentServer();
-		if (s != null) return s.ip;
+		String s = server();
+		if (s != null) return s;
+		if (Playback.active() != null) return Playback.active().recording.meta.world;
 		return mc.getSingleplayerServer() == null ? "world" : mc.getSingleplayerServer().getWorldData().getLevelName();
 	}
 
@@ -197,7 +204,7 @@ public final class ModernGame extends Game {
 
 	@Override public float pitch() { return mc.player.getXRot(); }
 
-	@Override public float cameraYaw() { return Platform.camera().yRot(); }
+	@Override public float cameraYaw() { return Api.yaw(Platform.camera()); }
 
 	@Override public float health() { return mc.player.getHealth(); }
 
@@ -257,9 +264,9 @@ public final class ModernGame extends Game {
 
 	@Override public String id(Object item) { return BuiltInRegistries.ITEM.getKey(stack(item).getItem()).getPath(); }
 
-	@Override public Object item(String id) { return new ItemStack(BuiltInRegistries.ITEM.getValue(Identifier.withDefaultNamespace(id))); }
+	@Override public Object item(String id) { return new ItemStack(Api.item(id)); }
 
-	@Override public float cooldown(Object item) { return mc.player.getCooldowns().getCooldownPercent(stack(item), 0); }
+	@Override public float cooldown(Object item) { return Api.cooldown(stack(item)); }
 
 	@Override public List<Effect> effects() {
 		List<Effect> out = new ArrayList<>();
@@ -276,9 +283,12 @@ public final class ModernGame extends Game {
 
 	// ---- the world ----
 
-	@Override public String dimension() { return mc.level.dimension().identifier().getPath(); }
+	@Override public String dimension() { return Api.dimension(); }
 
-	@Override public String biome() { return mc.level.getBiome(mc.player.blockPosition()).unwrapKey().map(k -> HudMods.title(k.identifier().getPath())).orElse("Unknown"); }
+	@Override public String biome() { 
+		String id = Api.biome();
+		return id == null ? "Unknown" : HudMods.title(id);
+	 }
 
 	@Override public int light(boolean sky) { return mc.level.getBrightness(sky ? LightLayer.SKY : LightLayer.BLOCK, mc.player.blockPosition()); }
 
@@ -291,7 +301,7 @@ public final class ModernGame extends Game {
 	@Override public int entities() { return mc.level.getEntityCount(); }
 
 	@Override public double[] spawn() {
-		BlockPos p = mc.level.getRespawnData().pos();
+		BlockPos p = Api.spawn();
 		return new double[] {p.getX() + 0.5, p.getZ() + 0.5};
 	}
 
@@ -342,7 +352,7 @@ public final class ModernGame extends Game {
 	}
 
 	private static Spot spot(Entity e, double up, String text, int color) {
-		Vec3 p = e.getPosition(mc.getDeltaTracker().getGameTimeDeltaPartialTick(true));
+		Vec3 p = e.getPosition(Api.timer().getGameTimeDeltaPartialTick(true));
 		Spot s = new Spot();
 		s.x = p.x;
 		s.y = p.y + up;
@@ -375,17 +385,17 @@ public final class ModernGame extends Game {
 	}
 
 	@Override public double[] camera() {
-		Vec3 p = Platform.camera().position();
+		Vec3 p = Api.pos(Platform.camera());
 		return new double[] {p.x, p.y, p.z};
 	}
 
 	@Override public float[] project(double x, double y, double z) {
 		Camera cam = Platform.camera();
-		Vec3 p = cam.position();
-		double yaw = Math.toRadians(cam.yRot()), pitch = Math.toRadians(cam.xRot());
+		Vec3 p = Api.pos(cam);
+		double yaw = Math.toRadians(Api.yaw(cam)), pitch = Math.toRadians(Api.pitch(cam));
 		double fx = -Math.sin(yaw) * Math.cos(pitch), fy = -Math.sin(pitch), fz = Math.cos(yaw) * Math.cos(pitch);
 		if ((x - p.x) * fx + (y - p.y) * fy + (z - p.z) * fz <= 0.1) return null; // behind the camera
-		Vec3 s = mc.gameRenderer.projectPointToScreen(new Vec3(x, y, z));
+		Vec3 s = Api.toScreen(new Vec3(x, y, z));
 		if (Math.abs(s.x) > 1.1 || Math.abs(s.y) > 1.1) return null;
 		return new float[] {(float) ((s.x + 1) / 2 * mc.getWindow().getGuiScaledWidth()), (float) ((1 - s.y) / 2 * mc.getWindow().getGuiScaledHeight())};
 	}
@@ -443,8 +453,9 @@ public final class ModernGame extends Game {
 
 	@Override public void lowEndSettings() {
 		Options o = mc.options;
+		int distance = o.renderDistance().get();
 		Platform.lowEndGraphics();
-		o.renderDistance().set(Math.min(o.renderDistance().get(), 8));
+		o.renderDistance().set(distance); // Minecraft's "Fast" preset changes it, but how far to see is the player's choice
 		o.simulationDistance().set(Math.min(o.simulationDistance().get(), 6));
 		o.entityDistanceScaling().set(0.5);
 		o.entityShadows().set(false);

@@ -28,6 +28,8 @@ public class DevTest implements ClientModInitializer {
 	@Override
 	public void onInitializeClient() {
 		if (DIR == null) return;
+		// EPIC_AUDIT=1 loads every class the mod changes, so all broken hooks show up in one run
+		if (System.getenv("EPIC_AUDIT") != null) org.spongepowered.asm.mixin.MixinEnvironment.getCurrentEnvironment().audit();
 		Thread t = new Thread(() -> {
 			while (true) {
 				try {
@@ -63,12 +65,23 @@ public class DevTest implements ClientModInitializer {
 		}
 	}
 
+	/** The game mode's class has another name in 1.12, so it is looked up. */
+	private static Object creative(Class<?> modes) { return modes.getEnumConstants()[2]; }
+
+	private static LevelInfo info(LevelGeneratorType type) throws Exception {
+		for (java.lang.reflect.Constructor<?> c : LevelInfo.class.getConstructors())
+			if (c.getParameterCount() == 5) return ((LevelInfo) c.newInstance(7L, creative(c.getParameterTypes()[1]), true, false, type)).enableCommands();
+		throw new IllegalStateException();
+	}
+
 	private String run(MinecraftClient mc, String[] a) throws Exception {
 		switch (a[0]) {
 			case "menu": Game.I.show(new EpicMenu(null)); break;
 			case "hudedit": Game.I.show(new HudEditor(null)); break;
 			case "rewinds": Game.I.show(new RewindListPage(null)); break;
 			case "close": mc.setScreen(null); break;
+			case "inv": mc.setScreen(new net.minecraft.client.gui.screen.ingame.SurvivalInventoryScreen(mc.player)); break;
+			case "pause": mc.setScreen(new net.minecraft.client.gui.screen.GameMenuScreen()); break;
 			case "on": for (Module m : Modules.ALL) if (a[1].equals("all") || m.id.equals(a[1])) m.setEnabled(true); break;
 			case "off": for (Module m : Modules.ALL) if (a[1].equals("all") && !m.id.equals("rewind") || m.id.equals(a[1])) m.setEnabled(false); break;
 			case "chat": mc.player.sendChatMessage("/" + String.join(" ", java.util.Arrays.copyOfRange(a, 1, a.length))); break;
@@ -82,11 +95,12 @@ public class DevTest implements ClientModInitializer {
 			case "look": mc.player.yaw = Float.parseFloat(a[1]); mc.player.pitch = Float.parseFloat(a[2]); break;
 			case "state": return "level=" + (mc.world != null) + " screen=" + Game.I.screen() + " fps=" + MinecraftClient.getCurrentFps() + (mc.player == null ? "" : " pos=" + mc.player.getPos());
 			case "newworld":
-				mc.startIntegratedServer("test" + System.currentTimeMillis(), "Test", new LevelInfo(7, LevelInfo.GameMode.CREATIVE, true, false, a.length > 1 ? LevelGeneratorType.FLAT : LevelGeneratorType.DEFAULT).enableCommands());
+				mc.startIntegratedServer("test" + System.currentTimeMillis(), "Test", info(a.length > 1 ? LevelGeneratorType.FLAT : LevelGeneratorType.DEFAULT));
 				break;
 			case "lan": // lan: lets a second test game join, prints the port
 				mc.getServer().setOnlineMode(false);
-				return mc.getServer().getPort(LevelInfo.GameMode.CREATIVE, true);
+				for (java.lang.reflect.Method m : mc.getServer().getClass().getMethods()) if (m.getReturnType() == String.class && m.getParameterCount() == 2 && m.getParameterTypes()[0].isEnum() && m.getParameterTypes()[1] == boolean.class) return String.valueOf(m.invoke(mc.getServer(), creative(m.getParameterTypes()[0]), true));
+				return "no way to open it";
 			case "join": // join <port>
 				mc.setScreen(new net.minecraft.client.gui.screen.ConnectScreen(new TitleScreen(), mc, new net.minecraft.client.network.ServerInfo("Test server", "127.0.0.1:" + a[1], false)));
 				break;
@@ -119,6 +133,7 @@ public class DevTest implements ClientModInitializer {
 					if (i < path.length - 1) { o = f.get(o); continue; }
 					if (f.getType() == int.class) f.setInt(o, Integer.parseInt(a[2]));
 					else if (f.getType() == boolean.class) f.setBoolean(o, a[2].equals("true"));
+					else if (f.getType() == String.class) f.set(o, a.length > 2 ? String.join(" ", java.util.Arrays.copyOfRange(a, 2, a.length)) : "");
 					else if (f.getType() == float.class) f.setFloat(o, Float.parseFloat(a[2]));
 					else if (f.getType() == double.class) f.setDouble(o, Double.parseDouble(a[2]));
 					else f.set(o, a[2]);
@@ -126,6 +141,7 @@ public class DevTest implements ClientModInitializer {
 				}
 				break;
 			}
+			case "option": Game.I.option(a[1], Integer.parseInt(a[2])); break;
 			case "quit": mc.scheduleStop(); break;
 			default: return "unknown";
 		}

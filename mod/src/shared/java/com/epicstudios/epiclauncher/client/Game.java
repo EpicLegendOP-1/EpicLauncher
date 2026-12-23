@@ -267,6 +267,9 @@ public abstract class Game {
 
 	public abstract void lowEndSettings();
 
+	/** Draws the HUD; a slow version may repeat the last picture instead. */
+	public void drawHud(Runnable draw) { draw.run(); }
+
 	/** Options the mods switch: "clouds", "shadows", "distance", "blur". */
 	public abstract int option(String name);
 

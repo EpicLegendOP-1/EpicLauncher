@@ -1,0 +1,97 @@
+{
+ "targets": {
+  "swap": {}
+ },
+ "passes": [
+  {
+   "vertex_shader": "minecraft:core/screentriangle",
+   "fragment_shader": "epiclauncher:post/look",
+   "inputs": [
+    {
+     "sampler_name": "In",
+     "target": "minecraft:main"
+    }
+   ],
+   "output": "swap",
+   "uniforms": {
+    "LookConfig": [
+     {
+      "name": "Grade",
+      "type": "vec4",
+      "value": [
+       1.05,
+       1.18,
+       0.98,
+       0.02
+      ]
+     },
+     {
+      "name": "Glow",
+      "type": "vec4",
+      "value": [
+       0.25,
+       0.65,
+       24.0,
+       0.5
+      ]
+     },
+     {
+      "name": "Shade",
+      "type": "vec4",
+      "value": [
+       -0.03,
+       0.02,
+       0.06,
+       0.0
+      ]
+     },
+     {
+      "name": "Light",
+      "type": "vec4",
+      "value": [
+       0.06,
+       0.02,
+       -0.05,
+       0.0
+      ]
+     },
+     {
+      "name": "Extra",
+      "type": "vec4",
+      "value": [
+       0.15,
+       0.0,
+       0.0,
+       0.0
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "vertex_shader": "minecraft:core/screentriangle",
+   "fragment_shader": "minecraft:post/blit",
+   "inputs": [
+    {
+     "sampler_name": "In",
+     "target": "swap"
+    }
+   ],
+   "output": "minecraft:main",
+   "uniforms": {
+    "BlitConfig": [
+     {
+      "name": "ColorModulate",
+      "type": "vec4",
+      "value": [
+       1.0,
+       1.0,
+       1.0,
+       1.0
+      ]
+     }
+    ]
+   }
+  }
+ ]
+}

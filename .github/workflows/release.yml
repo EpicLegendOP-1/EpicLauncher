@@ -22,8 +22,8 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - name: Build Windows installer and portable exe
-        run: npx electron-builder --win nsis portable --publish never
+      - name: Build Windows installer
+        run: npx electron-builder --win nsis --publish never
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       - uses: actions/upload-artifact@v4
@@ -31,7 +31,6 @@ jobs:
           name: windows
           path: |
             dist/Epic-Client-Setup-*.exe
-            dist/Epic-Client-*-portable.exe
             dist/latest.yml
             dist/*.blockmap
 
@@ -55,8 +54,36 @@ jobs:
             dist/*.deb
             dist/latest-linux.yml
 
+  # android/ builds on a pinned commit of Zalith Launcher 2, see android/README.md
+  android:
+    runs-on: ubuntu-latest
+    env:
+      EPIC_ANDROID_KEY: ${{ secrets.EPIC_ANDROID_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Get the signing key
+        # The secret is "<password>:<keystore in base64>". Every version needs the same key, or phones refuse the update.
+        run: |
+          [ -n "$EPIC_ANDROID_KEY" ] || { echo "::error::Add the EPIC_ANDROID_KEY secret first"; exit 1; }
+          echo "::add-mask::${EPIC_ANDROID_KEY%%:*}"
+          printf %s "${EPIC_ANDROID_KEY#*:}" | base64 -d > "$RUNNER_TEMP/epic-client.jks"
+          echo "EPIC_KEYSTORE=$RUNNER_TEMP/epic-client.jks" >> "$GITHUB_ENV"
+          echo "EPIC_KEYSTORE_PASSWORD=${EPIC_ANDROID_KEY%%:*}" >> "$GITHUB_ENV"
+      - name: Install the Android SDK parts
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;25.2.9519653" "platforms;android-37.2" "build-tools;36.0.0" > /dev/null
+      - name: Build the .apk
+        run: android/build.sh arm64
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android
+          path: dist/Epic-Client-*.apk
+
   release:
-    needs: [windows, linux]
+    needs: [windows, linux, android]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -69,6 +96,10 @@ jobs:
           merge-multiple: true
       - name: Put every file at the top of out/
         run: find out -mindepth 2 -type f -exec mv -t out {} +
+      - name: Keep our own copy of the Java files the phone app downloads
+        run: android/mirror-java.sh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       - name: Publish release
         uses: softprops/action-gh-release@v2
         with:
@@ -76,21 +107,27 @@ jobs:
           name: Epic Client ${{ steps.v.outputs.version }}
           make_latest: true
           body: |
-            **Epic Launcher is now Epic Client.** It's the same app, and your accounts, instances and settings are still here.
+            **Epic Client on 10 Minecraft versions, more FPS on the old ones, and now on Android phones.**
 
-            - **More than 120 mods** in a new, lighter mods menu. Right Shift opens the HUD editor, and the button in the middle opens the mods
-            - **Minecraft 1.8.9** now has Epic Client and Epic Rewind too, next to 1.21.11 and 26.1 to 26.4
-            - **A better Epic Rewind**: split, trim, delete, speed, text, undo, and a button that hides the tools so you can watch the whole video
-            - **Faster exports** that play your video while it is made and show the time left and the speed
-            - **Your folder**: videos are saved to Videos\Captures, or a folder you pick
-            - **A light main menu**, and a scroll bar you can drag
-            - **Fixed: 1.8.9, 1.7.10 and other old versions** started on Windows but never showed their window
-            - **No more broken instances**: versions with Epic Client are marked Recommended, and you can only pick mod loaders that work with your Minecraft version
+            - **New versions**: Epic Client and Epic Rewind also run on Minecraft 1.21.1, 1.16.5, 1.12.2 and 1.7.10. All 10 versions are marked Recommended
+            - **More FPS on 1.7.10, 1.8.9 and 1.12.2**: blocks are drawn in big groups, and clouds and the HUD are no longer rebuilt every frame
+            - **Epic Rewind shows everything**: your HUD, mods, inventory, chests and menus are in new recordings, and you pick which mods show
+            - **Shaders in the Epic Rewind editor**, for your videos
+            - **HUD editor**: drag a corner to resize an item, and move the REC label
+            - **Fixed**: FPS Boost no longer changes your render distance
+
+            **On Android**
+
+            - **Minecraft: Java Edition on your phone**, with the same Epic Client mods as on PC
+            - **A small settings icon** at the top middle of the game opens Epic Client: Controls, Mods, Appearance and Game
+            - **Your own touch controls**: move, resize, add and restyle every button
+            - **Light**: Java is only downloaded when your Minecraft version needs it
+            - The portable .exe is gone. If you used it, get the Windows installer: your instances are kept
 
             Download one of these:
             - **Epic-Client-Setup-${{ steps.v.outputs.version }}.exe**: Windows installer with Start Menu and desktop shortcuts (recommended)
-            - **Epic-Client-${{ steps.v.outputs.version }}-portable.exe**: a single Windows file you just double-click, with nothing to install
             - **Epic-Client-${{ steps.v.outputs.version }}-amd64.deb**: Linux (Ubuntu, Debian, Mint)
+            - **Epic-Client-${{ steps.v.outputs.version }}.apk**: Android 8 and newer, 64-bit phones. It's an unofficial modified version of Zalith Launcher 2 (GPL-3.0), source in the android folder. Not tested on a real phone yet. Minecraft 26.4.1 needs a phone with OpenGL ES 3.2
 
             If Windows shows "Windows protected your PC", click More info, then Run anyway. The app isn't code-signed.
 

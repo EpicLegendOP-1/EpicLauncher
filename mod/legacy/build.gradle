@@ -1,4 +1,4 @@
-// Epic Client in-game mod for Legacy Fabric (Minecraft 1.8.9 - 1.12.2), yarn names.
+// Epic Client in-game mod for Legacy Fabric (Minecraft 1.7.10 - 1.12.2), yarn names.
 // Shares the version-free code in ../src/core with the Fabric build for 1.14 - 1.19.
 // Minecraft 1.8.9 (src/c1_8) also gets the whole client from ../src/shared.
 plugins { id 'legacy-looming' version '1.11.8' }
@@ -15,10 +15,27 @@ layout.buildDirectory = file("build/${project.target}")
 
 repositories { maven { url = 'https://maven.legacyfabric.net/' } }
 
+// Folders in the order they win: a file in an earlier one replaces the same file in the later ones.
+// skip= names files of the later folders that a version has no use for.
+def skip = (t.skip ?: '').split(',').findAll { it }
+def layers = t.src.split(',').collect { "src/${it}" } + (full ? ['../src/shared'] : []) + ['../src/core']
+def replaced = { dirs, file ->
+	def roots = dirs.collect { project.file(it).toPath() }
+	def f = file.toPath()
+	def i = roots.findIndexOf { f.startsWith(it) }
+	i > 0 && roots.take(i).any { it.resolve(roots[i].relativize(f)).toFile().exists() }
+}
 sourceSets {
 	main {
-		java { srcDirs = ['../src/core/java'] + (full ? ['../src/shared/java'] : []) + t.src.split(',').collect { "src/${it}/java" } }
-		resources { srcDirs = ['src/res/resources', '../src/core/resources'] + (full ? ['../src/shared/resources'] : []) + t.src.split(',').collect { "src/${it}/resources" } }
+		java {
+			srcDirs = layers.collect { "$it/java" }
+			exclude { e -> !e.directory && (skip.contains(e.file.name - '.java') || replaced(layers.collect { "$it/java" }, e.file)) }
+		}
+		resources {
+			def dirs = layers.collect { "$it/resources" } + ['src/res/resources']
+			srcDirs = dirs
+			exclude { e -> !e.directory && replaced(dirs, e.file) }
+		}
 	}
 }
 
@@ -26,6 +43,7 @@ sourceSets {
 if (full) {
 	sourceSets {
 		devtest {
+			if (t.devtest) java.srcDirs = ["src/${t.devtest}/java"]
 			compileClasspath += sourceSets.main.compileClasspath + sourceSets.main.output
 			runtimeClasspath += sourceSets.main.runtimeClasspath
 		}

@@ -1,19 +1,40 @@
 package com.epicstudios.epiclauncher.client.rewind;
 
+import com.epicstudios.epiclauncher.client.mixin.ChatAccessor;
+import net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen;
+import net.minecraft.client.gui.screens.inventory.InventoryScreen;
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.client.gui.screens.PauseScreen;
+import net.minecraft.client.gui.screens.ChatScreen;
+import net.minecraft.client.gui.screens.Screen;
 import com.epicstudios.epiclauncher.Bridge;
+import com.epicstudios.epiclauncher.platform.Api;
 import com.epicstudios.epiclauncher.platform.Platform;
 import com.epicstudios.epiclauncher.platform.RewindPlatform;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import java.io.IOException;
 import java.nio.file.Path;
-import net.minecraft.SharedConstants;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.multiplayer.ClientLevel;
 
-/** Epic Rewind for Minecraft 1.21.11 and newer. */
+/** Epic Rewind for Minecraft 1.21 and newer. */
 public final class ModernRewind extends Rewind {
 	private static final Minecraft mc = Minecraft.getInstance();
+
+	@Override
+	public String screenKind(Object s) {
+		if (s instanceof CreativeModeInventoryScreen) return "creative";
+		if (s instanceof InventoryScreen) return "inventory";
+		if (s instanceof AbstractContainerScreen) return "container";
+		if (s instanceof PauseScreen) return "pause";
+		if (s instanceof ChatScreen) return "chat:" + ((ChatAccessor) s).epic$input().getValue();
+		return "other:" + ((Screen) s).getTitle().getString();
+	}
+
+	@Override
+	public float[] mouse() {
+		return new float[] {Api.mouseX() / mc.getWindow().getGuiScaledWidth(), Api.mouseY() / mc.getWindow().getGuiScaledHeight()};
+	}
 
 	@Override
 	public Take recorder() {
@@ -27,7 +48,7 @@ public final class ModernRewind extends Rewind {
 
 	@Override
 	public String gameVersion() {
-		return SharedConstants.getCurrentVersion().name();
+		return Api.version();
 	}
 
 	@Override
@@ -44,7 +65,7 @@ public final class ModernRewind extends Rewind {
 	public Object leaveWorld() {
 		if (mc.level != null) {
 			Session last = Session.active();
-			mc.disconnectFromWorld(ClientLevel.DEFAULT_QUIT_MESSAGE);
+			Api.quitWorld();
 			Session.awaitSaved(last);
 		}
 		return Platform.screen();
@@ -62,7 +83,7 @@ public final class ModernRewind extends Rewind {
 
 	@Override
 	public void renderFrame(Done done) {
-		RewindPlatform.renderFrame(mc.getDeltaTracker(), done);
+		RewindPlatform.renderFrame(Api.timer(), done);
 	}
 
 	@Override

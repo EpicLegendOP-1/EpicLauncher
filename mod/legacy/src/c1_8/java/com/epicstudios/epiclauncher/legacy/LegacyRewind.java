@@ -9,6 +9,7 @@ import com.epicstudios.epiclauncher.client.rewind.Recording;
 import com.epicstudios.epiclauncher.client.rewind.ReplayTimer;
 import com.epicstudios.epiclauncher.client.rewind.Rewind;
 import com.epicstudios.epiclauncher.client.rewind.Session;
+import com.epicstudios.epiclauncher.legacy.mixin.ChatAccessor;
 import com.epicstudios.epiclauncher.legacy.mixin.ChunkBuilderAccessor;
 import com.epicstudios.epiclauncher.legacy.mixin.ClientTickAccessor;
 import com.epicstudios.epiclauncher.legacy.mixin.WorldRendererAccessor;
@@ -20,21 +21,38 @@ import java.io.IOException;
 import java.nio.file.Path;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gl.Framebuffer;
+import net.minecraft.client.gui.screen.ChatScreen;
+import net.minecraft.client.gui.screen.GameMenuScreen;
 import net.minecraft.client.gui.screen.TitleScreen;
+import net.minecraft.client.gui.screen.ingame.CreativeInventoryScreen;
+import net.minecraft.client.gui.screen.ingame.HandledScreen;
+import net.minecraft.client.gui.screen.ingame.InventoryScreen;
 import net.minecraft.util.Util;
+import org.lwjgl.input.Mouse;
 
-/** Epic Rewind for Minecraft 1.8.9. */
+/** Epic Rewind for old versions. */
 public final class LegacyRewind extends Rewind {
 	/** The picture video frames are drawn into; the window keeps its own. */
 	private Framebuffer video, window;
 
 	private static MinecraftClient mc() { return MinecraftClient.getInstance(); }
 
+	@Override public String screenKind(Object s) {
+		if (s instanceof CreativeInventoryScreen) return "creative";
+		if (s instanceof InventoryScreen) return "inventory";
+		if (s instanceof HandledScreen) return "container";
+		if (s instanceof GameMenuScreen) return "pause";
+		if (s instanceof ChatScreen) return "chat:" + ((ChatAccessor) s).epic$field().getText();
+		return "other:" + s.getClass().getSimpleName().replaceAll("^class_.*|Screen$", "").replaceAll("(?<=[a-z])(?=[A-Z])", " ");
+	}
+
+	@Override public float[] mouse() { return new float[] {Mouse.getX() / (float) mc().width, 1 - (Mouse.getY() + 1) / (float) mc().height}; }
+
 	@Override public Take recorder() { return Session.active(); }
 
 	@Override public void tick() { LegacyRecorder.tick(mc()); }
 
-	@Override public String gameVersion() { return "1.8.9"; }
+	@Override public String gameVersion() { return Game.I.version(); }
 
 	@Override public Path gameDir() { return mc().runDirectory.toPath(); }
 
@@ -112,7 +130,7 @@ public final class LegacyRewind extends Rewind {
 	public boolean worldReady() {
 		WorldRendererAccessor w = (WorldRendererAccessor) mc().worldRenderer;
 		ChunkBuilderAccessor b = (ChunkBuilderAccessor) w.epic$builder();
-		return w.epic$rebuild().isEmpty() && b.epic$queue().isEmpty() && b.epic$buffers().size() >= 5 && b.epic$uploads().isEmpty();
+		return w.epic$rebuild().isEmpty() && b.epic$queue().isEmpty() && Old.chunksIdle(b) && b.epic$uploads().isEmpty();
 	}
 
 	@Override

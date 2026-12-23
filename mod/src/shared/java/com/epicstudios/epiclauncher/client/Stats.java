@@ -1,5 +1,8 @@
 package com.epicstudios.epiclauncher.client;
 
+import com.epicstudios.epiclauncher.client.rewind.Playback;
+import com.epicstudios.epiclauncher.client.rewind.Seen;
+
 /** Live numbers the HUD mods share: clicks, combo, reach, server ticks. Filled in by the mixins. */
 public final class Stats {
 	private static final long[] LEFT = new long[64];
@@ -42,6 +45,12 @@ public final class Stats {
 		return died;
 	}
 
+	/** True while this key is held; in a replay, while it was held then. "bit" is its place in Sample.flags, 16 and 17 are the mouse buttons. */
+	public static boolean held(int bit, Key k) {
+		Playback r = Playback.active();
+		return r == null ? k.down() : r.held(bit);
+	}
+
 	private static final long[] FRAMES = new long[1024];
 	private static int framePos;
 	private static long lastFrameNs;
@@ -57,11 +66,13 @@ public final class Stats {
 
 	/** The time one of the last frames took, in milliseconds; 0 is the newest. */
 	public static float frameMs(int back) {
+		if (Seen.now != null) return 1000 / Math.max(1, Seen.now[Seen.FPS]);
 		return back >= framePos || back > 1023 ? 0 : FRAMES[framePos - 1 - back & 1023] / 1e6f;
 	}
 
 	/** FPS of the slowest 1% of the last thousand frames. */
 	public static int onePercentLow() {
+		if (Seen.now != null) return (int) Seen.now[Seen.LOW];
 		int n = Math.min(framePos, 1000);
 		if (n < 100) return 0;
 		long[] a = new long[n];
@@ -85,6 +96,7 @@ public final class Stats {
 	}
 
 	public static int cps(boolean right) {
+		if (Seen.now != null) return (int) Seen.now[right ? Seen.CPS_RIGHT : Seen.CPS_LEFT];
 		long from = System.currentTimeMillis() - 1000;
 		int n = 0;
 		for (long t : right ? RIGHT : LEFT) if (t > from) n++;
@@ -123,6 +135,7 @@ public final class Stats {
 
 	/** Average server ticks per second, or -1 before the first measurement. */
 	public static double tps() {
+		if (Seen.now != null) return Seen.now[Seen.TPS];
 		int n = Math.min(tpsCount, TPS.length);
 		if (n == 0) return -1;
 		double sum = 0;

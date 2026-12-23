@@ -1,7 +1,9 @@
 package com.epicstudios.epiclauncher.legacy;
 
+import com.epicstudios.epiclauncher.Gfx;
 import com.epicstudios.epiclauncher.client.Key;
 import com.epicstudios.epiclauncher.client.Page;
+import com.epicstudios.epiclauncher.client.rewind.Session;
 import net.minecraft.client.gui.screen.Screen;
 import org.lwjgl.input.Keyboard;
 import org.lwjgl.input.Mouse;
@@ -33,6 +35,7 @@ public final class PageScreen extends Screen {
 		page.mouseX = x(Mouse.getX());
 		page.mouseY = y(Mouse.getY());
 		GfxImpl g = new GfxImpl();
+		Gfx t = Session.tape(g, true);
 		if (!page.clear()) {
 			if (client.world == null) {
 				// the main menu's picture, always filling the window
@@ -41,8 +44,8 @@ public final class PageScreen extends Screen {
 			}
 			g.gradient(0, 0, width, height, 0x90101010, 0xB0101010);
 		}
-		page.paintBackground(g);
-		page.paintForeground(g);
+		page.paintBackground(t);
+		page.paintForeground(t);
 		g.end();
 	}
 

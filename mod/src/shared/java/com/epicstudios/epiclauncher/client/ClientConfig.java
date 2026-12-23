@@ -100,7 +100,7 @@ public final class ClientConfig {
 		for (java.util.Map.Entry<String, JsonElement> e : others.entrySet()) mods.add(e.getKey(), e.getValue());
 		for (Module m : Modules.ALL) {
 			JsonObject o = new JsonObject();
-			o.addProperty("on", m.enabled());
+			o.addProperty("on", m.switchedOn());
 			if (m.favorite) o.addProperty("fav", true);
 			o.add("settings", writeSettings(m.settings));
 			if (m instanceof HudModule) {

@@ -2,7 +2,7 @@
  * Epic Client's in-game mod (theme, watermark, account switcher).
  * The jars are built from mod/ (see mod/build-all.sh) and shipped in src/main/mod-jars.
  * Before a Fabric, Quilt or Legacy Fabric instance starts, the jar whose fabric.mod.json covers the
- * instance's Minecraft version (1.8.9 - 26.x) is copied into its mods folder as epiclauncher-mod.jar,
+ * instance's Minecraft version (1.7.10 - 26.x) is copied into its mods folder as epiclauncher-mod.jar,
  * and Fabric API is installed from Modrinth if that build needs it and it is missing.
  * Turning the mod off in the instance's Mods list (epiclauncher-mod.jar.disabled) is respected.
  */
@@ -54,7 +54,7 @@ function bundledJars() {
 }
 
 /**
- * The in-game mod build for a Minecraft version (1.8.9 - 26.x). Each jar declares the versions it
+ * The in-game mod build for a Minecraft version (1.7.10 - 26.x). Each jar declares the versions it
  * supports in its fabric.mod.json, so new builds need no launcher change.
  */
 function pickJar(gameVersion) {
@@ -87,7 +87,7 @@ function hasFabricApi(modsDir) {
  * starts without the mod if anything here fails.
  */
 async function ensureMod(inst, modrinth, log = () => {}) {
-  // Fabric (1.14+), Quilt (runs Fabric mods) and Legacy Fabric (1.8.9 - 1.13.2) instances get the mod.
+  // Fabric (1.14+), Quilt (runs Fabric mods) and Legacy Fabric (1.7.10 - 1.13.2) instances get the mod.
   if (!['fabric', 'quilt', 'legacyfabric'].includes(inst.loader)) return;
   const modsDir = path.join(inst.dir, 'mods');
   const dest = path.join(modsDir, FILE);

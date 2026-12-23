@@ -1,5 +1,6 @@
 package com.epicstudios.epiclauncher.legacy;
 
+import com.epicstudios.epiclauncher.Gfx;
 import com.epicstudios.epiclauncher.client.Page;
 import com.epicstudios.epiclauncher.client.rewind.Playback;
 import com.epicstudios.epiclauncher.client.rewind.Project;
@@ -7,8 +8,8 @@ import com.epicstudios.epiclauncher.client.rewind.Recording;
 import com.epicstudios.epiclauncher.client.rewind.Sample;
 import com.epicstudios.epiclauncher.legacy.mixin.ClientTickAccessor;
 import com.mojang.authlib.GameProfile;
+import com.mojang.blaze3d.platform.GlStateManager;
 import io.netty.buffer.Unpooled;
-import io.netty.util.concurrent.Future;
 import io.netty.util.concurrent.GenericFutureListener;
 import java.io.IOException;
 import java.util.Arrays;
@@ -16,11 +17,18 @@ import java.util.HashSet;
 import java.util.Set;
 import java.util.UUID;
 import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.gui.screen.ChatScreen;
+import net.minecraft.client.gui.screen.GameMenuScreen;
+import net.minecraft.client.gui.screen.Screen;
+import net.minecraft.client.gui.screen.ingame.CreativeInventoryScreen;
+import net.minecraft.client.gui.screen.ingame.HandledScreen;
+import net.minecraft.client.gui.screen.ingame.SurvivalInventoryScreen;
 import net.minecraft.client.input.Input;
 import net.minecraft.client.network.ClientPlayNetworkHandler;
+import net.minecraft.client.util.Window;
 import net.minecraft.entity.Entity;
-import net.minecraft.entity.player.ClientPlayerEntity;
 import net.minecraft.item.ItemStack;
+import net.minecraft.entity.player.ClientPlayerEntity;
 import net.minecraft.nbt.NbtCompound;
 import net.minecraft.network.ClientConnection;
 import net.minecraft.network.NetworkSide;
@@ -37,12 +45,9 @@ import net.minecraft.world.World;
 /** Hands the saved packets to Minecraft's own network code. Playback keeps the time and reads the file. */
 public final class LegacyReplay extends Playback {
 	/** Would open screens, change whose eyes we see through, or show pop-ups. */
-	private static final Set<Class<?>> IGNORED = new HashSet<Class<?>>(Arrays.<Class<?>>asList(OpenScreenS2CPacket.class, CloseScreenS2CPacket.class,
-		SignEditorOpenS2CPacket.class, DisconnectS2CPacket.class, ResourcePackSendS2CPacket.class, SetCameraEntityS2CPacket.class, CombatEventS2CPacket.class,
+	private static final Set<Class<?>> IGNORED = new HashSet<Class<?>>(Arrays.<Class<?>>asList(SignEditorOpenS2CPacket.class, DisconnectS2CPacket.class, ResourcePackSendS2CPacket.class, SetCameraEntityS2CPacket.class, CombatEventS2CPacket.class,
 		CustomPayloadS2CPacket.class, StatsUpdateS2CPacket.class, KeepAliveS2CPacket.class));
-	/** Short-lived effects that would pile up while jumping through the recording. */
-	private static final Set<Class<?>> MOMENTARY = new HashSet<Class<?>>(Arrays.<Class<?>>asList(ParticleS2CPacket.class, PlaySoundIdS2CPacket.class,
-		WorldEventS2CPacket.class, ExplosionS2CPacket.class, BlockBreakingProgressS2CPacket.class));
+	private static final Set<Class<?>> MOMENTARY = new HashSet<Class<?>>(Arrays.asList(Old.MOMENTARY));
 
 	private final MinecraftClient mc = MinecraftClient.getInstance();
 	private final int oldPerspective = mc.options.perspective;
@@ -50,6 +55,8 @@ public final class LegacyReplay extends Playback {
 	private ClientPlayNetworkHandler handler;
 	private double[] camera;
 	private Eye eye;
+	/** The chest or other container the last packet opened, and the screen that is shown. */
+	private Screen offered, shown;
 
 	LegacyReplay(Recording recording, Project project, Page editor) {
 		super(recording, project);
@@ -62,12 +69,13 @@ public final class LegacyReplay extends Playback {
 	// ---- connection ----
 
 	/** There is no server, so whatever the game sends goes nowhere. */
+	@SuppressWarnings("rawtypes")
 	private static final class Nowhere extends ClientConnection {
 		Nowhere() { super(NetworkSide.CLIENTBOUND); }
 
 		@Override public void send(Packet p) {}
 
-		@Override public void send(Packet p, GenericFutureListener<? extends Future<? super Void>> l, GenericFutureListener<? extends Future<? super Void>>... more) {}
+		@Override public void send(Packet p, GenericFutureListener l, GenericFutureListener... more) {}
 
 		@Override public void disconnect(Text reason) {}
 	}
@@ -107,8 +115,12 @@ public final class LegacyReplay extends Playback {
 	protected void disconnect() {
 		if (mc.world != null) mc.connect(null);
 		eye = null;
+		offered = shown = null;
 		camera = null;
 	}
+
+	@Override
+	protected void look(String name) { Looks.set(name); }
 
 	@Override
 	protected void restore() { mc.options.perspective = oldPerspective; }
@@ -120,7 +132,57 @@ public final class LegacyReplay extends Playback {
 	protected void gameTick() { mc.tick(); }
 
 	@Override
-	protected void clearChat() { mc.inGameHud.getChatHud().clear(); }
+	protected void clearChat() { Old.clearChat(); }
+
+	// ---- screens ----
+
+	/** A packet wanted to open this screen; it is only drawn, the editor stays open. */
+	public void offer(Screen s) {
+		if (!(s instanceof HandledScreen)) return;
+		offered = s;
+		mc.player.openScreenHandler = ((HandledScreen) s).screenHandler; // the next packets fill it
+	}
+
+	@Override
+	protected void showScreen(String kind) {
+		ClientPlayerEntity p = mc.player;
+		Screen s = null;
+		if (kind.equals("inventory")) s = new SurvivalInventoryScreen(p);
+		else if (kind.equals("creative")) s = new CreativeInventoryScreen(p);
+		else if (kind.equals("container")) s = offered;
+		else if (kind.equals("pause")) s = new GameMenuScreen();
+		else if (kind.startsWith("chat:")) s = new ChatScreen(kind.substring(5));
+		if (!kind.equals("container")) offered = null;
+		shown = s;
+		p.openScreenHandler = s instanceof HandledScreen ? ((HandledScreen) s).screenHandler : p.playerScreenHandler;
+		if (s == null) {
+			p.inventory.setCursorStack(Old.EMPTY);
+			return;
+		}
+		Window w = new Window(mc);
+		s.init(mc, w.getWidth(), w.getHeight());
+	}
+
+	@Override
+	protected void menuItem(int slot, byte[] data) throws IOException {
+		ItemStack s = new PacketByteBuf(Unpooled.wrappedBuffer(data)).readItemStack();
+		if (slot < 0) mc.player.inventory.setCursorStack(s);
+		else if (shown instanceof HandledScreen && slot < ((HandledScreen) shown).screenHandler.slots.size()) ((HandledScreen) shown).screenHandler.getSlot(slot).setStack(s);
+	}
+
+	@Override
+	protected boolean drawScreen(Gfx g, int mouseX, int mouseY) {
+		if (shown == null) return false;
+		if (shown.width != g.width() || shown.height != g.height()) shown.resize(mc, g.width(), g.height());
+		GlStateManager.color(1, 1, 1, 1);
+		GlStateManager.enableDepthTest();
+		shown.render(mouseX, mouseY, 0);
+		GlStateManager.disableLighting();
+		GlStateManager.disableDepthTest();
+		GlStateManager.enableBlend();
+		GlStateManager.blendFuncSeparate(770, 771, 1, 0);
+		return true;
+	}
 
 	// ---- the player ----
 
@@ -150,7 +212,7 @@ public final class LegacyReplay extends Playback {
 
 	/** End of a game tick while a replay is open. */
 	public void endTick() {
-		mc.notification.reset();
+		Old.clearToasts();
 		moveVehicle();
 	}
 
@@ -173,17 +235,16 @@ public final class LegacyReplay extends Playback {
 		p.velocityZ = dz;
 		if (cur.has(Sample.SWING) && !settling()) {
 			p.handSwinging = false;
-			p.swingHand();
+			Old.swing(p);
 		}
 		boolean use = cur.has(Sample.USING);
-		ItemStack hand = p.inventory.getMainHandStack();
-		if (use && !p.isUsingItem() && hand != null) p.setUseItem(hand, hand.getMaxUseTime());
-		else if (!use && p.isUsingItem()) p.resetUseItem();
+		if (use && !Old.using(p)) Old.use(p);
+		else if (!use && Old.using(p)) Old.stopUsing(p);
 	}
 
 	public void afterPlayerTick(ClientPlayerEntity p) {
 		if (cur == null) return;
-		if (p.vehicle == null) p.updatePosition(cur.x, cur.y, cur.z);
+		if (Old.vehicle(p) == null) p.updatePosition(cur.x, cur.y, cur.z);
 		p.yaw = cur.yaw;
 		p.pitch = cur.pitch;
 		p.headYaw = cur.head;
@@ -234,8 +295,8 @@ public final class LegacyReplay extends Playback {
 	protected float ownFov() { return MinecraftClient.getInstance().options.fov; }
 
 	@Override
-	protected void view(boolean firstPerson, float yaw, float pitch) {
-		mc.options.perspective = 0;
+	protected void view(int perspective, float yaw, float pitch) {
+		mc.options.perspective = perspective;
 		ClientPlayerEntity p = mc.player;
 		p.yaw = p.prevYaw = yaw;
 		p.pitch = p.prevPitch = pitch;

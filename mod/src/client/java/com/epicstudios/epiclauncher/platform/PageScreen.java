@@ -1,5 +1,6 @@
 package com.epicstudios.epiclauncher.platform;
 
+import com.epicstudios.epiclauncher.client.rewind.Session;
 import com.epicstudios.epiclauncher.Gfx;
 import com.epicstudios.epiclauncher.client.Key;
 import com.epicstudios.epiclauncher.client.Page;
@@ -45,12 +46,12 @@ public final class PageScreen extends EpicScreen {
 	protected void paintBackground(Gfx g) {
 		page.mouseX = mouseX;
 		page.mouseY = mouseY;
-		page.paintBackground(g);
+		page.paintBackground(Session.tape(g, true));
 	}
 
 	@Override
 	protected void paintForeground(Gfx g) {
-		page.paintForeground(g);
+		page.paintForeground(Session.tape(g, false));
 	}
 
 	@Override
@@ -90,7 +91,7 @@ public final class PageScreen extends EpicScreen {
 		String name = full.getName();
 		// names like "key.keyboard.k" are the same in every version, the numbers are not
 		if (code == 0 && name.startsWith("key.keyboard.") && name.length() == 14) code = Character.toUpperCase(name.charAt(13));
-		return new Key.Press(code, name, Minecraft.getInstance().hasControlDown());
+		return new Key.Press(code, name, Api.ctrl());
 	}
 
 	@Override

@@ -2,6 +2,7 @@ package com.epicstudios.epiclauncher.legacy.mixin;
 
 import com.epicstudios.epiclauncher.client.Modules;
 import com.epicstudios.epiclauncher.client.mods.UtilityMods.FpsBoost;
+import com.epicstudios.epiclauncher.legacy.LegacyGame;
 import com.epicstudios.epiclauncher.legacy.LegacyReplay;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.font.TextRenderer;
@@ -48,7 +49,7 @@ public class EntitiesMixin {
 		int kind;
 		if (e instanceof ItemEntity) kind = FpsBoost.ITEM;
 		else if (e instanceof ArmorStandEntity || e instanceof AbstractDecorationEntity) kind = FpsBoost.DECORATION;
-		else if (e instanceof MobEntity && e.width <= 2.5f && e.rider == null) kind = FpsBoost.MOB; // big mobs and mounts stay visible
+		else if (e instanceof MobEntity && e.width <= 2.5f && !LegacyGame.ridden(e)) kind = FpsBoost.MOB; // big mobs and mounts stay visible
 		else return false;
 		return Modules.BOOST.skip(kind, e.x - x, e.y - y, e.z - z);
 	}

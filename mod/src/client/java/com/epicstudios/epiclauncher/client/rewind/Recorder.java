@@ -1,7 +1,12 @@
 package com.epicstudios.epiclauncher.client.rewind;
 
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import java.util.ArrayList;
+import java.util.List;
 import com.epicstudios.epiclauncher.EpicLauncherMod;
 import com.epicstudios.epiclauncher.client.Modules;
+import com.epicstudios.epiclauncher.platform.Api;
 import com.epicstudios.epiclauncher.platform.RewindPlatform;
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.Unpooled;
@@ -16,7 +21,6 @@ import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.protocol.common.ClientCommonPacketListener;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.player.Input;
 import net.minecraft.world.item.ItemStack;
 
 /**
@@ -114,15 +118,10 @@ public final class Recorder extends Session {
 			ItemStack now = inv.getItem(SLOTS[i]);
 			if (seen[i] != null && ItemStack.matches(seen[i], now)) continue;
 			seen[i] = now.copy();
-			RegistryFriendlyByteBuf buf = new RegistryFriendlyByteBuf(Unpooled.buffer(), mc.level.registryAccess());
-			ItemStack.OPTIONAL_STREAM_CODEC.encode(buf, now);
-			byte[] b = new byte[buf.readableBytes()];
-			buf.readBytes(b);
-			item(SLOTS[i], b);
+			item(SLOTS[i], bytes(now));
 		}
 		Sample s = new Sample();
-		Input k = p.input.keyPresses;
-		int f = (k.forward() ? 1 : 0) | (k.backward() ? 2 : 0) | (k.left() ? 4 : 0) | (k.right() ? 8 : 0) | (k.jump() ? 16 : 0) | (k.shift() ? 32 : 0) | (k.sprint() ? 64 : 0);
+		int f = Api.keys(p);
 		if (p.isSprinting()) f |= Sample.SPRINT;
 		if (p.onGround()) f |= Sample.GROUND;
 		if (p.getAbilities().flying) f |= Sample.FLYING;
@@ -140,7 +139,7 @@ public final class Recorder extends Session {
 		s.pitch = p.getXRot();
 		s.head = p.getYHeadRot();
 		s.body = p.yBodyRot;
-		s.slot = inv.getSelectedSlot();
+		s.slot = Api.slot(inv);
 		s.pose = p.getPose().ordinal();
 		Entity v = p.getVehicle();
 		if (v != null && v.getControllingPassenger() == p) {
@@ -154,6 +153,33 @@ public final class Recorder extends Session {
 		}
 		s.flags = f;
 		sample(s);
+	}
+
+	// what the open container holds, to save only changes
+	private AbstractContainerMenu menu;
+	private final List<ItemStack> menuSeen = new ArrayList<>();
+
+	@Override
+	protected void menuItems(Object screen) throws IOException {
+		if (!(screen instanceof AbstractContainerScreen<?> s)) return;
+		AbstractContainerMenu m = s.getMenu();
+		if (m != menu) menuSeen.clear();
+		menu = m;
+		for (int i = -1; i < m.slots.size(); i++) {
+			ItemStack now = i < 0 ? m.getCarried() : m.slots.get(i).getItem();
+			if (menuSeen.size() == i + 1) menuSeen.add(ItemStack.EMPTY);
+			else if (ItemStack.matches(menuSeen.get(i + 1), now)) continue;
+			menuSeen.set(i + 1, now.copy());
+			menuItem(i, bytes(now));
+		}
+	}
+
+	private static byte[] bytes(ItemStack stack) {
+		RegistryFriendlyByteBuf buf = new RegistryFriendlyByteBuf(Unpooled.buffer(), Minecraft.getInstance().level.registryAccess());
+		ItemStack.OPTIONAL_STREAM_CODEC.encode(buf, stack);
+		byte[] b = new byte[buf.readableBytes()];
+		buf.readBytes(b);
+		return b;
 	}
 
 	/** Effects the player causes (like breaking a block) are only known on this side. */

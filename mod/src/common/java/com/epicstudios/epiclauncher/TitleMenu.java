@@ -5,17 +5,16 @@ import com.epicstudios.epiclauncher.client.Style;
 import com.epicstudios.epiclauncher.client.rewind.RewindListPage;
 import com.epicstudios.epiclauncher.client.ui.EpicMenu;
 import com.epicstudios.epiclauncher.client.ui.TitlePage;
+import com.epicstudios.epiclauncher.platform.Api;
 import com.epicstudios.epiclauncher.platform.Platform;
 import com.epicstudios.epiclauncher.ui.AccountScreen;
 import java.util.LinkedHashMap;
 import java.util.Map;
-import net.fabricmc.fabric.api.client.screen.v1.ScreenMouseEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.NarratorStatus;
 import net.minecraft.client.gui.components.AbstractButton;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.input.MouseButtonInfo;
 import net.minecraft.network.chat.contents.TranslatableContents;
 
 /** Puts the light main menu over Minecraft's title screen. Its buttons press the original ones. */
@@ -53,14 +52,11 @@ public final class TitleMenu {
 		page.account(mc.getUser().getName(), () -> Platform.setScreen(new AccountScreen(screen)));
 		if (credits != null) page.credits(() -> press(credits));
 		Platform.decorate(screen, g -> {}, g -> {
-			page.mouseX = (float) mc.mouseHandler.getScaledXPos(mc.getWindow());
-			page.mouseY = (float) mc.mouseHandler.getScaledYPos(mc.getWindow());
+			page.mouseX = Api.mouseX();
+			page.mouseY = Api.mouseY();
 			page.paintForeground(g);
 		});
-		ScreenMouseEvents.allowMouseClick(screen).register((s, e) -> {
-			page.onClick(e.x(), e.y(), Platform.button(e.button()));
-			return false;
-		});
+		Api.takeClicks(screen, page::onClick);
 	}
 
 	private static void big(TitlePage page, Map<String, AbstractWidget> found, String key, String label, String icon) {
@@ -74,6 +70,6 @@ public final class TitleMenu {
 	}
 
 	private static void press(AbstractWidget w) {
-		((AbstractButton) w).onPress(new MouseButtonInfo(0, 0));
+		Api.press((AbstractButton) w);
 	}
 }

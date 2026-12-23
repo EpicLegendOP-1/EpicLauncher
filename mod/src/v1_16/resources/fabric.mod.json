@@ -1,0 +1,15 @@
+{
+	"schemaVersion": 1,
+	"id": "epiclauncher",
+	"version": "${version}",
+	"name": "Epic Client",
+	"description": "Built-in mods (Right Shift), Epic Rewind replays, the Epic Client theme and an account switcher.",
+	"authors": ["Epic Studios"],
+	"contact": { "sources": "https://github.com/EpicLegendOP-1/EpicLauncher" },
+	"license": "MIT",
+	"icon": "assets/epiclauncher/icon.png",
+	"environment": "client",
+	"entrypoints": { "client": ["com.epicstudios.epiclauncher.lite.mc.LiteMod"] },
+	"mixins": ["epiclauncher.mixins.json", "epicclient.mixins.json"],
+	"depends": { "fabricloader": ">=0.15.0", "minecraft": "${mc_range}" }
+}

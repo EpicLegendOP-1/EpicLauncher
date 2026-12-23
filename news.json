@@ -1,6 +1,12 @@
 {
   "items": [
     {
+      "version": "1.4.2",
+      "date": "2026-12-23T18:00:00Z",
+      "title": "10 versions, more FPS, shaders and Android",
+      "text": "Epic Client and Epic Rewind now also run on Minecraft 1.21.1, 1.16.5, 1.12.2 and 1.7.10, so 10 versions are marked Recommended. Minecraft 1.7.10, 1.8.9 and 1.12.2 draw blocks, clouds and the HUD in a much faster way for more FPS. Epic Rewind now shows your HUD, mods, inventory and menus in new recordings, lets you pick which mods show, and has shaders in the editor. Drag a corner in the HUD editor to resize an item, and move the REC label where you want it. FPS Boost no longer changes your render distance. Epic Client is also on Android phones: get the .apk from our website. The portable .exe is gone; the installer keeps your instances."
+    },
+    {
       "version": "1.4.1",
       "date": "2026-12-23T12:00:00Z",
       "title": "Epic Launcher is now Epic Client",

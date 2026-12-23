@@ -1,5 +1,13 @@
 package com.epicstudios.epiclauncher.client.rewind;
 
+import com.epicstudios.epiclauncher.Gfx;
+import com.epicstudios.epiclauncher.platform.GfxImpl;
+import net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen;
+import net.minecraft.client.gui.screens.inventory.InventoryScreen;
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.client.gui.screens.PauseScreen;
+import net.minecraft.client.gui.screens.Screen;
+import com.epicstudios.epiclauncher.platform.Api;
 import com.epicstudios.epiclauncher.platform.PageScreen;
 import com.epicstudios.epiclauncher.platform.RewindPlatform;
 import com.mojang.authlib.GameProfile;
@@ -17,7 +25,6 @@ import java.util.UUID;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientConfigurationPacketListenerImpl;
-import net.minecraft.client.player.ClientInput;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.Connection;
@@ -32,7 +39,6 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.Pose;
-import net.minecraft.world.entity.player.Input;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.HitResult;
@@ -46,7 +52,7 @@ import net.minecraft.world.phys.Vec3;
 public final class Replay extends Playback {
 	private static final Minecraft mc = Minecraft.getInstance();
 	/** Would open screens, talk to the server or show toasts. */
-	private static final Set<String> IGNORED = Set.of("open_screen", "container_close", "open_book", "open_sign_editor", "mount_screen_open",
+	private static final Set<String> IGNORED = Set.of("container_close", "open_book", "open_sign_editor", "mount_screen_open",
 		"horse_screen_open", "player_combat_kill", "disconnect", "show_dialog", "clear_dialog", "resource_pack_push", "resource_pack_pop", "transfer",
 		"store_cookie", "cookie_request", "select_advancements_tab", "place_ghost_recipe", "code_of_conduct", "recipe_book_add");
 	/** Short-lived effects that would pile up while jumping through the recording. */
@@ -56,6 +62,8 @@ public final class Replay extends Playback {
 	private Connection connection;
 	private EmbeddedChannel channel;
 	private boolean joined;
+	/** The container the last packet opened, and the screen that is drawn now. */
+	private Screen offered, shown;
 
 	Replay(Recording recording, Project project) {
 		super(recording, project);
@@ -64,6 +72,14 @@ public final class Replay extends Playback {
 	/** The replay that is open in the editor, or null in normal play. */
 	public static Replay active() {
 		return (Replay) Playback.active();
+	}
+
+	/** Called for every screen the game wants to open. While a replay is open only the editor's own may; containers are kept to be drawn. */
+	public static boolean takesScreen(Screen screen) {
+		Replay r = active();
+		if (r == null || !r.blocksScreen(screen instanceof PageScreen p ? p.page : screen)) return false;
+		if (screen instanceof AbstractContainerScreen) r.offered = screen;
+		return true;
 	}
 
 	// ---- connection ----
@@ -131,8 +147,11 @@ public final class Replay extends Playback {
 
 	@Override
 	protected void item(int slot, byte[] data) {
-		ItemStack stack = ItemStack.OPTIONAL_STREAM_CODEC.decode(new RegistryFriendlyByteBuf(Unpooled.wrappedBuffer(data), mc.level.registryAccess()));
-		mc.player.getInventory().setItem(slot, stack);
+		mc.player.getInventory().setItem(slot, stack(data));
+	}
+
+	private static ItemStack stack(byte[] data) {
+		return ItemStack.OPTIONAL_STREAM_CODEC.decode(new RegistryFriendlyByteBuf(Unpooled.wrappedBuffer(data), mc.level.registryAccess()));
 	}
 
 	@Override
@@ -142,8 +161,18 @@ public final class Replay extends Playback {
 
 	@Override
 	protected void disconnect() {
+		offered = shown = null;
 		if (mc.level != null || mc.getConnection() != null) mc.disconnect(new PageScreen(editor), false);
 		if (channel != null) channel.close();
+	}
+
+	private static String look = "";
+
+	@Override
+	protected void look(String name) {
+		if (name.isEmpty() && look.isEmpty()) return;
+		look = name;
+		Api.look(name);
 	}
 
 	@Override
@@ -166,13 +195,47 @@ public final class Replay extends Playback {
 		RewindPlatform.clearChat();
 	}
 
+	// ---- screens ----
+
+	@Override
+	protected void showScreen(String kind) {
+		LocalPlayer p = mc.player;
+		Screen s = null;
+		if (kind.equals("inventory")) s = new InventoryScreen(p);
+		else if (kind.equals("creative")) s = new CreativeModeInventoryScreen(p, p.connection.enabledFeatures(), mc.options.operatorItemsTab().get());
+		else if (kind.equals("container")) s = offered;
+		else if (kind.equals("pause")) s = new PauseScreen(true);
+		else if (kind.startsWith("chat:")) s = Api.chat(kind.substring(5));
+		if (!kind.equals("container")) offered = null;
+		shown = s;
+		p.containerMenu = s instanceof AbstractContainerScreen<?> c ? c.getMenu() : p.inventoryMenu;
+		if (s == null) p.inventoryMenu.setCarried(ItemStack.EMPTY);
+		else Api.open(s, mc.getWindow().getGuiScaledWidth(), mc.getWindow().getGuiScaledHeight());
+	}
+
+	@Override
+	protected void menuItem(int slot, byte[] data) {
+		if (!(shown instanceof AbstractContainerScreen<?> s)) return;
+		ItemStack stack = stack(data);
+		if (slot < 0) s.getMenu().setCarried(stack);
+		else if (slot < s.getMenu().slots.size()) s.getMenu().getSlot(slot).set(stack);
+	}
+
+	@Override
+	protected boolean drawScreen(Gfx g, int mouseX, int mouseY) {
+		if (shown == null) return false;
+		if (shown.width != g.width() || shown.height != g.height()) Api.resize(shown, g.width(), g.height());
+		((GfxImpl) g).screen(shown, mouseX, mouseY);
+		return true;
+	}
+
 	// ---- the player ----
 
 	@Override
 	protected void applySample() {
 		LocalPlayer p = mc.player;
 		if (p == null || cur == null) return;
-		if (p.getInventory().getSelectedSlot() != cur.slot && cur.slot < 9) p.getInventory().setSelectedSlot(cur.slot);
+		if (Api.slot(p.getInventory()) != cur.slot && cur.slot < 9) Api.slot(p.getInventory(), cur.slot);
 		moveVehicle();
 		if (seeking()) placeSelf(p);
 	}
@@ -207,9 +270,7 @@ public final class Replay extends Playback {
 	/** Runs before the replayed player's own tick: gives it the recorded movement and actions. */
 	public void beforePlayerTick(LocalPlayer p) {
 		if (cur == null) return;
-		if (p.input.getClass() != ClientInput.class) p.input = new ClientInput();
-		int f = cur.flags;
-		p.input.keyPresses = new Input((f & 1) != 0, (f & 2) != 0, (f & 4) != 0, (f & 8) != 0, (f & 16) != 0, (f & 32) != 0, (f & 64) != 0);
+		Api.keys(p, cur.flags);
 		p.getAbilities().flying = cur.has(Sample.FLYING);
 		p.setYRot(cur.yaw);
 		p.setXRot(cur.pitch);
@@ -249,8 +310,8 @@ public final class Replay extends Playback {
 	}
 
 	@Override
-	protected void view(boolean firstPerson, float yaw, float pitch) {
-		mc.options.setCameraType(firstPerson ? CameraType.FIRST_PERSON : CameraType.THIRD_PERSON_BACK);
+	protected void view(int perspective, float yaw, float pitch) {
+		mc.options.setCameraType(CameraType.values()[perspective]);
 		LocalPlayer p = mc.player;
 		p.setYRot(yaw);
 		p.yRotO = yaw;

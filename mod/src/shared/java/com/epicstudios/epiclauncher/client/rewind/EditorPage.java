@@ -3,7 +3,10 @@ package com.epicstudios.epiclauncher.client.rewind;
 import com.epicstudios.epiclauncher.Gfx;
 import com.epicstudios.epiclauncher.Theme;
 import com.epicstudios.epiclauncher.client.Game;
+import com.epicstudios.epiclauncher.client.HudModule;
 import com.epicstudios.epiclauncher.client.Key;
+import com.epicstudios.epiclauncher.client.Module;
+import com.epicstudios.epiclauncher.client.Modules;
 import com.epicstudios.epiclauncher.client.Style;
 import com.epicstudios.epiclauncher.client.ui.Canvas;
 import java.io.IOException;
@@ -35,7 +38,7 @@ public class EditorPage extends Canvas {
 	private boolean typing;
 	private long titleMade;
 	/** The open box: nothing, speed, look, export or keys. */
-	private static final int NONE = 0, SPEED = 1, LOOK = 2, EXPORT = 3, HELP = 4;
+	private static final int NONE = 0, SPEED = 1, LOOK = 2, EXPORT = 3, HELP = 4, MODS = 5, SHADERS = 6;
 	private int box;
 	private double scrub = -1;
 	private static final int PLAYHEAD = 1, PART_START = 2, PART_END = 3, KEYFRAME = 4, TITLE_START = 5, TITLE_END = 6, TITLE = 7, CAMERA = 8;
@@ -169,6 +172,8 @@ public class EditorPage extends Canvas {
 			else if (box == LOOK) lookPanel(g);
 			else if (box == EXPORT) exportPanel(g);
 			else if (box == HELP) helpPanel(g);
+			else if (box == MODS) modsPanel(g);
+			else if (box == SHADERS) shaderPanel(g);
 		}
 		if (message != null && System.currentTimeMillis() < messageUntil) {
 			int w = g.textWidth(message) + 14, x = (cw - w) / 2;
@@ -315,6 +320,10 @@ public class EditorPage extends Canvas {
 		btn(g, "Export", r - 48, 6, 48, 15, true, b -> open(EXPORT));
 		btn(g, "Look", r - 86, 6, 35, 15, box == LOOK, b -> open(LOOK));
 		btn(g, "Keys", r - 124, 6, 35, 15, box == HELP, b -> open(HELP));
+		btn(g, "Mods", r - 162, 6, 35, 15, box == MODS, b -> open(MODS));
+		if (over(r - 162, 6, r - 127, 21)) tooltip = "Choose which Epic Client mods the video shows, like FPS or armor.";
+		btn(g, "Shaders", r - 218, 6, 53, 15, box == SHADERS, b -> open(SHADERS));
+		if (over(r - 218, 6, r - 165, 21)) tooltip = "Change how the video looks. Your game stays as fast as it is, they are only on in here.";
 		g.layer();
 		g.fill(0, y, cw + 1, ch + 1, Theme.alpha(Style.bg(), 0xF4));
 		g.fill(0, y, cw + 1, y + 1, Style.accent());
@@ -441,6 +450,11 @@ public class EditorPage extends Canvas {
 			if (part == null) part = project().partAt(replay.position());
 		}
 		box = was == which ? NONE : which;
+		if (box == MODS) listMods();
+		if (box == SHADERS) {
+			packs = ShaderPacks.list();
+			packsPage = 0;
+		}
 	}
 
 	private void select(Project.Part p, Project.Key k, Project.Title t) {
@@ -551,17 +565,107 @@ public class EditorPage extends Canvas {
 	}
 
 	private void lookPanel(Gfx g) {
-		int w = 160, y = box(g, w, 132, "Look"), x = cw - w + 2;
+		int w = 160, y = box(g, w, 150, "Look"), x = cw - w + 2;
 		final Project p = project();
 		check(g, x, y + 20, w - 16, "Show HUD (player view)", p.hud, () -> p.hud = !p.hud);
 		check(g, x, y + 38, w - 16, "Cinematic bars", p.bars, () -> p.bars = !p.bars);
 		check(g, x, y + 56, w - 16, "Fade in", p.fadeIn, () -> p.fadeIn = !p.fadeIn);
 		check(g, x, y + 74, w - 16, "Fade out", p.fadeOut, () -> p.fadeOut = !p.fadeOut);
 		check(g, x, y + 92, w - 16, "Fade between parts", p.fadeCuts, () -> p.fadeCuts = !p.fadeCuts);
-		row(g, x, y + 110, w - 16, "Color", Project.TINTS[p.tint], b -> {
+		check(g, x, y + 110, w - 16, "Menus and mouse", p.menus, () -> p.menus = !p.menus);
+		row(g, x, y + 128, w - 16, "Color", Project.TINTS[p.tint], b -> {
 			p.tint = step(p.tint, b, Project.TINTS.length);
 			saved();
 		});
+	}
+
+	private final List<Module> mods = new ArrayList<Module>();
+	private int modsPage;
+	private static final int MOD_ROWS = 7;
+
+	/** The mods that are on come first; the order stays while the box is open. */
+	private void listMods() {
+		mods.clear();
+		modsPage = 0;
+		for (int pass = 0; pass < 2; pass++) for (Module m : Modules.ALL) if (Playback.visible(m) && m.enabled() == (pass == 0)) mods.add(m);
+	}
+
+	private void modsPanel(Gfx g) {
+		int w = 266, y = box(g, w, 28 + MOD_ROWS * 15 + 20, "Mods in this video"), x = cw - w + 2, col = (w - 22) / 2;
+		int pages = (mods.size() + MOD_ROWS * 2 - 1) / (MOD_ROWS * 2);
+		for (int i = 0; i < MOD_ROWS * 2 && modsPage * MOD_ROWS * 2 + i < mods.size(); i++) {
+			final Module m = mods.get(modsPage * MOD_ROWS * 2 + i);
+			int mx = x + i / MOD_ROWS * (col + 6), my = y + 22 + i % MOD_ROWS * 15;
+			boolean on = m.enabled();
+			g.text(g.fit(m.name, col - 26), mx, my + 3, on ? 0xFFFFFFFF : Theme.MUTED, false);
+			toggle(g, mx + col - 20, my + 1, on ? 1 : 0);
+			if (over(mx, my, mx + col, my + 14)) tooltip = m.description;
+			hit(mx, my, mx + col, my + 14, b -> showMod(m, !m.enabled()));
+		}
+		int by = y + 28 + MOD_ROWS * 15;
+		small(g, "step-back", x, by, "Previous page", b -> modsPage = (modsPage + pages - 1) % pages);
+		g.text(modsPage + 1 + " / " + pages, x + 20, by + 4, Theme.MUTED, false);
+		small(g, "step-forward", x + 52, by, "Next page", b -> modsPage = (modsPage + 1) % pages);
+		btn(g, "As recorded", x + w - 90, by, 74, 15, false, b -> {
+			project().mods.clear();
+			saved();
+		});
+	}
+
+	private void showMod(Module m, boolean on) {
+		Project p = project();
+		p.mods.remove(m.id);
+		if (m.enabled() != on) p.mods.put(m.id, on);
+		if (on && m instanceof HudModule) {
+			m.onEnable(); // finds a free place
+			if (m.keys.isEmpty()) m.tick();
+		}
+		if (!p.hud) p.hud = true;
+		saved();
+	}
+
+	private List<String> packs = new ArrayList<String>();
+	private int packsPage;
+	private static final int PACK_ROWS = 4;
+
+	private void shaderPanel(Gfx g) {
+		int rows = Project.SHADERS.length / 2 + 1, w = 218, col = (w - 22) / 2;
+		// Iris exists since 1.16.5
+		boolean hint = !ShaderPacks.available(), can = !Game.I.version().matches("1\\.(7|8|12).*");
+		int y = box(g, w, 28 + rows * 18 + (!can ? 0 : hint ? 38 : 20 + PACK_ROWS * 15 + (packs.size() > PACK_ROWS ? 18 : 0)), "Shaders"), x = cw - w + 2;
+		for (int i = 0; i <= Project.SHADERS.length; i++) {
+			String name = i == 0 ? "None" : Project.SHADERS[i - 1];
+			final String id = i == 0 ? "" : name.toLowerCase(java.util.Locale.ROOT).replace(' ', '_');
+			btn(g, name, x + i % 2 * (col + 6), y + 22 + i / 2 * 18, col, 15, project().shader.equals(id), b -> shader(id));
+		}
+		if (!can) return;
+		int py = y + 28 + rows * 18;
+		if (hint) {
+			g.text("Want a full shader pack in the video?", x, py, Theme.TEXT, false);
+			g.text("Add the mod Iris to this version from", x, py + 11, Theme.MUTED, false);
+			g.text("Discover and pick your pack here.", x, py + 21, Theme.MUTED, false);
+			return;
+		}
+		g.text(packs.isEmpty() ? "Your shaderpacks folder is empty" : "Your shader packs", x, py, Theme.MUTED, false);
+		for (int i = 0; i < PACK_ROWS && packsPage * PACK_ROWS + i < packs.size(); i++) {
+			String file = packs.get(packsPage * PACK_ROWS + i);
+			final String id = "pack:" + file;
+			int ry = py + 12 + i * 15;
+			boolean on = project().shader.equals(id);
+			g.text(g.fit(file.replaceAll("\\.zip$", ""), w - 40), x, ry + 3, on ? 0xFFFFFFFF : Theme.MUTED, false);
+			toggle(g, x + w - 36, ry + 1, on ? 1 : 0);
+			hit(x, ry, x + w - 16, ry + 14, b -> shader(on ? "" : id));
+		}
+		if (packs.size() <= PACK_ROWS) return;
+		int by = py + 14 + PACK_ROWS * 15, pages = (packs.size() + PACK_ROWS - 1) / PACK_ROWS;
+		small(g, "step-back", x, by, "Previous page", b -> packsPage = (packsPage + pages - 1) % pages);
+		g.text(packsPage + 1 + " / " + pages, x + 20, by + 4, Theme.MUTED, false);
+		small(g, "step-forward", x + 52, by, "Next page", b -> packsPage = (packsPage + 1) % pages);
+	}
+
+	private void shader(String id) {
+		project().shader = id;
+		saved();
 	}
 
 	private void check(Gfx g, int x, int y, int w, String label, boolean on, Runnable run) {
@@ -994,6 +1098,11 @@ public class EditorPage extends Canvas {
 	@Override
 	public boolean onScroll(double sx, double sy, double amount) {
 		if (replay == null || export != null) return false;
+		if (box == MODS && canvasX(sx) > cw - 272 && canvasY(sy) < ch - PANEL) {
+			int pages = (mods.size() + MOD_ROWS * 2 - 1) / (MOD_ROWS * 2);
+			modsPage = Math.max(0, Math.min(pages - 1, modsPage + (amount > 0 ? -1 : 1)));
+			return true;
+		}
 		if (!watching && canvasY(sy) >= ch - PANEL) {
 			zoom(amount > 0 ? 0.8 : 1.25, videoAt(canvasX(sx)));
 			return true;

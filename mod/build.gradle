@@ -10,6 +10,7 @@ def obf = t.java != '25'
 // "lite" targets (Minecraft 1.14 - 1.21.10, 26.1) use the version-free code in src/core plus a small
 // per-version layer, and don't need Fabric API unless the target sets fabric_api.
 def lite = t.lite == 'true'
+// Minecraft 1.16.5 has its own complete set of folders in "layers", because src/client and src/common need Java 21
 def fapi = t.fabric_api_version != null && t.fabric_api_version != ''
 apply plugin: (obf ? 'net.fabricmc.fabric-loom-remap' : 'net.fabricmc.fabric-loom')
 
@@ -24,8 +25,16 @@ sourceSets {
 			java { srcDirs = ['src/core/java'] + t.src.split(',').collect { "src/${it}/java" } }
 			resources { srcDirs = ['src/core/resources'] + t.src.split(',').collect { "src/${it}/resources" } + (t.res ? t.res.split(',').collect { "src/${it}/resources" } : []) }
 		} else {
-			java { srcDirs = ['src/shared/java', 'src/common/java', 'src/client/java'] + t.src.split(',').collect { "src/${it}/java" } }
-			resources { srcDirs = ['src/shared/resources', 'src/common/resources', 'src/client/resources'] + t.src.split(',').collect { "src/${it}/resources" } }
+			def layers = t.layers ? t.layers.split(',').toList() : t.src.split(',').toList() + ['client', 'common', 'shared']
+			java { srcDirs = layers.collect { "src/${it}/java" } }
+			resources { srcDirs = layers.collect { "src/${it}/resources" } }
+			// a file in an earlier layer replaces the same file of a later one
+			def dirs = layers.collect { file("src/${it}/java") }
+			java.exclude { e ->
+				if (e.directory) return false
+				int own = dirs.findIndexOf { e.file.toPath().startsWith(it.toPath()) }
+				own > 0 && dirs.take(own).any { new File(it, e.relativePath.pathString).exists() }
+			}
 		}
 	}
 }
@@ -34,6 +43,7 @@ sourceSets {
 if (!lite) {
 	sourceSets {
 		devtest {
+			if (t.devtest) java.srcDirs = ["src/${t.devtest}/java"]
 			compileClasspath += sourceSets.main.compileClasspath + sourceSets.main.output
 			runtimeClasspath += sourceSets.main.runtimeClasspath
 		}
@@ -59,7 +69,7 @@ processResources {
 	filesMatching(['fabric.mod.json', '*.mixins.json']) { expand props }
 }
 
-tasks.withType(JavaCompile).configureEach { it.options.release = t.java as int }
+tasks.withType(JavaCompile).configureEach { it.options.release = it.name == 'compileDevtestJava' ? Math.max(21, t.java as int) : t.java as int }
 java {
 	sourceCompatibility = JavaVersion.toVersion(t.java)
 	targetCompatibility = JavaVersion.toVersion(t.java)

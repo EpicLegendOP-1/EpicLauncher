@@ -36,6 +36,8 @@ public final class Recording {
 	public static final class Meta {
 		public int format = FORMAT;
 		public String minecraft, world, player, uuid;
+		/** The address of the server; null in singleplayer. */
+		public String server;
 		public long started;
 		public int ticks;
 		public boolean pinned;

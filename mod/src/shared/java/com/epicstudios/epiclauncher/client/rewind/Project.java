@@ -8,7 +8,9 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.Iterator;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 /** Everything the player set up in the editor for one recording or clip. */
 public final class Project {
@@ -78,6 +80,14 @@ public final class Project {
 	public List<Part> parts;
 	public List<Key> keys = new ArrayList<Key>();
 	public List<Title> titles = new ArrayList<Title>();
+	/** Mods the player switched on or off for this video; the others are as recorded. */
+	public Map<String, Boolean> mods = new LinkedHashMap<String, Boolean>();
+	/** Menus and the mouse, as they were on screen. */
+	public boolean menus = true;
+	/** One of SHADERS in lower case, "pack:" and the name of a shader pack, or empty. */
+	public String shader = "";
+	/** Built in; mod/tools/looks.py makes their files. */
+	public static final String[] SHADERS = {"Vivid", "Cinematic", "Golden Hour", "Dreamy", "Moonlight", "Neon", "Vintage", "Noir", "Cartoon"};
 	public boolean hud = true, bars, fadeIn, fadeOut, fadeCuts;
 	public int tint;
 	public int size = 1, fps = 60, quality = 1;
@@ -129,6 +139,8 @@ public final class Project {
 	void repair(int ticks) {
 		if (keys == null) keys = new ArrayList<Key>();
 		if (titles == null) titles = new ArrayList<Title>();
+		if (shader == null) shader = "";
+		if (mods == null) mods = new LinkedHashMap<String, Boolean>();
 		sort();
 		if (parts == null) {
 			// an edit from an older version: one part, with the speed kept in the keyframes
