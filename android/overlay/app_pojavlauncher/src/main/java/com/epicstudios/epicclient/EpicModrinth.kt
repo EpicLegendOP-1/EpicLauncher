@@ -28,9 +28,12 @@ object EpicModrinth {
         }
         val query = "query=${encode(text)}&index=${if (text.isBlank()) "downloads" else "relevance"}&limit=30&offset=$offset&facets=${encode(facets.toString())}"
         return EpicNet.json("https://api.modrinth.com/v2/search?$query").getJSONArray("hits").objects().map {
-            Project(it.getString("project_id"), it.optString("slug"), it.getString("title"), it.optString("description"), it.optString("icon_url").ifEmpty { null }, it.optLong("downloads"), it.optString("author"))
+            Project(it.getString("project_id"), it.optString("slug"), it.getString("title"), warning(it.optString("slug")) + it.optString("description"), it.optString("icon_url").ifEmpty { null }, it.optLong("downloads"), it.optString("author"))
         }
     }
+
+    // The graphics layers on phones don't support them
+    private fun warning(slug: String) = if (slug == "iris" || "sodium" in slug || slug == "embeddium") "Can crash on phones. " else ""
 
     private fun encode(text: String) = URLEncoder.encode(text, "UTF-8")
 

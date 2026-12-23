@@ -189,6 +189,18 @@ object EpicMods {
         return true
     }
 
+    // What Epic Client remembers about an instance: whether its in-game mod is on, and the performance mods it added
+    private fun state(instance: EpicInstance) = runCatching { JSONObject(File(instance.dir, "epic.json").readText()) }.getOrDefault(JSONObject())
+    private fun saveState(instance: EpicInstance, change: (JSONObject) -> Unit) = attempt("state") {
+        instance.dir.mkdirs()
+        File(instance.dir, "epic.json").writeText(state(instance).also(change).toString())
+    }
+
+    fun isModOn(instance: EpicInstance): Boolean = state(instance).optBoolean("mod", true)
+    fun setModOn(instance: EpicInstance, on: Boolean) {
+        saveState(instance) { it.put("mod", on) }
+    }
+
     /**
      * Puts the right in-game mod, Fabric API and the performance mods into an instance before it starts.
      * The game still starts without them if anything here fails.
@@ -196,10 +208,15 @@ object EpicMods {
     fun prepare(instance: EpicInstance, online: Boolean, context: Context, status: (String) -> Unit) {
         val dir = modsDir(instance)
         val target = modFile(context, instance.key)
-        File(dir, OLD_FILE).delete() // up to 1.4.3 it was in the mods folder
-        File(dir, OLD_FILE + DISABLED).delete()
+        // Up to 1.4.3 it was in the mods folder. One that the player turned off there stays off.
+        val turnedOff = File(dir, OLD_FILE + DISABLED)
+        if (turnedOff.isFile) {
+            setModOn(instance, false)
+            turnedOff.delete()
+        }
+        File(dir, OLD_FILE).delete()
         val jar = jarFor(instance, context)
-        if (jar == null) {
+        if (jar == null || !isModOn(instance)) {
             target.delete()
             return
         }
@@ -233,8 +250,7 @@ object EpicMods {
 
     /** Each performance mod is added once per instance: one the player removes stays removed. */
     private fun performance(instance: EpicInstance, dir: File, status: (String) -> Unit) {
-        val stateFile = File(instance.dir, "epic.json")
-        val done = runCatching { JSONObject(stateFile.readText()).getJSONArray("performance").strings() }.getOrDefault(emptyList()).toMutableSet()
+        val done = state(instance).optJSONArray("performance")?.strings().orEmpty().toMutableSet()
         val todo = PERFORMANCE.filter { it.first !in done }
         if (todo.isEmpty()) return
         val have = list(instance).mapNotNull { it.id }
@@ -255,7 +271,7 @@ object EpicMods {
                 if (!added) continue // may come out later for this version
             }
             done += slug
-            attempt("state") { stateFile.writeText(JSONObject().put("performance", JSONArray(done)).toString()) }
+            saveState(instance) { it.put("performance", JSONArray(done)) }
         }
     }
 

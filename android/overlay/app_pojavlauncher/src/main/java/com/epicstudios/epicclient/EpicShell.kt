@@ -141,7 +141,7 @@ private fun EpicRail(page: EpicPage, onPage: (EpicPage) -> Unit) {
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
                         Icon(item.icon, null, Modifier.size(20.dp), tint = color)
-                        Text(item.title, color = color, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.labelSmall)
+                        Text(if (item == EpicPage.Mods) "Mods" else item.title, color = color, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.labelSmall)
                     }
                 }
             }

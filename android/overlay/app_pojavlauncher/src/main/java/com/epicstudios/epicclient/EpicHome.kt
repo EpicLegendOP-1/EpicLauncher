@@ -24,6 +24,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import net.kdt.pojavlaunch.R
 import java.util.Calendar
 
@@ -177,6 +178,6 @@ internal fun EpicInstanceIcon(instance: EpicInstance, modifier: Modifier = Modif
         modifier.clip(RoundedCornerShape(10.dp)).background(Brush.linearGradient(listOf(color, color.copy(alpha = 0.55f)))),
         contentAlignment = Alignment.Center
     ) {
-        Text(instance.minecraft.removePrefix("1.").take(5), color = androidx.compose.ui.graphics.Color.White, maxLines = 1, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
+        Text(instance.minecraft.removePrefix("1.").take(6), color = androidx.compose.ui.graphics.Color.White, maxLines = 1, style = MaterialTheme.typography.labelSmall, fontSize = if (instance.minecraft.removePrefix("1.").length > 5) 9.sp else 11.sp, letterSpacing = 0.sp, fontWeight = FontWeight.Bold)
     }
 }

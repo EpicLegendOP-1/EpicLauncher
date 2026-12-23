@@ -161,19 +161,25 @@ private fun EpicModList(instance: EpicInstance, modifier: Modifier = Modifier) {
     val context = LocalContext.current
     val mods by produceState<List<EpicMods.Mod>?>(null, instance.key) { value = withContext(Dispatchers.IO) { EpicMods.list(instance) } }
     val recommended = instance.loader.runsFabricMods && remember(instance) { EpicMods.isRecommended(instance.minecraft, context) }
+    var on by remember(instance) { mutableStateOf(EpicMods.isModOn(instance)) }
     LazyColumn(modifier.fillMaxHeight(), contentPadding = PaddingValues(bottom = 14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         item {
             EpicCard(Modifier.fillMaxWidth()) {
                 Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     Icon(Icons.Rounded.RocketLaunch, null, Modifier.size(26.dp), tint = MaterialTheme.colorScheme.primary)
                     Column(Modifier.weight(1f)) {
-                        Text(if (recommended) "Epic Client is in this instance" else "Without the Epic Client mods", style = MaterialTheme.typography.titleSmall)
+                        Text(if (!recommended) "Without the Epic Client mods" else if (on) "Epic Client is in this instance" else "Epic Client is off in this instance", style = MaterialTheme.typography.titleSmall)
                         Text(
                             if (recommended) "In a world, tap the settings icon at the top middle, then Mods, to turn on FPS, keystrokes, zoom and more than 100 others."
                             else "They need Fabric and a Minecraft version marked Recommended.",
                             color = epicMuted(), style = MaterialTheme.typography.bodySmall
                         )
                     }
+                    if (recommended) Switch(on, {
+                        on = it
+                        EpicMods.setModOn(instance, it)
+                        EpicSound.play(if (it) EpicSound.Sound.On else EpicSound.Sound.Off)
+                    })
                 }
             }
         }
