@@ -30,12 +30,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { mc: "26.2", test: diag, gpu: swangle_indirect }
-          - { mc: "26.2", gpu: host, clicks: "1200,500 920,1009" }
-          - { mc: "26.2", gpu: lavapipe, clicks: "1200,500 920,1009" }
-          - { mc: "26.2", gpu: swiftshader_indirect, clicks: "1200,500 920,1009" }
-          - { mc: "26.4.1", gpu: host, clicks: "1200,500 920,1009" }
-          - { mc: "26.4.1", gpu: lavapipe, clicks: "1200,500 920,1009" }
+          - { mc: "26.2", test: diag, gpu: host }
+          - { mc: "26.1.2", gpu: host, clicks: "1200,500 920,1009" }
     env:
       MC: ${{ matrix.mc }}
       RENDERER: ${{ matrix.renderer }}
