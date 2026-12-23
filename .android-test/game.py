@@ -7,6 +7,7 @@ OLD = MC in ('1.7.10', '1.8.9', '1.12.2')
 sh('settings put global hide_error_dialogs 1; settings put secure immersive_mode_confirmations confirmed')
 sh(f'am start -W -n {APP}/net.kdt.pojavlaunch.TestStorageActivity'); time.sleep(20); shot('launcher')
 extra = f" -e renderer {os.environ['RENDERER']}" if os.environ.get('RENDERER') else ''
+if os.environ.get('ANGLE'): extra += ' -e angle 1'
 print(sh(f'am start -n {APP}/com.epicstudios.epicclient.EpicActivity -e epic_test {MC}{extra}'))
 for i in range(90):
     time.sleep(5)
