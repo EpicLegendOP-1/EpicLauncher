@@ -25,9 +25,9 @@ for i in range(60):
     if 'MainActivity' in sh('dumpsys activity activities | grep topResumedActivity'): break
     if i % 10 == 9: shot('starting')
 time.sleep(100); shot('title'); dump()
-def touch(x, y): sh(f'input touchscreen swipe {x} {y} {x} {y} 120'); time.sleep(5)
-touch(1200, 500); shot('create'); touch(920, 1009); time.sleep(60); shot('world')
-touch(1200, 20); time.sleep(3); shot('menu-controls'); dump()
+def touch(x, y): sh(f'input touchscreen swipe {x} {y} {x} {y} 200'); time.sleep(6)
+touch(1200, 500); shot('create'); touch(920, 1009); touch(920, 1009); time.sleep(60); shot('world')
+touch(1265, 30); time.sleep(3); shot('menu-controls'); dump()
 for t in ('Mods', 'Appearance', 'Game'): tap(t); time.sleep(3); shot('menu-' + t)
 tap('Mods'); time.sleep(2); tap('Open'); time.sleep(6); shot('mods-menu')
-sh('input keyevent 4'); time.sleep(3); touch(1200, 20); time.sleep(2); tap('Edit'); time.sleep(4); shot('editor')
+sh('input keyevent 4'); time.sleep(3); touch(1265, 30); time.sleep(2); tap('Edit'); time.sleep(4); shot('editor')
