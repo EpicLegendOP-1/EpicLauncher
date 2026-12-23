@@ -16,7 +16,7 @@
     <string name="epic_open_mods_menu">Open the Epic Client mods</string>
     <string name="epic_mods_menu_hint">Turn mods on, change their settings and move them around the screen.</string>
     <string name="epic_mods_menu_join">Join a world or server first, then you can open the mods here.</string>
-    <string name="epic_mods_menu_missing">The Epic Client mods need Fabric on Minecraft 1.21.11 or 26.1 and newer.</string>
+    <string name="epic_mods_menu_missing">The Epic Client mods need Fabric and a Minecraft version marked Recommended.</string>
     <string name="epic_mods_installed">Mods in this instance</string>
     <string name="epic_mods_restart">Restart Minecraft to apply your changes</string>
     <string name="epic_mods_none">No mods installed yet.</string>
@@ -25,4 +25,5 @@
     <string name="epic_icon_opacity">Settings icon opacity</string>
     <string name="epic_show_fps">Show FPS next to the settings icon</string>
     <string name="epic_appearance_hint">Themes for the in-game mods and HUD are in Mods, Open the Epic Client mods, Appearance.</string>
+    <string name="epic_recommended">Recommended: Epic Client</string>
 </resources>

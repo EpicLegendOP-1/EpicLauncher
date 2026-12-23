@@ -79,6 +79,7 @@ object EpicMods {
     @Volatile
     private var jars: List<Jar>? = null
 
+    @Synchronized
     private fun jars(context: Context): List<Jar> = jars ?: run {
         context.assets.list(JARS).orEmpty().filter { it.endsWith(".jar") }.mapNotNull { name ->
             runCatching {
@@ -130,6 +131,10 @@ object EpicMods {
         if (listOf(ModLoader.FABRIC, ModLoader.QUILT, ModLoader.LEGACY_FABRIC).none { info.hasLoader(it) }) return null
         return jars(context).find { inRange(it.range, info.minecraftVersion) }
     }
+
+    /** Does the full Epic Client (mods menu, HUD, Epic Rewind) exist for this Minecraft version? */
+    fun isRecommended(minecraft: String, context: Context = GlobalContext): Boolean =
+        jars(context).any { it.hasClient && inRange(it.range, minecraft) }
 
     fun modsDir(version: Version): File = VersionFolders.MOD.getDir(version.getGameDir())
 

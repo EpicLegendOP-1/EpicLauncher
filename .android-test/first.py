@@ -4,7 +4,7 @@ from ui import *
 MC = '1.21.11'
 def get(u): return json.load(urllib.request.urlopen(urllib.request.Request(u, headers={'User-Agent': 'epic-test'})))
 base = f'/sdcard/Android/data/{APP}/files/.minecraft'
-sh('settings put secure immersive_mode_confirmations confirmed')
+sh('settings put global hide_error_dialogs 1; settings put secure immersive_mode_confirmations confirmed')
 START = f'am start -W -n {APP}/com.movtery.zalithlauncher.ui.activities.SplashActivity'
 sh(START); time.sleep(6); shot('start')
 tap('Install'); time.sleep(20); shot('main'); dump()
