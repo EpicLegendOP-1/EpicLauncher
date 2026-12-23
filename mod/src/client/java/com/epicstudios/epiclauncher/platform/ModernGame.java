@@ -1,5 +1,7 @@
 package com.epicstudios.epiclauncher.platform;
 
+import com.epicstudios.epiclauncher.client.rewind.Playback;
+import com.epicstudios.epiclauncher.client.rewind.Seen;
 import com.epicstudios.epiclauncher.EpicLauncherMod;
 import com.epicstudios.epiclauncher.client.EpicClient;
 import com.epicstudios.epiclauncher.client.Game;
@@ -144,26 +146,33 @@ public final class ModernGame extends Game {
 
 	@Override public boolean windowActive() { return mc.isWindowActive(); }
 
-	@Override public int fps() { return mc.getFps(); }
+	@Override public int fps() { return Seen.or(Seen.FPS, mc.getFps()); }
 
 	@Override public int ping() {
+		if (Seen.now != null) return Seen.or(Seen.PING, 0);
 		if (mc.getConnection() == null || mc.player == null) return 0;
 		PlayerInfo i = mc.getConnection().getPlayerInfo(mc.player.getUUID());
 		return i == null ? 0 : i.getLatency();
 	}
 
-	@Override public int players() { return mc.getConnection() == null ? 0 : mc.getConnection().getOnlinePlayers().size(); }
+	@Override public int players() {
+		return Seen.now != null ? Seen.or(Seen.PLAYERS, 0) : mc.getConnection() == null ? 0 : mc.getConnection().getOnlinePlayers().size();
+	}
 
-	@Override public boolean singleplayer() { return mc.getSingleplayerServer() != null; }
+	@Override public boolean singleplayer() {
+		return Playback.active() != null ? Playback.active().recording.meta.server == null : mc.getSingleplayerServer() != null;
+	}
 
 	@Override public String server() {
+		if (Playback.active() != null) return Playback.active().recording.meta.server;
 		ServerData d = mc.getCurrentServer();
 		return d == null ? null : d.ip;
 	}
 
 	@Override public String world() {
-		ServerData s = mc.getCurrentServer();
-		if (s != null) return s.ip;
+		String s = server();
+		if (s != null) return s;
+		if (Playback.active() != null) return Playback.active().recording.meta.world;
 		return mc.getSingleplayerServer() == null ? "world" : mc.getSingleplayerServer().getWorldData().getLevelName();
 	}
 

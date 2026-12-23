@@ -33,7 +33,10 @@ public class MinecraftMixin {
 	@Inject(method = "setScreen", at = @At("HEAD"), cancellable = true)
 	private void epic$noScreens(Screen screen, CallbackInfo ci) {
 		LegacyReplay r = LegacyReplay.active();
-		if (r != null && r.blocksScreen(screen instanceof PageScreen ? ((PageScreen) screen).page : screen)) ci.cancel();
+		if (r != null && r.blocksScreen(screen instanceof PageScreen ? ((PageScreen) screen).page : screen)) {
+			r.offer(screen);
+			ci.cancel();
+		}
 	}
 
 	/** Cleaning the memory takes long, and a replay changes worlds often. */

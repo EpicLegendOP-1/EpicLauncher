@@ -5,6 +5,7 @@ import com.epicstudios.epiclauncher.client.Game;
 import com.epicstudios.epiclauncher.client.Key;
 import com.epicstudios.epiclauncher.client.Module;
 import com.epicstudios.epiclauncher.client.Setting;
+import com.epicstudios.epiclauncher.client.rewind.Seen;
 import com.epicstudios.epiclauncher.client.Waypoints;
 import com.epicstudios.epiclauncher.client.ui.WaypointsPage;
 import java.util.Locale;
@@ -32,6 +33,7 @@ public final class VisualMods {
 
 		/** Called once per frame with the normal field of view. */
 		public float fov(float fov) {
+			if (Seen.now != null) return fov / Math.max(1, Seen.now[Seen.ZOOM]);
 			if (!enabled()) return fov;
 			boolean on = active();
 			if (!on) extra = 1;
@@ -48,6 +50,11 @@ public final class VisualMods {
 			if (!active() || !scroll.on()) return false;
 			extra = Math.max(0.4, Math.min(12, extra * (y > 0 ? 1.15 : 1 / 1.15)));
 			return true;
+		}
+
+		/** How much closer everything looks right now; 1 is normal. */
+		public float factor() {
+			return enabled() ? (float) current : 1;
 		}
 
 		public double mouse() {
@@ -98,6 +105,13 @@ public final class VisualMods {
 		public void leaveWorld() { set(false); }
 
 		public boolean active() { return active; }
+
+		/** Lets a replay turn the camera the way it was turned in the recording. */
+		public void replay(boolean on, float yaw, float pitch) {
+			active = on;
+			this.yaw = yaw;
+			this.pitch = pitch;
+		}
 
 		/** Takes the mouse movement that would have turned the player. */
 		public void turn(double dx, double dy) {

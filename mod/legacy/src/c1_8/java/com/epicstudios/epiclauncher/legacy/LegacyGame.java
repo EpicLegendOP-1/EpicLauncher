@@ -5,7 +5,9 @@ import com.epicstudios.epiclauncher.client.Game;
 import com.epicstudios.epiclauncher.client.Key;
 import com.epicstudios.epiclauncher.client.Modules;
 import com.epicstudios.epiclauncher.client.Page;
+import com.epicstudios.epiclauncher.client.rewind.Playback;
 import com.epicstudios.epiclauncher.client.rewind.Rewind;
+import com.epicstudios.epiclauncher.client.rewind.Seen;
 import com.epicstudios.epiclauncher.legacy.mixin.CameraAccessor;
 import com.epicstudios.epiclauncher.legacy.mixin.InteractionAccessor;
 import com.epicstudios.epiclauncher.legacy.mixin.ClientTickAccessor;
@@ -136,26 +138,28 @@ public final class LegacyGame extends Game {
 
 	@Override public boolean windowActive() { return Display.isActive(); }
 
-	@Override public int fps() { return MinecraftClient.getCurrentFps(); }
+	@Override public int fps() { return Seen.or(Seen.FPS, MinecraftClient.getCurrentFps()); }
 
 	@Override public int ping() {
+		if (Seen.now != null) return Seen.or(Seen.PING, 0);
 		if (mc().getNetworkHandler() == null || player() == null) return 0;
 		PlayerListEntry e = mc().getNetworkHandler().getPlayerListEntry(player().getUuid());
 		return e == null ? 0 : e.getLatency();
 	}
 
-	@Override public int players() { return mc().getNetworkHandler() == null ? 0 : mc().getNetworkHandler().getPlayerList().size(); }
+	@Override public int players() { return Seen.now != null ? Seen.or(Seen.PLAYERS, 0) : mc().getNetworkHandler() == null ? 0 : mc().getNetworkHandler().getPlayerList().size(); }
 
-	@Override public boolean singleplayer() { return mc().getServer() != null; }
+	@Override public boolean singleplayer() { return Playback.active() != null ? Playback.active().recording.meta.server == null : mc().getServer() != null; }
 
 	@Override public String server() {
+		if (Playback.active() != null) return Playback.active().recording.meta.server;
 		ServerInfo s = mc().getCurrentServerEntry();
 		return s == null || singleplayer() ? null : s.address;
 	}
 
 	@Override public String world() {
 		String s = server();
-		return s != null ? s : singleplayer() ? mc().getServer().getLevelName() : "world";
+		return s != null ? s : Playback.active() != null ? Playback.active().recording.meta.world : singleplayer() ? mc().getServer().getLevelName() : "world";
 	}
 
 	@Override public String pack() {

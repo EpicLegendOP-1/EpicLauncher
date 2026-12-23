@@ -11,18 +11,23 @@ import io.netty.channel.ChannelInboundHandlerAdapter;
 import io.netty.channel.ChannelPipeline;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.List;
 import java.util.UUID;
 import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.gui.screen.ingame.HandledScreen;
 import net.minecraft.client.network.ServerInfo;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.player.ClientPlayerEntity;
+import net.minecraft.inventory.slot.Slot;
 import net.minecraft.item.ItemStack;
 import net.minecraft.network.ClientConnection;
 import net.minecraft.network.NetworkSide;
 import net.minecraft.network.NetworkState;
 import net.minecraft.network.Packet;
 import net.minecraft.network.packet.s2c.play.CustomPayloadS2CPacket;
+import net.minecraft.screen.ScreenHandler;
 import net.minecraft.util.PacketByteBuf;
 
 /** Records what the server sends and what the player does. */
@@ -132,6 +137,33 @@ public final class LegacyRecorder extends Session {
 		}
 	}
 
+	private Object menu;
+	private final List<ItemStack> menuSeen = new ArrayList<ItemStack>();
+
+	@Override
+	protected void menuItems(Object screen) throws IOException {
+		if (!(screen instanceof HandledScreen)) return;
+		ScreenHandler m = ((HandledScreen) screen).screenHandler;
+		if (m != menu) menuSeen.clear();
+		menu = m;
+		for (int i = -1; i < m.slots.size(); i++) {
+			ItemStack now = i < 0 ? MinecraftClient.getInstance().player.inventory.getCursorStack() : ((Slot) m.slots.get(i)).getStack();
+			if (menuSeen.size() == i + 1) menuSeen.add(null);
+			else if (ItemStack.equalsAll(menuSeen.get(i + 1), now)) continue;
+			menuSeen.set(i + 1, now == null ? null : Old.copy(now));
+			menuItem(i, bytes(now));
+		}
+	}
+
+	private static byte[] bytes(ItemStack s) {
+		PacketByteBuf buf = new PacketByteBuf(Unpooled.buffer());
+		buf.writeItemStack(s);
+		byte[] b = new byte[buf.readableBytes()];
+		buf.readBytes(b);
+		buf.release();
+		return b;
+	}
+
 	private void sample(ClientPlayerEntity p) throws IOException {
 		boolean all = seenPlayer != p;
 		seenPlayer = p;
@@ -140,12 +172,7 @@ public final class LegacyRecorder extends Session {
 			ItemStack now = p.inventory.getInvStack(SLOTS[i]);
 			if (!all && ItemStack.equalsAll(seen[i], now)) continue;
 			seen[i] = Old.copy(now);
-			PacketByteBuf buf = new PacketByteBuf(Unpooled.buffer());
-			buf.writeItemStack(now);
-			byte[] b = new byte[buf.readableBytes()];
-			buf.readBytes(b);
-			buf.release();
-			item(SLOTS[i], b);
+			item(SLOTS[i], bytes(now));
 		}
 		Sample s = new Sample();
 		float fw = p.input.movementForward, side = p.input.movementSideways;

@@ -1,6 +1,8 @@
 package com.epicstudios.epiclauncher.client.rewind;
 
+import com.epicstudios.epiclauncher.Gfx;
 import com.epicstudios.epiclauncher.client.Game;
+import com.epicstudios.epiclauncher.client.Module;
 import com.epicstudios.epiclauncher.client.Modules;
 import com.epicstudios.epiclauncher.client.Page;
 import java.io.BufferedInputStream;
@@ -17,7 +19,7 @@ import java.util.zip.GZIPInputStream;
  */
 public abstract class Playback {
 	/** Entry types in data.bin.gz. */
-	public static final int PACKET = 0, TICK = 1, ITEM = 2, EVENT = 3;
+	public static final int PACKET = 0, TICK = 1, ITEM = 2, EVENT = 3, NUMBERS = 4, MODS = 5, LOOKS = 6, SCREEN = 7, MOUSE = 8, TAPE = 9, MENU_ITEM = 10;
 
 	private static Playback active;
 
@@ -107,13 +109,23 @@ public abstract class Playback {
 
 	protected abstract float ownFov();
 
-	protected abstract void view(boolean firstPerson, float yaw, float pitch);
+	/** 0 first person, 1 from behind, 2 from the front. */
+	protected abstract void view(int perspective, float yaw, float pitch);
 
 	/** The player's eyes. */
 	protected abstract double[] eye(float partial);
 
 	/** How far the camera can go from the eyes to this point before a block is in the way, 0 to 1. */
 	protected abstract double room(double[] eye, double[] to, double distance);
+
+	/** Opens a Minecraft screen of this kind (see Rewind.screenKind) for drawScreen, or closes it when "kind" is empty. */
+	protected abstract void showScreen(String kind);
+
+	/** Puts an item into a slot of the open container; -1 is the mouse. */
+	protected abstract void menuItem(int slot, byte[] data) throws IOException;
+
+	/** Draws the screen opened by showScreen. Returns false when it could not be made. */
+	protected abstract boolean drawScreen(Gfx g, int mouseX, int mouseY);
 
 	/** Puts back what the replay changed. */
 	protected abstract void restore();
@@ -125,6 +137,12 @@ public abstract class Playback {
 		ended = false;
 		tick = -1;
 		prev = cur = null;
+		numbers = null;
+		Seen.now = null;
+		mods = null;
+		looks = nextLooks = null;
+		screen = "";
+		tape = null;
 		connect();
 	}
 
@@ -143,6 +161,8 @@ public abstract class Playback {
 		disconnect();
 		restore();
 		active = null;
+		Seen.now = null;
+		Modules.FREELOOK.replay(false, 0, 0);
 		if (Modules.HITBOXES.enabled()) Modules.HITBOXES.onEnable();
 	}
 
@@ -168,6 +188,13 @@ public abstract class Playback {
 					cur = Sample.read(in);
 					if (prev == null) prev = cur;
 					tick++;
+					looks = nextLooks;
+					nextLooks = null;
+					Seen.show(numbers);
+					lastX = mouseX;
+					lastY = mouseY;
+					mouseX = nextX;
+					mouseY = nextY;
 					applySample();
 					return true;
 				} else if (type == ITEM) {
@@ -179,6 +206,39 @@ public abstract class Playback {
 					long pos = in.readLong();
 					int data = in.readInt();
 					if (!seeking() && inWorld()) event(event, pos, data);
+				} else if (type == NUMBERS) {
+					if (numbers == null) numbers = new float[Seen.COUNT];
+					for (int n = in.readUnsignedByte(); n > 0; n--) {
+						int i = in.readUnsignedByte();
+						float v = in.readFloat();
+						if (i < numbers.length) numbers[i] = v;
+					}
+				} else if (type == MODS) {
+					mods = new HashSet<String>();
+					for (int n = in.readUnsignedShort(); n > 0; n--) mods.add(in.readUTF());
+				} else if (type == LOOKS) {
+					nextLooks = new float[in.readUnsignedByte() * 3];
+					for (int i = 0; i < nextLooks.length; i++) nextLooks[i] = in.readFloat();
+				} else if (type == SCREEN) {
+					screen = in.readUTF();
+					tape = null;
+					nextX = -1;
+					if (inWorld()) showScreen(screen.startsWith("epic:") ? "" : screen);
+				} else if (type == MOUSE) {
+					nextX = in.readFloat();
+					nextY = in.readFloat();
+					if (mouseX < 0) {
+						mouseX = nextX;
+						mouseY = nextY;
+					}
+				} else if (type == TAPE) {
+					tapeW = in.readUnsignedShort();
+					tapeH = in.readUnsignedShort();
+					tape = bytes();
+				} else if (type == MENU_ITEM) {
+					int slot = in.readShort();
+					byte[] b = bytes();
+					if (inWorld()) menuItem(slot, b);
 				} else return end();
 			}
 		} catch (IOException e) {
@@ -257,7 +317,107 @@ public abstract class Playback {
 		this.partial = partial;
 		if (cur == null || !inWorld()) return;
 		// 20 samples a second would look choppy, so the view turns smoothly between them
-		view(pose(partial).mode == Project.PLAYER, turn(partial, prev.yaw, cur.yaw), prev.pitch + (cur.pitch - prev.pitch) * partial);
+		float yaw = turn(partial, prev.yaw, cur.yaw), pitch = prev.pitch + (cur.pitch - prev.pitch) * partial;
+		boolean own = pose(partial).mode == Project.PLAYER, free = own && Seen.now != null && Seen.now[Seen.FREELOOK] > 0;
+		float[] l = own ? look(partial, yaw, pitch, free) : null;
+		Modules.FREELOOK.replay(free, l == null ? yaw : l[0], l == null ? pitch : l[1]);
+		if (l != null && !free) {
+			yaw = l[0];
+			pitch = l[1];
+		}
+		view(own ? Seen.or(Seen.PERSPECTIVE, 0) : 1, yaw, pitch);
+	}
+
+	/** Where the camera looked at this moment between two ticks: the frames of the recording say more than the ticks. */
+	private float[] look(float t, float yaw, float pitch, boolean free) {
+		float[] l = looks;
+		if (l == null || l.length < 3) return free ? new float[] {Modules.FREELOOK.yaw(), Modules.FREELOOK.pitch()} : null;
+		float t0 = 0, y0 = free ? l[1] : prev.yaw, p0 = free ? l[2] : prev.pitch;
+		for (int i = 0; i <= l.length; i += 3) {
+			boolean last = i == l.length;
+			float t1 = last ? 1 : l[i], y1 = last ? free ? y0 : cur.yaw : l[i + 1], p1 = last ? free ? p0 : cur.pitch : l[i + 2];
+			if (t <= t1 || last) {
+				float k = t1 - t0 < 0.001f ? 1 : Math.min(1, (t - t0) / (t1 - t0));
+				return new float[] {turn(k, y0, y1), p0 + (p1 - p0) * k};
+			}
+			t0 = t1;
+			y0 = y1;
+			p0 = p1;
+		}
+		return null;
+	}
+
+	// ---- the HUD of the recording ----
+
+	private float[] numbers;
+	/** Ids of the mods that were on; null in recordings from before 1.4.2. */
+	private Set<String> mods;
+	private float[] looks, nextLooks;
+	private String screen = "";
+	private byte[] tape;
+	private int tapeW, tapeH;
+	private float mouseX = -1, mouseY, lastX = -1, lastY, nextX = -1, nextY;
+
+	/** Mods that can be seen in a video; the others keep the player's own setting. */
+	static boolean visible(Module m) {
+		return m != Modules.ZOOM && m != Modules.FREELOOK && (m.category == Module.Category.HUD || m.category == Module.Category.VISUAL);
+	}
+
+	public final boolean shows(Module m) {
+		if (!visible(m)) return m.switchedOn();
+		Boolean own = project.mods.get(m.id);
+		return own != null ? own : mods == null ? m.switchedOn() : mods.contains(m.id);
+	}
+
+	/** False while the HUD editor is open in the recording, because its own picture has all boxes. */
+	public final boolean showsMods() {
+		return !project.menus || !screen.startsWith("epic:") || !screen.endsWith("hud") || tape == null;
+	}
+
+	/** See Stats.held. */
+	public final boolean held(int bit) {
+		if (cur == null) return false;
+		return bit < 16 ? cur.has(1 << bit) : (Seen.or(Seen.BUTTONS, 0) >> bit - 16 & 1) != 0;
+	}
+
+	/** The menu that was open, with the mouse. */
+	public final void drawScreen(Gfx g) {
+		if (!project.menus || screen.isEmpty()) return;
+		float x = lastX < 0 || mouseX < 0 ? mouseX : lastX + (mouseX - lastX) * partial, y = lastX < 0 ? mouseY : lastY + (mouseY - lastY) * partial;
+		x *= g.width();
+		y *= g.height();
+		g.layer();
+		if (screen.startsWith("epic:")) {
+			if (tape == null) return;
+			if (!screen.contains("clear")) g.gradient(0, 0, g.width(), g.height(), 0x90101010, 0xB0101010);
+			g.push(0, 0, g.width() / (float) Math.max(1, tapeW));
+			try {
+				Tape.play(tape, g);
+			} catch (IOException e) {
+				warn("menu", e);
+			}
+			g.pop();
+		} else {
+			try {
+				if (!drawScreen(g, (int) x, (int) y)) {
+					g.gradient(0, 0, g.width(), g.height(), 0xC0101010, 0xD0101010);
+					String title = screen.substring(screen.indexOf(':') + 1);
+					g.centeredText(title, g.width() / 2, g.height() / 2 - 4, 0xFFFFFFFF);
+				}
+			} catch (RuntimeException e) {
+				warn("screen " + screen, e);
+			}
+		}
+		if (mouseX < 0) return;
+		g.layer();
+		g.push(x, y, 0.75f);
+		for (int i = 0; i < 10; i++) {
+			g.fill(0, i, i + 2, i + 1, 0xFF000000);
+			if (i > 0 && i < 9) g.fill(1, i, i + 1, i + 1, 0xFFFFFFFF);
+		}
+		g.fill(0, 10, 4, 12, 0xFF000000);
+		g.fill(1, 9, 3, 11, 0xFFFFFFFF);
+		g.pop();
 	}
 
 	/** The field of view while a replay is open. */
@@ -270,7 +430,7 @@ public abstract class Playback {
 
 	/** True when Minecraft's HUD should not be drawn. */
 	public final boolean hidesHud() {
-		return !project.hud || pose(partial).mode != Project.PLAYER;
+		return !project.hud || pose(partial).mode != Project.PLAYER || Seen.or(Seen.HIDDEN, 0) != 0;
 	}
 
 	/** Screens the replayed packets try to open are ignored. */

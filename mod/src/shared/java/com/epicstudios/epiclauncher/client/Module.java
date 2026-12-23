@@ -1,5 +1,6 @@
 package com.epicstudios.epiclauncher.client;
 
+import com.epicstudios.epiclauncher.client.rewind.Playback;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -40,7 +41,14 @@ public class Module {
 		this.enabled = onByDefault;
 	}
 
+	/** True when the mod is on. A replay shows the mods that were on in the recording, or that were picked in its editor. */
 	public boolean enabled() {
+		Playback r = Playback.active();
+		return r == null ? enabled : r.shows(this);
+	}
+
+	/** What the player chose in the menu. */
+	public boolean switchedOn() {
 		return enabled;
 	}
 

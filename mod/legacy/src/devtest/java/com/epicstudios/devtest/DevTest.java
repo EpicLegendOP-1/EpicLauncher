@@ -80,6 +80,8 @@ public class DevTest implements ClientModInitializer {
 			case "hudedit": Game.I.show(new HudEditor(null)); break;
 			case "rewinds": Game.I.show(new RewindListPage(null)); break;
 			case "close": mc.setScreen(null); break;
+			case "inv": mc.setScreen(new net.minecraft.client.gui.screen.ingame.SurvivalInventoryScreen(mc.player)); break;
+			case "pause": mc.setScreen(new net.minecraft.client.gui.screen.GameMenuScreen()); break;
 			case "on": for (Module m : Modules.ALL) if (a[1].equals("all") || m.id.equals(a[1])) m.setEnabled(true); break;
 			case "off": for (Module m : Modules.ALL) if (a[1].equals("all") && !m.id.equals("rewind") || m.id.equals(a[1])) m.setEnabled(false); break;
 			case "chat": mc.player.sendChatMessage("/" + String.join(" ", java.util.Arrays.copyOfRange(a, 1, a.length))); break;

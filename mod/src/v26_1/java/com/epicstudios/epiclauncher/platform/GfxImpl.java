@@ -1,5 +1,6 @@
 package com.epicstudios.epiclauncher.platform;
 
+import net.minecraft.client.gui.screens.Screen;
 import com.epicstudios.epiclauncher.Gfx;
 import java.util.HashMap;
 import java.util.Map;
@@ -69,4 +70,7 @@ public final class GfxImpl implements Gfx {
 	@Override public int width() { return g.guiWidth(); }
 
 	@Override public int height() { return g.guiHeight(); }
+
+	/** Draws a whole Minecraft screen, as if the mouse was at that point. */
+	public void screen(Screen s, int mouseX, int mouseY) { s.extractRenderStateWithTooltipAndSubtitles(g, mouseX, mouseY, 0); }
 }

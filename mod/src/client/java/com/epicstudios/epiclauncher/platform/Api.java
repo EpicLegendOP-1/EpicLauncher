@@ -1,5 +1,6 @@
 package com.epicstudios.epiclauncher.platform;
 
+import net.minecraft.client.gui.screens.ChatScreen;
 import com.epicstudios.epiclauncher.Bridge;
 import com.mojang.authlib.minecraft.UserApiService;
 import java.util.Optional;
@@ -95,6 +96,12 @@ public final class Api {
 			return false;
 		});
 	}
+
+	public static Screen chat(String text) { return new ChatScreen(text, false); }
+
+	public static void open(Screen s, int width, int height) { s.init(width, height); }
+
+	public static void resize(Screen s, int width, int height) { s.resize(width, height); }
 
 	public static User user(Bridge.Credentials c, UUID uuid, String token) { return new User(c.name(), uuid, token, Optional.empty(), Optional.empty()); }
 

@@ -25,6 +25,8 @@ final class Old {
 	/** Mods about things this version doesn't have: menu blur, the Darkness effect. */
 	static final List<String> MISSING = Arrays.asList("noblur", "nodarkness");
 
+	static final ItemStack EMPTY = ItemStack.EMPTY;
+
 	/** Hotbar, armor and offhand, numbered like in the player's inventory. */
 	static final int[] SLOTS = {0, 1, 2, 3, 4, 5, 6, 7, 8, 36, 37, 38, 39, 40};
 

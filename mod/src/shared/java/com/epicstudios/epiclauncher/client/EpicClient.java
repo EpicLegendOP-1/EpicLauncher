@@ -2,7 +2,9 @@ package com.epicstudios.epiclauncher.client;
 
 import com.epicstudios.epiclauncher.Gfx;
 import com.epicstudios.epiclauncher.Watermark;
+import com.epicstudios.epiclauncher.client.rewind.Playback;
 import com.epicstudios.epiclauncher.client.rewind.Rewind;
+import com.epicstudios.epiclauncher.client.rewind.Session;
 import com.epicstudios.epiclauncher.client.ui.HudEditor;
 
 /** Runs the mods and draws the HUD. The code for each Minecraft version calls these methods. */
@@ -33,7 +35,11 @@ public final class EpicClient {
 			saveTimer = 0;
 			ClientConfig.saveIfChanged();
 		}
-		if (Rewind.playing()) return;
+		if (Rewind.playing()) {
+			// only what the HUD needs; nothing may chat, beep or press keys in a replay
+			if (Game.I.inWorld()) for (Module m : Modules.ALL) if (m instanceof HudModule && m.keys.isEmpty() && m.enabled()) m.tick();
+			return;
+		}
 		if (!Game.I.inWorld()) {
 			if (inWorld) {
 				inWorld = false;
@@ -51,6 +57,21 @@ public final class EpicClient {
 		for (Module m : Modules.ALL) if (m.enabled()) m.tick();
 	}
 
+	/** The mods and menus the player saw when this was recorded. */
+	private static void drawReplay(Gfx g, Playback r) {
+		if (r.hidesHud()) return;
+		if (r.showsMods()) {
+			if (Modules.WAYPOINTS.enabled()) Modules.WAYPOINTS.draw(g);
+			if (Modules.CROSSHAIR.enabled()) Modules.CROSSHAIR.draw(g);
+			for (Module m : Modules.ALL) {
+				if (m == Modules.REWIND || !m.enabled()) continue;
+				if (m.hasOverlay()) m.overlay(g);
+				if (m instanceof HudModule) ((HudModule) m).render(g, false);
+			}
+		}
+		r.drawScreen(g);
+	}
+
 	/** Every chat line the server sends, as plain text. */
 	public static void chat(String text) {
 		if (Rewind.playing()) return;
@@ -59,7 +80,14 @@ public final class EpicClient {
 	}
 
 	public static void drawHud(Gfx g) {
-		if (!Game.I.inWorld() || Game.I.hudHidden() || Rewind.playing()) return; // replays show the plain game
+		if (!Game.I.inWorld()) return;
+		if (Rewind.playing()) {
+			drawReplay(g, Playback.active());
+			return;
+		}
+		Session s = Session.active();
+		if (s != null) s.frame();
+		if (Game.I.hudHidden()) return;
 		if (Game.I.screen() instanceof HudEditor) return;
 		Stats.frame();
 		if (Modules.WAYPOINTS.enabled()) Modules.WAYPOINTS.draw(g);

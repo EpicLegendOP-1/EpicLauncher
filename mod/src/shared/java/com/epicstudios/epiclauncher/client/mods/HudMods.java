@@ -112,12 +112,14 @@ public final class HudMods {
 		private final Setting.Bool space = bool("space", "Show space bar", true);
 		private final Setting.Color pressed = color("pressed", "Pressed color", 0xCC8B5CF6);
 		private final float[] glow = new float[7];
+		/** Forward, left, back, right, the mouse buttons and jump; see Stats.held. */
+		private static final int[] BITS = {0, 2, 1, 3, 16, 17, 4};
 		private long last;
 
 		Keystrokes() { super("keystrokes", "Keystrokes", "Shows WASD, mouse and space as you press them.", "keyboard", false, 0, 0, 4, 60); }
 
 		private void key(Gfx g, int i, Key k, String label, int x, int y, int kw, int kh, float step) {
-			glow[i] = Math.max(0, Math.min(1, glow[i] + (k.down() ? step : -step)));
+			glow[i] = Math.max(0, Math.min(1, glow[i] + (Stats.held(BITS[i], k) ? step : -step)));
 			g.round(x, y, x + kw, y + kh, background.on() ? Theme.mix(Style.hudBackground(), pressed.get(), glow[i]) : Theme.alpha(pressed.get(), Math.round((pressed.get() >>> 24) * glow[i])));
 			g.text(label, x + (kw - g.textWidth(label)) / 2 + 1, y + (kh - 8) / 2 + 1, color(), shadow.on());
 		}

@@ -46,6 +46,12 @@ public abstract class Rewind {
 		return Playback.active() != null;
 	}
 
+	/** What kind of Minecraft screen this is: "inventory", "creative", "container", "pause", "chat:the text", or "other:its title". */
+	public abstract String screenKind(Object screen);
+
+	/** Where the mouse is, from 0 to 1 across the window. */
+	public abstract float[] mouse();
+
 	/** Null while nothing is recorded. */
 	public abstract Take recorder();
 

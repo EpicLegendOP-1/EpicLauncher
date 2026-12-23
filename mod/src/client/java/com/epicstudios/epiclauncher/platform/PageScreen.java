@@ -1,5 +1,6 @@
 package com.epicstudios.epiclauncher.platform;
 
+import com.epicstudios.epiclauncher.client.rewind.Session;
 import com.epicstudios.epiclauncher.Gfx;
 import com.epicstudios.epiclauncher.client.Key;
 import com.epicstudios.epiclauncher.client.Page;
@@ -45,12 +46,12 @@ public final class PageScreen extends EpicScreen {
 	protected void paintBackground(Gfx g) {
 		page.mouseX = mouseX;
 		page.mouseY = mouseY;
-		page.paintBackground(g);
+		page.paintBackground(Session.tape(g, true));
 	}
 
 	@Override
 	protected void paintForeground(Gfx g) {
-		page.paintForeground(g);
+		page.paintForeground(Session.tape(g, false));
 	}
 
 	@Override

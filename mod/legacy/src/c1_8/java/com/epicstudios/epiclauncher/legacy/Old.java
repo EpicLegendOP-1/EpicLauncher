@@ -23,6 +23,8 @@ final class Old {
 	/** Mods about things this version doesn't have: shields, elytras, item cooldowns, menu blur... */
 	static final List<String> MISSING = Arrays.asList("lowshield", "cooldown", "cooldowns", "flight", "noblur", "nodarkness", "chunkborders");
 
+	static final ItemStack EMPTY = null;
+
 	/** Hotbar and armor, numbered like in the player's inventory. */
 	static final int[] SLOTS = {0, 1, 2, 3, 4, 5, 6, 7, 8, 36, 37, 38, 39};
 

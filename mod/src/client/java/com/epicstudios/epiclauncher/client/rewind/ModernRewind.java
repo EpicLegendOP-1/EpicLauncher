@@ -1,5 +1,12 @@
 package com.epicstudios.epiclauncher.client.rewind;
 
+import com.epicstudios.epiclauncher.client.mixin.ChatAccessor;
+import net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen;
+import net.minecraft.client.gui.screens.inventory.InventoryScreen;
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.client.gui.screens.PauseScreen;
+import net.minecraft.client.gui.screens.ChatScreen;
+import net.minecraft.client.gui.screens.Screen;
 import com.epicstudios.epiclauncher.Bridge;
 import com.epicstudios.epiclauncher.platform.Api;
 import com.epicstudios.epiclauncher.platform.Platform;
@@ -13,6 +20,21 @@ import net.minecraft.client.Minecraft;
 /** Epic Rewind for Minecraft 1.21 and newer. */
 public final class ModernRewind extends Rewind {
 	private static final Minecraft mc = Minecraft.getInstance();
+
+	@Override
+	public String screenKind(Object s) {
+		if (s instanceof CreativeModeInventoryScreen) return "creative";
+		if (s instanceof InventoryScreen) return "inventory";
+		if (s instanceof AbstractContainerScreen) return "container";
+		if (s instanceof PauseScreen) return "pause";
+		if (s instanceof ChatScreen) return "chat:" + ((ChatAccessor) s).epic$input().getValue();
+		return "other:" + ((Screen) s).getTitle().getString();
+	}
+
+	@Override
+	public float[] mouse() {
+		return new float[] {Api.mouseX() / mc.getWindow().getGuiScaledWidth(), Api.mouseY() / mc.getWindow().getGuiScaledHeight()};
+	}
 
 	@Override
 	public Take recorder() {

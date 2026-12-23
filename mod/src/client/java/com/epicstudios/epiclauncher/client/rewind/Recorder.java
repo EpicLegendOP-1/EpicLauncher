@@ -1,5 +1,9 @@
 package com.epicstudios.epiclauncher.client.rewind;
 
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import java.util.ArrayList;
+import java.util.List;
 import com.epicstudios.epiclauncher.EpicLauncherMod;
 import com.epicstudios.epiclauncher.client.Modules;
 import com.epicstudios.epiclauncher.platform.Api;
@@ -114,11 +118,7 @@ public final class Recorder extends Session {
 			ItemStack now = inv.getItem(SLOTS[i]);
 			if (seen[i] != null && ItemStack.matches(seen[i], now)) continue;
 			seen[i] = now.copy();
-			RegistryFriendlyByteBuf buf = new RegistryFriendlyByteBuf(Unpooled.buffer(), mc.level.registryAccess());
-			ItemStack.OPTIONAL_STREAM_CODEC.encode(buf, now);
-			byte[] b = new byte[buf.readableBytes()];
-			buf.readBytes(b);
-			item(SLOTS[i], b);
+			item(SLOTS[i], bytes(now));
 		}
 		Sample s = new Sample();
 		int f = Api.keys(p);
@@ -153,6 +153,33 @@ public final class Recorder extends Session {
 		}
 		s.flags = f;
 		sample(s);
+	}
+
+	// what the open container holds, to save only changes
+	private AbstractContainerMenu menu;
+	private final List<ItemStack> menuSeen = new ArrayList<>();
+
+	@Override
+	protected void menuItems(Object screen) throws IOException {
+		if (!(screen instanceof AbstractContainerScreen<?> s)) return;
+		AbstractContainerMenu m = s.getMenu();
+		if (m != menu) menuSeen.clear();
+		menu = m;
+		for (int i = -1; i < m.slots.size(); i++) {
+			ItemStack now = i < 0 ? m.getCarried() : m.slots.get(i).getItem();
+			if (menuSeen.size() == i + 1) menuSeen.add(ItemStack.EMPTY);
+			else if (ItemStack.matches(menuSeen.get(i + 1), now)) continue;
+			menuSeen.set(i + 1, now.copy());
+			menuItem(i, bytes(now));
+		}
+	}
+
+	private static byte[] bytes(ItemStack stack) {
+		RegistryFriendlyByteBuf buf = new RegistryFriendlyByteBuf(Unpooled.buffer(), Minecraft.getInstance().level.registryAccess());
+		ItemStack.OPTIONAL_STREAM_CODEC.encode(buf, stack);
+		byte[] b = new byte[buf.readableBytes()];
+		buf.readBytes(b);
+		return b;
 	}
 
 	/** Effects the player causes (like breaking a block) are only known on this side. */

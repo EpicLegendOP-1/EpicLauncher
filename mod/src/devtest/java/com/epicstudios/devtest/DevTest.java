@@ -66,6 +66,8 @@ public class DevTest implements ClientModInitializer {
 			case "menu" -> Game.I.show(new EpicMenu(null));
 			case "hudedit" -> Game.I.show(new HudEditor(null));
 			case "rewinds" -> Game.I.show(new RewindListPage(null));
+			case "inv" -> Platform.setScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(mc.player));
+			case "pause" -> Platform.setScreen(new net.minecraft.client.gui.screens.PauseScreen(true));
 			case "close" -> Platform.setScreen(null);
 			case "on" -> { for (Module m : Modules.ALL) if (a[1].equals("all") || m.id.equals(a[1])) m.setEnabled(true); }
 			case "off" -> { for (Module m : Modules.ALL) if (a[1].equals("all") && !m.id.equals("rewind") || m.id.equals(a[1])) m.setEnabled(false); }

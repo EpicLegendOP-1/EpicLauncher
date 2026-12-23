@@ -1,7 +1,12 @@
 package com.epicstudios.epiclauncher.client.rewind;
 
+import com.epicstudios.epiclauncher.Gfx;
 import com.epicstudios.epiclauncher.client.Game;
+import com.epicstudios.epiclauncher.client.Module;
 import com.epicstudios.epiclauncher.client.Modules;
+import com.epicstudios.epiclauncher.client.Page;
+import com.epicstudios.epiclauncher.client.Stats;
+import com.epicstudios.epiclauncher.client.ui.HudEditor;
 import java.io.BufferedOutputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.DataOutputStream;
@@ -11,6 +16,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
+import java.util.Arrays;
 import java.util.List;
 import java.util.concurrent.LinkedBlockingQueue;
 import java.util.zip.Deflater;
@@ -39,6 +45,7 @@ public abstract class Session implements Rewind.Take {
 	/** Makes the folder and begins to write; a session that is still running is closed. */
 	protected Session(Recording.Meta meta) throws IOException {
 		meta.minecraft = Recording.gameVersion();
+		meta.server = Game.I.server();
 		meta.started = System.currentTimeMillis();
 		String name = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd_HH-mm-ss"));
 		Path dir = Recording.root().resolve(name);
@@ -115,9 +122,136 @@ public abstract class Session implements Rewind.Take {
 	}
 
 	protected final void sample(Sample s) throws IOException {
+		extras();
 		s.write(entry(Playback.TICK));
 		queue.add(scratch.toByteArray());
 		recording.meta.ticks = ++ticks;
+	}
+
+	// ---- what only this side sees: numbers, mods, quick turns and menus ----
+
+	private final float[] numbers = new float[Seen.COUNT], fresh = new float[Seen.COUNT];
+	private boolean numbered;
+	private long mods = -1;
+	private final float[] looks = new float[3 * 16];
+	private int lookCount;
+	private long sampled = System.nanoTime();
+	private String screen = "";
+	private float mouseX = -1, mouseY = -1;
+	private final ByteArrayOutputStream tape = new ByteArrayOutputStream(4096);
+	private byte[] taped = new byte[0];
+	private boolean wanted;
+
+	/** Called for every frame: 20 looks a second would smooth out quick turns, so the ones in between are kept too. */
+	public final void frame() {
+		if (lookCount >= 16) return;
+		boolean free = Modules.FREELOOK.active();
+		float yaw = free ? Modules.FREELOOK.yaw() : Game.I.yaw(), pitch = free ? Modules.FREELOOK.pitch() : Game.I.pitch();
+		int i = lookCount * 3;
+		if (i > 0 && looks[i - 2] == yaw && looks[i - 1] == pitch) return;
+		looks[i] = Math.min(1, (System.nanoTime() - sampled) / 50e6f);
+		looks[i + 1] = yaw;
+		looks[i + 2] = pitch;
+		lookCount++;
+	}
+
+	/** Pages of the client draw through this, so that their picture can be kept. "first" is true for the first call in a frame. */
+	public static Gfx tape(Gfx g, boolean first) {
+		Session s = active();
+		if (s == null || !s.wanted) return g;
+		if (first) s.tape.reset();
+		return new Tape(g, new DataOutputStream(s.tape));
+	}
+
+	private void extras() throws IOException {
+		Seen.take(fresh);
+		if (ticks % 40 == 0) fresh[Seen.LOW] = Stats.onePercentLow();
+		int changed = 0;
+		for (int i = 0; i < fresh.length; i++) if (!numbered || fresh[i] != numbers[i]) changed++;
+		if (changed > 0) {
+			DataOutputStream o = entry(Playback.NUMBERS);
+			o.writeByte(changed);
+			for (int i = 0; i < fresh.length; i++) if (!numbered || fresh[i] != numbers[i]) {
+				o.writeByte(i);
+				o.writeFloat(numbers[i] = fresh[i]);
+			}
+			numbered = true;
+			queue.add(scratch.toByteArray());
+		}
+		long hash = 1;
+		for (Module m : Modules.ALL) hash = hash * 31 + (m.enabled() ? 7 : 3);
+		if (hash != mods) {
+			mods = hash;
+			int n = 0;
+			for (Module m : Modules.ALL) if (m.enabled()) n++;
+			DataOutputStream o = entry(Playback.MODS);
+			o.writeShort(n);
+			for (Module m : Modules.ALL) if (m.enabled()) o.writeUTF(m.id);
+			queue.add(scratch.toByteArray());
+		}
+		if (lookCount > 1) {
+			DataOutputStream o = entry(Playback.LOOKS);
+			o.writeByte(lookCount);
+			for (int i = 0; i < lookCount * 3; i++) o.writeFloat(looks[i]);
+			queue.add(scratch.toByteArray());
+		}
+		lookCount = 0;
+		sampled = System.nanoTime();
+		screens();
+	}
+
+	private void screens() throws IOException {
+		Object open = Game.I.screen();
+		Page page = open instanceof Page ? (Page) open : null;
+		String now = open == null ? "" : page != null ? "epic:" + (page.clear() ? "clear" : "") + (page instanceof HudEditor ? "hud" : "") : Rewind.I.screenKind(open);
+		if (!now.equals(screen)) {
+			screen = now;
+			taped = new byte[0];
+			mouseX = -1;
+			entry(Playback.SCREEN).writeUTF(now);
+			queue.add(scratch.toByteArray());
+		}
+		if (open == null) {
+			wanted = false;
+			return;
+		}
+		float[] m = Rewind.I.mouse();
+		if (m[0] != mouseX || m[1] != mouseY) {
+			DataOutputStream o = entry(Playback.MOUSE);
+			o.writeFloat(mouseX = m[0]);
+			o.writeFloat(mouseY = m[1]);
+			queue.add(scratch.toByteArray());
+		}
+		if (page == null) {
+			menuItems(open);
+			return;
+		}
+		if (wanted && tape.size() > 0) {
+			byte[] b = tape.toByteArray();
+			if (!Arrays.equals(b, taped)) {
+				taped = b;
+				DataOutputStream o = entry(Playback.TAPE);
+				o.writeShort(page.width);
+				o.writeShort(page.height);
+				o.writeInt(b.length);
+				o.write(b);
+				queue.add(scratch.toByteArray());
+			}
+		}
+		tape.reset();
+		wanted = true;
+	}
+
+	/** Calls menuItem() for every slot that changed since the last tick. */
+	protected abstract void menuItems(Object screen) throws IOException;
+
+	/** What is in a slot of the open chest, inventory or other container; -1 is the item at the mouse. */
+	protected final void menuItem(int slot, byte[] data) throws IOException {
+		DataOutputStream o = entry(Playback.MENU_ITEM);
+		o.writeShort(slot);
+		o.writeInt(data.length);
+		o.write(data);
+		queue.add(scratch.toByteArray());
 	}
 
 	@Override
