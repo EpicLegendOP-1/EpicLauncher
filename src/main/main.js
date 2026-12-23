@@ -22,6 +22,7 @@ const skins = require('./skins');
 const news = require('./news');
 const updaterMod = require('./updater');
 const ingame = require('./ingame');
+const ticket = require('./ticket');
 const epicClient = require('./client');
 const bridge = require('./bridge');
 const videoFolder = require('./video-folder');
@@ -86,7 +87,7 @@ app.whenReady().then(() => {
   accountBridge = bridge.start({ onChange: () => { send('accounts:changed'); activity.nudge(); } });
   updater = updaterMod.init((e) => { if (e.error) updating = false; send('update', e); });
   // Epic Studios control panel: only if the player said yes in the privacy notice
-  activity.init(getSettings().activityNoticeSeen === true, () => [...running].map(([id, r]) => ({ id, started: r.started })));
+  activity.init(getSettings().activityNoticeSeen === true, () => [...running].map(([id, r]) => ({ id, started: r.started })), (b) => send('ban', b));
 });
 app.on('window-all-closed', () => app.quit());
 
@@ -186,7 +187,7 @@ handle('accounts:select', (id) => { const r = auth.select(id); activity.nudge();
 const RUNNING_FILE = path.join(P.root, 'running.json');
 let updating = false; // true only while the launcher restarts itself to install an update
 function saveRunning() {
-  try { writeJson(RUNNING_FILE, [...running].map(([id, r]) => ({ id, pid: r.proc.pid, logFile: r.proc.logFile, started: r.started }))); } catch {}
+  try { writeJson(RUNNING_FILE, [...running].map(([id, r]) => ({ id, pid: r.proc.pid, logFile: r.proc.logFile, started: r.started, mod: r.mod }))); } catch {}
 }
 function gameLogger(id) {
   return (line) => {
@@ -197,6 +198,7 @@ function gameLogger(id) {
 }
 function gameExit(id, started) {
   return (code) => {
+    ingame.release((running.get(id) || {}).mod);
     running.delete(id);
     saveRunning();
     const played = Math.round((Date.now() - started) / 1000);
@@ -215,14 +217,15 @@ function reattachGames() {
     if (!g || !g.id || running.has(g.id) || !isJava(g.pid)) continue;
     logs.set(g.id, ['[Epic Client] Reconnected to the running game after the launcher update']);
     const proc = attachProcess({ pid: g.pid, logFile: g.logFile }, gameLogger(g.id), gameExit(g.id, g.started || Date.now()));
-    running.set(g.id, { proc, started: g.started || Date.now() });
+    running.set(g.id, { proc, started: g.started || Date.now(), mod: g.mod });
   }
+  ingame.tidy([...running.values()].map((r) => r.mod));
   saveRunning();
 }
 // The player closing the launcher closes their games too. An update restart leaves them running.
 app.on('before-quit', () => {
   if (updating) return;
-  for (const r of running.values()) killProcess(r.proc.pid);
+  for (const r of running.values()) { killProcess(r.proc.pid); ingame.release(r.mod); }
   running.clear();
   saveRunning();
 });
@@ -241,21 +244,26 @@ handle('game:launch', async (id) => {
   const settings = getSettings();
   const prog = progress('launch:' + id);
   prog('Signing in', 0, 1);
+  await activity.checkBan();
   const account = await auth.getLaunchAccount();
   const setupLog = [];
+  let mod = null;
+  ingame.removeOld(inst);
   if (settings.ingameMod !== false) {
     prog('Adding the Epic in-game UI', 0, 1);
-    await ingame.ensureMod(inst, modrinth, (l) => setupLog.push(l));
+    mod = await ingame.prepareMod(inst, modrinth, (l) => setupLog.push(l));
     if (settings.perfMods !== false && epicClient.hasClient(ingame.pickJar(inst.gameVersion))) {
       await epicClient.ensurePerformance(inst, modrinth, (l) => setupLog.push(l), (n) => prog(`Adding ${n} for better FPS`, 0, 1));
     }
   }
-  const prepared = await prepareLaunch(inst, account, settings, prog);
+  let prepared;
+  try { prepared = await prepareLaunch(inst, account, settings, prog); } catch (e) { ingame.release(mod); throw e; }
+  prepared.args = ingame.javaArgs(prepared.args, mod);
   prog('Starting Minecraft', 1, 1);
   logs.set(id, [`[Epic Client] Launching ${inst.name} (${inst.gameVersion} ${inst.loader}) as ${account.name}`, ...setupLog]);
   const started = Date.now();
-  const proc = startProcess(prepared, gameLogger(id), gameExit(id, started), { EPIC_BRIDGE_FILE: bridge.FILE });
-  running.set(id, { proc, started });
+  const proc = startProcess(prepared, gameLogger(id), gameExit(id, started), { EPIC_BRIDGE_FILE: bridge.FILE, EPIC_TICKET: ticket.create() });
+  running.set(id, { proc, started, mod });
   saveRunning();
   instances.update(id, { lastPlayed: Date.now() });
   send('game:state', { id, running: true });
@@ -265,6 +273,7 @@ handle('game:launch', async (id) => {
   if (win && settings.onLaunch === 'minimize') win.minimize();
   return true;
 });
+handle('ban:get', () => activity.banned());
 handle('game:stop', (id) => { const r = running.get(id); if (r) killProcess(r.proc.pid); return true; });
 handle('game:logs', (id) => logs.get(id) || []);
 handle('game:running', () => [...running.keys()]);

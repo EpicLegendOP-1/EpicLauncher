@@ -33,6 +33,7 @@ public final class EpicClient {
 	public static void tick() {
 		if (++saveTimer >= 20) {
 			saveTimer = 0;
+			AppMods.update();
 			ClientConfig.saveIfChanged();
 		}
 		if (Rewind.playing()) {

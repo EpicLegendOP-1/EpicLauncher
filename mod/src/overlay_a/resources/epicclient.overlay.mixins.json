@@ -1,6 +1,7 @@
 {
 	"required": true,
 	"package": "com.epicstudios.epiclauncher.client.mixin.overlay",
+	"plugin": "com.epicstudios.epiclauncher.lock.LockPlugin",
 	"compatibilityLevel": "JAVA_21",
 	"client": ["OverlayTextureMixin"],
 	"injectors": { "defaultRequire": 1 }

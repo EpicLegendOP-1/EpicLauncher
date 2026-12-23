@@ -18,7 +18,7 @@ repositories { maven { url = 'https://maven.legacyfabric.net/' } }
 // Folders in the order they win: a file in an earlier one replaces the same file in the later ones.
 // skip= names files of the later folders that a version has no use for.
 def skip = (t.skip ?: '').split(',').findAll { it }
-def layers = t.src.split(',').collect { "src/${it}" } + (full ? ['../src/shared'] : []) + ['../src/core']
+def layers = t.src.split(',').collect { "src/${it}" } + (full ? ['../src/shared'] : []) + ['../src/core', '../src/lock']
 def replaced = { dirs, file ->
 	def roots = dirs.collect { project.file(it).toPath() }
 	def f = file.toPath()
@@ -58,11 +58,11 @@ dependencies {
 
 processResources {
 	duplicatesStrategy = DuplicatesStrategy.EXCLUDE
-	def props = [version: project.version, mc_range: t.mc_range,
+	def props = [version: project.version, mc_range: t.mc_range, mixin_java: 'JAVA_8',
 		mixins: full ? 'epicclient.mixins.json' : 'epiclauncher.mixins.json',
 		description: full ? 'Epic Client: HUD mods, Zoom, FPS boosts, a light main menu and an account switcher.' : 'Epic Client watermark, title logo and account switcher.']
 	inputs.properties props
-	filesMatching(['fabric.mod.json']) { expand props }
+	filesMatching(['fabric.mod.json', '*.lock.mixins.json']) { expand props }
 }
 
 java { sourceCompatibility = 8; targetCompatibility = 8 }

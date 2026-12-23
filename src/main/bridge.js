@@ -3,7 +3,7 @@
  * port, and needs a random token. Both are written to bridge.json in the launcher folder
  * each time the launcher starts; the game finds that file through EPIC_BRIDGE_FILE, so it
  * keeps working after an update restart. Accounts and their rules stay in auth.js
- * (offline accounts can be added on their own, no Microsoft account needed).
+ * (local accounts can be added on their own, no Microsoft account needed).
  * Epic Rewind also sends the frames of a video export through here (see video.js).
  */
 const http = require('http');

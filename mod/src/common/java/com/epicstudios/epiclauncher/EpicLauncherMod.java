@@ -11,6 +11,7 @@ import com.epicstudios.epiclauncher.client.rewind.ReplayTimer;
 import com.epicstudios.epiclauncher.client.rewind.Rewind;
 import com.epicstudios.epiclauncher.client.rewind.RewindListPage;
 import com.epicstudios.epiclauncher.client.ui.EpicMenu;
+import com.epicstudios.epiclauncher.lock.Lock;
 import com.epicstudios.epiclauncher.platform.Api;
 import com.epicstudios.epiclauncher.platform.ModernGame;
 import com.epicstudios.epiclauncher.platform.Platform;
@@ -39,6 +40,10 @@ public class EpicLauncherMod implements ClientModInitializer {
 
 	@Override
 	public void onInitializeClient() {
+		if (!Lock.open()) {
+			locked();
+			return;
+		}
 		Game.I = new ModernGame();
 		Rewind.I = new ModernRewind();
 		EpicClient.init();
@@ -62,6 +67,15 @@ public class EpicLauncherMod implements ClientModInitializer {
 			}
 		});
 		LOG.info("Epic Client loaded with {} mods", Modules.ALL.size());
+	}
+
+	/** Another launcher started the game: nothing but a way to get Epic Client. */
+	private static void locked() {
+		LOG.info("Epic Client is off because another launcher started the game. Get it from {}", Lock.SITE);
+		ScreenEvents.AFTER_INIT.register((mc, screen, w, h) -> {
+			if (screen instanceof TitleScreen) Platform.addWidget(screen, Button.builder(Component.literal(Lock.DOWNLOAD), b -> Lock.download())
+				.bounds(6, 6, mc.font.width(Lock.DOWNLOAD) + 16, 20).tooltip(Tooltip.create(Component.literal(Lock.WHY))).build());
+		});
 	}
 
 	private static void events() {
@@ -93,7 +107,7 @@ public class EpicLauncherMod implements ClientModInitializer {
 		int w = Math.min(150, mc.font.width(label) + 16);
 		Button b = Button.builder(label, btn -> Platform.setScreen(new AccountScreen(screen)))
 			.bounds(6, 6, w, 20)
-			.tooltip(Tooltip.create(Component.literal("Switch account (Microsoft or offline)")))
+			.tooltip(Tooltip.create(Component.literal("Switch account (Microsoft or local)")))
 			.build();
 		Platform.addWidget(screen, b);
 	}

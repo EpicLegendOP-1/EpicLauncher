@@ -1,6 +1,12 @@
 {
   "items": [
     {
+      "version": "1.4.4",
+      "date": "2026-12-23T19:00:00Z",
+      "title": "A new Android app, and local accounts",
+      "text": "The Android app is rebuilt: a new startup, a new launcher with Home, Instances, In-game mods, Discover, Skins, News and Settings, animations and sounds, and tidier touch buttons. Tap the small settings icon at the top middle of the game for your controls, mods and appearance. Offline accounts are now called local accounts, in the launcher and in the in-game account switcher. Your saved accounts stay as they are. Epic Studios can now ban players who break the rules; a banned player sees the reason and can't start Minecraft from Epic Client. The in-game mod now only works when Epic Client starts the game, and it no longer shows in the mods folder or Mod Menu. You can turn it off for an instance."
+    },
+    {
       "version": "1.4.3",
       "date": "2026-12-23T18:30:00Z",
       "title": "The launcher rests while you play",

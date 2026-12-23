@@ -13,7 +13,7 @@ If Windows shows "Windows protected your PC", click **More info**, then **Run an
 - Browse Modrinth for mods, modpacks, resource packs and shaders. Required dependencies install automatically.
 - Add your own `.jar` mods with "Add files" or by drag and drop. Turn mods on or off, delete them, check for updates and update everything at once.
 - Import `.mrpack` modpacks.
-- Microsoft account sign in, plus offline accounts once a Microsoft account is added.
+- Microsoft account sign in, plus local accounts (no Microsoft account needed).
 - Live game logs, plus per-instance RAM, Java and window settings.
 - Launch control panel that shows every step of starting the game, with live logs. You can minimize it, close it, and reopen it from the status pill.
 - Skin selector with a 3D preview and walk, run and fly animations. Save skins, upload one to your account, and switch capes.

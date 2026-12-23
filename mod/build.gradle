@@ -22,10 +22,11 @@ layout.buildDirectory = file("build/${project.target}")
 sourceSets {
 	main {
 		if (lite) {
-			java { srcDirs = ['src/core/java'] + t.src.split(',').collect { "src/${it}/java" } }
-			resources { srcDirs = ['src/core/resources'] + t.src.split(',').collect { "src/${it}/resources" } + (t.res ? t.res.split(',').collect { "src/${it}/resources" } : []) }
+			java { srcDirs = ['src/core/java', 'src/lock/java'] + t.src.split(',').collect { "src/${it}/java" } }
+			resources { srcDirs = ['src/core/resources', 'src/lock/resources'] + t.src.split(',').collect { "src/${it}/resources" } + (t.res ? t.res.split(',').collect { "src/${it}/resources" } : []) }
 		} else {
 			def layers = t.layers ? t.layers.split(',').toList() : t.src.split(',').toList() + ['client', 'common', 'shared']
+			layers += 'lock' // turns the mod off outside Epic Client
 			java { srcDirs = layers.collect { "src/${it}/java" } }
 			resources { srcDirs = layers.collect { "src/${it}/resources" } }
 			// a file in an earlier layer replaces the same file of a later one

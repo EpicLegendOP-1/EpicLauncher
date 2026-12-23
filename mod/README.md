@@ -1,6 +1,6 @@
 # Epic Client in-game mod
 
-Client mod that Epic Client puts into Fabric, Quilt and Legacy Fabric instances (as `mods/epiclauncher-mod.jar`),
+Client mod that Epic Client puts into Fabric, Quilt and Legacy Fabric instances when they start (`-Dfabric.addMods`, `-Dloader.addMods` on Quilt),
 for every Minecraft version from 1.7.10 to 26.x (not 1.13.2 yet). Forge and NeoForge instances don't get it yet.
 
 There are three kinds of builds:
@@ -21,6 +21,14 @@ Minecraft widgets) and the bridge client (`Link`). Each lite target lists its fo
 The launcher picks the jar whose `fabric.mod.json` "minecraft" range covers the instance (`src/main/ingame.js`).
 Art for old versions comes from `tools/make_legacy_art.py` (run after `make_art.py`).
 
+## The lock (every version)
+
+`src/lock` turns the mod off unless Epic Client started the game. The launcher (`src/main/ticket.js`, and the Android
+app) puts a signed ticket that is valid for 15 minutes into `EPIC_TICKET`. Without one, `LockPlugin` applies none of the
+mixins except the `Locked...` ones, the theme isn't loaded, and the title screen offers the download. `ModMenuMixin`
+leaves the mod out of Mod Menu. Every new mixin config needs the `"plugin"` line, or its mixins would ignore the lock.
+The key is in the source, so this stops copying the jar, not changing the code.
+
 ## Full mod (1.21.11, 26.x)
 
 
@@ -33,7 +41,7 @@ Art for old versions comes from `tools/make_legacy_art.py` (run after `make_art.
   passes the path to the game as `EPIC_BRIDGE_FILE`. Requests use `Authorization: Bearer <token>`:
   `GET /accounts`, `POST /accounts/microsoft`, `POST /accounts/offline {name}`, `POST /accounts/remove {id}`,
   `POST /accounts/use {id}` (returns `{name, uuid, accessToken, type}`). Replies are `{data}` or `{error}`.
-  Offline accounts can be added without a Microsoft account.
+  Local accounts can be added without a Microsoft account.
 
 ## Epic Client and Epic Rewind (1.8.9, 1.21.11 and 26.x)
 
@@ -66,7 +74,7 @@ LEGACY_JAVA_HOME to a JDK 21. `./build-all.sh` builds every target and copies th
 with the launcher. `src/main/ingame.js` picks the jar whose `+mc<version>` matches the instance (26.x jars cover
 their whole minor line) and installs Fabric API from Modrinth if it is missing.
 
-Test one version: `./gradlew runClient -Ptarget=26.3` (game folder: `run/26.3`).
+Test one version: `EPIC_TICKET=$(node -p 'require("../src/main/ticket").create()') ./gradlew runClient -Ptarget=26.3` (game folder: `run/26.3`).
 
 ### Drawing on 1.7.10 - 1.12.2
 
