@@ -1,0 +1,66 @@
+diff --git a/MobileGlues-cpp/gl/glsl/glsl_for_es.cpp b/MobileGlues-cpp/gl/glsl/glsl_for_es.cpp
+index 659b5ac..b6e3b37 100644
+--- a/MobileGlues-cpp/gl/glsl/glsl_for_es.cpp
++++ b/MobileGlues-cpp/gl/glsl/glsl_for_es.cpp
+@@ -245,6 +245,42 @@ std::string processOutColorLocations(const std::string& glslCode) {
+     return std::regex_replace(glslCode, pattern, replacement);
+ }
+ 
++// ESSL only lets a fragment output array be indexed by a constant, desktop GLSL by anything.
++// Minecraft 26.3 writes its transparency coefficients in a loop. Such an array becomes an
++// ordinary global, and the real outputs are filled from it, one by one, when main() returns.
++std::string constantIndexOutputArrays(const std::string& glslCode) {
++    static const std::regex declaration(
++        R"((layout\s*\([^)]*\)\s*)?\bout\s+((?:(?:highp|mediump|lowp)\s+)?\w+)\s+(\w+)\s*\[\s*(\d+)\s*\]\s*;)");
++    std::string result = glslCode;
++    std::string copies;
++    std::smatch match;
++    size_t from = 0;
++    while (std::regex_search(result.cbegin() + from, result.cend(), match, declaration)) {
++        const std::string layout = match[1].str(), type = match[2].str(), name = match[3].str();
++        const int count = std::stoi(match[4].str());
++        const size_t at = from + match.position(), length = match.length();
++        const std::regex dynamicIndex("\\b" + name + R"(\s*\[\s*(?!\d+\s*\]))");
++        if (!std::regex_search(result.cbegin() + at + length, result.cend(), dynamicIndex)) {
++            from = at + length;
++            continue;
++        }
++        const std::string output = name + "_mg";
++        const std::string size = "[" + std::to_string(count) + "];";
++        const std::string replacement = type + " " + name + size + "\n" + layout + "out " + type + " " + output + size;
++        result.replace(at, length, replacement);
++        from = at + replacement.length();
++        for (int i = 0; i < count; i++) {
++            const std::string index = "[" + std::to_string(i) + "]";
++            copies += "    " + output + index + " = " + name + index + ";\n";
++        }
++    }
++    if (copies.empty()) return result;
++    static const std::regex mainFunction(R"(\bvoid\s+main\s*\(\s*(?:void)?\s*\))");
++    result = std::regex_replace(result, mainFunction, "void mg_main()");
++    result += "\nvoid main()\n{\n    mg_main();\n" + copies + "}\n";
++    return result;
++}
++
+ std::string GLSLtoGLSLES(const char* glsl_code, GLenum glsl_type, uint essl_version, uint glsl_version,
+                          int& return_code, std::vector<uniform_default_t>* uniform_defaults) {
+     // The cache holds the translation as SPIRV-Cross produced it, uniform
+@@ -253,7 +289,7 @@ std::string GLSLtoGLSLES(const char* glsl_code, GLenum glsl_type, uint essl_vers
+     // which were stored already stripped, from being taken for that.
+     std::string sha256_string(glsl_code);
+     sha256_string += "\n//" + std::to_string(MAJOR) + "." + std::to_string(MINOR) + "." + std::to_string(REVISION) +
+-                     "|" + std::to_string(essl_version) + "|udef";
++                     "|" + std::to_string(essl_version) + "|udef|outarr";
+     const char* cachedESSL = Cache::get_instance().get(sha256_string.c_str());
+     if (cachedESSL) {
+         LOG_D("GLSL Hit Cache:\n%s\n-->\n%s", glsl_code, cachedESSL)
+@@ -771,6 +807,9 @@ std::string GLSLtoGLSLES_2(const char* glsl_code, GLenum glsl_type, uint essl_ve
+         essl = removeLayoutBinding(essl);
+     }
+     essl = processOutColorLocations(essl);
++    if (glsl_type == GL_FRAGMENT_SHADER) {
++        essl = constantIndexOutputArrays(essl);
++    }
+     essl = forceSupporterOutput(essl);
+ 
+     LOG_D("Originally GLSL to GLSL ES Complete: \n%s", essl.c_str())

@@ -22,6 +22,8 @@ To change something: `android/prepare.sh /some/folder`, edit it there, then `and
 
 Minecraft 26.3 and newer open more than one window, which Android can't, so `overlay/jre_lwjgl3glfw` shares one between them. It also has the other changes to LWJGL that 26.3 and 26.4 need. `android/lwjgl.sh /some/folder` compiles that into Amethyst's finished LWJGL jar.
 
+The graphics layer is a newer [MobileGlues](https://github.com/MobileGL-Dev/MobileGlues) (LGPL 2.1) than Amethyst's, with `mobileglues.patch` on top. `android/mobileglues.sh /some/folder` builds it. 26.3 and newer need it.
+
 Debug builds can make and start an instance from a computer: `adb shell am start -n com.epicstudios.epicclient/.EpicActivity -e epic_test 1.8.9` (needs `adb root`).
 
 Java is downloaded by the app when a Minecraft version needs it, and checked against `overlay/app_pojavlauncher/src/main/assets/epic/runtimes.json`.
