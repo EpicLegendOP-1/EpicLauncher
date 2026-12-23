@@ -2,6 +2,8 @@ package com.epicstudios.epiclauncher.legacy.mixin;
 
 import com.epicstudios.epiclauncher.client.Modules;
 import com.epicstudios.epiclauncher.client.mods.UtilityMods.FpsBoost;
+import com.epicstudios.epiclauncher.legacy.LegacyReplay;
+import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.font.TextRenderer;
 import net.minecraft.client.option.GameOptions;
 import net.minecraft.client.render.CameraView;
@@ -25,9 +27,12 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 public class EntitiesMixin {
 	@Shadow public float yaw;
 	@Shadow public float pitch;
+	@Shadow public Entity field_11098;
 
 	@Inject(method = "updateCamera(Lnet/minecraft/world/World;Lnet/minecraft/client/font/TextRenderer;Lnet/minecraft/entity/Entity;Lnet/minecraft/entity/Entity;Lnet/minecraft/client/option/GameOptions;F)V", at = @At("TAIL"))
 	private void epic$look(World world, TextRenderer font, Entity camera, Entity target, GameOptions options, float delta, CallbackInfo ci) {
+		// otherwise Minecraft leaves out the player itself, or gives it a name tag
+		if (LegacyReplay.freeCamera() != null) field_11098 = MinecraftClient.getInstance().player;
 		if (!Modules.FREELOOK.active()) return;
 		yaw = Modules.FREELOOK.yaw();
 		pitch = Modules.FREELOOK.pitch();

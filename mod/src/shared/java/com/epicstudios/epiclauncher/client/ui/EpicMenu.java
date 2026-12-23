@@ -277,7 +277,13 @@ public class EpicMenu extends Canvas {
 		List<Setting<?>> rest = new ArrayList<Setting<?>>(Arrays.asList(Style.SETTINGS));
 		rest.remove(Style.THEME);
 		y = settings(g, rest, y);
-		y = actionRow(g, y, "Every mod and color", "Reset everything", () -> {
+		final boolean sure = System.currentTimeMillis() - resetAsked < 4000;
+		y = actionRow(g, y, sure ? "This can't be undone" : "Every mod and color", sure ? "Click again" : "Reset everything", () -> {
+			if (!sure) {
+				resetAsked = System.currentTimeMillis();
+				return;
+			}
+			resetAsked = 0;
 			for (Module m : Modules.ALL) m.reset();
 			for (Setting<?> s : Style.SETTINGS) s.reset();
 			ClientConfig.changed();
@@ -291,6 +297,9 @@ public class EpicMenu extends Canvas {
 		g.round(X0, y, X1, y + h, inView() && over(X0, y, X1, y + 20) ? Style.cardHover() : Style.card());
 		g.text(label, X0 + 7, y + 7, Theme.TEXT, false);
 	}
+
+	/** When "Reset everything" was clicked the first time; it asks for a second click. */
+	private long resetAsked;
 
 	private int keyRow(Gfx g, final Key k, int y) {
 		rowBack(g, y, 21, k.title());

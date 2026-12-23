@@ -36,12 +36,16 @@ async function legacyFabricGameVersions() {
   return legacyFabricGames;
 }
 
+/** Older versions than this aren't offered for new instances (instances that already exist still start). */
+const OLDEST = '1.7.10';
+
 async function listGameVersions(includeSnapshots = false) {
   const m = await getManifest();
+  const oldest = (m.versions.find((v) => v.id === OLDEST) || {}).releaseTime;
   return {
     latest: m.latest,
     versions: m.versions
-      .filter((v) => includeSnapshots || v.type === 'release')
+      .filter((v) => (includeSnapshots || v.type === 'release') && (!oldest || Date.parse(v.releaseTime) >= Date.parse(oldest)))
       .map((v) => ({ id: v.id, type: v.type, releaseTime: v.releaseTime })),
   };
 }

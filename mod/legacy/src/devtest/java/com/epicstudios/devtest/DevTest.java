@@ -84,6 +84,12 @@ public class DevTest implements ClientModInitializer {
 			case "newworld":
 				mc.startIntegratedServer("test" + System.currentTimeMillis(), "Test", new LevelInfo(7, LevelInfo.GameMode.CREATIVE, true, false, a.length > 1 ? LevelGeneratorType.FLAT : LevelGeneratorType.DEFAULT).enableCommands());
 				break;
+			case "lan": // lan: lets a second test game join, prints the port
+				mc.getServer().setOnlineMode(false);
+				return mc.getServer().getPort(LevelInfo.GameMode.CREATIVE, true);
+			case "join": // join <port>
+				mc.setScreen(new net.minecraft.client.gui.screen.ConnectScreen(new TitleScreen(), mc, new net.minecraft.client.network.ServerInfo("Test server", "127.0.0.1:" + a[1], false)));
+				break;
 			case "disconnect":
 				mc.world.disconnect();
 				mc.connect(null);

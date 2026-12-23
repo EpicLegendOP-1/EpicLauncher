@@ -2,6 +2,10 @@ package com.epicstudios.epiclauncher.legacy.mixin;
 
 import com.epicstudios.epiclauncher.client.EpicClient;
 import com.epicstudios.epiclauncher.client.Modules;
+import com.epicstudios.epiclauncher.client.rewind.Exporter;
+import com.epicstudios.epiclauncher.client.rewind.Rewind;
+import com.epicstudios.epiclauncher.legacy.LegacyReplay;
+import com.epicstudios.epiclauncher.legacy.PageScreen;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.screen.Screen;
 import org.lwjgl.input.Mouse;
@@ -17,8 +21,37 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 public class MinecraftMixin {
 	@Shadow public Screen currentScreen;
 
+	@Inject(method = "runGameLoop", at = @At("HEAD"))
+	private void epic$export(CallbackInfo ci) {
+		// clicks and keys are read by game ticks, and a paused replay has none
+		if (Rewind.playing() && currentScreen != null) currentScreen.handleInput();
+		Exporter e = Exporter.running();
+		if (e != null) e.work();
+	}
+
+	/** Replayed packets would bring up the "Downloading terrain" screen. */
+	@Inject(method = "setScreen", at = @At("HEAD"), cancellable = true)
+	private void epic$noScreens(Screen screen, CallbackInfo ci) {
+		LegacyReplay r = LegacyReplay.active();
+		if (r != null && r.blocksScreen(screen instanceof PageScreen ? ((PageScreen) screen).page : screen)) ci.cancel();
+	}
+
+	/** Cleaning the memory takes long, and a replay changes worlds often. */
+	@Redirect(method = "connect(Lnet/minecraft/client/world/ClientWorld;Ljava/lang/String;)V", at = @At(value = "INVOKE", target = "Ljava/lang/System;gc()V", remap = false))
+	private void epic$noCleaning() {
+		if (!Rewind.playing()) System.gc();
+	}
+
+	@Inject(method = "tick", at = @At("HEAD"))
+	private void epic$replay(CallbackInfo ci) {
+		LegacyReplay r = LegacyReplay.active();
+		if (r != null) r.beginTick();
+	}
+
 	@Inject(method = "tick", at = @At("TAIL"))
 	private void epic$tick(CallbackInfo ci) {
+		LegacyReplay r = LegacyReplay.active();
+		if (r != null) r.endTick();
 		EpicClient.tick();
 	}
 
@@ -31,6 +64,6 @@ public class MinecraftMixin {
 
 	@Inject(method = "getMaxFramerate", at = @At("RETURN"), cancellable = true)
 	private void epic$limit(CallbackInfoReturnable<Integer> cir) {
-		cir.setReturnValue(Modules.fpsLimit(cir.getReturnValue()));
+		cir.setReturnValue(Exporter.running() != null ? 260 : Modules.fpsLimit(cir.getReturnValue()));
 	}
 }

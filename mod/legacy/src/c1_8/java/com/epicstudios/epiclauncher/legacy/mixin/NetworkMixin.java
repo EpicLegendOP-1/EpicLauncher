@@ -2,6 +2,7 @@ package com.epicstudios.epiclauncher.legacy.mixin;
 
 import com.epicstudios.epiclauncher.client.EpicClient;
 import com.epicstudios.epiclauncher.client.Stats;
+import com.epicstudios.epiclauncher.client.rewind.Rewind;
 import com.epicstudios.epiclauncher.legacy.Fights;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.network.ClientPlayNetworkHandler;
@@ -19,7 +20,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public class NetworkMixin {
 	@Inject(method = "onGameJoin", at = @At("RETURN"))
 	private void epic$join(GameJoinS2CPacket p, CallbackInfo ci) {
-		EpicClient.joined();
+		if (!Rewind.playing()) EpicClient.joined();
 	}
 
 	@Inject(method = "onEntityStatus", at = @At("RETURN"))

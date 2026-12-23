@@ -1,6 +1,12 @@
 {
   "items": [
     {
+      "version": "1.4.1",
+      "date": "2026-12-23T12:00:00Z",
+      "title": "Epic Launcher is now Epic Client",
+      "text": "Epic Launcher is now Epic Client. It's the same app, and your accounts, instances and settings are still here. The in-game client is much bigger: more than 120 mods, a new mods menu, a HUD editor on Right Shift, a light main menu, and support for Minecraft 1.8.9 next to 1.21.11 and 26.1 to 26.4. Epic Rewind has a new editor: split, trim, delete, change the speed, add text, and hide the tools to watch the whole video. Exporting is faster and shows your video, the time left and the speed. Videos are saved to Videos\\Captures, or a folder you pick."
+    },
+    {
       "version": "1.4.0",
       "date": "2026-12-22T18:00:00Z",
       "title": "Massive update: Epic Client and Epic Rewind",

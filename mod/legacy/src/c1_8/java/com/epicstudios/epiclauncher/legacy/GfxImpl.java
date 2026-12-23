@@ -114,7 +114,9 @@ public final class GfxImpl implements Gfx {
 		GlStateManager.enableAlphaTest();
 	}
 
-	@Override public void preview(int x, int y, int w, int h) {}
+	@Override public void preview(int x, int y, int w, int h) {
+		if (Tex.bindPreview()) quad(x, y, w, h, 0, 1);
+	}
 
 	@Override public void push(float x, float y, float s) {
 		saved.add(new float[] {ox, oy, scale});

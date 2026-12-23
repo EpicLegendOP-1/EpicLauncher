@@ -44,5 +44,27 @@ final class Tex {
 		GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_S, GL12.GL_CLAMP_TO_EDGE);
 		GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_T, GL12.GL_CLAMP_TO_EDGE);
 	}
+	private static NativeImageBackedTexture preview;
+	private static int previewW, previewH;
 
+	/** The small picture of the video that plays while it is exported. */
+	static void preview(int[] argb, int w, int h) {
+		if (preview == null || previewW != w || previewH != h) {
+			if (preview != null) preview.clearGlId();
+			preview = new NativeImageBackedTexture(w, h);
+			smooth(preview);
+			previewW = w;
+			previewH = h;
+		}
+		System.arraycopy(argb, 0, preview.getPixels(), 0, w * h);
+		preview.upload();
+		smooth(preview);
+	}
+
+	static boolean bindPreview() {
+		if (preview == null) return false;
+		GlStateManager.color(1, 1, 1, 1);
+		GlStateManager.bindTexture(preview.getGlId());
+		return true;
+	}
 }

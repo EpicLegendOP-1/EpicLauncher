@@ -1,0 +1,31 @@
+name: Temporary old version check
+on:
+  push:
+    branches: [claude/project-thread-bjgxc8]
+permissions:
+  contents: read
+jobs:
+  win:
+    runs-on: windows-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm install --no-save --ignore-scripts adm-zip
+      - name: Software OpenGL for the runner
+        shell: bash
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          cd "$RUNNER_TEMP"
+          gh release download -R pal1000/mesa-dist-win -p '*release-msvc.7z' -O mesa.7z
+          7z x mesa.7z -omesa > /dev/null
+          ls mesa/x64 | head -30
+          cd "$GITHUB_WORKSPACE"
+          git show "origin/main:$(git ls-tree -r origin/main --name-only | grep 'mod-jars.*1.8.9.jar')" > "$RUNNER_TEMP/old.jar"
+          cp src/main/mod-jars/*1.8.9.jar "$RUNNER_TEMP/new.jar"
+      - run: node tools-tmp/win.js
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: out, path: "${{ runner.temp }}/out" }

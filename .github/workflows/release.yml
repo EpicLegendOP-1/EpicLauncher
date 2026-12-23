@@ -76,12 +76,14 @@ jobs:
           name: Epic Client ${{ steps.v.outputs.version }}
           make_latest: true
           body: |
-            ## Massive update: Epic Client and Epic Rewind
+            **Epic Launcher is now Epic Client.** It's the same app, and your accounts, instances and settings are still here.
 
-            - **Epic Client**: press Right Shift in Minecraft for 50 mods in one menu, with a HUD editor and your own colors
-            - **Epic Rewind**: record your gameplay, move the camera anywhere afterwards and export an MP4. The editor is on Minecraft's main menu
-            - **More FPS**: five free performance mods are added for you (Settings, Behavior turns this off)
-            - Fabric and Quilt, Minecraft 1.21.11 and 26.1 to 26.4
+            - **More than 120 mods** in a new, lighter mods menu. Right Shift opens the HUD editor, and the button in the middle opens the mods
+            - **Minecraft 1.8.9** now has Epic Client and Epic Rewind too, next to 1.21.11 and 26.1 to 26.4
+            - **A better Epic Rewind**: split, trim, delete, speed, text, undo, and a button that hides the tools so you can watch the whole video
+            - **Faster exports** that play your video while it is made and show the time left and the speed
+            - **Your folder**: videos are saved to Videos\Captures, or a folder you pick
+            - **A light main menu**, and a scroll bar you can drag
 
             Download one of these:
             - **Epic-Client-Setup-${{ steps.v.outputs.version }}.exe**: Windows installer with Start Menu and desktop shortcuts (recommended)

@@ -67,8 +67,9 @@ public final class PageScreen extends Screen {
 		for (int[] k : CODES) if (k[0] == key) code = k[1];
 		String name = Keyboard.getKeyName(key);
 		if (code == 0 && name != null && name.length() == 1) code = name.charAt(0);
-		if (key != 0 && page.onKey(new Key.Press(code, LegacyKey.name(key), hasControlDown()))) return;
-		if (code == Key.Press.ESCAPE) page.onClose();
-		else if (c >= 32 && c != 127 && c != 167 && !hasControlDown()) page.onType(String.valueOf(c));
+		// like in newer versions, a letter is both a key and text; pages sort out which one they want
+		boolean used = key != 0 && page.onKey(new Key.Press(code, LegacyKey.name(key), hasControlDown()));
+		if (c >= 32 && c != 127 && c != 167 && !hasControlDown()) page.onType(String.valueOf(c));
+		else if (!used && code == Key.Press.ESCAPE) page.onClose();
 	}
 }

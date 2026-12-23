@@ -342,14 +342,14 @@ function popMenu(anchor, items) {
 
 // ---------- new instance ----------
 async function newInstanceModal() {
-  const st = { loader: 'fabric', icon: null, customIcon: false, seed: 0, snaps: false, versions: [], ver: null, lv: null, lvs: [], vq: '', nameTouched: false };
+  const st = { loader: 'fabric', icon: null, customIcon: false, seed: 0, snaps: false, versions: [], ver: null, lv: null, lvs: [], vq: '', nameTouched: false, best: [], loaderPicked: false };
   const LOADERS = [
     ['vanilla', 'Vanilla', 'The pure game, no mods.', 'box'],
     ['fabric', 'Fabric', 'Light and fast. Most popular for mods like Sodium and Iris.', 'sparkles'],
     ['quilt', 'Quilt', 'Fabric-compatible, with extra features.', 'layout'],
-    ['forge', 'Forge', 'The classic mod loader, from 1.6 to today, including 1.8.9 and 1.12.2.', 'anvil'],
+    ['forge', 'Forge', 'The classic mod loader, from 1.7.10 to today, including 1.8.9 and 1.12.2.', 'anvil'],
     ['neoforge', 'NeoForge', 'The modern Forge, for 1.20.2 and newer.', 'hammer'],
-    ['legacyfabric', 'Legacy Fabric', 'Fabric for old versions, 1.3 to 1.13.2 (great for 1.8.9 PvP).', 'hourglass'],
+    ['legacyfabric', 'Legacy Fabric', 'Fabric for old versions, 1.7.10 to 1.13.2 (great for 1.8.9 PvP).', 'hourglass'],
   ];
   const m = modal(`
     <div class="ni-head"><div><div class="ni-kicker">New instance</div><h3 style="margin:0">Create your world</h3></div><button class="iconbtn" data-close>${ic('x')}</button></div>
@@ -371,6 +371,7 @@ async function newInstanceModal() {
           <span class="ni-li">${ic(i)}</span><b>${n}</b><small>${d}</small></button>`).join('')}</div>
         <div class="row" style="justify-content:space-between;margin-top:6px"><label class="ni-lbl" style="margin:0">Minecraft version</label>
           <label class="row small muted" style="gap:6px;cursor:pointer"><input type="checkbox" id="niSnaps" style="width:auto"> Snapshots</label></div>
+        <div class="small muted">Recommended versions have Epic Client and Epic Rewind.</div>
         <div class="search">${ic('search')}<input id="niVq" placeholder="Search versions…"></div>
         <div class="ni-vers" id="niVers"><div class="muted">Loading versions…</div></div>
         <details class="ni-adv" id="niAdv"><summary>${ic('sliders')} Advanced: loader version</summary>
@@ -393,14 +394,27 @@ async function newInstanceModal() {
   }
   function drawVersions() {
     const q = st.vq.toLowerCase();
-    const list = st.versions.filter((v) => v.id.toLowerCase().includes(q)).slice(0, 60);
+    // versions with Epic Client come first
+    const best = (v) => st.best.includes(v.id);
+    const found = st.versions.filter((v) => v.id.toLowerCase().includes(q));
+    const list = [...found.filter(best), ...found.filter((v) => !best(v))].slice(0, 60);
     const latest = st.versions.find((v) => v.type === 'release');
     $('#niVers', el).innerHTML = list.map((v) => `<button class="ni-ver ${v.id === st.ver ? 'active' : ''}" data-v="${esc(v.id)}">${esc(v.id)}
-      ${latest && v.id === latest.id ? '<span class="badge release">Latest</span>' : v.type !== 'release' ? `<span class="badge beta">${esc(v.type)}</span>` : ''}</button>`).join('') || '<div class="muted">No versions match.</div>';
-    for (const b of $$('[data-v]', el)) b.onclick = () => { st.ver = b.dataset.v; drawVersions(); loadLoaders(); preview(); };
+      ${latest && v.id === latest.id ? '<span class="badge release">Latest</span>' : v.type !== 'release' ? `<span class="badge beta">${esc(v.type)}</span>` : ''}
+      ${best(v) ? '<span class="badge best" title="Has Epic Client and Epic Rewind">Recommended</span>' : ''}</button>`).join('') || '<div class="muted">No versions match.</div>';
+    for (const b of $$('[data-v]', el)) b.onclick = () => {
+      st.ver = b.dataset.v;
+      if (!st.loaderPicked) setLoader(st.best.includes(st.ver) ? clientLoader(st.ver) : 'fabric');
+      drawVersions(); loadLoaders(); preview();
+    };
+  }
+  function setLoader(loader) {
+    st.loader = loader;
+    $$('[data-l]', el).forEach((x) => x.classList.toggle('active', x.dataset.l === loader));
   }
   async function loadVersions() {
     try {
+      if (!st.best.length) st.best = await api.call('client:info').then((i) => i.versions, () => []);
       const v = await api.call('versions:game', st.snaps);
       st.versions = v.versions;
       if (!st.ver || !st.versions.some((x) => x.id === st.ver)) st.ver = (st.versions.find((x) => x.type === 'release') || st.versions[0] || {}).id;
@@ -422,8 +436,8 @@ async function newInstanceModal() {
     preview();
   }
   for (const b of $$('[data-l]', el)) b.onclick = () => {
-    st.loader = b.dataset.l;
-    $$('[data-l]', el).forEach((x) => x.classList.toggle('active', x === b));
+    st.loaderPicked = true;
+    setLoader(b.dataset.l);
     loadLoaders(); preview();
   };
   $('#niLv', el).onchange = (e) => { st.lv = e.target.value; preview(); };
@@ -548,30 +562,35 @@ async function playToggle(id) {
 
 // ---------- Epic Client ----------
 const CLIENT_SHOTS = [
-  ['client-menu', 'The mods menu', 'Right Shift opens it (you can change the key). Search, switch mods on, open their settings.'],
-  ['client-hud', 'Your HUD, your way', 'Drag every counter where you want it, resize it and pick its colors.'],
-  ['client-rewind', 'Epic Rewind', 'Move the camera anywhere in a recording, add a camera path and text, and export an MP4.'],
+  ['client-menu', 'The mods menu', 'Every mod on a card. Search, switch mods on and open their settings.'],
+  ['client-hud', 'Your HUD, your way', 'Right Shift opens the HUD editor: drag, resize and color everything. The button in the middle opens the mods.'],
+  ['client-rewind', 'Epic Rewind', 'Split, trim, delete, speed up, add text and move the camera anywhere. Then export an MP4.'],
+  ['client-title', 'A light main menu', 'Fast to load, with nothing to sell you. Epic Rewind is one click away.'],
 ];
 const CLIENT_MODS = [
-  ['monitor', 'HUD', 'FPS, ping, CPS, keystrokes, coordinates, armor, potions, compass, combo, reach, server speed and more'],
-  ['image', 'Visuals', 'Zoom, freelook, fullbright, low fire, low shield, your own crosshair, hit color, block outline, time and weather'],
-  ['sliders', 'Utility', 'Toggle sprint and sneak, waypoints, chat timestamps, stopwatch, item counter'],
-  ['cpu', 'Performance', 'FPS Boost and Dynamic FPS, plus free performance mods added for you'],
+  ['monitor', 'HUD', 'FPS, ping, CPS, keystrokes, coordinates, armor, potions, inventory, block and mob info, combo, clock and more'],
+  ['image', 'Visuals', 'Zoom, freelook, fullbright, low fire, low shield, your own crosshair, hit color, hit marker, color filter, TNT timer, time and weather'],
+  ['sliders', 'Utility', 'Toggle sprint and sneak, waypoints, auto text, streamer mode, death waypoint, and alerts for food, armor and arrows'],
+  ['cpu', 'Performance', 'FPS Boost, Dynamic FPS, adaptive distance and memory saver, plus free performance mods added for you'],
 ];
-const isClient = (i) => ['fabric', 'quilt'].includes(i.loader) && (i.gameVersion === '1.21.11' || /^26\./.test(i.gameVersion));
+const isClient = (i) => i.gameVersion === '1.8.9' ? i.loader === 'legacyfabric' : ['fabric', 'quilt'].includes(i.loader) && (i.gameVersion === '1.21.11' || /^26\./.test(i.gameVersion));
+
+/** The version whose news the Home banner shows, until it is hidden or the page is opened. */
+const CLIENT_NEWS = '1.4.1';
+const clientLoader = (ver) => ver === '1.8.9' ? 'legacyfabric' : 'fabric';
 
 async function pageClient() {
   const main = $('#main');
   const info = await call('client:info');
   if (S.route.page !== 'client') return;
   const mine = S.instances.filter(isClient);
-  if (!S.settings.seenClient) saveSetting({ seenClient: true });
+  if (S.settings.seenClient !== CLIENT_NEWS) saveSetting({ seenClient: CLIENT_NEWS });
   const mb = (n) => `${(n / 1048576).toFixed(1)} MB`;
   main.innerHTML = `
     <div class="cl-hero">
-      <div class="cl-hero-t"><span class="mega-tag">Massive update</span>
+      <div class="cl-hero-t"><span class="mega-tag">1.4.1 · Now on 1.8.9 too</span>
         <h1><b>Epic</b> Client</h1>
-        <p>50 mods in one menu, built into Minecraft. Press <kbd>Right Shift</kbd> in the game to open it.</p>
+        <p>More than 120 mods, built into Minecraft. Press <kbd>Right Shift</kbd> in the game to open it.</p>
         <div class="row" style="flex-wrap:wrap"><select id="clVer" title="Minecraft version">${info.versions.map((v) => `<option>${v}</option>`).join('')}</select>
           <button class="btn play" id="clPlay">${ic('play')} Play</button></div>
         <div class="muted small" id="clNote"></div></div>
@@ -582,7 +601,7 @@ async function pageClient() {
     <div class="cl-shots">${CLIENT_SHOTS.map(([f, t, d]) => `<figure class="card" data-shot="${f}"><img src="img/${f}.jpg" alt="${esc(t)}"><figcaption><b>${t}</b><span>${d}</span></figcaption></figure>`).join('')}</div>
     <h2>More FPS</h2>
     <div class="card cl-perf">
-      ${row('Add performance mods for me', 'Installs these free Modrinth mods once in every Epic Client instance when you press Play. A mod you remove or turn off stays that way.', tog('perfMods', S.settings.perfMods !== false))}
+      ${row('Add performance mods for me', 'Installs these free Modrinth mods once in every Epic Client instance (1.21.11 and newer) when you press Play. A mod you remove or turn off stays that way.', tog('perfMods', S.settings.perfMods !== false))}
       <div class="cl-pack">${info.pack.map((p) => `<div><b>${esc(p.name)}</b><span>${esc(p.what)}</span></div>`).join('')}</div>
     </div>
     <h2>Epic Rewind videos</h2>
@@ -597,7 +616,7 @@ async function pageClient() {
   if (mine.length && info.versions.includes(mine[0].gameVersion)) sel.value = mine[0].gameVersion;
   const note = () => {
     const i = target();
-    $('#clNote').textContent = i ? `Plays your instance "${i.name}".` : 'Makes a new Fabric instance for this version, then starts it.';
+    $('#clNote').textContent = i ? `Plays your instance "${i.name}".` : `Makes a new ${loaderName(clientLoader(sel.value))} instance for this version, then starts it.`;
     const on = i && S.running.has(i.id);
     $('#clPlay').className = 'btn ' + (on ? 'stop' : 'play');
     $('#clPlay').innerHTML = on ? `${ic('stop')} Stop` : `${ic('play')} Play`;
@@ -611,10 +630,10 @@ async function pageClient() {
       if (!S.accounts.selected) { S.acctOpen = true; renderRight(); return toast('Add an account first.', 'err'); }
       btn.disabled = true;
       try {
-        const lv = (await call('versions:loader', 'fabric', ver)).find((v) => v.stable !== false);
-        if (!lv) return toast(`Fabric isn't available for ${ver} yet`, 'err');
+        const loader = clientLoader(ver), all = await call('versions:loader', loader, ver), lv = all.find((v) => v.stable !== false) || all[0];
+        if (!lv) return toast(`${loaderName(loader)} isn't available for ${ver} yet`, 'err');
         const name = `Epic Client ${ver}`;
-        i = await call('instances:create', { name, gameVersion: ver, loader: 'fabric', loaderVersion: lv.version, icon: autoIcon(name, 'fabric') });
+        i = await call('instances:create', { name, gameVersion: ver, loader, loaderVersion: lv.version, icon: autoIcon(name, loader) });
         await refreshInstances();
         renderSidebar();
       } catch { return; } finally { btn.disabled = false; }
@@ -658,10 +677,10 @@ async function pageHome() {
       </div>
       <button class="btn primary" id="heroNew">${ic('plus')} New instance</button>
     </div>
-    ${S.settings.seenClient ? '' : `<div class="mega card" id="mega">
-      <div class="mega-t"><span class="mega-tag">1.4.0 · Massive update</span>
-        <h2>Epic Client and Epic Rewind are here</h2>
-        <p>50 mods in one menu inside Minecraft, more FPS, and a recorder with its own video editor.</p>
+    ${S.settings.seenClient === CLIENT_NEWS ? '' : `<div class="mega card" id="mega">
+      <div class="mega-t"><span class="mega-tag">1.4.1 · New update</span>
+        <h2>A bigger Epic Client and a better Epic Rewind</h2>
+        <p>More than 120 mods, a new HUD editor, a real video editor with split and delete, and now Minecraft 1.8.9 too.</p>
         <div class="row"><button class="btn primary" id="megaGo">${ic('rocket')} See what's new</button><button class="btn ghost" id="megaX">Hide</button></div></div>
       <img src="img/client-menu.jpg" alt="The Epic Client menu in Minecraft"></div>`}
     ${recent.length ? `<h1>Jump in</h1><div class="jump">${recent.map((i) => `
@@ -692,8 +711,8 @@ async function pageHome() {
   $('#newBtn').onclick = newInstanceModal;
   $('#heroNew').onclick = newInstanceModal;
   if ($('#mega')) {
-    $('#megaGo').onclick = () => { saveSetting({ seenClient: true }); go({ page: 'client' }); };
-    $('#megaX').onclick = () => { saveSetting({ seenClient: true }); $('#mega').remove(); };
+    $('#megaGo').onclick = () => { saveSetting({ seenClient: CLIENT_NEWS }); go({ page: 'client' }); };
+    $('#megaX').onclick = () => { saveSetting({ seenClient: CLIENT_NEWS }); $('#mega').remove(); };
   }
   renderNews();
   if ($('#newBtn2')) $('#newBtn2').onclick = newInstanceModal;
@@ -1807,7 +1826,7 @@ async function showUpdatedNote() {
     const prev = localStorage.getItem('epicLastVersion');
     localStorage.setItem('epicLastVersion', info.version);
     if (!prev || prev === info.version) return;
-    if (/^1\.4\.0$/.test(info.version)) return massiveModal();
+    if (info.version === CLIENT_NEWS) return newsModal();
     const item = (S.news || []).find((n) => n.source === 'epic' && n.tag === 'v' + info.version);
     const el = document.createElement('div');
     el.id = 'updDone';
@@ -1822,15 +1841,15 @@ async function showUpdatedNote() {
   } catch {}
 }
 
-/** The 1.4.0 "what's new" window, shown once after updating to it. */
-function massiveModal() {
+/** The 1.4.1 "what's new" window, shown once after updating to it. */
+function newsModal() {
   sfx.play('success');
-  const { el, close } = modal(`<div class="mm"><img src="img/client-menu.jpg" alt="">
-    <span class="mega-tag">Epic Client 1.4.0 · Massive update</span><h3>Meet Epic Client</h3>
-    <ul><li><b>50 mods in one menu.</b> Press Right Shift in the game: FPS, ping, keystrokes, freelook, zoom, low fire, low shield and more.</li>
-      <li><b>Epic Rewind.</b> Record your gameplay, move the camera anywhere afterwards and export an MP4. Its editor is on Minecraft's main menu.</li>
-      <li><b>More FPS.</b> Free performance mods are added for you. Switch this off in Settings, Behavior.</li></ul>
-    <div class="muted small">For Fabric on Minecraft 1.21.11 and 26.1 to 26.4.</div>
+  const { el, close } = modal(`<div class="mm"><img src="img/client-rewind.jpg" alt="">
+    <span class="mega-tag">1.4.1 · New update</span><h3>Epic Launcher is now Epic Client</h3>
+    <ul><li><b>Same app, new name.</b> Your accounts, instances and settings are still here.</li>
+      <li><b>More than 120 mods,</b> a new mods menu, and a HUD editor on Right Shift. Now also on Minecraft 1.8.9.</li>
+      <li><b>A better Epic Rewind.</b> Split, trim, delete, hide the tools to watch your video, and see it play while it exports. Videos go to Videos\\Captures, or a folder you pick.</li></ul>
+    <div class="muted small">For Minecraft 1.8.9, 1.21.11 and 26.1 to 26.4.</div>
     <div class="actions"><button class="btn" data-x>Later</button><button class="btn primary" data-go>${ic('rocket')} See the mods</button></div></div>`);
   $('[data-x]', el).onclick = close;
   $('[data-go]', el).onclick = () => { close(); go({ page: 'client' }); };

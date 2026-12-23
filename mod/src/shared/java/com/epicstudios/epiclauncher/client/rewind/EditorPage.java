@@ -265,6 +265,12 @@ public class EditorPage extends Canvas {
 		hit(x, y, x + w, y + h, run);
 	}
 
+	/** Scale of the smallest text: half size, but never less than one real pixel per dot of a letter. */
+	private float tiny() {
+		float px = windowW / (float) cw;
+		return Math.max(1, Math.round(px / 2)) / px;
+	}
+
 	private int small(Gfx g, String icon, int x, int y, String tip, Click run) {
 		if (iconButton(g, icon, x, y, 15, 15, Theme.TEXT)) tooltip = tip;
 		hit(x, y, x + 15, y + 15, run);
@@ -273,13 +279,13 @@ public class EditorPage extends Canvas {
 
 	/** A big button with a picture and a word below it. */
 	private int tool(Gfx g, String icon, String label, int x, boolean on, boolean usable, String tip, Click run) {
-		int y = ch - PANEL + TOOLS, w = 30, h = 24;
+		int y = ch - PANEL + TOOLS, w = Math.max(30, (int) (g.textWidth(label) * tiny()) + 5), h = 24;
 		boolean hover = usable && over(x, y, x + w, y + h);
 		if (on) g.round(x, y, x + w, y + h, Theme.alpha(Style.accent(), 0x80));
 		else if (hover) g.round(x, y, x + w, y + h, 0x28FFFFFF);
 		int c = !usable ? 0xFF565C68 : on || hover ? 0xFFFFFFFF : Theme.TEXT;
-		g.icon(icon, x + 9, y + 3, 12, c);
-		g.push(x + w / 2f, y + 17, 0.5f);
+		g.icon(icon, x + w / 2 - 6, y + 3, 12, c);
+		g.push(x + w / 2, y + (tiny() > 0.8f ? 15 : 17), tiny());
 		g.text(label, -g.textWidth(label) / 2, 1, !usable ? c : on || hover ? 0xFFFFFFFF : 0xFFC3C8D1, false);
 		g.pop();
 		if (over(x, y, x + w, y + h)) tooltip = tip;
@@ -378,7 +384,7 @@ public class EditorPage extends Canvas {
 		for (double t = Math.ceil(viewStart / step) * step; t <= viewStart + viewLen; t += step) {
 			int lx = px(t);
 			g.fill(lx, y + 1, lx + 1, y + PARTS_END, 0x18FFFFFF);
-			g.push(lx + 2, y + 2, 0.5f);
+			g.push(lx + 2, y + 2, tiny());
 			g.text(step < 20 ? time(t) : Recording.time((int) Math.round(t)), 0, 0, Theme.MUTED, false);
 			g.pop();
 		}
@@ -394,7 +400,7 @@ public class EditorPage extends Canvas {
 			int vis = Math.max(x0, 0), room = Math.min(x1, cw) - vis - 8;
 			if (room > 24) {
 				g.text(g.fit("Part " + (i + 1), room), vis + 5, y + PARTS + 3, 0xFFFFFFFF, false);
-				g.push(vis + 5, y + PARTS + 14, 0.5f);
+				g.push(vis + 5, y + PARTS + 14, tiny());
 				g.text(time(a.length()) + (a.speed == 1 ? "" : "    " + trim(a.speed) + "x speed"), 0, 0, a.speed == 1 ? 0xFFD5D8DE : 0xFFFFD98A, false);
 				g.pop();
 			}
@@ -479,7 +485,7 @@ public class EditorPage extends Canvas {
 				part.speed = s;
 				saved();
 			});
-			g.push(bx + bw / 2f, y + 27, 0.5f);
+			g.push(bx + bw / 2f, y + 27, tiny());
 			g.text(l + "x", -g.textWidth(l + "x") / 2, 0, 0xFFFFFFFF, false);
 			g.pop();
 		}
@@ -773,6 +779,14 @@ public class EditorPage extends Canvas {
 		t.start = replay.position();
 		t.end = Math.min(recording.meta.ticks, t.start + 60);
 		if (t.end - t.start < 10) t.start = Math.max(0, t.end - 20);
+		// below, above or in the middle: wherever no other text is at that moment
+		for (int place : new int[] {2, 0, 1}) {
+			boolean free = true;
+			for (Project.Title o : project().titles) if (o.place == place && o.start < t.end && o.end > t.start) free = false;
+			if (!free) continue;
+			t.place = place;
+			break;
+		}
 		project().titles.add(t);
 		select(null, null, t);
 		saved();

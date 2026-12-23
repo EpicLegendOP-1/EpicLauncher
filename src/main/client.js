@@ -12,7 +12,7 @@ const instances = require('./instances');
 const videoFolder = require('./video-folder');
 
 /** Newest first; the jars themselves decide what else is covered (see hasClient). */
-const VERSIONS = ['26.4.1', '26.3', '26.2', '26.1.2', '1.21.11'];
+const VERSIONS = ['26.4.1', '26.3', '26.2', '26.1.2', '1.21.11', '1.8.9'];
 
 const PACK = [
   { slug: 'sodium', mod: 'sodium', name: 'Sodium', what: 'Rewrites how the world is drawn. The biggest FPS boost.' },

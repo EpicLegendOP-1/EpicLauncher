@@ -4,9 +4,11 @@ import com.epicstudios.epiclauncher.Watermark;
 import com.epicstudios.epiclauncher.client.EpicClient;
 import com.epicstudios.epiclauncher.client.Modules;
 import com.epicstudios.epiclauncher.client.Style;
+import com.epicstudios.epiclauncher.client.rewind.Exporter;
 import com.epicstudios.epiclauncher.client.rewind.Rewind;
 import com.epicstudios.epiclauncher.legacy.GfxImpl;
 import com.epicstudios.epiclauncher.legacy.LegacyGame;
+import com.epicstudios.epiclauncher.legacy.LegacyReplay;
 import com.mojang.blaze3d.platform.GlStateManager;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.font.TextRenderer;
@@ -25,6 +27,14 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 /** The client's HUD, and the mods that change Minecraft's own. */
 @Mixin(InGameHud.class)
 public class HudMixin {
+	@Inject(method = "render(F)V", at = @At("HEAD"), cancellable = true)
+	private void epic$replayHud(float delta, CallbackInfo ci) {
+		LegacyReplay r = LegacyReplay.active();
+		if (r == null || !r.hidesHud() && !Exporter.skipsWorld()) return;
+		MinecraftClient.getInstance().gameRenderer.setupHudMatrixMode(); // screens need it too
+		ci.cancel();
+	}
+
 	@Inject(method = "render(F)V", at = @At("TAIL"))
 	private void epic$hud(float delta, CallbackInfo ci) {
 		MinecraftClient mc = MinecraftClient.getInstance();

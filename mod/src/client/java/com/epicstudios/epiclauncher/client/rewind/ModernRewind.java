@@ -17,7 +17,7 @@ public final class ModernRewind extends Rewind {
 
 	@Override
 	public Take recorder() {
-		return Recorder.active();
+		return Session.active();
 	}
 
 	@Override
@@ -43,9 +43,9 @@ public final class ModernRewind extends Rewind {
 	@Override
 	public Object leaveWorld() {
 		if (mc.level != null) {
-			Recorder last = Recorder.active();
+			Session last = Session.active();
 			mc.disconnectFromWorld(ClientLevel.DEFAULT_QUIT_MESSAGE);
-			Recorder.awaitSaved(last);
+			Session.awaitSaved(last);
 		}
 		return Platform.screen();
 	}
