@@ -24,16 +24,17 @@ def creative():
     y = 300 if OLD else 207
     now = Image.open('o.png').convert('L').resize((1400, 630)).crop((755, y, 865, y + 25)).point(lambda v: 255 * (v > 190))
     ref = Image.open(f".android-test/ref/{'old' if OLD else 'new'}.png").point(lambda v: 255 * (v > 190))
-    d = ImageStat.Stat(ImageChops.difference(now, ref)).mean[0]; print('MODE', round(d, 1), flush=True); return d < 25
+    d = ImageStat.Stat(ImageChops.difference(now, ref)).mean[0]; print('MODE', round(d, 1), flush=True); return d
 touch(1200, 500, w=8)
 if OLD: touch(1432, 900, w=8)
 for i in range(12):
-    if creative(): break
-    touch(1265, 535 if OLD else 377, t=400)
+    if creative() < 25: break
+    touch(1265, 535 if OLD else 377)
 shot('create')
+start = creative()
 for i in range(6):
-    touch(920, 1009, t=400, w=8)
-    if not creative(): break
+    touch(920, 1009, w=8)
+    if abs(creative() - start) > 5: break
 time.sleep(60); shot('world')
 def say(text):
     sh('input keyevent KEYCODE_T'); time.sleep(3)
@@ -48,7 +49,7 @@ swipe('noblur'); switch('motionblur', True); swipe('blur'); switch('motionblur',
 if not OLD:
     switch('upscaler', True); shot('upscaler'); swipe('upscaler-move'); switch('motionblur', True); swipe('upscaler-blur'); switch('motionblur', False); switch('upscaler', False); shot('upscaler-off')
 touch(1232, 30); tap('Mods'); time.sleep(3); shot('mods'); tap('Open'); time.sleep(8); shot('editor')
-touch(86, 48); touch(86, 48); shot('editor-tapped')
+touch(221, 46); shot('editor-tap1'); touch(221, 46); shot('editor-tap2'); touch(1131, 618); touch(1131, 618, w=10); shot('rewind')
 for s in os.environ.get('EDIT', '').split(): touch(*map(int, s.split(','))); touch(*map(int, s.split(','))); shot('edit-' + s)
 print('SWITCHES', re.findall(r'"id":"(motionblur|glint|shieldfix|fps|upscaler)"[^}]*"on":(\w+)', sh(f'cat {DIR}/mods.json')))
 print('WARN', sh(f"grep -n -i 'WARN\\|ERROR\\|Epic Client' {LOG} | tail -40"))
