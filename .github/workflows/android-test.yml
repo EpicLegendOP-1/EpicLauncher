@@ -5,7 +5,17 @@ on:
 jobs:
   test:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: mobileglues, renderer: "", sodium: "0" }
+          - { name: mobileglues-sodium, renderer: "", sodium: "1" }
+          - { name: krypton, renderer: "e7b90ed6-e518-4d4e-93dc-5c7133cd5b31", sodium: "0" }
+    env:
+      RENDERER: ${{ matrix.renderer }}
+      SODIUM: ${{ matrix.sodium }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/cache@v4
@@ -25,8 +35,9 @@ jobs:
         run: yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager "ndk;25.2.9519653" "platforms;android-37.2" "build-tools;36.0.0" > /dev/null
       - if: steps.apk.outputs.cache-hit != 'true'
         run: android/build.sh x86_64 && rm -rf dist/android-src
-      - uses: actions/upload-artifact@v4
-        with: { name: apk-x86_64, path: dist/*.apk }
+      - if: steps.apk.outputs.cache-hit != 'true'
+        uses: actions/upload-artifact@v4
+        with: { name: "apk-${{ matrix.name }}", path: dist/*.apk }
       - uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 34
@@ -37,8 +48,8 @@ jobs:
           ram-size: 6144M
           disk-size: 12000M
           enable-hw-keyboard: true
-          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
+          emulator-options: -no-window -gpu swangle_indirect -no-snapshot -noaudio -no-boot-anim
           script: bash .android-test/run.sh
       - uses: actions/upload-artifact@v4
         if: always()
-        with: { name: shots, path: shots, include-hidden-files: true }
+        with: { name: "shots-${{ matrix.name }}", path: shots, include-hidden-files: true }

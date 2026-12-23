@@ -17,7 +17,9 @@ van = get(man['url']); prof['id'] = name
 for v, j in ((MC, van), (name, prof)):
     json.dump(j, open(f'{v}.json', 'w')); sh(f'mkdir -p {base}/versions/{v}'); adb('push', f'{v}.json', f'{base}/versions/{v}/{v}.json')
 sh(f'mkdir -p {base}/versions/{name}/EpicClient')
-open('epic.json', 'w').write('{"performance":["sodium"]}'); adb('push', 'epic.json', f'{base}/versions/{name}/EpicClient/epic.json')  # counts as already added
+open('epic.json', 'w').write('{"performance":[%s]}' % ('' if os.environ.get('SODIUM') == '1' else '"sodium"')); adb('push', 'epic.json', f'{base}/versions/{name}/EpicClient/epic.json')  # counts as already added
+if os.environ.get('RENDERER'):
+    json.dump({'renderer': os.environ['RENDERER']}, open('v.config', 'w')); adb('push', 'v.config', f'{base}/versions/{name}/EpicClient/version.config')
 sh(f'chown -R $(stat -c %u:%g {base}/..) {base}; ls -laR {base} | head -30')
 sh(f'am force-stop {APP}'); sh(START); time.sleep(10); shot('main2'); dump()
 for i in range(12):  # the welcome tour
@@ -40,13 +42,16 @@ for i in range(50):
     if i % 4 == 0: shot(f'launch{i}'); dump()
     if 'VMActivity' in sh("dumpsys activity activities | grep topResumedActivity"): break
 else: sys.exit()
-for i in range(8):
-    time.sleep(25)
-    if i % 2: shot(f'game{i}')
+for i in range(30):  # until the title screen is on
+    time.sleep(8); data = adb('exec-out', 'screencap', '-p')
+    if len(data) > 600000: break
+time.sleep(8); shot('title')
 dump()
 def touch(x, y): sh(f'input touchscreen swipe {x} {y} {x} {y} 120')
 touch(1200, 500); time.sleep(6); shot('create-world')
-touch(884, 1008); time.sleep(50); shot('world'); time.sleep(20); shot('world2')
+touch(884, 1008); time.sleep(50); shot('world')
+for k in range(2): sh('input touchscreen swipe 1500 300 1300 520 400'); time.sleep(6)
+shot('world2')
 dump()
 sh('input keyevent 4')
 print(sh('free -m; dumpsys meminfo ' + APP + ':game | head -40'))
