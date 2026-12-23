@@ -134,7 +134,7 @@ object EpicMods {
 
     /** Does the full Epic Client (mods menu, HUD, Epic Rewind) exist for this Minecraft version? */
     fun isRecommended(minecraft: String, context: Context = GlobalContext): Boolean =
-        jars(context).any { it.hasClient && inRange(it.range, minecraft) }
+        jars(context).any { it.hasClient && it.asset.endsWith("+mc$minecraft.jar") }
 
     fun modsDir(version: Version): File = VersionFolders.MOD.getDir(version.getGameDir())
 

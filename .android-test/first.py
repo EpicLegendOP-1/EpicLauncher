@@ -1,7 +1,9 @@
 import sys, json, time, urllib.request
 sys.path.insert(0, '.android-test')
 from ui import *
-MC = '1.21.11'
+import os, re
+MC = os.environ.get('MC', '1.21.11')
+META = 'https://meta.legacyfabric.net' if MC == '1.8.9' else 'https://meta.fabricmc.net'
 def get(u): return json.load(urllib.request.urlopen(urllib.request.Request(u, headers={'User-Agent': 'epic-test'})))
 base = f'/sdcard/Android/data/{APP}/files/.minecraft'
 sh('settings put global hide_error_dialogs 1; settings put secure immersive_mode_confirmations confirmed')
@@ -9,9 +11,9 @@ START = f'am start -W -n {APP}/com.movtery.zalithlauncher.ui.activities.SplashAc
 sh(START); time.sleep(6); shot('start')
 tap('Install', 4); time.sleep(20); shot('main'); dump()
 # a Fabric instance, put there by hand: installing one through the screens isn't what this checks
-loader = next(l for l in get('https://meta.fabricmc.net/v2/versions/loader') if l['stable'])['version']
+loader = next(l for l in get(META + '/v2/versions/loader') if l['stable'])['version']
 name = f'fabric-{MC}'
-prof = get(f'https://meta.fabricmc.net/v2/versions/loader/{MC}/{loader}/profile/json')
+prof = get(f'{META}/v2/versions/loader/{MC}/{loader}/profile/json')
 man = next(v for v in get('https://piston-meta.mojang.com/mc/game/version_manifest_v2.json')['versions'] if v['id'] == MC)
 van = get(man['url']); prof['id'] = name
 for v, j in ((MC, van), (name, prof)):
@@ -29,8 +31,8 @@ for i in range(12):  # the welcome tour
 shot('after-tour'); dump()
 def need(text, wait=20, **k):
     if not tap(text, wait, **k): shot('stuck'); sys.exit()
-need('1.21.11'); shot('versions'); dump()
-need('fabric-1.21.11'); time.sleep(2); dump()
+need(re.escape(MC)); shot('versions'); dump()
+need(re.escape(name)); time.sleep(2); dump()
 if not any(t == 'Add Account' for t, _ in nodes()): sh('input keyevent 4'); time.sleep(3)
 need('Add Account'); time.sleep(2); need('Add Account'); time.sleep(2); shot('accounts'); dump()
 need('Offline'); time.sleep(2); need('Username'); sh('input text EpicTester'); time.sleep(1); shot('name'); dump()
@@ -52,6 +54,6 @@ touch(1200, 500); time.sleep(6); shot('create-world')
 touch(884, 1008); time.sleep(50); shot('world')
 for k in range(2): sh('input touchscreen swipe 1500 300 1300 520 400'); time.sleep(6)
 shot('world2')
-dump()
+if tap('Epic Client', 10) and tap('Mods') and tap('Open the Epic Client mods'): time.sleep(6); shot('ingame-menu')
 sh('input keyevent 4')
 print(sh('free -m; dumpsys meminfo ' + APP + ':game | head -40'))
