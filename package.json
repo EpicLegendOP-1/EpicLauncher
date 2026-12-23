@@ -1,8 +1,9 @@
 {
   "name": "epic-launcher",
-  "productName": "Epic Launcher",
+  "productName": "Epic Client",
+  "desktopName": "epic-launcher.desktop",
   "version": "1.4.0",
-  "description": "Epic Launcher - a Minecraft launcher with instances and Modrinth mods",
+  "description": "Epic Client - a Minecraft launcher with built-in client mods, instances and Modrinth",
   "main": "src/main/main.js",
   "author": {
     "name": "Epic Studios",
@@ -24,8 +25,8 @@
   },
   "build": {
     "appId": "com.epiclauncher.app",
-    "productName": "Epic Launcher",
-    "artifactName": "Epic-Launcher-${version}.${ext}",
+    "productName": "Epic Client",
+    "artifactName": "Epic-Client-${version}.${ext}",
     "directories": {
       "output": "dist",
       "buildResources": "build"
@@ -56,13 +57,13 @@
       "perMachine": false,
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
-      "shortcutName": "Epic Launcher",
+      "shortcutName": "Epic Client",
       "runAfterFinish": true,
       "deleteAppDataOnUninstall": false,
-      "artifactName": "Epic-Launcher-Setup-${version}.${ext}"
+      "artifactName": "Epic-Client-Setup-${version}.${ext}"
     },
     "portable": {
-      "artifactName": "Epic-Launcher-${version}-portable.${ext}"
+      "artifactName": "Epic-Client-${version}-portable.${ext}"
     },
     "publish": [
       {
@@ -87,7 +88,12 @@
       "category": "Game",
       "maintainer": "Epic Studios",
       "synopsis": "Minecraft launcher with instances and Modrinth mods",
-      "artifactName": "Epic-Launcher-${version}-amd64.${ext}"
+      "artifactName": "Epic-Client-${version}-amd64.${ext}",
+      "syncDesktopName": true
+    },
+    "deb": {
+      "afterInstall": "build/linux-after-install.sh",
+      "afterRemove": "build/linux-after-remove.sh"
     }
   },
   "repository": "https://github.com/EpicLegendOP-1/EpicLauncher",

@@ -2,6 +2,7 @@ const path = require('path');
 const fs = require('fs');
 const { app } = require('electron');
 
+// The folder keeps the launcher's first name, so accounts and instances from before the rename stay in place.
 const ROOT = path.join(app.getPath('appData'), 'EpicLauncher');
 
 const P = {

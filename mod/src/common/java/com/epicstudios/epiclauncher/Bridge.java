@@ -18,7 +18,7 @@ import java.util.List;
 import java.util.concurrent.CompletableFuture;
 
 /**
- * Talks to the Epic Launcher that started this game. The launcher keeps the accounts
+ * Talks to the Epic Client that started this game. The launcher keeps the accounts
  * (and their Microsoft sign-in) and enforces its rules; the game only asks it.
  * The launcher writes its local port and a secret token to the file named by
  * EPIC_BRIDGE_FILE each time it starts, so this keeps working after a launcher update.
@@ -64,12 +64,12 @@ public final class Bridge {
 	private static CompletableFuture<JsonElement> call(String method, String path, JsonObject body, Duration timeout) {
 		return CompletableFuture.supplyAsync(() -> {
 			Path f = file();
-			if (f == null) throw new IllegalStateException("Start Minecraft from Epic Launcher to manage accounts here.");
+			if (f == null) throw new IllegalStateException("Start Minecraft from Epic Client to manage accounts here.");
 			JsonObject cfg;
 			try {
 				cfg = JsonParser.parseString(Files.readString(f)).getAsJsonObject();
 			} catch (Exception e) {
-				throw new IllegalStateException("Epic Launcher is not running.");
+				throw new IllegalStateException("Epic Client is not running.");
 			}
 			return cfg;
 		}).thenCompose(cfg -> {
@@ -83,13 +83,13 @@ public final class Bridge {
 			if (err != null) {
 				Throwable c = err.getCause() != null ? err.getCause() : err;
 				if (c instanceof IllegalStateException) throw (IllegalStateException) c;
-				throw new IllegalStateException("Could not reach Epic Launcher. Make sure it is still open.");
+				throw new IllegalStateException("Could not reach Epic Client. Make sure it is still open.");
 			}
 			JsonObject o;
 			try {
 				o = JsonParser.parseString(res.body()).getAsJsonObject();
 			} catch (Exception e) {
-				throw new IllegalStateException("Epic Launcher sent an unexpected reply (" + res.statusCode() + ").");
+				throw new IllegalStateException("Epic Client sent an unexpected reply (" + res.statusCode() + ").");
 			}
 			if (o.has("error")) throw new IllegalStateException(o.get("error").getAsString());
 			return o.get("data");
@@ -99,7 +99,7 @@ public final class Bridge {
 	/** Sends data to the launcher and waits for the answer. Not for the game thread. */
 	public static JsonElement send(String path, byte[] body, String type) throws IOException {
 		Path f = file();
-		if (f == null) throw new IOException("Start Minecraft from Epic Launcher first.");
+		if (f == null) throw new IOException("Start Minecraft from Epic Client first.");
 		try {
 			JsonObject cfg = JsonParser.parseString(Files.readString(f)).getAsJsonObject();
 			HttpRequest r = HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + cfg.get("port").getAsInt() + path))
@@ -114,9 +114,9 @@ public final class Bridge {
 			Thread.currentThread().interrupt();
 			throw new IOException("Stopped.");
 		} catch (RuntimeException e) {
-			throw new IOException("Epic Launcher sent an unexpected reply.", e);
+			throw new IOException("Epic Client sent an unexpected reply.", e);
 		} catch (java.net.ConnectException e) {
-			throw new IOException("Could not reach Epic Launcher. Make sure it is still open.", e);
+			throw new IOException("Could not reach Epic Client. Make sure it is still open.", e);
 		}
 	}
 

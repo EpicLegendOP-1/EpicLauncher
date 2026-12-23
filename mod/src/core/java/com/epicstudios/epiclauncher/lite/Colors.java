@@ -1,6 +1,6 @@
 package com.epicstudios.epiclauncher.lite;
 
-/** Epic Launcher colours (ARGB), the same as the modern mod's Theme. */
+/** Epic Client colours (ARGB), the same as the modern mod's Theme. */
 public final class Colors {
 	public static final int BG = 0xFF0F1115;
 	public static final int PANEL = 0xFF1B1E24;

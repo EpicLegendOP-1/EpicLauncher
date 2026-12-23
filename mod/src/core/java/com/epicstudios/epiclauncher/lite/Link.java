@@ -64,12 +64,12 @@ public final class Link {
 
 	private static JsonElement call(String method, String path, JsonObject body, int timeoutMs) {
 		File f = file();
-		if (f == null) throw new IllegalStateException("Start Minecraft from Epic Launcher to manage accounts here.");
+		if (f == null) throw new IllegalStateException("Start Minecraft from Epic Client to manage accounts here.");
 		JsonObject cfg;
 		try {
 			cfg = parse(new String(Files.readAllBytes(f.toPath()), StandardCharsets.UTF_8)).getAsJsonObject();
 		} catch (Exception e) {
-			throw new IllegalStateException("Epic Launcher is not running.");
+			throw new IllegalStateException("Epic Client is not running.");
 		}
 		String reply;
 		int code;
@@ -98,13 +98,13 @@ public final class Link {
 			}
 			reply = new String(bo.toByteArray(), StandardCharsets.UTF_8);
 		} catch (Exception e) {
-			throw new IllegalStateException("Could not reach Epic Launcher. Make sure it is still open.");
+			throw new IllegalStateException("Could not reach Epic Client. Make sure it is still open.");
 		}
 		JsonObject o;
 		try {
 			o = parse(reply).getAsJsonObject();
 		} catch (Exception e) {
-			throw new IllegalStateException("Epic Launcher sent an unexpected reply (" + code + ").");
+			throw new IllegalStateException("Epic Client sent an unexpected reply (" + code + ").");
 		}
 		if (o.has("error")) throw new IllegalStateException(o.get("error").getAsString());
 		return o.get("data");
@@ -130,7 +130,7 @@ public final class Link {
 			public void run() {
 				try { f.complete(c.run()); } catch (Throwable e) { f.completeExceptionally(e); }
 			}
-		}, "Epic Launcher bridge");
+		}, "Epic Client bridge");
 		t.setDaemon(true);
 		t.start();
 		return f;

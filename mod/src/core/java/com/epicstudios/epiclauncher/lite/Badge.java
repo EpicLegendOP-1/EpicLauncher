@@ -1,13 +1,13 @@
 package com.epicstudios.epiclauncher.lite;
 
-/** The "Epic Launcher" watermark with the cube logo, drawn in the bottom-left corner. */
+/** The "Epic Client" watermark with the cube logo, drawn in the bottom-left corner. */
 public final class Badge {
 	private Badge() {}
 
 	public static int draw(Draw g, int x, int bottomY, float alpha) {
 		int a = Math.max(0, Math.min(255, Math.round(alpha * 255)));
 		if (a < 8) return 0;
-		String na = "Epic", nb = " Launcher";
+		String na = "Epic", nb = " Client";
 		int textW = g.textWidth(na + nb);
 		int h = 16, w = 4 + 12 + 4 + textW + 6;
 		int y = bottomY - h;

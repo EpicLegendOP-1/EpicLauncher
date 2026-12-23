@@ -237,11 +237,11 @@ async function prepareLaunch(inst, account, settings, onProgress) {
     clientid: account.clientId || '0',
     user_type: account.type === 'msa' ? 'msa' : 'legacy',
     user_properties: '{}',
-    version_type: 'Epic Launcher',
+    version_type: 'Epic Client',
     resolution_width: String(width),
     resolution_height: String(height),
     natives_directory: nativesDir,
-    launcher_name: 'EpicLauncher',
+    launcher_name: 'EpicClient',
     launcher_version: '1.0.0',
     classpath,
     classpath_separator: SEP,
@@ -305,7 +305,7 @@ function tailFile(file, from, onLog) {
 function startProcess({ javaPath, args, gameDir }, onLog, onExit, env = {}) {
   const logDir = path.join(gameDir, 'logs');
   fs.mkdirSync(logDir, { recursive: true });
-  const logFile = path.join(logDir, 'epic-launcher-output.log');
+  const logFile = path.join(logDir, 'epic-client-output.log');
   const fd = fs.openSync(logFile, 'w');
   let child;
   try {
@@ -314,7 +314,7 @@ function startProcess({ javaPath, args, gameDir }, onLog, onExit, env = {}) {
   const tail = tailFile(logFile, 0, onLog);
   let done = false;
   const finish = (code) => { if (done) return; done = true; tail.stop(); tail.flush(); onExit(code); };
-  child.on('error', (e) => { onLog(`[Epic Launcher] Failed to start Java: ${e.message}`); finish(-1); });
+  child.on('error', (e) => { onLog(`[Epic Client] Failed to start Java: ${e.message}`); finish(-1); });
   child.on('exit', (code) => finish(code));
   child.unref();
   return { pid: child.pid, logFile };

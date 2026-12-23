@@ -1,5 +1,5 @@
 /*
- * Epic Launcher's in-game mod (theme, watermark, account switcher).
+ * Epic Client's in-game mod (theme, watermark, account switcher).
  * The jars are built from mod/ (see mod/build-all.sh) and shipped in src/main/mod-jars.
  * Before a Fabric, Quilt or Legacy Fabric instance starts, the jar whose fabric.mod.json covers the
  * instance's Minecraft version (1.8.9 - 26.x) is copied into its mods folder as epiclauncher-mod.jar,
@@ -96,7 +96,7 @@ async function ensureMod(inst, modrinth, log = () => {}) {
     const jar = pickJar(inst.gameVersion);
     if (!jar) {
       if (fs.existsSync(dest)) fs.rmSync(dest, { force: true });
-      log(`[Epic Launcher] The in-game Epic UI isn't available for Minecraft ${inst.gameVersion} yet`);
+      log(`[Epic Client] The in-game Epic UI isn't available for Minecraft ${inst.gameVersion} yet`);
       return;
     }
     fs.mkdirSync(modsDir, { recursive: true });
@@ -105,11 +105,11 @@ async function ensureMod(inst, modrinth, log = () => {}) {
     try { current = sha1(fs.readFileSync(dest)); } catch {}
     if (current !== sha1(data)) fs.writeFileSync(dest, data);
     if (jarNeedsFabricApi(jar) && inst.loader !== 'legacyfabric' && !hasFabricApi(modsDir)) {
-      log('[Epic Launcher] Installing Fabric API (needed by the in-game Epic UI)');
+      log('[Epic Client] Installing Fabric API (needed by the in-game Epic UI)');
       await modrinth.install(inst.id, { projectId: FABRIC_API });
     }
   } catch (e) {
-    log(`[Epic Launcher] Could not set up the in-game Epic UI: ${e.message}`);
+    log(`[Epic Client] Could not set up the in-game Epic UI: ${e.message}`);
   }
 }
 

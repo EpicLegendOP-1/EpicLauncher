@@ -17,7 +17,7 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 
 /**
- * In-game account switcher. Accounts live in Epic Launcher; this screen lists them,
+ * In-game account switcher. Accounts live in Epic Client; this screen lists them,
  * switches the running game to one, and asks the launcher to add or remove accounts.
  * Offline accounts can be added on their own, without a Microsoft account.
  */
@@ -100,7 +100,7 @@ public class AccountScreen extends EpicScreen {
 			add(use);
 			Button del = Button.builder(Component.literal("\u00d7"), b -> removeAccount(a))
 				.bounds(left + inner - 20, y, 20, 20)
-				.tooltip(Tooltip.create(Component.literal("Remove " + a.name() + " from Epic Launcher")))
+				.tooltip(Tooltip.create(Component.literal("Remove " + a.name() + " from Epic Client")))
 				.build();
 			del.active = !busy && !cur;
 			add(del);
@@ -216,10 +216,10 @@ public class AccountScreen extends EpicScreen {
 		String who = "Playing as " + Minecraft.getInstance().getUser().getName();
 		g.text(who, x0 + PANEL_W - 10 - g.textWidth(who), panelTop + 12, Theme.MUTED, false);
 		if (list != null && list.accounts().isEmpty()) {
-			g.centeredText("No accounts in Epic Launcher yet.", cx, panelTop + 34 + 6, Theme.MUTED);
+			g.centeredText("No accounts in Epic Client yet.", cx, panelTop + 34 + 6, Theme.MUTED);
 		}
 		if (!Bridge.available()) {
-			g.centeredText("Start Minecraft from Epic Launcher to switch accounts.", cx, panelTop + 34 + 6, Theme.ORANGE);
+			g.centeredText("Start Minecraft from Epic Client to switch accounts.", cx, panelTop + 34 + 6, Theme.ORANGE);
 		} else if (status != null) {
 			g.centeredText(status, cx, panelBottom + 6, statusColor);
 		}
