@@ -1,6 +1,5 @@
 package com.epicstudios.epiclauncher.client;
 
-import com.epicstudios.epiclauncher.EpicLauncherMod;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.JsonElement;
@@ -8,27 +7,32 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import java.io.IOException;
 import java.nio.file.Files;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
+import java.nio.file.Paths;
 import java.nio.file.StandardCopyOption;
-import net.fabricmc.loader.api.FabricLoader;
 
 /**
  * Saves the client's settings. When the game was started by Epic Launcher the file lives in the
  * launcher's folder, so every instance and Minecraft version shares one setup.
  */
+@SuppressWarnings("deprecation") // the parser call that also exists in the Gson of Minecraft 1.8.9
 public final class ClientConfig {
 	private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
 	private static boolean dirty;
 
 	private ClientConfig() {}
 
+	/** Mods this version doesn't have, kept so another version finds them again. */
+	private static JsonObject others = new JsonObject();
+
 	private static Path file() {
 		String bridge = System.getenv("EPIC_BRIDGE_FILE");
-		if (bridge != null && !bridge.isBlank()) {
-			Path dir = Path.of(bridge).getParent();
+		if (bridge != null && !bridge.trim().isEmpty()) {
+			Path dir = Paths.get(bridge).getParent();
 			if (dir != null && Files.isDirectory(dir)) return dir.resolve("epic-client.json");
 		}
-		return FabricLoader.getInstance().getConfigDir().resolve("epic-client.json");
+		return Paths.get(Game.I.config()).resolve("epic-client.json");
 	}
 
 	private static void readSettings(JsonObject o, Iterable<Setting<?>> settings) {
@@ -56,16 +60,19 @@ public final class ClientConfig {
 		Path f = file();
 		if (!Files.isRegularFile(f)) return;
 		try {
-			JsonObject root = JsonParser.parseString(Files.readString(f)).getAsJsonObject();
+			JsonObject root = new JsonParser().parse(new String(Files.readAllBytes(f), StandardCharsets.UTF_8)).getAsJsonObject();
 			if (root.has("appearance")) readSettings(root.getAsJsonObject("appearance"), java.util.Arrays.asList(Style.SETTINGS));
 			if (root.has("waypoints")) Waypoints.load(root.getAsJsonArray("waypoints"));
 			JsonObject mods = root.has("mods") ? root.getAsJsonObject("mods") : new JsonObject();
+			for (java.util.Map.Entry<String, JsonElement> e : mods.entrySet()) if (Modules.find(e.getKey()) == null) others.add(e.getKey(), e.getValue());
 			for (Module m : Modules.ALL) {
 				if (!mods.has(m.id)) continue;
 				JsonObject o = mods.getAsJsonObject(m.id);
 				if (o.has("on")) m.loadEnabled(o.get("on").getAsBoolean());
 				if (o.has("settings")) readSettings(o.getAsJsonObject("settings"), m.settings);
-				if (m instanceof HudModule h && o.has("pos")) {
+				m.favorite = o.has("fav") && o.get("fav").getAsBoolean();
+				if (m instanceof HudModule && o.has("pos")) {
+					HudModule h = (HudModule) m;
 					JsonObject p = o.getAsJsonObject("pos");
 					h.anchorX = Math.floorMod(p.get("ax").getAsInt(), 3);
 					h.anchorY = Math.floorMod(p.get("ay").getAsInt(), 3);
@@ -74,7 +81,7 @@ public final class ClientConfig {
 				}
 			}
 		} catch (Exception e) {
-			EpicLauncherMod.LOG.warn("Epic Client: could not read {}, using defaults", f, e);
+			Game.I.warn("could not read " + f + ", using defaults", e);
 		}
 	}
 
@@ -90,11 +97,14 @@ public final class ClientConfig {
 		root.add("appearance", writeSettings(java.util.Arrays.asList(Style.SETTINGS)));
 		root.add("waypoints", Waypoints.save());
 		JsonObject mods = new JsonObject();
+		for (java.util.Map.Entry<String, JsonElement> e : others.entrySet()) mods.add(e.getKey(), e.getValue());
 		for (Module m : Modules.ALL) {
 			JsonObject o = new JsonObject();
 			o.addProperty("on", m.enabled());
+			if (m.favorite) o.addProperty("fav", true);
 			o.add("settings", writeSettings(m.settings));
-			if (m instanceof HudModule h) {
+			if (m instanceof HudModule) {
+				HudModule h = (HudModule) m;
 				JsonObject p = new JsonObject();
 				p.addProperty("ax", h.anchorX);
 				p.addProperty("ay", h.anchorY);
@@ -109,10 +119,10 @@ public final class ClientConfig {
 		try {
 			Files.createDirectories(f.getParent());
 			Path tmp = f.resolveSibling(f.getFileName() + ".tmp");
-			Files.writeString(tmp, GSON.toJson(root));
+			Files.write(tmp, GSON.toJson(root).getBytes(StandardCharsets.UTF_8));
 			Files.move(tmp, f, StandardCopyOption.REPLACE_EXISTING);
 		} catch (IOException e) {
-			EpicLauncherMod.LOG.warn("Epic Client: could not save settings", e);
+			Game.I.warn("could not save settings", e);
 		}
 	}
 }

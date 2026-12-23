@@ -1,18 +1,18 @@
 package com.epicstudios.epiclauncher.client.rewind;
 
-import com.epicstudios.epiclauncher.EpicLauncherMod;
+import com.epicstudios.epiclauncher.client.Game;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.DirectoryStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
-import java.util.stream.Stream;
-import net.fabricmc.loader.api.FabricLoader;
-import net.minecraft.SharedConstants;
 
 /** One recorded play session: a folder with meta.json, data.bin.gz and, once edited, project.json. */
 public final class Recording {
@@ -39,28 +39,28 @@ public final class Recording {
 		public long started;
 		public int ticks;
 		public boolean pinned;
-		public List<Clip> clips = new ArrayList<>();
-		public List<Integer> markers = new ArrayList<>();
+		public List<Clip> clips = new ArrayList<Clip>();
+		public List<Integer> markers = new ArrayList<Integer>();
 	}
 
 	public final Path dir;
 	public final Meta meta;
 	private long size = -1;
 
-	Recording(Path dir, Meta meta) {
+	public Recording(Path dir, Meta meta) {
 		this.dir = dir;
 		this.meta = meta;
 	}
 
 	public static Path root() {
-		return FabricLoader.getInstance().getGameDir().resolve("epic-rewind");
+		return Rewind.I.gameDir().resolve("epic-rewind");
 	}
 
-	static String gameVersion() {
-		return SharedConstants.getCurrentVersion().name();
+	public static String gameVersion() {
+		return Rewind.I.gameVersion();
 	}
 
-	Path data() {
+	public Path data() {
 		return dir.resolve("data.bin.gz");
 	}
 
@@ -84,7 +84,7 @@ public final class Recording {
 		return size;
 	}
 
-	synchronized void save() {
+	public synchronized void save() {
 		write(dir.resolve("meta.json"), GSON.toJson(meta));
 	}
 
@@ -92,20 +92,21 @@ public final class Recording {
 	static void write(Path file, String text) {
 		try {
 			Path tmp = file.resolveSibling(file.getFileName() + ".tmp");
-			Files.writeString(tmp, text);
+			Files.write(tmp, text.getBytes(StandardCharsets.UTF_8));
 			Files.move(tmp, file, StandardCopyOption.REPLACE_EXISTING);
 		} catch (IOException e) {
-			EpicLauncherMod.LOG.warn("Epic Rewind could not save {}", file, e);
+			Game.I.warn("Epic Rewind could not save " + file, e);
 		}
 	}
 
 	public void delete() {
-		for (String f : new String[] {"data.bin.gz", "meta.json", "meta.json.tmp", "project.json", "project.json.tmp"}) {
-			try {
-				Files.deleteIfExists(dir.resolve(f));
-			} catch (IOException e) {
-				EpicLauncherMod.LOG.warn("Epic Rewind could not delete {}", f, e);
+		try (DirectoryStream<Path> files = Files.newDirectoryStream(dir)) {
+			for (Path f : files) {
+				String n = f.getFileName().toString();
+				if (n.startsWith("data.bin.gz") || n.startsWith("meta.json") || n.startsWith("project")) Files.deleteIfExists(f);
 			}
+		} catch (IOException e) {
+			Game.I.warn("Epic Rewind could not delete a recording", e);
 		}
 		try {
 			Files.deleteIfExists(dir);
@@ -116,28 +117,30 @@ public final class Recording {
 
 	/** All recordings, newest first. */
 	public static List<Recording> list() {
-		List<Recording> out = new ArrayList<>();
+		List<Recording> out = new ArrayList<Recording>();
 		if (!Files.isDirectory(root())) return out;
-		try (Stream<Path> dirs = Files.list(root())) {
-			for (Path d : dirs.toList()) {
+		try (DirectoryStream<Path> dirs = Files.newDirectoryStream(root())) {
+			for (Path d : dirs) {
 				Path m = d.resolve("meta.json");
 				if (!Files.exists(m) || !Files.exists(d.resolve("data.bin.gz"))) continue;
 				try {
-					Meta meta = GSON.fromJson(Files.readString(m), Meta.class);
+					Meta meta = GSON.fromJson(new String(Files.readAllBytes(m), StandardCharsets.UTF_8), Meta.class);
 					if (meta != null) out.add(new Recording(d, meta));
 				} catch (IOException | RuntimeException e) {
-					EpicLauncherMod.LOG.warn("Epic Rewind skipped a damaged recording: {}", d);
+					Game.I.warn("Epic Rewind skipped a damaged recording: " + d, null);
 				}
 			}
 		} catch (IOException e) {
-			EpicLauncherMod.LOG.warn("Epic Rewind could not list recordings", e);
+			Game.I.warn("Epic Rewind could not list recordings", e);
 		}
-		out.sort(Comparator.comparingLong((Recording r) -> r.meta.started).reversed());
+		Collections.sort(out, new Comparator<Recording>() {
+			@Override public int compare(Recording a, Recording b) { return Long.compare(b.meta.started, a.meta.started); }
+		});
 		return out;
 	}
 
 	/** Removes the oldest recordings nobody saved a clip of. */
-	static void prune(int keep, long maxBytes, Path current) {
+	public static void prune(int keep, long maxBytes, Path current) {
 		long total = 0;
 		int loose = 0;
 		for (Recording r : list()) {

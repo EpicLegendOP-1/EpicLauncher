@@ -2,10 +2,6 @@ package com.epicstudios.epiclauncher.client;
 
 import java.util.ArrayList;
 import java.util.List;
-import net.minecraft.client.KeyMapping;
-import net.minecraft.client.Minecraft;
-import net.minecraft.world.item.Item;
-import net.minecraft.world.item.ItemStack;
 
 /** One Epic Client mod. Costs nothing while it is off. */
 public class Module {
@@ -19,33 +15,29 @@ public class Module {
 		}
 	}
 
-	protected static final Minecraft mc = Minecraft.getInstance();
-
 	public final String id;
 	public final String name;
 	public final String description;
 	public final Category category;
-	public final List<Setting<?>> settings = new ArrayList<>();
+	/** File name in textures/icons. */
+	public final String icon;
+	public final List<Setting<?>> settings = new ArrayList<Setting<?>>();
 	/** Keys this mod uses; they can be changed in its settings page. */
-	public final List<KeyMapping> keys = new ArrayList<>();
-	private final Item iconItem;
-	private ItemStack icon;
+	public final List<Key> keys = new ArrayList<Key>();
+	public boolean favorite;
+	/** Shown under "New" in the menu. */
+	public boolean fresh;
 	private final boolean onByDefault;
 	private boolean enabled;
 
-	public Module(String id, String name, String description, Category category, Item icon, boolean onByDefault) {
+	public Module(String id, String name, String description, Category category, String icon, boolean onByDefault) {
 		this.id = id;
 		this.name = name;
 		this.description = description;
 		this.category = category;
-		this.iconItem = icon;
+		this.icon = icon;
 		this.onByDefault = onByDefault;
 		this.enabled = onByDefault;
-	}
-
-	public ItemStack icon() {
-		if (icon == null) icon = new ItemStack(iconItem);
-		return icon;
 	}
 
 	public boolean enabled() {
@@ -76,6 +68,14 @@ public class Module {
 	/** Runs 20 times a second while the mod is on and a world is loaded. */
 	public void tick() {}
 
+	/** Draws over the game while the mod is on, before the HUD boxes. */
+	public void overlay(com.epicstudios.epiclauncher.Gfx g) {}
+
+	/** True for mods that draw something in overlay(). */
+	public boolean hasOverlay() {
+		return false;
+	}
+
 	protected Setting.Bool bool(String id, String name, boolean def) {
 		return add(new Setting.Bool(id, name, def));
 	}
@@ -92,8 +92,22 @@ public class Module {
 		return add(new Setting.Choice(id, name, def, options));
 	}
 
+	protected Setting.Text text(String id, String name, String def) {
+		return add(new Setting.Text(id, name, def));
+	}
+
+	protected Setting.Hidden hidden(String id, int def) {
+		return add(new Setting.Hidden(id, def));
+	}
+
 	protected void action(String id, String name, String button, Runnable run) {
 		add(new Setting.Action(id, name, button, run));
+	}
+
+	protected Key key(String id, String title, int def) {
+		Key k = Game.I.key(id, title, def);
+		keys.add(k);
+		return k;
 	}
 
 	protected <S extends Setting<?>> S add(S s) {

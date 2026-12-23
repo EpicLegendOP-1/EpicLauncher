@@ -116,7 +116,7 @@ public abstract class Setting<T> {
 
 		public Choice(String id, String name, int def, String... options) {
 			super(id, name, def);
-			this.options = List.of(options);
+			this.options = java.util.Arrays.asList(options);
 		}
 
 		public void cycle(int by) {
@@ -137,6 +137,33 @@ public abstract class Setting<T> {
 			int i = options.indexOf(e.getAsString());
 			if (i >= 0) value = i;
 		}
+	}
+
+	/** A line the player types. */
+	public static final class Text extends Setting<String> {
+		public Text(String id, String name, String def) {
+			super(id, name, def);
+		}
+
+		@Override public JsonElement save() { return new JsonPrimitive(value); }
+
+		@Override public void load(JsonElement e) { value = e.getAsString(); }
+	}
+
+	/** Remembers something for a mod. Not shown. */
+	public static final class Hidden extends Setting<Integer> {
+		public Hidden(String id, int def) {
+			super(id, "", def);
+		}
+
+		@Override public boolean visible() { return false; }
+
+		@Override public JsonElement save() { return new JsonPrimitive(value); }
+
+		@Override public void load(JsonElement e) { value = e.getAsInt(); }
+
+		/** Not a preference, so "Reset" leaves it alone. */
+		@Override public void reset() {}
 	}
 
 	/** A button that runs something. Nothing is saved. */

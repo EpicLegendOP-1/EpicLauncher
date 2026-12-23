@@ -5,25 +5,25 @@ import java.io.DataOutput;
 import java.io.IOException;
 
 /** What the recording player did in one tick. The server never sends this back, so it is stored. */
-final class Sample {
-	static final int SPRINT = 1 << 7, GROUND = 1 << 8, FLYING = 1 << 9, USING = 1 << 10, USING_OFFHAND = 1 << 11,
+public final class Sample {
+	public static final int SPRINT = 1 << 7, GROUND = 1 << 8, FLYING = 1 << 9, USING = 1 << 10, USING_OFFHAND = 1 << 11,
 		SWING = 1 << 12, SWING_OFFHAND = 1 << 13, ATTACK = 1 << 14, VEHICLE = 1 << 15;
 
-	double x, y, z;
-	float yaw, pitch, head, body;
+	public double x, y, z;
+	public float yaw, pitch, head, body;
 	/** Bits 0 to 6: forward, back, left, right, jump, sneak, sprint keys. The rest are the constants above. */
-	int flags;
-	int slot, pose;
+	public int flags;
+	public int slot, pose;
 	/** Only with VEHICLE: where the vehicle the player steers is. */
-	int vehicle;
-	double vx, vy, vz;
-	float vyaw, vpitch;
+	public int vehicle;
+	public double vx, vy, vz;
+	public float vyaw, vpitch;
 
-	boolean has(int flag) {
+	public boolean has(int flag) {
 		return (flags & flag) != 0;
 	}
 
-	void write(DataOutput o) throws IOException {
+	public void write(DataOutput o) throws IOException {
 		o.writeShort(flags);
 		o.writeByte(slot);
 		o.writeByte(pose);

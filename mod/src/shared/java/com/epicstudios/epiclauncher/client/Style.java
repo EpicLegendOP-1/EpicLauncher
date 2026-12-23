@@ -4,7 +4,17 @@ import com.epicstudios.epiclauncher.Theme;
 
 /** Client-wide look: accent colours and HUD background, chosen on the Appearance page. */
 public final class Style {
-	public record Preset(String name, int a, int b, int c) {}
+	public static final class Preset {
+		public final String name;
+		public final int a, b, c;
+
+		Preset(String name, int a, int b, int c) {
+			this.name = name;
+			this.a = a;
+			this.b = b;
+			this.c = c;
+		}
+	}
 
 	public static final Preset[] PRESETS = {
 		new Preset("Epic", 0xFF8B5CF6, 0xFFEC4899, 0xFFF59E0B),
@@ -24,15 +34,26 @@ public final class Style {
 	public static final Setting.Num HUD_OPACITY = new Setting.Num("hudOpacity", "HUD background opacity", 45, 0, 100, 5, "%");
 	public static final Setting.Bool ANIMATIONS = new Setting.Bool("animations", "Menu animations", true);
 	public static final Setting.Bool SOUNDS = new Setting.Bool("sounds", "Menu click sounds", true);
-	public static final Setting.Bool WATERMARK = new Setting.Bool("watermark", "Epic Launcher watermark in game", true);
+	public static final Setting.Bool WATERMARK = new Setting.Bool("watermark", "Epic Client watermark in game", true);
+	public static final Setting.Bool LIGHT_TITLE = new Setting.Bool("lightTitle", "Light main menu (no moving background)", true);
 
-	public static final Setting<?>[] SETTINGS = {THEME, BASE, MENU_OPACITY, HUD_OPACITY, ANIMATIONS, SOUNDS, WATERMARK};
+	public static final Setting<?>[] SETTINGS = {THEME, BASE, MENU_OPACITY, HUD_OPACITY, ANIMATIONS, SOUNDS, WATERMARK, LIGHT_TITLE};
 
 	private Style() {}
 
 	private static int hue(float offset) {
 		float h = (System.currentTimeMillis() % 6000L) / 6000f + offset;
-		return net.minecraft.util.Mth.hsvToRgb(h - (float) Math.floor(h), 0.65f, 1f) | 0xFF000000;
+		return rgb(h - (float) Math.floor(h), 0.65f, 1f);
+	}
+
+	/** Hue, saturation and brightness (0 to 1) to a solid colour. */
+	public static int rgb(float h, float s, float v) {
+		float r = Math.abs(h * 6 - 3) - 1, g = 2 - Math.abs(h * 6 - 2), b = 2 - Math.abs(h * 6 - 4);
+		return 0xFF000000 | part(r, s, v) << 16 | part(g, s, v) << 8 | part(b, s, v);
+	}
+
+	private static int part(float c, float s, float v) {
+		return Math.round(v * (1 + (Math.max(0, Math.min(1, c)) - 1) * s) * 255);
 	}
 
 	/** Main accent colour. */

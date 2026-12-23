@@ -1,0 +1,279 @@
+package com.epicstudios.epiclauncher.client;
+
+import java.util.List;
+
+/**
+ * Everything the mods ask of Minecraft. One implementation per family of versions, so the mods
+ * themselves are written once.
+ */
+public abstract class Game {
+	public static Game I;
+
+	public static final class Effect {
+		public Object icon;
+		public String name;
+		public int ticks;
+		public boolean infinite;
+	}
+
+	/** The block or entity the player looks at, or the animal they ride. */
+	public static final class Target {
+		public Object item;
+		public String name = "", detail = "";
+		public float health = -1, maxHealth;
+		public double speed, jump;
+		public boolean player;
+	}
+
+	/** Something in the world that gets a label. */
+	public static final class Spot {
+		public double x, y, z;
+		public String text;
+		public int color;
+	}
+
+	// ---- keys and pages ----
+
+	public abstract Key key(String id, String title, int defaultKey);
+
+	/** Values for defaultKey; letters are their upper-case character. */
+	public static final int NONE = 0, RSHIFT = 1, F7 = 2, F8 = 3, F9 = 4, LALT = 5;
+
+	public abstract Key forward();
+
+	public abstract Key back();
+
+	public abstract Key left();
+
+	public abstract Key right();
+
+	public abstract Key jump();
+
+	public abstract Key sneak();
+
+	public abstract Key sprint();
+
+	public abstract Key attack();
+
+	public abstract Key use();
+
+	/** Opens a Page or one of Minecraft's own screens; null returns to the game. */
+	public abstract void show(Object screen);
+
+	/** The open Page or Minecraft screen, or null while playing. */
+	public abstract Object screen();
+
+	public abstract Key.Press mouse(int button);
+
+	// ---- the game ----
+
+	public abstract String version();
+
+	public abstract String config();
+
+	public abstract void warn(String text, Throwable e);
+
+	public abstract boolean inWorld();
+
+	public abstract boolean hudHidden();
+
+	public abstract boolean chatOpen();
+
+	public abstract boolean windowActive();
+
+	public abstract int fps();
+
+	public abstract int ping();
+
+	public abstract int players();
+
+	public abstract boolean singleplayer();
+
+	/** The server's address, or null. */
+	public abstract String server();
+
+	/** Tells worlds and servers apart for waypoints. */
+	public abstract String world();
+
+	public abstract String pack();
+
+	public abstract String graphicsCard();
+
+	// ---- the player ----
+
+	public abstract String playerName();
+
+	public abstract double x();
+
+	public abstract double y();
+
+	public abstract double z();
+
+	/** Movement during the last tick. */
+	public abstract double dx();
+
+	public abstract double dy();
+
+	public abstract double dz();
+
+	public abstract float yaw();
+
+	public abstract float pitch();
+
+	/** Direction of the camera, which can differ from the player's. */
+	public abstract float cameraYaw();
+
+	public abstract float health();
+
+	public abstract float maxHealth();
+
+	public abstract float absorption();
+
+	public abstract int food();
+
+	public abstract float saturation();
+
+	public abstract int armor();
+
+	public abstract int level();
+
+	public abstract float levelProgress();
+
+	public abstract int air();
+
+	public abstract int maxAir();
+
+	public abstract boolean onGround();
+
+	public abstract boolean sprinting();
+
+	public abstract boolean sneaking();
+
+	public abstract boolean flying();
+
+	public abstract boolean gliding();
+
+	/** 0 to 1: how charged the next hit is. Always 1 before Minecraft 1.9. */
+	public abstract float attackStrength();
+
+	/** How long the held item has been in use, in ticks. */
+	public abstract int using();
+
+	// ---- items ----
+
+	/** Main inventory: 0 to 8 is the hotbar, 9 to 35 the rest. Never null. */
+	public abstract Object slot(int i);
+
+	/** 0 helmet to 3 boots. */
+	public abstract Object armorItem(int i);
+
+	public abstract Object hand();
+
+	public abstract Object offhand();
+
+	public abstract boolean empty(Object item);
+
+	public abstract int count(Object item);
+
+	/** 0 for items that don't wear out. */
+	public abstract int maxDamage(Object item);
+
+	public abstract int damage(Object item);
+
+	public abstract String name(Object item);
+
+	/** Like "diamond_sword". */
+	public abstract String id(Object item);
+
+	public abstract Object item(String id);
+
+	/** 0 to 1 while the item can't be used again yet. */
+	public abstract float cooldown(Object item);
+
+	public abstract List<Effect> effects();
+
+	// ---- the world ----
+
+	/** Like "overworld", "the_nether" and "the_end". */
+	public abstract String dimension();
+
+	public abstract String biome();
+
+	public abstract int light(boolean sky);
+
+	public abstract long dayTime();
+
+	public abstract boolean raining();
+
+	public abstract boolean thundering();
+
+	public abstract int entities();
+
+	/** The world's spawn point as {x, z}, or null. */
+	public abstract double[] spawn();
+
+	public abstract Target block();
+
+	public abstract Target entity();
+
+	/** Cheaper than entity(), for every frame. */
+	public abstract boolean aimingAtMob();
+
+	public abstract Target mount();
+
+	/** 0 to 100, or -1 while no block is being broken. */
+	public abstract int breaking();
+
+	/** Lit TNT nearby with the seconds left. */
+	public abstract List<Spot> tnt();
+
+	public abstract List<Spot> droppedItems(double within);
+
+	/** Camera position. */
+	public abstract double[] camera();
+
+	/** Where a point of the world is on the screen, in GUI pixels, or null when it is out of view. */
+	public abstract float[] project(double x, double y, double z);
+
+	// ---- doing things ----
+
+	public abstract void actionBar(String text);
+
+	/** A message only this player sees. */
+	public abstract void tell(String text);
+
+	/** Sends chat or, with a slash, a command. */
+	public abstract void say(String text);
+
+	/** "click", "ping", "hit" or "alert". */
+	public abstract void sound(String name);
+
+	public abstract void copy(String text);
+
+	public abstract void clearChat();
+
+	public abstract void clearToasts();
+
+	/** 0 first person, 1 behind, 2 in front. */
+	public abstract int perspective();
+
+	public abstract void perspective(int p);
+
+	public abstract void hitboxes(boolean on);
+
+	public abstract void chunkBorders(boolean on);
+
+	public abstract void smoothCamera(boolean on);
+
+	public abstract void lowEndSettings();
+
+	/** Options the mods switch: "clouds", "shadows", "distance", "blur". */
+	public abstract int option(String name);
+
+	public abstract void option(String name, int value);
+
+	public abstract void saveOptions();
+
+	/** False for mods this Minecraft version has no use for. */
+	public abstract boolean supports(String mod);
+}

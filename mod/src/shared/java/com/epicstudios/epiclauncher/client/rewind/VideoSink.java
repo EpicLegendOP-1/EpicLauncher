@@ -1,7 +1,6 @@
 package com.epicstudios.epiclauncher.client.rewind;
 
-import com.epicstudios.epiclauncher.Bridge;
-import com.epicstudios.epiclauncher.EpicLauncherMod;
+import com.epicstudios.epiclauncher.client.Game;
 import com.google.gson.JsonObject;
 import java.io.File;
 import java.io.IOException;
@@ -10,8 +9,9 @@ import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.Paths;
 
-/** Where exported frames go: the encoder in Epic Launcher, or FFmpeg when it is installed. */
+/** Where exported frames go: the encoder in the launcher, or FFmpeg when it is installed. */
 interface VideoSink {
 	/** One picture in I420. */
 	void frame(byte[] yuv) throws IOException;
@@ -22,15 +22,15 @@ interface VideoSink {
 	void abort();
 
 	static VideoSink open(Path file, int width, int height, int fps, int quality) throws IOException {
-		if (Bridge.available()) {
+		if (Rewind.I.launcher()) {
 			try {
 				return new Launcher(file, width, height, fps, quality);
 			} catch (IOException e) {
 				if (ffmpeg() == null) throw e;
-				EpicLauncherMod.LOG.info("Epic Rewind: using FFmpeg, because the launcher can't encode ({})", e.getMessage());
+				Game.I.warn("Epic Rewind uses FFmpeg, because the launcher can't encode", e);
 			}
 		}
-		if (ffmpeg() == null) throw new IOException("Start Minecraft from Epic Launcher to export videos.");
+		if (ffmpeg() == null) throw new IOException("Start Minecraft from the Epic Client launcher to export videos.");
 		return new Ffmpeg(ffmpeg(), file, width, height, fps, quality);
 	}
 
@@ -39,8 +39,8 @@ interface VideoSink {
 		if (path == null) return null;
 		for (String d : path.split(File.pathSeparator)) {
 			for (String n : new String[] {"ffmpeg", "ffmpeg.exe"}) {
-				if (d.isBlank()) continue;
-				Path f = Path.of(d.replace("\"", ""), n);
+				if (d.trim().isEmpty()) continue;
+				Path f = Paths.get(d.replace("\"", ""), n);
 				if (Files.isExecutable(f) && Files.isRegularFile(f)) return f;
 			}
 		}
@@ -58,23 +58,23 @@ interface VideoSink {
 			o.addProperty("height", height);
 			o.addProperty("fps", fps);
 			o.addProperty("quality", quality);
-			id = Bridge.send("/video/start", o.toString().getBytes(StandardCharsets.UTF_8), "application/json").getAsJsonObject().get("id").getAsString();
+			id = Rewind.I.send("/video/start", o.toString().getBytes(StandardCharsets.UTF_8), "application/json").get("id").getAsString();
 		}
 
 		@Override
 		public void frame(byte[] yuv) throws IOException {
-			Bridge.send("/video/frame/" + id, yuv, "application/octet-stream");
+			Rewind.I.send("/video/frame/" + id, yuv, "application/octet-stream");
 		}
 
 		@Override
 		public void finish() throws IOException {
-			Bridge.send("/video/end/" + id, new byte[0], "application/octet-stream");
+			Rewind.I.send("/video/end/" + id, new byte[0], "application/octet-stream");
 		}
 
 		@Override
 		public void abort() {
 			try {
-				Bridge.send("/video/cancel/" + id, new byte[0], "application/octet-stream");
+				Rewind.I.send("/video/cancel/" + id, new byte[0], "application/octet-stream");
 			} catch (IOException e) {
 				// the launcher drops it on its own after a while
 			}
@@ -110,7 +110,7 @@ interface VideoSink {
 			try {
 				out.write(yuv);
 			} catch (IOException e) {
-				EpicLauncherMod.LOG.warn("FFmpeg: {}", log);
+				Game.I.warn("FFmpeg: " + log, null);
 				throw new IOException("The video encoder stopped.", e);
 			}
 		}
@@ -120,7 +120,7 @@ interface VideoSink {
 			out.close();
 			try {
 				if (process.waitFor() != 0) {
-					EpicLauncherMod.LOG.warn("FFmpeg: {}", log);
+					Game.I.warn("FFmpeg: " + log, null);
 					throw new IOException("The video encoder stopped.");
 				}
 			} catch (InterruptedException e) {

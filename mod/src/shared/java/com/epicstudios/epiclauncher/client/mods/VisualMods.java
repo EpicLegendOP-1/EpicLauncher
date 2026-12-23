@@ -1,26 +1,20 @@
 package com.epicstudios.epiclauncher.client.mods;
 
 import com.epicstudios.epiclauncher.Gfx;
+import com.epicstudios.epiclauncher.client.Game;
+import com.epicstudios.epiclauncher.client.Key;
 import com.epicstudios.epiclauncher.client.Module;
 import com.epicstudios.epiclauncher.client.Setting;
 import com.epicstudios.epiclauncher.client.Waypoints;
-import com.epicstudios.epiclauncher.client.ui.WaypointsScreen;
-import com.epicstudios.epiclauncher.platform.Platform;
-import com.mojang.blaze3d.platform.InputConstants;
+import com.epicstudios.epiclauncher.client.ui.WaypointsPage;
 import java.util.Locale;
-import net.minecraft.client.CameraType;
-import net.minecraft.client.KeyMapping;
-import net.minecraft.client.multiplayer.ServerData;
-import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.item.Items;
-import net.minecraft.world.phys.Vec3;
 
 /** Mods that change how the game looks. The mixins ask these objects what to do. */
 public final class VisualMods {
 	private VisualMods() {}
 
 	public static final class Zoom extends Module {
-		private final KeyMapping key = Platform.key("zoom", InputConstants.KEY_C);
+		private final Key key = key("zoom", "Zoom", 'C');
 		private final Setting.Num amount = num("amount", "Zoom", 4, 1.5, 12, 0.5, "x");
 		private final Setting.Bool smooth = bool("smooth", "Smooth zoom", true);
 		private final Setting.Bool scroll = bool("scroll", "Scroll to zoom further", true);
@@ -29,12 +23,11 @@ public final class VisualMods {
 		private long last;
 
 		public Zoom() {
-			super("zoom", "Zoom", "Hold a key to look closer. Scroll to go further.", Category.VISUAL, Items.SPYGLASS, true);
-			keys.add(key);
+			super("zoom", "Zoom", "Hold a key to look closer. Scroll to go further.", Category.VISUAL, "zoom-in", true);
 		}
 
 		public boolean active() {
-			return enabled() && key.isDown() && mc.player != null;
+			return enabled() && key.down() && Game.I.inWorld();
 		}
 
 		/** Called once per frame with the normal field of view. */
@@ -63,26 +56,25 @@ public final class VisualMods {
 	}
 
 	public static final class Freelook extends Module {
-		private final KeyMapping key = Platform.key("freelook", InputConstants.KEY_LALT);
+		private final Key key = key("freelook", "Freelook", Game.LALT);
 		private final Setting.Choice mode = choice("mode", "Key", 0, "Hold", "Toggle");
 		private final Setting.Bool invert = bool("invert", "Invert up and down", false);
 		private boolean active, wasDown;
 		private float yaw, pitch;
-		private CameraType before;
+		private int before = -1;
 
 		public Freelook() {
-			super("freelook", "Freelook", "Look around your player without turning. Turned off by itself on servers that ban it, like Hypixel.", Category.VISUAL, Items.ENDER_EYE, true);
-			keys.add(key);
+			super("freelook", "Freelook", "Look around your player without turning. Turned off by itself on servers that ban it, like Hypixel.", Category.VISUAL, "rotate-3d", true);
 		}
 
 		private static boolean banned() {
-			ServerData s = mc.getCurrentServer();
-			String ip = s == null ? "" : s.ip.toLowerCase(Locale.ROOT).replaceAll(":\\d+$", "");
+			String s = Game.I.server();
+			String ip = s == null ? "" : s.toLowerCase(Locale.ROOT).replaceAll(":\\d+$", "");
 			return ip.equals("hypixel.net") || ip.endsWith(".hypixel.net");
 		}
 
 		@Override public void tick() {
-			boolean down = key.isDown();
+			boolean down = key.down();
 			boolean want = mode.is(0) ? down : active != (down && !wasDown);
 			wasDown = down;
 			if (want != active) set(want && !banned());
@@ -92,12 +84,12 @@ public final class VisualMods {
 			if (on == active) return;
 			active = on;
 			if (on) {
-				yaw = mc.player.getYRot();
-				pitch = mc.player.getXRot();
-				before = mc.options.getCameraType();
-				mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
-			} else if (before != null) {
-				mc.options.setCameraType(before);
+				yaw = Game.I.yaw();
+				pitch = Game.I.pitch();
+				before = Game.I.perspective();
+				Game.I.perspective(1);
+			} else if (before >= 0) {
+				Game.I.perspective(before);
 			}
 		}
 
@@ -121,7 +113,7 @@ public final class VisualMods {
 	public static final class Fullbright extends Module {
 		private final Setting.Num level = num("level", "Brightness", 100, 10, 100, 5, "%");
 
-		public Fullbright() { super("fullbright", "Fullbright", "See clearly in caves and at night.", Category.VISUAL, Items.GLOWSTONE, false); }
+		public Fullbright() { super("fullbright", "Fullbright", "See clearly in caves and at night.", Category.VISUAL, "lightbulb", false); }
 
 		public float gamma(float normal) { return enabled() ? Math.max(normal, level.f() / 100 * 15) : normal; }
 	}
@@ -137,11 +129,11 @@ public final class VisualMods {
 		private final Setting.Color targetColour = color("targetColor", "Target color", 0xFFEF4444);
 		private final Setting.Bool third = bool("third", "Show in third person", false);
 
-		public Crosshair() { super("crosshair", "Crosshair", "Draw your own crosshair: shape, size, gap and color.", Category.VISUAL, Items.TARGET, false); }
+		public Crosshair() { super("crosshair", "Crosshair", "Draw your own crosshair: shape, size, gap and color.", Category.VISUAL, "crosshair", false); }
 
 		public void draw(Gfx g) {
-			if (!third.on() && !mc.options.getCameraType().isFirstPerson()) return;
-			drawAt(g, g.width() / 2f, g.height() / 2f, mc.crosshairPickEntity instanceof LivingEntity);
+			if (!third.on() && Game.I.perspective() != 0) return;
+			drawAt(g, g.width() / 2f, g.height() / 2f, Game.I.aimingAtMob());
 		}
 
 		/** Units are half GUI pixels, so thin lines are possible. */
@@ -190,29 +182,29 @@ public final class VisualMods {
 		public final Setting.Color colour = color("color", "Color", 0xFF8B5CF6);
 		public final Setting.Num width = num("width", "Line width", 3, 1, 10, 0.5, "");
 
-		public BlockOutline() { super("outline", "Block Outline", "Color and thickness of the box around the block you look at.", Category.VISUAL, Items.AMETHYST_BLOCK, false); }
+		public BlockOutline() { super("outline", "Block Outline", "Color and thickness of the box around the block you look at.", Category.VISUAL, "square-dashed", false); }
 	}
 
 	public static final class Hitboxes extends Module {
-		public Hitboxes() { super("hitboxes", "Hitboxes", "Shows entity hitboxes, like F3 + B.", Category.VISUAL, Items.ARMOR_STAND, false); }
+		public Hitboxes() { super("hitboxes", "Hitboxes", "Shows entity hitboxes, like F3 + B.", Category.VISUAL, "scan", false); }
 
-		@Override public void onEnable() { Platform.hitboxes(true); }
+		@Override public void onEnable() { Game.I.hitboxes(true); }
 
-		@Override public void onDisable() { Platform.hitboxes(false); }
+		@Override public void onDisable() { Game.I.hitboxes(false); }
 	}
 
 	public static final class LowFire extends Module {
 		public final Setting.Num height = num("height", "Lower the fire by", 60, 0, 100, 5, "%");
 		public final Setting.Bool hide = bool("hide", "Hide the fire completely", false);
 
-		public LowFire() { super("lowfire", "Fire Control", "Lowers or hides the fire that covers your screen.", Category.VISUAL, Items.CAMPFIRE, true); }
+		public LowFire() { super("lowfire", "Fire Control", "Lowers or hides the fire that covers your screen.", Category.VISUAL, "flame-kindling", true); }
 	}
 
 	public static final class LowShield extends Module {
 		public final Setting.Num height = num("height", "Lower the shield by", 40, 0, 100, 5, "%");
 		public final Setting.Num size = num("size", "Shield size", 100, 40, 120, 5, "%");
 
-		public LowShield() { super("lowshield", "Shield Control", "Lowers and shrinks your shield so you can see more.", Category.VISUAL, Items.SHIELD, true); }
+		public LowShield() { super("lowshield", "Shield Control", "Lowers and shrinks your shield so you can see more.", Category.VISUAL, "shield", true); }
 	}
 
 	public static final class HandView extends Module {
@@ -221,13 +213,13 @@ public final class VisualMods {
 		public final Setting.Num z = num("z", "Far / near", 0, -50, 50, 1, "");
 		public final Setting.Num size = num("size", "Size", 100, 30, 150, 5, "%");
 
-		public HandView() { super("handview", "Hand View", "Move and resize the item in your hand.", Category.VISUAL, Items.NETHERITE_SWORD, false); }
+		public HandView() { super("handview", "Hand View", "Move and resize the item in your hand.", Category.VISUAL, "hand-grab", false); }
 	}
 
 	public static final class HitColor extends Module {
 		public final Setting.Color colour = color("color", "Color", 0xB38B5CF6);
 
-		public HitColor() { super("hitcolor", "Hit Color", "The color entities flash when they get hit.", Category.VISUAL, Items.REDSTONE_BLOCK, false); }
+		public HitColor() { super("hitcolor", "Hit Color", "The color entities flash when they get hit.", Category.VISUAL, "droplet", false); }
 
 		/** Colour for the hurt overlay; the texture's alpha is how much of the skin stays. */
 		public int overlay() {
@@ -238,23 +230,18 @@ public final class VisualMods {
 	}
 
 	public static final class TimeChanger extends Module {
+		private static final int[] TIMES = {23200, 6000, 12400, 18000};
 		private final Setting.Choice preset = choice("preset", "Time", 1, "Sunrise", "Noon", "Sunset", "Midnight", "Custom");
 		private final Setting.Num custom = num("custom", "Custom time", 6000, 0, 23900, 100, "");
 
 		public TimeChanger() {
-			super("time", "Time Changer", "Pick the time of day you see. Only you see it.", Category.VISUAL, Items.DAYLIGHT_DETECTOR, false);
+			super("time", "Time Changer", "Pick the time of day you see. Only you see it.", Category.VISUAL, "sun-moon", false);
 			custom.when(() -> preset.is(4));
 		}
 
 		public long time(long real) {
 			if (!enabled()) return real;
-			long t = switch (preset.get()) {
-				case 0 -> 23200;
-				case 1 -> 6000;
-				case 2 -> 12400;
-				case 3 -> 18000;
-				default -> custom.i();
-			};
+			long t = preset.is(4) ? custom.i() : TIMES[preset.get()];
 			return real - Math.floorMod(real, 24000L) + t;
 		}
 	}
@@ -262,7 +249,7 @@ public final class VisualMods {
 	public static final class WeatherChanger extends Module {
 		private final Setting.Choice weather = choice("weather", "Weather", 0, "Clear", "Rain", "Thunder");
 
-		public WeatherChanger() { super("weather", "Weather Changer", "Pick the weather you see. Clear also saves FPS in rain.", Category.VISUAL, Items.WATER_BUCKET, false); }
+		public WeatherChanger() { super("weather", "Weather Changer", "Pick the weather you see. Clear also saves FPS in rain.", Category.VISUAL, "cloud-sun", false); }
 
 		public float rain(float real) { return enabled() ? weather.is(0) ? 0 : 1 : real; }
 
@@ -272,14 +259,14 @@ public final class VisualMods {
 	public static final class FovChanger extends Module {
 		private final Setting.Num sprint = num("sprint", "FOV change from sprinting and effects", 0, 0, 100, 5, "%");
 
-		public FovChanger() { super("fov", "FOV Changer", "Stops sprinting, speed and bows from changing your view.", Category.VISUAL, Items.ENDER_PEARL, false); }
+		public FovChanger() { super("fov", "FOV Changer", "Stops sprinting, speed and bows from changing your view.", Category.VISUAL, "expand", false); }
 
 		public float modifier(float real) { return enabled() ? 1 + (real - 1) * sprint.f() / 100 : real; }
 	}
 
 	public static final class NoHurtCam extends Module {
 
-		public NoHurtCam() { super("hurtcam", "No Hurt Cam", "Removes the camera shake when you take damage.", Category.VISUAL, Items.FERMENTED_SPIDER_EYE, false); }
+		public NoHurtCam() { super("hurtcam", "No Hurt Cam", "Removes the camera shake when you take damage.", Category.VISUAL, "video-off", false); }
 	}
 
 	public static final class ScoreboardMod extends Module {
@@ -288,7 +275,7 @@ public final class VisualMods {
 		public final Setting.Num size = num("size", "Size", 1, 0.5, 1.5, 0.05, "x");
 		public final Setting.Num offset = num("offset", "Move up / down", 0, -120, 120, 2, "");
 
-		public ScoreboardMod() { super("scoreboard", "Scoreboard", "Resize, move or hide the scoreboard and its numbers.", Category.VISUAL, Items.OAK_SIGN, false); }
+		public ScoreboardMod() { super("scoreboard", "Scoreboard", "Resize, move or hide the scoreboard and its numbers.", Category.VISUAL, "list-ordered", false); }
 	}
 
 	public static final class BossBar extends Module {
@@ -296,11 +283,11 @@ public final class VisualMods {
 		public final Setting.Num size = num("size", "Size", 0.8, 0.4, 1.5, 0.05, "x");
 		public final Setting.Num offset = num("offset", "Move down", 0, 0, 150, 2, "");
 
-		public BossBar() { super("bossbar", "Boss Bar", "Resize, move or hide boss bars.", Category.VISUAL, Items.DRAGON_HEAD, false); }
+		public BossBar() { super("bossbar", "Boss Bar", "Resize, move or hide boss bars.", Category.VISUAL, "rectangle-ellipsis", false); }
 	}
 
 	public static final class TabEditor extends Module {
-		public TabEditor() { super("tab", "Tab Ping", "Shows ping as a number in the player list.", Category.VISUAL, Items.WRITABLE_BOOK, true); }
+		public TabEditor() { super("tab", "Tab Ping", "Shows ping as a number in the player list.", Category.VISUAL, "signal", true); }
 
 		public static int colour(int ping) {
 			return ping < 0 ? 0xFF9AA1AD : ping < 80 ? 0xFF22C55E : ping < 160 ? 0xFFFACC15 : ping < 300 ? 0xFFF59E0B : 0xFFEF4444;
@@ -311,39 +298,29 @@ public final class VisualMods {
 		public final Setting.Bool overlays = bool("overlays", "Hide pumpkin and frost overlays", true);
 		public final Setting.Bool vignette = bool("vignette", "Hide dark screen edges", true);
 
-		public CleanView() { super("cleanview", "Clean View", "Hides overlays that cover the screen.", Category.VISUAL, Items.CARVED_PUMPKIN, false); }
+		public CleanView() { super("cleanview", "Clean View", "Hides overlays that cover the screen.", Category.VISUAL, "eye", false); }
 	}
 
 	public static final class WaypointsMod extends Module {
 		private static final int[] COLOURS = {0xFF8B5CF6, 0xFFEC4899, 0xFFF59E0B, 0xFF22C55E, 0xFF3B82F6, 0xFFEF4444};
-		private final KeyMapping add = Platform.key("waypoint", InputConstants.KEY_B);
+		private final Key add = key("waypoint", "Add a waypoint here", 'B');
 		private final Setting.Num distance = num("distance", "Show within", 5000, 100, 10000, 100, " blocks");
 		private final Setting.Bool beside = bool("names", "Always show names", true);
 
 		public WaypointsMod() {
-			super("waypoints", "Waypoints", "Mark places and see them through the world with their distance.", Category.UTILITY, Items.LODESTONE, true);
-			keys.add(add);
-			action("manage", "Your waypoints in this world", "Open list", () -> Platform.setScreen(new WaypointsScreen(Platform.screen())));
-		}
-
-		public static String world() {
-			ServerData s = mc.getCurrentServer();
-			if (s != null) return "server:" + s.ip;
-			return mc.getSingleplayerServer() == null ? "unknown" : "world:" + mc.getSingleplayerServer().getWorldData().getLevelName();
-		}
-
-		public static String dimension() {
-			return mc.level.dimension().identifier().toString();
+			super("waypoints", "Waypoints", "Mark places and see them through the world with their distance.", Category.UTILITY, "map-pinned", true);
+			action("manage", "Your waypoints in this world", "Open list", () -> Game.I.show(new WaypointsPage(Game.I.screen())));
 		}
 
 		public static Waypoints.Point addHere() {
 			Waypoints.Point p = new Waypoints.Point();
-			p.world = world();
-			p.dimension = dimension();
-			p.x = Math.floor(mc.player.getX()) + 0.5;
-			p.y = mc.player.getY() + 1;
-			p.z = Math.floor(mc.player.getZ()) + 0.5;
-			int n = (int) Waypoints.ALL.stream().filter(w -> w.world.equals(p.world)).count() + 1;
+			p.world = Game.I.world();
+			p.dimension = "minecraft:" + Game.I.dimension();
+			p.x = Math.floor(Game.I.x()) + 0.5;
+			p.y = Game.I.y() + 1;
+			p.z = Math.floor(Game.I.z()) + 0.5;
+			int n = 1;
+			for (Waypoints.Point w : Waypoints.ALL) if (w.world.equals(p.world)) n++;
 			p.name = "Waypoint " + n;
 			p.color = COLOURS[(n - 1) % COLOURS.length];
 			Waypoints.ALL.add(p);
@@ -352,29 +329,26 @@ public final class VisualMods {
 		}
 
 		@Override public void tick() {
-			while (add.consumeClick()) {
+			while (add.clicked()) {
 				Waypoints.Point p = addHere();
-				Platform.actionBar("Waypoint added: " + p.name);
+				Game.I.actionBar("Waypoint added: " + p.name);
 			}
 		}
 
 		public void draw(Gfx g) {
 			if (Waypoints.ALL.isEmpty()) return;
-			String world = world(), dim = dimension();
-			var cam = Platform.camera();
-			Vec3 pos = cam.position();
-			double yaw = Math.toRadians(cam.yRot()), pitch = Math.toRadians(cam.xRot());
-			double fx = -Math.sin(yaw) * Math.cos(pitch), fy = -Math.sin(pitch), fz = Math.cos(yaw) * Math.cos(pitch);
+			String world = Game.I.world(), dim = "minecraft:" + Game.I.dimension();
+			double[] cam = Game.I.camera();
 			for (Waypoints.Point p : Waypoints.ALL) {
 				if (!p.world.equals(world) || !p.dimension.equals(dim)) continue;
-				double dx = p.x - pos.x, dy = p.y - pos.y, dz = p.z - pos.z;
+				double dx = p.x - cam[0], dy = p.y - cam[1], dz = p.z - cam[2];
 				double dist = Math.sqrt(dx * dx + dy * dy + dz * dz);
-				if (dist > distance.get() || dx * fx + dy * fy + dz * fz <= 0.1) continue;
+				if (dist > distance.get()) continue;
 				// far points are projected from closer by, so they stay inside the view distance
 				double k = dist > 100 ? 100 / dist : 1;
-				Vec3 s = mc.gameRenderer.projectPointToScreen(new Vec3(pos.x + dx * k, pos.y + dy * k, pos.z + dz * k));
-				if (Math.abs(s.x) > 1.1 || Math.abs(s.y) > 1.1) continue;
-				float sx = (float) ((s.x + 1) / 2 * g.width()), sy = (float) ((1 - s.y) / 2 * g.height());
+				float[] at = Game.I.project(cam[0] + dx * k, cam[1] + dy * k, cam[2] + dz * k);
+				if (at == null) continue;
+				float sx = at[0], sy = at[1];
 				boolean near = Math.abs(sx - g.width() / 2f) < 30 && Math.abs(sy - g.height() / 2f) < 30;
 				g.push(sx, sy, 1);
 				g.fill(-3, -3, 3, 3, 0xC0000000);

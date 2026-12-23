@@ -1,9 +1,5 @@
 package com.epicstudios.epiclauncher;
 
-import net.minecraft.core.Holder;
-import net.minecraft.world.effect.MobEffect;
-import net.minecraft.world.item.ItemStack;
-
 /** The few drawing calls the mod needs, implemented once per Minecraft version. */
 public interface Gfx {
 	void fill(int x0, int y0, int x1, int y1, int argb);
@@ -17,19 +13,25 @@ public interface Gfx {
 	/** Draws a whole texture from the epiclauncher namespace, scaled to w x h. */
 	void image(String path, int x, int y, int w, int h);
 
+	/** Draws one of the flat icons (textures/icons/<name>.png) in a colour. */
+	void icon(String name, int x, int y, int size, int argb);
+
+	/** Draws the newest picture of a running video export. */
+	void preview(int x, int y, int w, int h);
+
 	/** Moves the origin to (x, y) and scales everything drawn until pop(). */
 	void push(float x, float y, float scale);
 
 	void pop();
 
 	/** Draws an item icon (16 x 16). */
-	void item(ItemStack stack, int x, int y);
+	void item(Object stack, int x, int y);
 
 	/** Durability bar and count over an item icon. */
-	void itemBar(ItemStack stack, int x, int y);
+	void itemBar(Object stack, int x, int y);
 
 	/** Potion effect icon (18 x 18). */
-	void effect(Holder<MobEffect> effect, int x, int y);
+	void effect(Object effect, int x, int y);
 
 	/** Only draws inside this box (current scale applies) until endClip(). */
 	void clip(int x0, int y0, int x1, int y1);

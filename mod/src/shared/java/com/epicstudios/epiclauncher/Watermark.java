@@ -1,11 +1,11 @@
 package com.epicstudios.epiclauncher;
 
-/** "Epic Launcher" badge with the cube logo, drawn in the bottom-left corner. */
+/** "Epic Client" badge with the cube logo, drawn in the bottom-left corner. */
 public final class Watermark {
 	private Watermark() {}
 
 	public static final String NAME_A = "Epic";
-	public static String nameB = " Launcher";
+	public static String nameB = " Client";
 
 	/** Draws the badge with its bottom edge at bottomY. Returns the badge height. */
 	public static int draw(Gfx g, int x, int bottomY, float alpha) {

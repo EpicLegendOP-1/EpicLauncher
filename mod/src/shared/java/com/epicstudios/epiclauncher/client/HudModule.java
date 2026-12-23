@@ -1,7 +1,6 @@
 package com.epicstudios.epiclauncher.client;
 
 import com.epicstudios.epiclauncher.Gfx;
-import net.minecraft.world.item.Item;
 
 /**
  * A mod that draws a movable box on the HUD. The box remembers which side of the screen it
@@ -21,7 +20,7 @@ public abstract class HudModule extends Module {
 	public final Setting.Bool shadow = bool("shadow", "Text shadow", true);
 	public final Setting.Color text;
 
-	protected HudModule(String id, String name, String description, Item icon, boolean on, int ax, int ay, float dx, float dy) {
+	protected HudModule(String id, String name, String description, String icon, boolean on, int ax, int ay, float dx, float dy) {
 		super(id, name, description, Category.HUD, icon, on);
 		this.anchorX = defAnchorX = ax;
 		this.anchorY = defAnchorY = ay;
@@ -58,7 +57,8 @@ public abstract class HudModule extends Module {
 	private boolean overlaps(int sw, int sh) {
 		float ax = x(sw), ay = y(sh), aw = w * scale.f(), ah = h * scale.f();
 		for (Module m : Modules.ALL) {
-			if (m == this || !m.enabled() || !(m instanceof HudModule o)) continue;
+			if (m == this || !m.enabled() || !(m instanceof HudModule)) continue;
+			HudModule o = (HudModule) m;
 			float bx = o.x(sw), by = o.y(sh);
 			if (ax < bx + o.w * o.scale.f() + 2 && bx < ax + aw + 2 && ay < by + o.h * o.scale.f() + 2 && by < ay + ah + 2) return true;
 		}
