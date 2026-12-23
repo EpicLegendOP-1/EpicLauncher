@@ -17,8 +17,7 @@ import org.lwjgl.opengl.GL15;
  * visible ones. Minecraft itself needs several commands for every chunk section and layer.
  */
 public final class Regions {
-	/** Bytes per corner; the first three numbers are its position. */
-	private static final int STRIDE = 28;
+	private static final int STRIDE = LegacyLayout.STRIDE;
 	private static final int PAGE = 24576;
 
 	private Regions() {}
@@ -169,7 +168,7 @@ public final class Regions {
 		}
 		data.position(0).limit(count * STRIDE);
 		GL15.glBindBuffer(GL15.GL_ARRAY_BUFFER, page.id);
-		if (System.getenv("GALLIUM_NOOP") == null) /*TEMP*/ GL15.glBufferSubData(GL15.GL_ARRAY_BUFFER, (long) at * STRIDE, data);
+		GL15.glBufferSubData(GL15.GL_ARRAY_BUFFER, (long) at * STRIDE, data);
 		GL15.glBindBuffer(GL15.GL_ARRAY_BUFFER, 0);
 		return new Slice(page, at, count);
 	}

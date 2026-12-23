@@ -54,4 +54,12 @@ public final class GlStateManager {
 	public static void clearColor() {}
 
 	public static void depthMask(boolean on) { GL11.glDepthMask(on); }
+
+	public static void disableCull() { set(GL11.GL_CULL_FACE, false); }
+
+	public static void enableCull() { set(GL11.GL_CULL_FACE, true); }
+
+	public static void disableBlend() { set(GL11.GL_BLEND, false); }
+
+	public static void viewport(int x, int y, int w, int h) { GL11.glViewport(x, y, w, h); }
 }
