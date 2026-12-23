@@ -1,0 +1,64 @@
+{
+ "targets": [
+  "swap"
+ ],
+ "passes": [
+  {
+   "name": "epic_look",
+   "intarget": "minecraft:main",
+   "outtarget": "swap",
+   "uniforms": [
+    {
+     "name": "Grade",
+     "values": [
+      1.4,
+      1.12,
+      1.03,
+      0.0
+     ]
+    },
+    {
+     "name": "Glow",
+     "values": [
+      0.12,
+      0.7,
+      14.0,
+      0.15
+     ]
+    },
+    {
+     "name": "Shade",
+     "values": [
+      0.0,
+      0.0,
+      0.01,
+      0.0
+     ]
+    },
+    {
+     "name": "Light",
+     "values": [
+      0.02,
+      0.01,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "Extra",
+     "values": [
+      0.35,
+      0.0,
+      0.0,
+      0.0
+     ]
+    }
+   ]
+  },
+  {
+   "name": "blit",
+   "intarget": "swap",
+   "outtarget": "minecraft:main"
+  }
+ ]
+}

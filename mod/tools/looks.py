@@ -90,6 +90,7 @@ PROGRAM = {
     + [floats(p, [0.0] * 4) for p in PARTS]}
 for folder, text in {
         "legacy/src/c1_8": shader("#version 120\n\nvarying vec2 texCoord;\n" + OLD, TEXTURE="texture2D", SAMPLER="DiffuseSampler", OUT="gl_FragColor"),
+        "src/v1_16": shader("#version 120\n\nvarying vec2 texCoord;\n" + OLD, TEXTURE="texture2D", SAMPLER="DiffuseSampler", OUT="gl_FragColor"),
         "src/v1_21_1": shader("#version 150\n\nin vec2 texCoord;\nout vec4 fragColor;\n" + OLD, TEXTURE="texture", SAMPLER="DiffuseSampler", OUT="fragColor")}.items():
     write(folder, "minecraft/shaders/program/epic_look.json", PROGRAM)
     write(folder, "minecraft/shaders/program/epic_look.fsh", text)
