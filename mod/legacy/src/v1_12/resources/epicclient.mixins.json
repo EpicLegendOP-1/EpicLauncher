@@ -1,7 +1,8 @@
 {
 	"required": true,
 	"package": "com.epicstudios.epiclauncher.legacy.mixin",
+	"plugin": "com.epicstudios.epiclauncher.lock.LockPlugin",
 	"compatibilityLevel": "JAVA_8",
-	"client": ["AttackMixin", "BossBarMixin", "BreakMixin", "CameraAccessor", "CameraMixin", "ChatAccessor", "ChatMixin", "ChunkBuilderAccessor", "ClientAccessor", "ClientTickAccessor", "ClientWorldMixin", "ConnectionMixin", "EntitiesMixin", "FovMixin", "GameRendererMixin", "LookAccessor", "HandMixin", "HudMixin", "HurtMixin", "InteractionAccessor", "ItemsMixin", "KeyAccessor", "KeyMixin", "LoadingMixin", "MinecraftMixin", "NetworkMixin", "OptionsMixin", "ParticlesMixin", "PlayerMixin", "ServerMixin", "TabMixin", "TickerMixin", "TitleScreenMixin", "WorldMixin", "WorldRendererAccessor", "WorldRendererMixin", "FrustumMixin", "SpeedMixin", "FramebufferMixin", "GlxMixin", "ChunkVboMixin", "SectionMixin", "ChunkUploadMixin", "ChunkDrawMixin", "ChunkViewMixin", "SpeedWorldMixin", "ChunkInfoAccessor", "EntityChunksMixin"],
+	"client": ["AttackMixin", "BossBarMixin", "BreakMixin", "CameraAccessor", "CameraMixin", "ChatAccessor", "ChatMixin", "ChunkBuilderAccessor", "ClientAccessor", "ClientTickAccessor", "ClientWorldMixin", "ConnectionMixin", "EntitiesMixin", "FovMixin", "GameRendererMixin", "LookAccessor", "HandMixin", "HudMixin", "HurtMixin", "InteractionAccessor", "ItemsMixin", "KeyAccessor", "KeyMixin", "LoadingMixin", "MinecraftMixin", "NetworkMixin", "OptionsMixin", "ParticlesMixin", "PlayerMixin", "ServerMixin", "TabMixin", "TickerMixin", "TitleScreenMixin", "LockedTitleMixin", "WorldMixin", "WorldRendererAccessor", "WorldRendererMixin", "FrustumMixin", "SpeedMixin", "FramebufferMixin", "GlxMixin", "ChunkVboMixin", "SectionMixin", "ChunkUploadMixin", "ChunkDrawMixin", "ChunkViewMixin", "SpeedWorldMixin", "ChunkInfoAccessor", "EntityChunksMixin"],
 	"injectors": { "defaultRequire": 1 }
 }

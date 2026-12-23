@@ -1,7 +1,8 @@
 {
 	"required": true,
 	"package": "com.epicstudios.epiclauncher.lite.mc.mixin",
+	"plugin": "com.epicstudios.epiclauncher.lock.LockPlugin",
 	"compatibilityLevel": "${mixin_java}",
-	"client": ["SessionAccessor", "HudMixin", "TitleScreenMixin", "RefreshMixin"],
+	"client": ["SessionAccessor", "HudMixin", "TitleScreenMixin", "LockedTitleMixin", "RefreshMixin"],
 	"injectors": { "defaultRequire": 0 }
 }

@@ -1,6 +1,7 @@
 {
 	"required": true,
 	"package": "com.epicstudios.epiclauncher.client.mixin.hud",
+	"plugin": "com.epicstudios.epiclauncher.lock.LockPlugin",
 	"compatibilityLevel": "JAVA_21",
 	"client": ["HudLayersMixin"],
 	"injectors": { "defaultRequire": 1 }

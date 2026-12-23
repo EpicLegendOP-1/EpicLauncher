@@ -1,0 +1,8 @@
+{
+	"required": true,
+	"package": "com.epicstudios.epiclauncher.lock.mixin",
+	"plugin": "com.epicstudios.epiclauncher.lock.LockPlugin",
+	"compatibilityLevel": "${mixin_java}",
+	"client": ["ModMenuMixin", "LockedThemeMixin"],
+	"injectors": { "defaultRequire": 0 }
+}

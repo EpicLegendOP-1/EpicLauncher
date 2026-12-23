@@ -995,6 +995,7 @@ async function renderInstSettings(inst) {
       <input type="range" id="isMem" min="1024" max="${Math.max(4096, g.totalMem || 16384)}" step="256" value="${inst.memory || g.memory}">
       <span class="muted small">Leave on the default unless you run big modpacks. Default: ${g.memory} MB.</span></label>
     <label class="switchrow" style="font-weight:400"><span>Use the default memory from launcher settings</span><input type="checkbox" id="isMemDef" style="width:auto" ${inst.memory ? '' : 'checked'}></label>
+    ${['fabric', 'quilt', 'legacyfabric'].includes(inst.loader) ? `<label class="switchrow" style="font-weight:400"><span>Epic Client in this instance (in-game mods, Epic Rewind, accounts)</span><input type="checkbox" id="isEpic" style="width:auto" ${inst.epicMod === false ? '' : 'checked'}></label>` : ''}
     <label>Extra Java arguments <input id="isJvm" placeholder="${esc(g.jvmArgs || 'e.g. -XX:+UseG1GC')}" value="${esc(inst.jvmArgs || '')}"></label>
     <label>Custom Java path <input id="isJava" placeholder="Automatic (Epic Client downloads the right Java)" value="${esc(inst.javaPath || '')}"></label>
     <div class="row"><label style="flex:1">Window width <input id="isW" type="number" value="${inst.width || ''}" placeholder="${g.width}"></label>
@@ -1016,6 +1017,7 @@ async function renderInstSettings(inst) {
     await call('instances:update', inst.id, {
       name: $('#isName').value.trim() || inst.name, icon, iconCustom,
       memory: $('#isMemDef').checked ? null : +$('#isMem').value,
+      ...($('#isEpic') ? { epicMod: $('#isEpic').checked } : {}),
       jvmArgs: $('#isJvm').value.trim(), javaPath: $('#isJava').value.trim() || null,
       width: +$('#isW').value || null, height: +$('#isH').value || null,
     });

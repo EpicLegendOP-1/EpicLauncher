@@ -10,6 +10,6 @@
 	"icon": "assets/epiclauncher/icon.png",
 	"environment": "client",
 	"entrypoints": { "client": ["com.epicstudios.epiclauncher.legacy.LegacyMod"] },
-	"mixins": ["${mixins}"],
+	"mixins": ["epiclauncher.lock.mixins.json", "${mixins}"],
 	"depends": { "fabricloader": ">=0.14.0", "minecraft": "${mc_range}" }
 }
