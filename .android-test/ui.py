@@ -18,12 +18,16 @@ def shot(name):
     open(f'{OUT}/{n:02d}-{name}.png', 'wb').write(data)
     print('shot', n, name, len(data), flush=True)
 
+def attr(node, name):
+    m = re.search(rf""" {name}=(?:"([^"]*)"|'([^']*)')""", node)  # single quotes when the text has double ones
+    return (m[1] or m[2] or '') if m else ''
+
 def nodes():
     sh('uiautomator dump /sdcard/ui.xml')
     xml = sh('cat /sdcard/ui.xml')
     out = []
     for m in re.finditer(r'<node [^>]*>', xml):
-        t = re.search(r' text="([^"]*)"', m[0])[1] or re.search(r'content-desc="([^"]*)"', m[0])[1]
+        t = attr(m[0], 'text') or attr(m[0], 'content-desc')
         b = list(map(int, re.findall(r'\d+', re.search(r'bounds="([^"]*)"', m[0])[1])))
         if t: out.append((t, b))
     return out
