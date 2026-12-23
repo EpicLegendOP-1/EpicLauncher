@@ -1,20 +1,23 @@
 /*
  * Video encoder for Epic Rewind. The game draws every frame of an export and sends it here through
  * the local bridge; a hidden page encodes it with the browser's own H.264 encoder (on the graphics
- * card when it can) and the MP4 is written next to the recording. Nothing leaves the computer.
+ * card when it can) and the MP4 is written to the player's video folder. Nothing leaves the computer.
  */
 const fs = require('fs');
 const path = require('path');
 const { BrowserWindow, ipcMain } = require('electron');
+const videoFolder = require('./video-folder');
 
 const jobs = new Map();
 let nextId = 1;
 
-/** Only videos inside a Minecraft folder's epic-rewind/videos are written. */
+/** Only videos in the player's video folder, or in a Minecraft folder's epic-rewind/videos, are written. */
 function checkFile(file) {
   const f = path.resolve(String(file || ''));
   const dir = path.dirname(f);
-  if (path.extname(f) !== '.mp4' || path.basename(dir) !== 'videos' || path.basename(path.dirname(dir)) !== 'epic-rewind') throw new Error('That is not an Epic Rewind video.');
+  const inGame = path.basename(dir) === 'videos' && path.basename(path.dirname(dir)) === 'epic-rewind';
+  if (!/^Epic Rewind .+\.mp4$/.test(path.basename(f)) || (!inGame && dir !== path.resolve(videoFolder.current()))) throw new Error('That is not an Epic Rewind video.');
+  if (!videoFolder.writable(dir)) throw new Error('Videos can\'t be saved in that folder. Pick another one.');
   return f;
 }
 
@@ -38,7 +41,7 @@ class Job {
   }
 
   async open() {
-    this.fd = fs.openSync(this.file, 'w');
+    this.fd = fs.openSync(this.file, 'wx'); // never over a file that is already there
     this.win = new BrowserWindow({
       show: false,
       webPreferences: { preload: path.join(__dirname, 'video-preload.js'), backgroundThrottling: false, contextIsolation: true, sandbox: true },
@@ -87,8 +90,9 @@ class Job {
     this.fail(new Error('The export was cancelled.'));
     if (this.win && !this.win.isDestroyed()) this.win.destroy();
     this.win = null;
-    if (this.fd !== undefined) { try { fs.closeSync(this.fd); } catch { /* already closed */ } this.fd = undefined; }
-    if (remove) fs.rm(this.file, { force: true }, () => {});
+    const ours = this.fd !== undefined;
+    if (ours) { try { fs.closeSync(this.fd); } catch { /* already closed */ } this.fd = undefined; }
+    if (remove && ours)fs.rm(this.file, { force: true }, () => {});
   }
 }
 

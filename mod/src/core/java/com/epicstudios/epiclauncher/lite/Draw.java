@@ -8,7 +8,7 @@ public interface Draw {
 
 	int textWidth(String s);
 
-	/** Draws the Epic Launcher cube logo scaled to w x h. */
+	/** Draws the Epic Client cube logo scaled to w x h. */
 	void logo(int x, int y, int w, int h);
 
 	void push(float x, float y, float scale);

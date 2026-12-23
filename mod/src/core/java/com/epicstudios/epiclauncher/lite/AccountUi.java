@@ -101,7 +101,7 @@ public final class AccountUi {
 			y += ROW_H;
 		}
 		if (list.isEmpty()) {
-			g.centeredText(Link.available() ? (accounts == null ? "" : "No accounts in Epic Launcher yet.") : "Start Minecraft from Epic Launcher to switch accounts.",
+			g.centeredText(Link.available() ? (accounts == null ? "" : "No accounts in Epic Client yet.") : "Start Minecraft from Epic Client to switch accounts.",
 				cx, y + 6, Link.available() ? Colors.MUTED : Colors.ORANGE);
 			y += ROW_H;
 		}

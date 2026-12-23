@@ -6,8 +6,10 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
+import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.net.ConnectException;
 import java.net.HttpURLConnection;
 import java.net.Proxy;
 import java.net.URL;
@@ -64,12 +66,12 @@ public final class Link {
 
 	private static JsonElement call(String method, String path, JsonObject body, int timeoutMs) {
 		File f = file();
-		if (f == null) throw new IllegalStateException("Start Minecraft from Epic Launcher to manage accounts here.");
+		if (f == null) throw new IllegalStateException("Start Minecraft from Epic Client to manage accounts here.");
 		JsonObject cfg;
 		try {
 			cfg = parse(new String(Files.readAllBytes(f.toPath()), StandardCharsets.UTF_8)).getAsJsonObject();
 		} catch (Exception e) {
-			throw new IllegalStateException("Epic Launcher is not running.");
+			throw new IllegalStateException("Epic Client is not running.");
 		}
 		String reply;
 		int code;
@@ -88,26 +90,58 @@ public final class Link {
 				os.close();
 			}
 			code = c.getResponseCode();
-			InputStream in = code >= 400 ? c.getErrorStream() : c.getInputStream();
-			ByteArrayOutputStream bo = new ByteArrayOutputStream();
-			if (in != null) {
-				byte[] buf = new byte[4096];
-				int n;
-				while ((n = in.read(buf)) > 0) bo.write(buf, 0, n);
-				in.close();
-			}
-			reply = new String(bo.toByteArray(), StandardCharsets.UTF_8);
+			reply = new String(read(code >= 400 ? c.getErrorStream() : c.getInputStream()), StandardCharsets.UTF_8);
 		} catch (Exception e) {
-			throw new IllegalStateException("Could not reach Epic Launcher. Make sure it is still open.");
+			throw new IllegalStateException("Could not reach Epic Client. Make sure it is still open.");
 		}
 		JsonObject o;
 		try {
 			o = parse(reply).getAsJsonObject();
 		} catch (Exception e) {
-			throw new IllegalStateException("Epic Launcher sent an unexpected reply (" + code + ").");
+			throw new IllegalStateException("Epic Client sent an unexpected reply (" + code + ").");
 		}
 		if (o.has("error")) throw new IllegalStateException(o.get("error").getAsString());
 		return o.get("data");
+	}
+
+	/** Sends data to the launcher (or asks it something, without a body) and waits. Not for the game thread. */
+	public static JsonElement send(String path, byte[] body, String type) throws IOException {
+		File f = file();
+		if (f == null) throw new IOException("Start Minecraft from Epic Client first.");
+		try {
+			JsonObject cfg = parse(new String(Files.readAllBytes(f.toPath()), StandardCharsets.UTF_8)).getAsJsonObject();
+			HttpURLConnection c = (HttpURLConnection) new URL("http://127.0.0.1:" + cfg.get("port").getAsInt() + path).openConnection(Proxy.NO_PROXY);
+			c.setRequestMethod(body == null ? "GET" : "POST");
+			c.setConnectTimeout(3000);
+			c.setReadTimeout(60000);
+			c.setRequestProperty("Authorization", "Bearer " + cfg.get("token").getAsString());
+			c.setRequestProperty("Content-Type", type);
+			if (body != null) {
+				c.setDoOutput(true);
+				c.setFixedLengthStreamingMode(body.length);
+				OutputStream os = c.getOutputStream();
+				os.write(body);
+				os.close();
+			}
+			JsonObject o = parse(new String(read(c.getResponseCode() >= 400 ? c.getErrorStream() : c.getInputStream()), StandardCharsets.UTF_8)).getAsJsonObject();
+			if (o.has("error")) throw new IOException(o.get("error").getAsString());
+			return o.get("data");
+		} catch (ConnectException e) {
+			throw new IOException("Could not reach Epic Client. Make sure it is still open.", e);
+		} catch (RuntimeException e) {
+			throw new IOException("Epic Client sent an unexpected reply.", e);
+		}
+	}
+
+	private static byte[] read(InputStream in) throws IOException {
+		ByteArrayOutputStream bo = new ByteArrayOutputStream();
+		if (in != null) {
+			byte[] buf = new byte[4096];
+			int n;
+			while ((n = in.read(buf)) > 0) bo.write(buf, 0, n);
+			in.close();
+		}
+		return bo.toByteArray();
 	}
 
 	private static Accounts parseList(JsonElement e) {
@@ -130,7 +164,7 @@ public final class Link {
 			public void run() {
 				try { f.complete(c.run()); } catch (Throwable e) { f.completeExceptionally(e); }
 			}
-		}, "Epic Launcher bridge");
+		}, "Epic Client bridge");
 		t.setDaemon(true);
 		t.start();
 		return f;

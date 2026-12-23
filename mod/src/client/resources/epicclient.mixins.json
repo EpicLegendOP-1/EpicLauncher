@@ -5,7 +5,7 @@
 	"client": [
 		"CameraMixin", "ClientLevelMixin", "ConnectionMixin", "LocalPlayerMixin", "MinecraftMixin", "TimerMixin", "EntityCullMixin", "FramerateLimitMixin", "GameRendererMixin", "KeyMappingMixin",
 		"LevelMixin", "LevelRendererMixin", "MouseHandlerMixin", "PacketListenerMixin", "ParticleEngineMixin",
-		"PlayerFovMixin", "ScreenEffectMixin"
+		"PlayerFovMixin", "ScreenEffectMixin", "TitleScreenMixin"
 	],
 	"injectors": { "defaultRequire": 1 }
 }

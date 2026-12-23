@@ -42,6 +42,6 @@ public final class Sessions {
 			? ProfileKeyPairManager.create(api, user, mc.gameDirectory.toPath())
 			: ProfileKeyPairManager.EMPTY_KEY_MANAGER);
 		acc.epic$setReportingContext(ReportingContext.create(ReportEnvironment.local(), api));
-		EpicLauncherMod.LOG.info("Epic Launcher: now playing as {}", c.name());
+		EpicLauncherMod.LOG.info("Epic Client: now playing as {}", c.name());
 	}
 }

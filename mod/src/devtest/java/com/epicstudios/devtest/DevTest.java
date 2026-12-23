@@ -1,8 +1,9 @@
 package com.epicstudios.devtest;
 
+import com.epicstudios.epiclauncher.client.Game;
 import com.epicstudios.epiclauncher.client.Module;
 import com.epicstudios.epiclauncher.client.Modules;
-import com.epicstudios.epiclauncher.client.rewind.RewindListScreen;
+import com.epicstudios.epiclauncher.client.rewind.RewindListPage;
 import com.epicstudios.epiclauncher.client.ui.EpicMenu;
 import com.epicstudios.epiclauncher.client.ui.HudEditor;
 import com.epicstudios.epiclauncher.platform.Platform;
@@ -60,9 +61,9 @@ public class DevTest implements ClientModInitializer {
 
 	private String run(Minecraft mc, String[] a) throws Exception {
 		switch (a[0]) {
-			case "menu" -> Platform.setScreen(a.length > 1 ? new EpicMenu(null, find(a[1])) : new EpicMenu(null));
-			case "hudedit" -> Platform.setScreen(new HudEditor(null));
-			case "rewinds" -> Platform.setScreen(new RewindListScreen(null));
+			case "menu" -> Game.I.show(new EpicMenu(null));
+			case "hudedit" -> Game.I.show(new HudEditor(null));
+			case "rewinds" -> Game.I.show(new RewindListPage(null));
 			case "close" -> Platform.setScreen(null);
 			case "on" -> { for (Module m : Modules.ALL) if (a[1].equals("all") || m.id.equals(a[1])) m.setEnabled(true); }
 			case "off" -> { for (Module m : Modules.ALL) if (a[1].equals("all") && !m.id.equals("rewind") || m.id.equals(a[1])) m.setEnabled(false); }
@@ -71,7 +72,7 @@ public class DevTest implements ClientModInitializer {
 				for (var k : mc.options.keyMappings) if (k.getName().equals(a[1])) { if (a[2].equals("click")) net.minecraft.client.KeyMapping.click(com.mojang.blaze3d.platform.InputConstants.getKey(k.saveString())); else k.setDown(a[2].equals("down")); }
 			}
 			case "look" -> { mc.player.setYRot(Float.parseFloat(a[1])); mc.player.setXRot(Float.parseFloat(a[2])); }
-			case "state" -> { return "level=" + (mc.level != null) + " screen=" + Platform.screen() + " fps=" + mc.getFps() + (mc.player == null ? "" : " pos=" + mc.player.position()); }
+			case "state" -> { return "level=" + (mc.level != null) + " screen=" + Game.I.screen() + " fps=" + mc.getFps() + (mc.player == null ? "" : " pos=" + mc.player.position()); }
 			case "call" -> { return String.valueOf(Class.forName(a[1]).getMethod(a[2]).invoke(null)); }
 			case "connect" -> net.minecraft.client.gui.screens.ConnectScreen.startConnecting(new net.minecraft.client.gui.screens.TitleScreen(), mc,
 				net.minecraft.client.multiplayer.resolver.ServerAddress.parseString(a[1]),
@@ -85,10 +86,10 @@ public class DevTest implements ClientModInitializer {
 			case "disconnect" -> mc.disconnectFromWorld(net.minecraft.client.multiplayer.ClientLevel.DEFAULT_QUIT_MESSAGE);
 			case "edit" -> { // edit <index> [clip]: opens a recording in the editor
 				var r = com.epicstudios.epiclauncher.client.rewind.Recording.list().get(Integer.parseInt(a[1]));
-				com.epicstudios.epiclauncher.client.rewind.EditorScreen.open(new net.minecraft.client.gui.screens.TitleScreen(), r, a.length > 2 ? r.meta.clips.get(Integer.parseInt(a[2])) : null);
+				com.epicstudios.epiclauncher.client.rewind.EditorPage.open(new net.minecraft.client.gui.screens.TitleScreen(), r, a.length > 2 ? r.meta.clips.get(Integer.parseInt(a[2])) : null);
 			}
 			case "ed" -> { // ed <method> [number]: runs an editor action by name
-				Object e = Platform.screen();
+				Object e = Game.I.screen();
 				for (var m : e.getClass().getDeclaredMethods()) if (m.getName().equals(a[1]) && m.getParameterCount() == a.length - 2) {
 					m.setAccessible(true);
 					if (a.length == 2) m.invoke(e);
@@ -96,10 +97,11 @@ public class DevTest implements ClientModInitializer {
 				}
 			}
 			case "set" -> { // set <field.path> <value> on the current screen
-				Object o = Platform.screen();
+				Object o = Game.I.screen();
 				String[] path = a[1].split("\\.");
 				for (int i = 0; ; i++) {
-					var f = o.getClass().getDeclaredField(path[i]);
+					java.lang.reflect.Field f = null;
+					for (Class<?> c = o.getClass(); f == null && c != null; c = c.getSuperclass()) for (var x : c.getDeclaredFields()) if (x.getName().equals(path[i])) f = x;
 					f.setAccessible(true);
 					if (i < path.length - 1) { o = f.get(o); continue; }
 					if (f.getType() == int.class) f.setInt(o, Integer.parseInt(a[2]));

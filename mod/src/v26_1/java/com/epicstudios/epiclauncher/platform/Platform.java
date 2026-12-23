@@ -3,6 +3,7 @@ package com.epicstudios.epiclauncher.platform;
 import com.epicstudios.epiclauncher.Gfx;
 import com.mojang.authlib.minecraft.UserApiService;
 import com.mojang.blaze3d.platform.InputConstants;
+import java.util.List;
 import java.util.function.Consumer;
 import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
@@ -21,6 +22,7 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
+import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.level.Level;
 
@@ -53,6 +55,16 @@ public final class Platform {
 		Screens.getWidgets(screen).add(widget);
 	}
 
+	/** The buttons that can be seen. */
+	public static List<AbstractWidget> widgets(Screen screen) {
+		return Screens.getWidgets(screen).stream().filter(w -> w.visible).toList();
+	}
+
+	/** 0 left, 1 right, 2 middle, in every version. */
+	public static int button(int game) {
+		return EpicScreen.plainButton(game);
+	}
+
 	public static UserApiService createUserApiService(Minecraft mc, String token) {
 		return Auth.create(mc, token);
 	}
@@ -82,6 +94,10 @@ public final class Platform {
 		Minecraft.getInstance().debugEntries.setStatus(DebugScreenEntries.ENTITY_HITBOXES, on ? DebugScreenEntryStatus.ALWAYS_ON : DebugScreenEntryStatus.NEVER);
 	}
 
+	public static void chunkBorders(boolean on) {
+		Minecraft.getInstance().debugEntries.setStatus(DebugScreenEntries.CHUNK_BORDERS, on ? DebugScreenEntryStatus.ALWAYS_ON : DebugScreenEntryStatus.NEVER);
+	}
+
 	public static void actionBar(String text) {
 		Minecraft mc = Minecraft.getInstance();
 		mc.gui.setOverlayMessage(Component.literal(text), false);
@@ -91,6 +107,10 @@ public final class Platform {
 		Options o = Minecraft.getInstance().options;
 		o.applyGraphicsPreset(GraphicsPreset.FAST);
 		o.cloudStatus().set(CloudStatus.OFF);
+	}
+
+	public static void sound(SoundEvent s, float pitch, float volume) {
+		Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(s, pitch, volume));
 	}
 
 	public static void clickSound() {

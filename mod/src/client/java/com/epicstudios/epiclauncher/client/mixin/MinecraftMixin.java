@@ -2,6 +2,7 @@ package com.epicstudios.epiclauncher.client.mixin;
 
 import com.epicstudios.epiclauncher.client.rewind.Exporter;
 import com.epicstudios.epiclauncher.client.rewind.Replay;
+import com.epicstudios.epiclauncher.platform.PageScreen;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import org.spongepowered.asm.mixin.Mixin;
@@ -21,6 +22,6 @@ public class MinecraftMixin {
 	@Inject(method = "setScreenAndShow", at = @At("HEAD"), cancellable = true)
 	private void epic$noScreens(Screen screen, CallbackInfo ci) {
 		Replay r = Replay.active();
-		if (r != null && r.blocksScreen(screen)) ci.cancel();
+		if (r != null && r.blocksScreen(screen instanceof PageScreen p ? p.page : screen)) ci.cancel();
 	}
 }

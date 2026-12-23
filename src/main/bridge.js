@@ -12,6 +12,7 @@ const crypto = require('crypto');
 const { P, writeJson } = require('./paths');
 const auth = require('./auth');
 const video = require('./video');
+const videoFolder = require('./video-folder');
 
 const FILE = path.join(P.root, 'bridge.json');
 
@@ -49,11 +50,23 @@ function start({ onChange = () => {} } = {}) {
     'POST /accounts/remove': async (b) => auth.remove(String(b.id || '')),
     'POST /accounts/use': async (b) => {
       const id = String(b.id || '');
-      if (!auth.publicList().accounts.some((a) => a.id === id)) throw new Error('That account is not in Epic Launcher any more.');
+      if (!auth.publicList().accounts.some((a) => a.id === id)) throw new Error('That account is not in Epic Client any more.');
       auth.select(id);
       const a = await auth.getLaunchAccount();
       return { name: a.name, uuid: a.uuid, accessToken: a.accessToken || '0', type: a.type };
     },
+  };
+
+  let folderError = null;
+  const folder = {
+    'GET /video/folder': () => videoFolder.info(),
+    // answers right away; the game asks again until the player is done with the window
+    'POST /video/folder/pick': () => {
+      folderError = null;
+      videoFolder.pick(null, true).catch((e) => { folderError = e.message; });
+      return videoFolder.info();
+    },
+    'POST /video/folder/reset': () => { folderError = null; return videoFolder.reset(); },
   };
 
   video.register();
@@ -70,6 +83,11 @@ function start({ onChange = () => {} } = {}) {
       } catch (e) {
         return reply(200, { error: e.message || 'Something went wrong' });
       }
+    }
+    const f = folder[`${req.method} ${req.url}`];
+    if (f) {
+      req.resume();
+      try { return reply(200, { data: { ...f(), problem: folderError } }); } catch (e) { return reply(200, { error: e.message || 'Something went wrong' }); }
     }
     const route = routes[`${req.method} ${req.url}`];
     if (!route) return reply(404, { error: 'Unknown request' });
