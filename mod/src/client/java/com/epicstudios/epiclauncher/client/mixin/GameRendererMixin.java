@@ -24,7 +24,7 @@ public class GameRendererMixin {
 	}
 
 	/** The world is finished here and the HUD is not drawn yet, so only the world gets blurred. */
-	@Inject(method = "render", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/render/GuiRenderer;render", ordinal = 0))
+	@Inject(method = "render", at = @At(value = "INVOKE", target = Blur.HUD, ordinal = 0))
 	private void epic$blur(CallbackInfo ci) {
 		Modules.MOTION_BLUR.safely(Blur::draw);
 	}
