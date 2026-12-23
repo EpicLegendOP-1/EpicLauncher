@@ -619,7 +619,7 @@ const CLIENT_MODS = [
   ['monitor', 'HUD', 'FPS, ping, CPS, keystrokes, coordinates, armor, potions, inventory, block and mob info, combo, clock and more'],
   ['image', 'Visuals', 'Zoom, freelook, fullbright, low fire, low shield, motion blur, glint colors, your own crosshair, hit color, hit marker, color filter, TNT timer, time and weather'],
   ['sliders', 'Utility', 'Toggle sprint and sneak, waypoints, auto text, streamer mode, death waypoint, and alerts for food, armor and arrows'],
-  ['cpu', 'Performance', 'FPS Boost, Dynamic FPS, adaptive distance and memory saver, plus free performance mods added for you'],
+  ['cpu', 'Performance', 'FPS Boost, FPS Upscaler (26.2 and newer), Dynamic FPS, adaptive distance and memory saver, plus free performance mods added for you'],
 ];
 /** Old versions with Epic Client; they run on Legacy Fabric. */
 const CLIENT_OLD = ['1.12.2', '1.8.9', '1.7.10'];
@@ -730,7 +730,7 @@ async function pageHome() {
     ${S.settings.seenClient === CLIENT_NEWS ? '' : `<div class="mega card" id="mega">
       <div class="mega-t"><span class="mega-tag">1.4.5 · New update</span>
         <h2>FPS Leap is here</h2>
-        <p>Motion Blur, Shield Fix and Enchantment Glint, more scoreboard options, and an easier HUD editor. Epic Rewind shows the FPS you really had.</p>
+        <p>Our own FPS Upscaler for Minecraft 26.2 to 26.4.1. Also Motion Blur, Shield Fix and Enchantment Glint, more scoreboard options, and an easier HUD editor. Epic Rewind shows the FPS you really had.</p>
         <div class="row"><button class="btn primary" id="megaGo">${ic('rocket')} See what's new</button><button class="btn ghost" id="megaX">Hide</button></div></div>
       <img src="img/client-menu.jpg" alt="The Epic Client menu in Minecraft"></div>`}
     ${recent.length ? `<h1>Jump in</h1><div class="jump">${recent.map((i) => `
@@ -1920,7 +1920,8 @@ function newsModal() {
   sfx.play('success');
   const { el, close } = modal(`<div class="mm"><img src="img/client-rewind.jpg" alt="">
     <span class="mega-tag">1.4.5 · New update</span><h3>FPS Leap</h3>
-    <ul><li><b>Three new mods.</b> Motion Blur, Shield Fix (1.12.2 and newer) and Enchantment Glint.</li>
+    <ul><li><b>FPS Upscaler.</b> Draws the world smaller and makes it sharp again. Helps most with shader packs. For 26.2, 26.3 and 26.4.1; turn it on in the Epic Client menu.</li>
+      <li><b>Three more new mods.</b> Motion Blur, Shield Fix (1.12.2 and newer) and Enchantment Glint.</li>
       <li><b>Easier HUD.</b> Click an item for its Settings and Delete buttons, or double-click it for its settings.</li>
       <li><b>More scoreboard options.</b> Size, position, colors, a border and more.</li>
       <li><b>Epic Rewind shows your real FPS.</b> And a recording that can't be played no longer closes the game.</li>

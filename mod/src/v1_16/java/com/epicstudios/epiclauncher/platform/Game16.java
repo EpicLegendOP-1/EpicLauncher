@@ -545,5 +545,5 @@ public final class Game16 extends Game {
 
 	@Override public void glint(com.epicstudios.epiclauncher.client.mods.EnchantGlint m) { Glint.update(m); }
 
-	@Override public boolean supports(String mod) { return !mod.equals("noblur") && !mod.equals("nodarkness"); }
+	@Override public boolean supports(String mod) { return !mod.equals("noblur") && !mod.equals("nodarkness") && !mod.equals("upscaler"); }
 }

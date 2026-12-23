@@ -58,6 +58,11 @@ The key is in the source, so this stops copying the jar, not changing the code.
   version they were made in.
 - 1.8.9 draws the world around an entity, so the free camera is an entity that only exists while the world is drawn.
 - Version folders: `x21`/`x26` (common mixins), `hud_*`, `hand_*`, `overlay_*`, `clock_*` and `rw*` (rendering calls Rewind needs).
+- `up26`, `up_a`/`up_b`, `up_sky` – the FPS Upscaler (26.2 and newer). `GameRenderer.mainRenderTarget` is swapped for a small picture
+  while the level is drawn, then `Upscale` (one per `rw26_*`) enlarges it before the hand, Motion Blur and the HUD. `up_sky` is for
+  26.2 and 26.3, whose sky keeps its own reference to the picture. A pipeline needs `withColorTargetState`, or Vulkan draws nothing.
+  `fsr1_*.fsh` are AMD's FSR 1 (MIT, `licenses/fsr1.txt`). FSR 2 and newer need motion vectors, which Minecraft doesn't make.
+  Extra mixin configs of a target go in `mixins=`. Don't start a second target while one runs: the build clears the first one's classes.
 - `src/devtest` – a driver for testing with `runClient`; it reads commands from `$EPIC_TEST_DIR/cmd` and is not in the jar. `legacy/src/devtest` does the same for 1.8.9 (LWJGL 2 needs `xrandr` on Linux).
 
 ## Layout

@@ -504,5 +504,8 @@ public final class ModernGame extends Game {
 
 	@Override public void glint(com.epicstudios.epiclauncher.client.mods.EnchantGlint m) { Glint.update(m); }
 
-	@Override public boolean supports(String mod) { return true; }
+	/** Only the versions that have src/up26. */
+	private static final boolean UPSCALER = ModernGame.class.getResource("/epicclient.upscale.mixins.json") != null;
+
+	@Override public boolean supports(String mod) { return !mod.equals("upscaler") || UPSCALER; }
 }

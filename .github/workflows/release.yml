@@ -107,8 +107,9 @@ jobs:
           name: "Epic Client ${{ steps.v.outputs.version }}: FPS Leap"
           make_latest: true
           body: |
-            **FPS Leap: Motion Blur, Shield Fix, Enchantment Glint, and a better Epic Rewind.**
+            **FPS Leap: our own FPS Upscaler, Motion Blur, Shield Fix, Enchantment Glint, and a better Epic Rewind.**
 
+            - **FPS Upscaler** (Minecraft 26.2, 26.3 and 26.4.1): draws the world smaller and makes it sharp again, so your graphics card has less to do. The HUD stays at full resolution. Choose Epic Leap (our own), AMD FSR 1 or Simple, plus quality, sharpness and more. It helps most with shader packs; it can't help when your processor is the slow part, and in very simple views it can cost a little. It is off until you turn it on, and Epic Rewind videos keep the full resolution
             - **Motion Blur**: smooth movement when you turn, in the game and in your Epic Rewind videos. Made to cost very little FPS
             - **Shield Fix**: other players' shields no longer glitch (Minecraft 1.12.2 and newer)
             - **Enchantment Glint**: pick the color, strength and speed of the shimmer, or turn it off

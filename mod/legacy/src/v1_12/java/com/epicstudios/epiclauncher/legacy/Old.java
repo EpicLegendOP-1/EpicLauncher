@@ -23,7 +23,7 @@ final class Old {
 	private Old() {}
 
 	/** Mods about things this version doesn't have: menu blur, the Darkness effect. */
-	static final List<String> MISSING = Arrays.asList("noblur", "nodarkness");
+	static final List<String> MISSING = Arrays.asList("upscaler", "noblur", "nodarkness");
 
 	static final ItemStack EMPTY = ItemStack.EMPTY;
 
