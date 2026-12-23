@@ -233,18 +233,24 @@ object EpicSharing {
 
     // ---- the notice ----
 
-    /** On top of the launcher until the player accepts it. */
+    /** On top of the launcher until the player accepts it. The button says OK only at the end of the text. */
     @Composable
     fun Notice() {
         if (accepted) return
+        val scroll = rememberScrollState()
+        val scope = rememberCoroutineScope()
         AlertDialog(
             onDismissRequest = {}, // read it and press OK
             properties = DialogProperties(dismissOnBackPress = false, dismissOnClickOutside = false, usePlatformDefaultWidth = false),
             modifier = Modifier.fillMaxWidth(0.86f).widthIn(max = 720.dp).fillMaxHeight(0.94f),
-            confirmButton = { Button(::accept) { Text("OK") } },
+            confirmButton = {
+                Button({
+                    if (scroll.canScrollForward) scope.launch { scroll.animateScrollTo(scroll.value + scroll.viewportSize * 4 / 5) } else accept()
+                }) { Text(if (scroll.canScrollForward) "Read more" else "OK") }
+            },
             title = { Text("Epic Client anti-cheat") },
             text = {
-                Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Column(Modifier.verticalScroll(scroll), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text("To help catch players who use hacked clients, Epic Client shares your activity with the Epic Studios developer.")
                     NoticeList()
                 }
