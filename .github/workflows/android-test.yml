@@ -10,18 +10,31 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { name: v26.4.1, mc: "26.4.1" }
-          - { name: v1.8.9, mc: "1.8.9" }
+          - { name: nomod, mc: "1.8.9", mod: "0", r: "" }
+          - { name: 1.7.10-mg, mc: "1.7.10", mod: "1", r: "" }
+          - { name: 1.7.10-gl4es, mc: "1.7.10", mod: "1", r: "8b52d82d-8f6d-4d3a-a767-dc93f8b72fc7" }
+          - { name: 1.7.10-krypton, mc: "1.7.10", mod: "1", r: "e7b90ed6-e518-4d4e-93dc-5c7133cd5b31" }
+          - { name: 1.8.9-mg, mc: "1.8.9", mod: "1", r: "" }
+          - { name: 1.8.9-gl4es, mc: "1.8.9", mod: "1", r: "8b52d82d-8f6d-4d3a-a767-dc93f8b72fc7" }
+          - { name: 1.8.9-krypton, mc: "1.8.9", mod: "1", r: "e7b90ed6-e518-4d4e-93dc-5c7133cd5b31" }
+          - { name: 1.12.2-mg, mc: "1.12.2", mod: "1", r: "" }
+          - { name: 1.12.2-gl4es, mc: "1.12.2", mod: "1", r: "8b52d82d-8f6d-4d3a-a767-dc93f8b72fc7" }
+          - { name: 1.12.2-krypton, mc: "1.12.2", mod: "1", r: "e7b90ed6-e518-4d4e-93dc-5c7133cd5b31" }
+          - { name: 1.16.5-mg, mc: "1.16.5", mod: "1", r: "" }
+          - { name: 1.16.5-gl4es, mc: "1.16.5", mod: "1", r: "8b52d82d-8f6d-4d3a-a767-dc93f8b72fc7" }
+          - { name: 1.16.5-krypton, mc: "1.16.5", mod: "1", r: "e7b90ed6-e518-4d4e-93dc-5c7133cd5b31" }
     env:
       MC: ${{ matrix.mc }}
       SODIUM: "1"
+      MOD: ${{ matrix.mod }}
+      RENDERER: ${{ matrix.r }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/cache@v4
         id: apk
         with:
           path: dist
-          key: apk-${{ hashFiles('android/**', 'src/main/mod-jars/**', 'package.json') }}
+          key: apk-3a0ce0cf222cf05794e0a3de05887217396bf44e3f416a786a8c0cb1bad24dd0
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: 21 }
       - if: steps.apk.outputs.cache-hit != 'true'

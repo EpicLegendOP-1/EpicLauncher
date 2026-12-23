@@ -3,7 +3,8 @@ sys.path.insert(0, '.android-test')
 from ui import *
 import os, re
 MC = os.environ.get('MC', '1.21.11')
-META = 'https://meta.legacyfabric.net' if MC == '1.8.9' else 'https://meta.fabricmc.net'
+LEGACY = ('1.7.10', '1.8.9', '1.12.2')
+META = 'https://meta.legacyfabric.net' if MC in LEGACY else 'https://meta.fabricmc.net'
 def get(u): return json.load(urllib.request.urlopen(urllib.request.Request(u, headers={'User-Agent': 'epic-test'})))
 base = f'/sdcard/Android/data/{APP}/files/.minecraft'
 sh('settings put global hide_error_dialogs 1; settings put secure immersive_mode_confirmations confirmed')
@@ -22,6 +23,15 @@ sh(f'mkdir -p {base}/versions/{name}/EpicClient')
 open('epic.json', 'w').write('{"performance":[%s]}' % ('' if os.environ.get('SODIUM') == '1' else '"sodium"')); adb('push', 'epic.json', f'{base}/versions/{name}/EpicClient/epic.json')  # counts as already added
 if os.environ.get('RENDERER'):
     json.dump({'renderer': os.environ['RENDERER']}, open('v.config', 'w')); adb('push', 'v.config', f'{base}/versions/{name}/EpicClient/version.config')
+# the 1.4.2 mod from the other branch, in place of the one in the app
+mods = f'{base}/versions/{name}/mods'; sh(f'mkdir -p {mods}')
+open('off', 'w').close(); adb('push', 'off', f'{mods}/epiclauncher-mod.jar.disabled')
+def put(u, n): urllib.request.urlretrieve(u, n); adb('push', n, f'{mods}/{n}')
+if os.environ.get('MOD') == '1':
+    put(f'https://raw.githubusercontent.com/EpicLegendOP-1/EpicLauncher/claude/project-thread-bjgxc8/src/main/mod-jars/epiclauncher-mod-1.4.2%2Bmc{MC}.jar', 'new-epic.jar')
+    if MC not in LEGACY:
+        v = get('https://api.modrinth.com/v2/project/fabric-api/version?loaders=%5B%22fabric%22%5D&game_versions=%5B%22' + MC + '%22%5D')[0]
+        put(v['files'][0]['url'], 'fabric-api.jar')
 sh(f'chown -R $(stat -c %u:%g {base}/..) {base}; ls -laR {base} | head -30')
 sh(f'am force-stop {APP}'); sh(START); time.sleep(10); shot('main2'); dump()
 for i in range(12):  # the welcome tour
@@ -47,12 +57,12 @@ else: sys.exit()
 for i in range(80):  # until the title screen is on
     time.sleep(8); data = adb('exec-out', 'screencap', '-p')
     if i % 15 == 14: shot('loading')
-    if len(data) > 600000 or (MC == '1.8.9' and i > 8): break
+    if len(data) > 600000 or i > 11: break
 time.sleep(8); shot('title')
 dump()
 def touch(x, y): sh(f'input touchscreen swipe {x} {y} {x} {y} 120')
 touch(1200, 500); time.sleep(6); shot('create-world')
-if MC == '1.8.9': touch(1515, 911); time.sleep(5)
+if MC in ('1.7.10', '1.8.9'): touch(1515, 911); time.sleep(5)
 touch(884, 1008); time.sleep(50); shot('world')
 for k in range(2): sh('input touchscreen swipe 1500 300 1300 520 400'); time.sleep(6)
 shot('world2')
