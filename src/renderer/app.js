@@ -308,8 +308,16 @@ const SHARE_LIST = `<div class="small"><b>What Epic Client sends</b>
     <li>Your instances: name, Minecraft version, mod loader and play time</li>
     <li>The mods in each instance (name and version)</li>
     <li>Your Epic Client version and operating system</li></ul>
+  <div style="margin-bottom:10px">Epic Studios can ban players who break the rules. A banned player can't start Minecraft from Epic Client.</div>
   <b>Never sent:</b> passwords or sign-in tokens, your files, worlds, screenshots, chat or anything else on your PC.
   Only the Epic Studios developer can see it. This is required to use Epic Client. If you don't agree, please uninstall Epic Client.</div>`;
+function banNotice(ban) {
+  if (!ban) return toast('Your Epic Client ban was lifted. You can play again.', 'ok');
+  modal(`<h3><span style="display:flex;align-items:center;gap:10px">${ic('shield')} You are banned from Epic Client</span></h3>
+    ${ban.reason ? `<div class="card" style="padding:14px"><b>Reason:</b> ${esc(ban.reason)}</div>` : ''}
+    <div style="margin-top:10px">You can't start Minecraft from Epic Client while you are banned. If you think this is a mistake, contact Epic Studios.</div>
+    <div class="actions"><button class="btn primary" data-close>OK</button></div>`);
+}
 function privacyNotice() {
   const m = modal(`<h3><span style="display:flex;align-items:center;gap:10px">${ic('shield')} Epic Client anti-cheat</span></h3>
     <div>To help catch players who use hacked clients, Epic Client shares your activity with the Epic Studios developer.</div>
@@ -1951,5 +1959,7 @@ function splash(pct, text) {
     setTimeout(() => sp.remove(), 700);
     showUpdatedNote();
     if (!S.settings.activityNoticeSeen) setTimeout(privacyNotice, 900);
+    api.onBan(banNotice);
+    api.call('ban:get').then((b) => { if (b) banNotice(b); });
   }, Math.max(350, 1400 - (Date.now() - t0)));
 })();
