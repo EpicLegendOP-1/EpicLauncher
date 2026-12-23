@@ -1,0 +1,695 @@
+[
+ {
+  "id": "cps",
+  "name": "CPS",
+  "text": "Counts your clicks per second.",
+  "category": "HUD",
+  "on": true
+ },
+ {
+  "id": "keystrokes",
+  "name": "Keystrokes",
+  "text": "Shows WASD, mouse and space as you press them.",
+  "category": "HUD",
+  "on": false
+ },
+ {
+  "id": "coordinates",
+  "name": "Coordinates",
+  "text": "Your position, biome and matching Nether position.",
+  "category": "HUD",
+  "on": true
+ },
+ {
+  "id": "direction",
+  "name": "Direction HUD",
+  "text": "A compass bar at the top of the screen.",
+  "category": "HUD",
+  "on": false
+ },
+ {
+  "id": "armor",
+  "name": "Armor Status",
+  "text": "Your armor with its durability.",
+  "category": "HUD",
+  "on": true
+ },
+ {
+  "id": "effects",
+  "name": "Potion Effects",
+  "text": "Active effects with time left.",
+  "category": "HUD",
+  "on": true
+ },
+ {
+  "id": "clock",
+  "name": "Clock",
+  "text": "Real-world time.",
+  "category": "HUD",
+  "on": false
+ },
+ {
+  "id": "memory",
+  "name": "Memory",
+  "text": "How much of the game's memory is in use.",
+  "category": "HUD",
+  "on": false
+ },
+ {
+  "id": "combo",
+  "name": "Combo Counter",
+  "text": "Hits you landed in a row without being hit.",
+  "category": "HUD",
+  "on": false
+ },
+ {
+  "id": "items",
+  "name": "Item Counter",
+  "text": "Counts arrows, totems, apples and pearls you carry.",
+  "category": "HUD",
+  "on": false
+ },
+ {
+  "id": "held",
+  "name": "Held Item",
+  "text": "Name, amount and durability of the item in your hand.",
+  "category": "HUD",
+  "on": false
+ },
+ {
+  "id": "stopwatch",
+  "name": "Stopwatch",
+  "text": "Start and stop a timer with a key.",
+  "category": "HUD",
+  "on": false
+ },
+ {
+  "id": "blockinfo",
+  "name": "Block Info",
+  "text": "Names the block you are looking at.",
+  "category": "HUD",
+  "on": false
+ },
+ {
+  "id": "cooldown",
+  "name": "Attack Cooldown",
+  "text": "A bar that fills until your next full-strength hit.",
+  "category": "HUD",
+  "on": false
+ },
+ {
+  "id": "system",
+  "name": "System Info",
+  "text": "Your graphics card, Java and processor.",
+  "category": "HUD",
+  "on": false
+ },
+ {
+  "id": "flight",
+  "name": "Elytra HUD",
+  "text": "Speed, height, pitch and elytra durability while you glide.",
+  "category": "HUD",
+  "on": false
+ },
+ {
+  "id": "mount",
+  "name": "Horse Stats",
+  "text": "Health, speed and jump height of what you ride.",
+  "category": "HUD",
+  "on": false
+ },
+ {
+  "id": "target",
+  "name": "Mob Info",
+  "text": "Name and health of the mob you look at. Health of players stays hidden.",
+  "category": "HUD",
+  "on": false
+ },
+ {
+  "id": "inventory",
+  "name": "Inventory HUD",
+  "text": "Shows your inventory on the screen.",
+  "category": "HUD",
+  "on": false
+ },
+ {
+  "id": "cooldowns",
+  "name": "Item Cooldowns",
+  "text": "Shows when pearls, shields and other items are ready again.",
+  "category": "HUD",
+  "on": false
+ },
+ {
+  "id": "charge",
+  "name": "Bow Charge",
+  "text": "Shows when your bow is fully drawn.",
+  "category": "HUD",
+  "on": false
+ },
+ {
+  "id": "date",
+  "name": "Date",
+  "text": "Today's date.",
+  "category": "HUD",
+  "on": false
+ },
+ {
+  "id": "countdown",
+  "name": "Countdown",
+  "text": "Counts down and rings when the time is up. Good for events and brewing.",
+  "category": "HUD",
+  "on": false
+ },
+ {
+  "id": "notes",
+  "name": "Notes",
+  "text": "Your own text on the screen, up to four lines.",
+  "category": "HUD",
+  "on": false
+ },
+ {
+  "id": "armoralert",
+  "name": "Durability Alert",
+  "text": "Warns you before your armor or tool breaks.",
+  "category": "HUD",
+  "on": false
+ },
+ {
+  "id": "effectalert",
+  "name": "Effect Alert",
+  "text": "Tells you before a potion effect runs out.",
+  "category": "HUD",
+  "on": false
+ },
+ {
+  "id": "fullalert",
+  "name": "Full Inventory Alert",
+  "text": "Tells you when your inventory is full.",
+  "category": "HUD",
+  "on": false
+ },
+ {
+  "id": "hungeralert",
+  "name": "Hunger Alert",
+  "text": "Tells you to eat before you can't sprint any more.",
+  "category": "HUD",
+  "on": false
+ },
+ {
+  "id": "arrowalert",
+  "name": "Arrow Alert",
+  "text": "Tells you when you run out of arrows while holding a bow.",
+  "category": "HUD",
+  "on": false
+ },
+ {
+  "id": "fps",
+  "name": "FPS",
+  "text": "Shows your frames per second.",
+  "category": "HUD",
+  "on": true
+ },
+ {
+  "id": "ping",
+  "name": "Ping",
+  "text": "Shows your delay to the server.",
+  "category": "HUD",
+  "on": true
+ },
+ {
+  "id": "playtime",
+  "name": "Playtime",
+  "text": "How long you have been in this world or server.",
+  "category": "HUD",
+  "on": false
+ },
+ {
+  "id": "speed",
+  "name": "Speedometer",
+  "text": "Your speed in blocks per second.",
+  "category": "HUD",
+  "on": false
+ },
+ {
+  "id": "reach",
+  "name": "Reach Display",
+  "text": "Distance of your last hit. It only shows it, it doesn't change your reach.",
+  "category": "HUD",
+  "on": false
+ },
+ {
+  "id": "server",
+  "name": "Server Address",
+  "text": "Shows the server you are on.",
+  "category": "HUD",
+  "on": false
+ },
+ {
+  "id": "day",
+  "name": "Day Counter",
+  "text": "Which in-game day it is.",
+  "category": "HUD",
+  "on": false
+ },
+ {
+  "id": "pack",
+  "name": "Pack Display",
+  "text": "Shows the resource pack you are using.",
+  "category": "HUD",
+  "on": false
+ },
+ {
+  "id": "saturation",
+  "name": "Saturation",
+  "text": "Shows your hidden saturation next to hunger.",
+  "category": "HUD",
+  "on": false
+ },
+ {
+  "id": "tps",
+  "name": "TPS",
+  "text": "How smoothly the server is running (20 is perfect).",
+  "category": "HUD",
+  "on": false
+ },
+ {
+  "id": "players",
+  "name": "Player Count",
+  "text": "How many players are online on the server.",
+  "category": "HUD",
+  "on": false
+ },
+ {
+  "id": "light",
+  "name": "Light Level",
+  "text": "Light where you stand. Monsters spawn in the dark.",
+  "category": "HUD",
+  "on": false
+ },
+ {
+  "id": "fpsgraph",
+  "name": "FPS Graph",
+  "text": "Draws your frame times, so you can see every stutter.",
+  "category": "HUD",
+  "on": false
+ },
+ {
+  "id": "pinggraph",
+  "name": "Ping Graph",
+  "text": "Your ping over the last minute.",
+  "category": "HUD",
+  "on": false
+ },
+ {
+  "id": "zoom",
+  "name": "Zoom",
+  "text": "Hold a key to look closer. Scroll to go further.",
+  "category": "Visual",
+  "on": true
+ },
+ {
+  "id": "freelook",
+  "name": "Freelook",
+  "text": "Look around your player without turning. Turned off by itself on servers that ban it, like Hypixel.",
+  "category": "Visual",
+  "on": true
+ },
+ {
+  "id": "fullbright",
+  "name": "Fullbright",
+  "text": "See clearly in caves and at night.",
+  "category": "Visual",
+  "on": false
+ },
+ {
+  "id": "crosshair",
+  "name": "Crosshair",
+  "text": "Draw your own crosshair: shape, size, gap and color.",
+  "category": "Visual",
+  "on": false
+ },
+ {
+  "id": "outline",
+  "name": "Block Outline",
+  "text": "Color and thickness of the box around the block you look at.",
+  "category": "Visual",
+  "on": false
+ },
+ {
+  "id": "hitboxes",
+  "name": "Hitboxes",
+  "text": "Shows entity hitboxes, like F3 + B.",
+  "category": "Visual",
+  "on": false
+ },
+ {
+  "id": "lowfire",
+  "name": "Fire Control",
+  "text": "Lowers or hides the fire that covers your screen.",
+  "category": "Visual",
+  "on": true
+ },
+ {
+  "id": "lowshield",
+  "name": "Shield Control",
+  "text": "Lowers and shrinks your shield so you can see more.",
+  "category": "Visual",
+  "on": true
+ },
+ {
+  "id": "handview",
+  "name": "Hand View",
+  "text": "Move and resize the item in your hand.",
+  "category": "Visual",
+  "on": false
+ },
+ {
+  "id": "hitcolor",
+  "name": "Hit Color",
+  "text": "The color entities flash when they get hit.",
+  "category": "Visual",
+  "on": false
+ },
+ {
+  "id": "time",
+  "name": "Time Changer",
+  "text": "Pick the time of day you see. Only you see it.",
+  "category": "Visual",
+  "on": false
+ },
+ {
+  "id": "weather",
+  "name": "Weather Changer",
+  "text": "Pick the weather you see. Clear also saves FPS in rain.",
+  "category": "Visual",
+  "on": false
+ },
+ {
+  "id": "fov",
+  "name": "FOV Changer",
+  "text": "Stops sprinting, speed and bows from changing your view.",
+  "category": "Visual",
+  "on": false
+ },
+ {
+  "id": "hurtcam",
+  "name": "No Hurt Cam",
+  "text": "Removes the camera shake when you take damage.",
+  "category": "Visual",
+  "on": false
+ },
+ {
+  "id": "scoreboard",
+  "name": "Scoreboard",
+  "text": "Resize, move or hide the scoreboard and its numbers.",
+  "category": "Visual",
+  "on": false
+ },
+ {
+  "id": "bossbar",
+  "name": "Boss Bar",
+  "text": "Resize, move or hide boss bars.",
+  "category": "Visual",
+  "on": false
+ },
+ {
+  "id": "tab",
+  "name": "Tab Ping",
+  "text": "Shows ping as a number in the player list.",
+  "category": "Visual",
+  "on": true
+ },
+ {
+  "id": "cleanview",
+  "name": "Clean View",
+  "text": "Hides overlays that cover the screen.",
+  "category": "Visual",
+  "on": false
+ },
+ {
+  "id": "filter",
+  "name": "Color Filter",
+  "text": "Tints the game, for example warm colors for late evenings.",
+  "category": "Visual",
+  "on": false
+ },
+ {
+  "id": "lowhealth",
+  "name": "Low Health Warning",
+  "text": "The edges of the screen turn red when your health is low.",
+  "category": "Visual",
+  "on": false
+ },
+ {
+  "id": "hitmarker",
+  "name": "Hit Marker",
+  "text": "A small cross flashes around your crosshair when a hit lands.",
+  "category": "Visual",
+  "on": false
+ },
+ {
+  "id": "cinematic",
+  "name": "Cinematic Camera",
+  "text": "Smooth camera movement for videos. Use a key, or it stays on.",
+  "category": "Visual",
+  "on": false
+ },
+ {
+  "id": "chunkborders",
+  "name": "Chunk Borders",
+  "text": "Shows the edges of chunks, like F3 + G.",
+  "category": "Visual",
+  "on": false
+ },
+ {
+  "id": "quickview",
+  "name": "Quick View",
+  "text": "Hold a key for third person, let go to come back. No more pressing F5 twice.",
+  "category": "Visual",
+  "on": false
+ },
+ {
+  "id": "autohide",
+  "name": "Auto-Hide HUD",
+  "text": "Hides your HUD boxes while you stand still, for a clean view.",
+  "category": "Visual",
+  "on": false
+ },
+ {
+  "id": "toasts",
+  "name": "No Pop-ups",
+  "text": "Hides the recipe and advancement pop-ups in the corner.",
+  "category": "Visual",
+  "on": false
+ },
+ {
+  "id": "tnt",
+  "name": "TNT Timer",
+  "text": "Shows the seconds until lit TNT explodes.",
+  "category": "Visual",
+  "on": false
+ },
+ {
+  "id": "itemlabels",
+  "name": "Item Labels",
+  "text": "Names the items lying on the ground near you.",
+  "category": "Visual",
+  "on": false
+ },
+ {
+  "id": "noglint",
+  "name": "No Enchant Glint",
+  "text": "Enchanted items stop shimmering.",
+  "category": "Visual",
+  "on": false
+ },
+ {
+  "id": "nonausea",
+  "name": "No Nausea",
+  "text": "No wobbling screen from portals and nausea.",
+  "category": "Visual",
+  "on": false
+ },
+ {
+  "id": "nodarkness",
+  "name": "No Darkness Pulse",
+  "text": "The Warden's darkness doesn't pulse any more.",
+  "category": "Visual",
+  "on": false
+ },
+ {
+  "id": "nobob",
+  "name": "No View Bobbing",
+  "text": "The camera stays still while you walk.",
+  "category": "Visual",
+  "on": false
+ },
+ {
+  "id": "waypoints",
+  "name": "Waypoints",
+  "text": "Mark places and see them through the world with their distance.",
+  "category": "Utility",
+  "on": true
+ },
+ {
+  "id": "sprint",
+  "name": "Toggle Sprint / Sneak",
+  "text": "Sprint without holding the key. Bind a key to toggle sneaking.",
+  "category": "Utility",
+  "on": true
+ },
+ {
+  "id": "chat",
+  "name": "Chat",
+  "text": "Timestamps and a filter for repeated messages.",
+  "category": "Utility",
+  "on": false
+ },
+ {
+  "id": "hitsound",
+  "name": "Hit Sound",
+  "text": "Plays a sound when your hit lands.",
+  "category": "Utility",
+  "on": false
+ },
+ {
+  "id": "deathpoint",
+  "name": "Death Waypoint",
+  "text": "Marks the place where you died, so you find your items again.",
+  "category": "Utility",
+  "on": true
+ },
+ {
+  "id": "copycoords",
+  "name": "Copy Coordinates",
+  "text": "Press a key to copy where you are, ready to paste to a friend.",
+  "category": "Utility",
+  "on": false
+ },
+ {
+  "id": "autogg",
+  "name": "Auto GG",
+  "text": "Says gg when a match ends.",
+  "category": "Utility",
+  "on": false
+ },
+ {
+  "id": "macros",
+  "name": "Auto Text",
+  "text": "Send a message or a command with one key.",
+  "category": "Utility",
+  "on": false
+ },
+ {
+  "id": "chatping",
+  "name": "Chat Ping",
+  "text": "Plays a sound when someone writes your name.",
+  "category": "Utility",
+  "on": false
+ },
+ {
+  "id": "clearchat",
+  "name": "Clear Chat",
+  "text": "Empties your chat with a key. Good before a screenshot.",
+  "category": "Utility",
+  "on": false
+ },
+ {
+  "id": "break",
+  "name": "Break Reminder",
+  "text": "Reminds you to rest your eyes and drink something.",
+  "category": "Utility",
+  "on": false
+ },
+ {
+  "id": "lag",
+  "name": "Lag Notifier",
+  "text": "Tells you when the server stops answering, so you know it isn't your PC.",
+  "category": "Utility",
+  "on": false
+ },
+ {
+  "id": "streamer",
+  "name": "Streamer Mode",
+  "text": "Hides your coordinates and the server address on the HUD.",
+  "category": "Utility",
+  "on": false
+ },
+ {
+  "id": "boost",
+  "name": "FPS Boost",
+  "text": "Skips far small entities and extra particles. Players are never hidden.",
+  "category": "Performance",
+  "on": true
+ },
+ {
+  "id": "dynamicfps",
+  "name": "Dynamic FPS",
+  "text": "Lowers FPS while the game is in the background, so your PC stays fast.",
+  "category": "Performance",
+  "on": true
+ },
+ {
+  "id": "distancekeys",
+  "name": "Render Distance Keys",
+  "text": "Change how far you see with a key, without opening the options.",
+  "category": "Performance",
+  "on": false
+ },
+ {
+  "id": "adaptive",
+  "name": "Adaptive Distance",
+  "text": "Lowers the render distance when FPS drops, and raises it again when there is room.",
+  "category": "Performance",
+  "on": false
+ },
+ {
+  "id": "idlefps",
+  "name": "Idle FPS",
+  "text": "Lowers FPS while you are away from the keyboard, so your PC stays cool.",
+  "category": "Performance",
+  "on": false
+ },
+ {
+  "id": "menufps",
+  "name": "Menu FPS Limit",
+  "text": "Menus don't need hundreds of FPS. Saves power and heat.",
+  "category": "Performance",
+  "on": true
+ },
+ {
+  "id": "memorysaver",
+  "name": "Memory Saver",
+  "text": "Frees memory each time you leave a world or server.",
+  "category": "Performance",
+  "on": true
+ },
+ {
+  "id": "noblur",
+  "name": "No Menu Blur",
+  "text": "Menus stay sharp and open without the blur. Saves FPS too.",
+  "category": "Performance",
+  "on": false
+ },
+ {
+  "id": "clouds",
+  "name": "No Clouds",
+  "text": "Turns clouds off for more FPS.",
+  "category": "Performance",
+  "on": false
+ },
+ {
+  "id": "shadows",
+  "name": "No Entity Shadows",
+  "text": "Turns off the round shadows under mobs and players.",
+  "category": "Performance",
+  "on": false
+ },
+ {
+  "id": "rewind",
+  "name": "Epic Rewind",
+  "text": "Record your gameplay and edit it from the main menu.",
+  "category": "Rewind",
+  "on": true
+ }
+]

@@ -180,6 +180,19 @@ object EpicGame {
         refresh()
     }
 
+    /**
+     * Minecraft 26.2 and newer try Vulkan first. If the phone's Vulkan lacks something, the game can't open a second
+     * window for OpenGL and closes. So it starts with OpenGL, unless the player picked Vulkan in Minecraft's settings.
+     */
+    @JvmStatic
+    fun graphicsArgument(minecraft: String, folder: File): String {
+        val parts = minecraft.split('.', '-').mapNotNull { it.toIntOrNull() }
+        val year = parts.getOrElse(0) { 0 }
+        if (year < 26 || (year == 26 && parts.getOrElse(1) { 0 } < 2)) return ""
+        val picked = runCatching { File(folder, "options.txt").readLines().find { it.startsWith("preferredGraphicsBackend:") } }.getOrNull()
+        return if (picked?.contains("vulkan") == true) "" else " --graphicsBackend opengl"
+    }
+
     private const val FOLDER = "instances"
 
     /** Installs the loader if needed and adds the instance. Minecraft itself downloads at the first start. */

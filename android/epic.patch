@@ -1080,19 +1080,15 @@ index 2cf7b8b..64ef604 100644
              Tools.showError(this,e);
          }
 diff --git a/app_pojavlauncher/src/main/java/net/kdt/pojavlaunch/MinecraftGLSurface.java b/app_pojavlauncher/src/main/java/net/kdt/pojavlaunch/MinecraftGLSurface.java
-index a747ef2..845747a 100644
+index a747ef2..809cd7f 100644
 --- a/app_pojavlauncher/src/main/java/net/kdt/pojavlaunch/MinecraftGLSurface.java
 +++ b/app_pojavlauncher/src/main/java/net/kdt/pojavlaunch/MinecraftGLSurface.java
-@@ -489,7 +489,11 @@ public class MinecraftGLSurface extends View implements GrabListener, DirectGame
+@@ -489,7 +489,7 @@ public class MinecraftGLSurface extends View implements GrabListener, DirectGame
          }
  
          //Load Minecraft options:
 -        MCOptionUtils.set("fullscreen", "off");
 +        MCOptionUtils.set("fullscreen", "false");
-+        // Minecraft 26.2 and newer try Vulkan first. If a phone's Vulkan lacks something, the game can't open a second
-+        // window for OpenGL and closes, so start with OpenGL. Players can still pick Vulkan in Minecraft's own settings.
-+        String backend = MCOptionUtils.get("preferredGraphicsBackend");
-+        if(backend == null || backend.contains("default")) MCOptionUtils.set("preferredGraphicsBackend", "\"opengl\"");
          MCOptionUtils.set("overrideWidth", String.valueOf(windowWidth));
          MCOptionUtils.set("overrideHeight", String.valueOf(windowHeight));
          MCOptionUtils.save();
@@ -1123,7 +1119,7 @@ index 9096a44..0ca0c97 100644
          finish();
      }
 diff --git a/app_pojavlauncher/src/main/java/net/kdt/pojavlaunch/Tools.java b/app_pojavlauncher/src/main/java/net/kdt/pojavlaunch/Tools.java
-index bf198fa..b63a5de 100644
+index bf198fa..1a5953e 100644
 --- a/app_pojavlauncher/src/main/java/net/kdt/pojavlaunch/Tools.java
 +++ b/app_pojavlauncher/src/main/java/net/kdt/pojavlaunch/Tools.java
 @@ -114,7 +114,7 @@ import java.util.Map;
@@ -1143,6 +1139,14 @@ index bf198fa..b63a5de 100644
          javaArgList.add("-cp"); javaArgList.add(launchClasspath);
  
          // Some modloaders (babric) don't fully respect java.libary.path and only use the native lib dir
+@@ -849,6 +850,7 @@ public final class Tools {
+                 versionInfo.minecraftArguments;
+ 
+         if(profile.isDemo()) mcArguments += " --demo";
++        mcArguments += com.epicstudios.epicclient.EpicGame.graphicsArgument(versionName, gameDir);
+ 
+         return JSONUtils.insertJSONValueList(splitAndFilterEmpty(mcArguments), varArgMap);
+     }
 diff --git a/app_pojavlauncher/src/main/java/net/kdt/pojavlaunch/authenticator/microsoft/MicrosoftBackgroundLogin.java b/app_pojavlauncher/src/main/java/net/kdt/pojavlaunch/authenticator/microsoft/MicrosoftBackgroundLogin.java
 index 2667a5b..f935e70 100644
 --- a/app_pojavlauncher/src/main/java/net/kdt/pojavlaunch/authenticator/microsoft/MicrosoftBackgroundLogin.java
@@ -1402,19 +1406,20 @@ index 83471c8..58533fd 100644
          File targetPath = new File(Tools.DIR_HOME_LIBRARY, path);
          mDeclaredNatives.add(targetPath);
 diff --git a/app_pojavlauncher/src/main/java/net/kdt/pojavlaunch/utils/JREUtils.java b/app_pojavlauncher/src/main/java/net/kdt/pojavlaunch/utils/JREUtils.java
-index 5c7e51d..4081af9 100644
+index 5c7e51d..7f836a8 100644
 --- a/app_pojavlauncher/src/main/java/net/kdt/pojavlaunch/utils/JREUtils.java
 +++ b/app_pojavlauncher/src/main/java/net/kdt/pojavlaunch/utils/JREUtils.java
-@@ -182,6 +182,8 @@ public class JREUtils {
+@@ -182,6 +182,9 @@ public class JREUtils {
          Map<String, String> envMap = new ArrayMap<>();
          envMap.put("POJAV_NATIVEDIR", NATIVE_LIB_DIR);
          envMap.put("JAVA_HOME", jreHome);
 +        envMap.put("EPIC_BRIDGE_FILE", com.epicstudios.epicclient.EpicMods.getBridgeFile().getAbsolutePath());
++        envMap.put("EPIC_MODS_FILE", com.epicstudios.epicclient.EpicOwnMods.getFile().getAbsolutePath());
 +        envMap.put("EPIC_TICKET", com.epicstudios.epicclient.EpicMods.startTicket());
          envMap.put("HOME", Tools.DIR_GAME_HOME);
          envMap.put("TMPDIR", Tools.DIR_CACHE.getAbsolutePath());
          envMap.put("LIBGL_MIPMAP", "3");
-@@ -302,7 +304,7 @@ public class JREUtils {
+@@ -302,7 +305,7 @@ public class JREUtils {
          readCustomEnv(envMap); // Must be last so it overrides anything the user sets for obvious reasons.
  
          for (Map.Entry<String, String> env : envMap.entrySet()) {

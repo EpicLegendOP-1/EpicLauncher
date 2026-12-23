@@ -147,17 +147,23 @@ class EpicMenu(private val view: ComposeView, private val host: EpicMenuHost) {
             }?.let { value = it }
         }
         EpicRow(
-            "Epic Client mods",
+            "Position and settings",
             when {
                 ready == false -> "They need Fabric and a Minecraft version marked Recommended."
-                !inWorld -> "Join a world or server first, then open them here."
-                else -> "Turn mods on, change them and move them around the screen."
+                !inWorld -> "Join a world or server first, then open this."
+                else -> "Move the mods around the screen and change their colors and keys."
             }
         ) { EpicButton("Open", icon = Icons.Rounded.RocketLaunch, enabled = ready == true && inWorld, onClick = ::openMods) }
-        if (changed || mods.isNotEmpty()) Text(
-            if (changed) "Restart Minecraft to apply your changes" else "Mods in this instance", Modifier.padding(top = 4.dp),
+        val own = rememberOwnMods()
+        if (own != null && ready == true) {
+            EpicOwnModsHeader(own)
+            own.rows.forEach { EpicOwnModsRow(own, it) }
+        }
+        Text(
+            if (changed) "Restart Minecraft to apply your changes" else "Mods you added", Modifier.padding(top = 4.dp),
             color = if (changed) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.titleSmall
         )
+        if (mods.isEmpty()) Text("None yet. Add mods in the launcher, on the Discover page.", color = epicMuted(), style = MaterialTheme.typography.bodySmall)
         mods.forEach { EpicModRow(it) { changed = true } }
     }
 

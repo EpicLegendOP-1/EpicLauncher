@@ -162,6 +162,7 @@ private fun EpicModList(instance: EpicInstance, modifier: Modifier = Modifier) {
     val mods by produceState<List<EpicMods.Mod>?>(null, instance.key) { value = withContext(Dispatchers.IO) { EpicMods.list(instance) } }
     val recommended = instance.loader.runsFabricMods && remember(instance) { EpicMods.isRecommended(instance.minecraft, context) }
     var on by remember(instance) { mutableStateOf(EpicMods.isModOn(instance)) }
+    val own = rememberOwnMods()
     LazyColumn(modifier.fillMaxHeight(), contentPadding = PaddingValues(bottom = 14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         item {
             EpicCard(Modifier.fillMaxWidth()) {
@@ -170,7 +171,7 @@ private fun EpicModList(instance: EpicInstance, modifier: Modifier = Modifier) {
                     Column(Modifier.weight(1f)) {
                         Text(if (!recommended) "Without the Epic Client mods" else if (on) "Epic Client is in this instance" else "Epic Client is off in this instance", style = MaterialTheme.typography.titleSmall)
                         Text(
-                            if (recommended) "In a world, tap the settings icon at the top middle, then Mods, to turn on FPS, keystrokes, zoom and more than 100 others."
+                            if (recommended) "Switch its mods on and off here, or in the game from the settings icon at the top middle."
                             else "They need Fabric and a Minecraft version marked Recommended.",
                             color = epicMuted(), style = MaterialTheme.typography.bodySmall
                         )
@@ -184,7 +185,7 @@ private fun EpicModList(instance: EpicInstance, modifier: Modifier = Modifier) {
             }
         }
         item {
-            EpicSection("Installed mods") {
+            EpicSection("Mods you added") {
                 if (instance.loader != EpicLoader.Vanilla) EpicButton("Get mods", icon = Icons.Rounded.Explore, quiet = true) {
                     EpicGame.select(instance)
                     EpicNav.open(EpicPage.Discover)
@@ -193,9 +194,13 @@ private fun EpicModList(instance: EpicInstance, modifier: Modifier = Modifier) {
         }
         val list = mods
         if (list != null && list.isEmpty()) item {
-            Text(if (recommended) "None yet. Epic Client adds its own the first time you play." else "None yet.", color = epicMuted())
+            Text(if (recommended) "None yet. Epic Client also adds a few that make the game faster the first time you play." else "None yet.", color = epicMuted())
         }
         items(list.orEmpty(), key = { it.key }) { EpicModRow(it) {} }
+        if (own != null && recommended && on) {
+            item { EpicOwnModsHeader(own) }
+            items(own.rows) { EpicOwnModsRow(own, it) }
+        }
     }
 }
 
