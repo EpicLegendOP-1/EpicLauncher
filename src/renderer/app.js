@@ -322,14 +322,14 @@ function banNotice(ban) {
     <div class="actions"><button class="btn primary" data-close>OK</button></div>`);
 }
 const NOTICE = 2; // goes up when Epic Client sends something new; main.js and the game wait for it
-function privacyNotice() {
+function privacyNotice(then = () => {}) {
   const again = S.settings.activityNoticeSeen;
   const m = modal(`<h3><span style="display:flex;align-items:center;gap:10px">${ic('shield')} ${again ? 'What Epic Client shares has changed' : 'Epic Client anti-cheat'}</span></h3>
     <div>${again ? '<b>New:</b> the server you are playing on, and the Epic Client logo next to your name. Here is the full list.' : 'To help catch players who use hacked clients, Epic Client shares your activity with the Epic Studios developer.'}</div>
     <div class="card" style="padding:14px;margin-top:10px">${SHARE_LIST}</div>
     <div class="actions"><button class="btn primary" id="shareOk">OK</button></div>`);
   $('#modalRoot').onclick = null; // read it and press OK; clicking outside doesn't close it
-  $('#shareOk', m.el).onclick = () => { m.close(); saveSetting({ activityNoticeSeen: true, activityNotice: NOTICE }); };
+  $('#shareOk', m.el).onclick = () => { m.close(); saveSetting({ activityNoticeSeen: true, activityNotice: NOTICE }); then(); };
 }
 function modal(html, { wide = false } = {}) {
   const root = $('#modalRoot');
@@ -1920,18 +1920,16 @@ async function showUpdatedNote() {
   } catch {}
 }
 
-/** The 1.4.2 "what's new" window, shown once after updating to it. */
+/** The "what's new" window of this version, shown once after updating to it. */
 function newsModal() {
   sfx.play('success');
-  const { el, close } = modal(`<div class="mm"><img src="img/client-rewind.jpg" alt="">
+  const { el, close } = modal(`<div class="mm"><img src="img/client-rewind.jpg" alt="" style="height:225px;object-fit:cover">
     <span class="mega-tag">1.4.5 · New update</span><h3>FPS Leap</h3>
-    <ul><li><b>FPS Upscaler.</b> Draws the world smaller and makes it sharp again. Helps most with shader packs. For 26.2, 26.3 and 26.4.1; turn it on in the Epic Client menu.</li>
+    <ul><li><b>FPS Upscaler.</b> Draws the world smaller and makes it sharp again. Helps most with shader packs. For 26.2 and newer.</li>
       <li><b>Three more new mods.</b> Motion Blur, Shield Fix (1.12.2 and newer) and Enchantment Glint.</li>
       <li><b>Epic Logo.</b> See who else uses Epic Client: the logo is next to their name, and next to yours for them.</li>
-      <li><b>Easier HUD.</b> Click an item for its Settings and Delete buttons, or double-click it for its settings.</li>
-      <li><b>More scoreboard options.</b> Size, position, colors, a border and more.</li>
-      <li><b>Epic Rewind shows your real FPS.</b> And a recording that can't be played no longer closes the game.</li>
-      <li><b>Clear a key.</b> Right-click it in the Epic Client menu.</li></ul>
+      <li><b>Easier HUD.</b> Click an item for its Settings and Delete buttons. The scoreboard has more options too.</li>
+      <li><b>Epic Rewind shows your real FPS.</b> And a recording that can't be played no longer closes the game.</li></ul>
     <div class="muted small">For Minecraft 1.7.10, 1.8.9, 1.12.2, 1.16.5, 1.21.1, 1.21.11 and 26.1 to 26.4.</div>
     <div class="actions"><button class="btn" data-x>Later</button><button class="btn primary" data-go>${ic('rocket')} See the mods</button></div></div>`);
   $('[data-x]', el).onclick = close;
@@ -1966,8 +1964,9 @@ function splash(pct, text) {
     sp.classList.add('out');
     sfx.play('success');
     setTimeout(() => sp.remove(), 700);
-    showUpdatedNote();
-    if (!(S.settings.activityNotice >= NOTICE)) setTimeout(privacyNotice, 900);
+    // the notice comes first: both are windows, and the second one would replace the first
+    if (S.settings.activityNotice >= NOTICE) showUpdatedNote();
+    else setTimeout(() => privacyNotice(showUpdatedNote), 900);
     api.onBan(banNotice);
     api.call('ban:get').then((b) => { if (b) banNotice(b); });
   }, Math.max(350, 1400 - (Date.now() - t0)));
