@@ -332,6 +332,15 @@ index 296fb5a..8d24eac 100644
          <provider
              android:name=".scoped.FolderProvider"
              android:authorities="@string/storageProviderAuthorities"
+diff --git a/app_pojavlauncher/src/main/assets/components/lwjgl3/3.4.1/version b/app_pojavlauncher/src/main/assets/components/lwjgl3/3.4.1/version
+index ae5d654..fdd129a 100644
+--- a/app_pojavlauncher/src/main/assets/components/lwjgl3/3.4.1/version
++++ b/app_pojavlauncher/src/main/assets/components/lwjgl3/3.4.1/version
+@@ -1 +1 @@
+-05f096b3981ba80c3302f69040197da8465bacc7
+\ No newline at end of file
++a203a82ae0d861d1ca037cfb54ae7cc829e15a6b
+\ No newline at end of file
 diff --git a/app_pojavlauncher/src/main/assets/default.json b/app_pojavlauncher/src/main/assets/default.json
 index 0bd7016..1c94e83 100644
 --- a/app_pojavlauncher/src/main/assets/default.json
