@@ -1,8 +1,10 @@
 package com.epicstudios.epiclauncher.client;
 
+import com.epicstudios.epiclauncher.client.mods.EnchantGlint;
 import com.epicstudios.epiclauncher.client.mods.HudMods;
 import com.epicstudios.epiclauncher.client.mods.MoreHud;
 import com.epicstudios.epiclauncher.client.mods.MoreMods;
+import com.epicstudios.epiclauncher.client.mods.MotionBlur;
 import com.epicstudios.epiclauncher.client.mods.UtilityMods;
 import com.epicstudios.epiclauncher.client.mods.VisualMods;
 import com.epicstudios.epiclauncher.client.rewind.RewindMod;
@@ -35,6 +37,8 @@ public final class Modules {
 	public static final VisualMods.Crosshair CROSSHAIR = add(new VisualMods.Crosshair());
 	public static final VisualMods.LowFire LOW_FIRE = add(new VisualMods.LowFire());
 	public static final VisualMods.LowShield LOW_SHIELD = add(new VisualMods.LowShield());
+	public static final VisualMods.ShieldFix SHIELD_FIX = add(new VisualMods.ShieldFix());
+	public static final EnchantGlint GLINT = add(new EnchantGlint());
 	public static final VisualMods.HandView HAND_VIEW = add(new VisualMods.HandView());
 	public static final VisualMods.BlockOutline OUTLINE = add(new VisualMods.BlockOutline());
 	public static final VisualMods.Hitboxes HITBOXES = add(new VisualMods.Hitboxes());
@@ -43,6 +47,7 @@ public final class Modules {
 	public static final VisualMods.TimeChanger TIME = add(new VisualMods.TimeChanger());
 	public static final VisualMods.WeatherChanger WEATHER = add(new VisualMods.WeatherChanger());
 	public static final VisualMods.FovChanger FOV = add(new VisualMods.FovChanger());
+	public static final MotionBlur MOTION_BLUR = add(new MotionBlur());
 	public static final VisualMods.ScoreboardMod SCOREBOARD = add(new VisualMods.ScoreboardMod());
 	public static final VisualMods.BossBar BOSS_BAR = add(new VisualMods.BossBar());
 	public static final VisualMods.TabEditor TAB = add(new VisualMods.TabEditor());
@@ -88,6 +93,7 @@ public final class Modules {
 		LIST.add(new MoreMods.LagNotifier());
 		LIST.add(new MoreMods.DistanceKeys());
 		MoreMods.addOptions(LIST);
+		MOTION_BLUR.fresh = SHIELD_FIX.fresh = GLINT.fresh = true;
 		for (int i = NEW_HUD; i < NEW_HUD_END; i++) LIST.get(i).fresh = true;
 		for (int i = NEW; i < LIST.size(); i++) LIST.get(i).fresh = true;
 		// some mods make no sense in some Minecraft versions, for example elytras in 1.8.9

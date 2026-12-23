@@ -107,12 +107,15 @@ jobs:
           name: Epic Client ${{ steps.v.outputs.version }}
           make_latest: true
           body: |
-            **A new Android app, and local accounts.**
+            **Motion Blur, Shield Fix, Enchantment Glint, and a better Epic Rewind.**
 
-            - **Android, rebuilt**: a new startup, a new launcher with Home, Instances, In-game mods, Discover, Skins, News and Settings, animations and sounds, and tidier touch buttons. In the game, the small settings icon at the top middle opens your controls, mods and appearance
-            - **Local accounts**: offline accounts are now called local accounts, in the launcher and in the in-game account switcher. Your saved accounts stay as they are
-            - **Bans**: Epic Studios can now ban players who break the rules. A banned player sees the reason and can't start Minecraft from Epic Client
-            - **The in-game mod is part of Epic Client**: it only works when Epic Client starts the game, and no longer shows in the mods folder or Mod Menu. You can turn it off for an instance
+            - **Motion Blur**: smooth movement when you turn, in the game and in your Epic Rewind videos. Made to cost very little FPS
+            - **Shield Fix**: other players' shields no longer glitch (Minecraft 1.12.2 and newer)
+            - **Enchantment Glint**: pick the color, strength and speed of the shimmer, or turn it off
+            - **Scoreboard**: nine new options, such as size, position, colors and a border
+            - **HUD editor**: double-click an item to open its settings
+            - **Keys**: right-click a key in the Epic Client menu to remove it
+            - **Epic Rewind**: the FPS counter in replays and videos shows what you had while playing. Recordings from before 1.4.2 don't have that number, so the counter is hidden there. Replays start where the world has loaded, and a recording that can't be played shows a message instead of closing the game
 
             Download one of these:
             - **Epic-Client-Setup-${{ steps.v.outputs.version }}.exe**: Windows installer with Start Menu and desktop shortcuts (recommended)

@@ -124,6 +124,28 @@ public class DevTest implements ClientModInitializer {
 					break;
 				}
 			}
+			case "mod" -> { // mod <id> [setting value]: changes a setting, or resets the mod
+				Module m = Modules.find(a[1]); if (a.length == 2) m.reset();
+				else for (com.epicstudios.epiclauncher.client.Setting<?> s : m.settings) if (s.id.equals(a[2])) s.load(new com.google.gson.JsonPrimitive(a[3])); }
+			case "shield" -> { // another player: "is blocking" arrives before the shield, then the shield is damaged
+				var p = new net.minecraft.client.player.RemotePlayer(mc.level, new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(), "Other"));
+				p.setPos(mc.player.getX(), mc.player.getY(), mc.player.getZ() + 3);
+				var f = net.minecraft.world.entity.LivingEntity.class.getDeclaredField("DATA_LIVING_ENTITY_FLAGS");
+				f.setAccessible(true);
+				p.setItemInHand(net.minecraft.world.InteractionHand.OFF_HAND, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.STICK));
+				p.getEntityData().set((net.minecraft.network.syncher.EntityDataAccessor<Byte>) f.get(null), (byte) 3);
+				p.tick();
+				p.setItemInHand(net.minecraft.world.InteractionHand.OFF_HAND, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.SHIELD));
+				StringBuilder s = new StringBuilder();
+				for (int i = 0; i < 3; i++) { p.tick(); s.append(p.isUsingItem()).append(' ').append(p.getUseItem()).append(' ').append(p.getUseItemRemainingTicks()).append("; "); }
+				p.getEntityData().set((net.minecraft.network.syncher.EntityDataAccessor<Byte>) f.get(null), (byte) 0);
+				p.tick();
+				return s + "down: " + p.getUseItem() + " " + p.getUseItemRemainingTicks();
+			}
+			case "boom" -> { // a crash of the game itself, in its next tick
+				boolean[] once = {true};
+				net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.END_CLIENT_TICK.register(c -> { if (once[0]) { once[0] = false; throw new IllegalStateException("boom"); } });
+			}
 			case "quit" -> mc.stop();
 			default -> { return "unknown"; }
 		}

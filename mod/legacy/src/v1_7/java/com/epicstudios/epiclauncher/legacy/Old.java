@@ -21,7 +21,7 @@ public final class Old {
 	private Old() {}
 
 	/** Mods about things this version doesn't have: shields, elytras, item cooldowns, menu blur... */
-	static final List<String> MISSING = Arrays.asList("lowshield", "cooldown", "cooldowns", "flight", "noblur", "nodarkness", "chunkborders", "shadows");
+	static final List<String> MISSING = Arrays.asList("lowshield", "shieldfix", "cooldown", "cooldowns", "flight", "noblur", "nodarkness", "chunkborders", "shadows");
 
 	static final ItemStack EMPTY = null;
 

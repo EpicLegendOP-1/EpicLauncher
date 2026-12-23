@@ -3,6 +3,7 @@ package com.epicstudios.epiclauncher.legacy.mixin;
 import com.epicstudios.epiclauncher.client.Modules;
 import com.epicstudios.epiclauncher.client.rewind.Exporter;
 import com.epicstudios.epiclauncher.client.rewind.Playback;
+import com.epicstudios.epiclauncher.legacy.Blur;
 import com.epicstudios.epiclauncher.legacy.LegacyGame;
 import com.epicstudios.epiclauncher.legacy.LegacyReplay;
 import com.mojang.blaze3d.platform.GlStateManager;
@@ -31,6 +32,11 @@ public class GameRendererMixin {
 	private void epic$world(GameRenderer g, float delta, long until) {
 		if (Exporter.skipsWorld()) GlStateManager.clear(16640);
 		else g.renderWorld(delta, until);
+	}
+
+	@Inject(method = "render", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gl/Framebuffer;bind(Z)V", shift = At.Shift.AFTER))
+	private void epic$blur(CallbackInfo ci) {
+		Modules.MOTION_BLUR.safely(Blur::draw);
 	}
 
 	@Inject(method = "renderWorld(FJ)V", at = @At("HEAD"))

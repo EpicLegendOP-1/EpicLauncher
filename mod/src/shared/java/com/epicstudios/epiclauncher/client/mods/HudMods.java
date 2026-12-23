@@ -11,6 +11,7 @@ import com.epicstudios.epiclauncher.client.Setting;
 import com.epicstudios.epiclauncher.client.Stats;
 import com.epicstudios.epiclauncher.client.Style;
 import com.epicstudios.epiclauncher.client.TextHud;
+import com.epicstudios.epiclauncher.client.rewind.Seen;
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
@@ -31,8 +32,9 @@ public final class HudMods {
 
 	public static void addAll(List<Module> out) {
 		out.add(new TextHud.Line("fps", "FPS", "Shows your frames per second.", "gauge", true, "~FPS", 0, 0, 4, 4, 4, "144",
-			() -> String.valueOf(Game.I.fps())));
+			() -> Seen.unknown() ? "" : String.valueOf(Game.I.fps())));
 		out.add(new TextHud.Line("ping", "Ping", "Shows your delay to the server.", "wifi", true, "~ms", 0, 0, 58, 4, 10, "24", () -> {
+			if (Seen.unknown()) return "";
 			int p = Game.I.ping();
 			return p < 0 ? "-" : String.valueOf(p);
 		}));
@@ -64,10 +66,10 @@ public final class HudMods {
 			() -> String.format(Locale.ROOT, "%.1f", Game.I.saturation())));
 		out.add(new Stopwatch());
 		out.add(new TextHud.Line("tps", "TPS", "How smoothly the server is running (20 is perfect).", "activity", false, "~TPS", 0, 0, 116, 4, 20, "20.0",
-			() -> Stats.tps() < 0 ? "-" : String.format(Locale.ROOT, "%.1f", Stats.tps())));
+			() -> Seen.unknown() ? "" : Stats.tps() < 0 ? "-" : String.format(Locale.ROOT, "%.1f", Stats.tps())));
 		out.add(new BlockInfo());
 		out.add(new TextHud.Line("players", "Player Count", "How many players are online on the server.", "users", false, "Players", 0, 0, 4, 200, 20, "120",
-			() -> String.valueOf(Game.I.players())));
+			() -> Seen.unknown() ? "" : String.valueOf(Game.I.players())));
 		out.add(new TextHud.Line("light", "Light Level", "Light where you stand. Monsters spawn in the dark.", "sun", false, "Light", 0, 0, 4, 182, 4, "12 block, 15 sky",
 			() -> Game.I.light(false) + " block, " + Game.I.light(true) + " sky"));
 		out.add(new AttackCooldown());
@@ -103,7 +105,7 @@ public final class HudMods {
 
 		@Override protected int everyTicks() { return 1; }
 
-		@Override protected String value() { return right.on() ? Stats.cps(false) + " | " + Stats.cps(true) : String.valueOf(Stats.cps(false)); }
+		@Override protected String value() { return Seen.unknown() ? "" : right.on() ? Stats.cps(false) + " | " + Stats.cps(true) : String.valueOf(Stats.cps(false)); }
 	}
 
 	static final class Keystrokes extends HudModule {

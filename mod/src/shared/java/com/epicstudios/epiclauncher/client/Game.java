@@ -277,6 +277,12 @@ public abstract class Game {
 
 	public abstract void saveOptions();
 
+	/** True when the chunks around the player are there. */
+	public abstract boolean ground();
+
+	/** Recolors the enchantment glint when needed; versions that get the color while drawing have nothing to do. */
+	public void glint(com.epicstudios.epiclauncher.client.mods.EnchantGlint m) {}
+
 	/** False for mods this Minecraft version has no use for. */
 	public abstract boolean supports(String mod);
 }

@@ -389,6 +389,19 @@ public final class Exporter {
 		if (!started) stop();
 	}
 
+	/** Where the frame that is drawn now is in the video, in nanoseconds. */
+	public long time() {
+		return 1_000_000_000L * drawn / fps;
+	}
+
+	/** Ends the export because the replay is over. */
+	static void drop() {
+		Exporter e = running;
+		if (e == null) return;
+		if (e.error == null) e.error = "The replay stopped.";
+		e.stop();
+	}
+
 	private void stop() {
 		boolean ok = error == null;
 		running = null;

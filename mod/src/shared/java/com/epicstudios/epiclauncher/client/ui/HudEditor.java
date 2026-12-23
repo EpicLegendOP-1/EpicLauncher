@@ -14,7 +14,7 @@ import com.epicstudios.epiclauncher.client.Style;
 import com.epicstudios.epiclauncher.client.rewind.Rewind;
 import com.epicstudios.epiclauncher.client.rewind.RewindListPage;
 
-/** Opened with Right Shift: the button in the middle leads to all mods. Drag HUD boxes around, pull a corner (or scroll) to resize them, right-click for their settings. */
+/** Opened with Right Shift: the button in the middle leads to all mods. Drag HUD boxes around, pull a corner (or scroll) to resize them, double-click them for their settings. */
 public class HudEditor extends Page {
 	private static final int SNAP = 4;
 	private final Object parent;
@@ -24,6 +24,9 @@ public class HudEditor extends Page {
 	/** The box whose corner is being pulled, and that corner: bit 0 = right, bit 1 = bottom. */
 	private HudModule sizing;
 	private int corner;
+	private HudModule clicked;
+	private long clickedAt;
+	private double clickX, clickY;
 	/** The opposite corner, which stays where it is. */
 	private float fixedX, fixedY;
 
@@ -94,7 +97,7 @@ public class HudEditor extends Page {
 		}
 		g.layer();
 		if (drag == null && sizing == null) menuButtons(g);
-		String help = hovered == null ? "Drag to move, pull a corner to resize, right-click for settings." : hovered.name + "  " + hovered.scale.label();
+		String help = hovered == null ? "Drag to move, pull a corner to resize, double-click for settings." : hovered.name + "  " + hovered.scale.label();
 		int tw = g.textWidth(help), cx = width / 2, cy = height / 2 + 34;
 		g.round(cx - tw / 2 - 7, cy, cx + tw / 2 + 7, cy + 15, 0xB00B0C10);
 		g.text(help, cx - tw / 2, cy + 4, hovered == null ? Theme.MUTED : Theme.TEXT, false);
@@ -186,7 +189,20 @@ public class HudEditor extends Page {
 			else onClose();
 			return true;
 		}
-		HudModule h = button == 0 ? cornerAt(x, y) : null;
+		HudModule h = cornerAt(x, y);
+		if (h == null) h = at(x, y);
+		long now = System.currentTimeMillis();
+		boolean twice = h != null && h == clicked && now - clickedAt < 400 && Math.abs(x - clickX) + Math.abs(y - clickY) < 5;
+		clicked = button == 0 ? h : null;
+		clickedAt = now;
+		clickX = x;
+		clickY = y;
+		if (h != null && (button == 1 || button == 0 && twice)) {
+			drag = sizing = null;
+			Game.I.show(new EpicMenu(parent, h));
+			return true;
+		}
+		h = button == 0 ? cornerAt(x, y) : null;
 		if (h != null) {
 			float x0 = h.x(width), y0 = h.y(height), x1 = x0 + h.w * h.scale.f(), y1 = y0 + h.h * h.scale.f();
 			boolean right = (corner & 1) != 0, bottom = (corner & 2) != 0;
@@ -199,10 +215,6 @@ public class HudEditor extends Page {
 		}
 		h = at(x, y);
 		if (h == null) return false;
-		if (button == 1) {
-			Game.I.show(new EpicMenu(parent, h));
-			return true;
-		}
 		drag = h;
 		grabX = (float) x - h.x(width);
 		grabY = (float) y - h.y(height);

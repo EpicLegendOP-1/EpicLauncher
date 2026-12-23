@@ -250,7 +250,7 @@ public class EpicMenu extends Canvas {
 		});
 		contentH = y - start + 4;
 		g.endClip();
-		footer(g, m.description, false);
+		footer(g, m.keys.isEmpty() ? m.description : "Right-click a key to remove it.", false);
 	}
 
 	private void appearancePage(Gfx g) {
@@ -290,7 +290,7 @@ public class EpicMenu extends Canvas {
 		});
 		contentH = y - start + 4;
 		g.endClip();
-		footer(g, "Colors apply to the menus and to HUD mods that use the accent.", false);
+		footer(g, EpicClient.MENU_KEY.unset() ? "No menu key is set. Epic Client is still in Minecraft's main menu." : "Right-click a key to remove it.", false);
 	}
 
 	private void rowBack(Gfx g, int y, int h, String label) {
@@ -304,8 +304,13 @@ public class EpicMenu extends Canvas {
 	private int keyRow(Gfx g, final Key k, int y) {
 		rowBack(g, y, 21, k.title());
 		final boolean on = binding == k;
-		button(g, on ? "Press a key" : k.unset() ? "Not set" : k.label(), X1 - 96, y + 3, 92, 15, on);
-		hitIn(X1 - 96, y + 3, X1 - 4, y + 18, b -> binding = on ? null : k);
+		button(g, on ? "Press a key" : k.unset() ? "None" : k.label(), X1 - 96, y + 3, 92, 15, on);
+		hitIn(X1 - 96, y + 3, X1 - 4, y + 18, b -> {
+			if (b == 1) { // right click: no key
+				binding = k;
+				bind(null);
+			} else binding = on ? null : k;
+		});
 		return y + 24;
 	}
 

@@ -3,6 +3,7 @@ package com.epicstudios.epiclauncher.legacy.mixin;
 import com.epicstudios.epiclauncher.Watermark;
 import com.epicstudios.epiclauncher.client.EpicClient;
 import com.epicstudios.epiclauncher.client.Modules;
+import com.epicstudios.epiclauncher.client.mods.Sidebar;
 import com.epicstudios.epiclauncher.client.mods.VisualMods;
 import com.epicstudios.epiclauncher.client.Style;
 import com.epicstudios.epiclauncher.client.rewind.Exporter;
@@ -15,6 +16,7 @@ import com.mojang.blaze3d.platform.GlStateManager;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.class_482;
 import net.minecraft.client.font.TextRenderer;
+import net.minecraft.client.gui.DrawableHelper;
 import net.minecraft.client.gui.hud.InGameHud;
 import net.minecraft.client.gui.screen.ChatScreen;
 import net.minecraft.client.util.Window;
@@ -99,28 +101,61 @@ public class HudMixin {
 
 	@Inject(method = "method_4943", at = @At("HEAD"), cancellable = true)
 	private void epic$sidebar(ScoreboardObjective o, int height, int width, TextRenderer font, CallbackInfo ci) {
-		epic$board = Modules.SCOREBOARD.enabled();
+		epic$board = Sidebar.on();
 		if (!epic$board) return;
-		if (Modules.SCOREBOARD.hide.on()) {
+		if (Sidebar.hidden()) {
 			ci.cancel();
 			return;
 		}
-		// scales around the middle of the right edge
-		float s = Modules.SCOREBOARD.size.f();
+		Sidebar.begin();
 		GlStateManager.pushMatrix();
-		GlStateManager.translate(width * (1 - s), height * (1 - s) / 2 + Modules.SCOREBOARD.offset.f(), 0);
-		GlStateManager.scale(s, s, 1);
+		GlStateManager.translate(Sidebar.x(width), Sidebar.y(height), 0);
+		GlStateManager.scale(Sidebar.scale(), Sidebar.scale(), 1);
 	}
 
 	@Inject(method = "method_4943", at = @At("RETURN"))
 	private void epic$sidebarEnd(ScoreboardObjective o, int height, int width, TextRenderer font, CallbackInfo ci) {
-		if (epic$board) GlStateManager.popMatrix();
+		if (!epic$board) return;
+		Sidebar.end(DrawableHelper::fill);
+		GlStateManager.popMatrix();
+	}
+
+	@Redirect(method = "method_4943", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/hud/InGameHud;fill(IIIII)V", ordinal = 0))
+	private void epic$sidebarLine(int x0, int y0, int x1, int y1, int color) {
+		Sidebar.fill(false, x0, y0, x1, y1, color, DrawableHelper::fill);
+	}
+
+	@Redirect(method = "method_4943", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/hud/InGameHud;fill(IIIII)V", ordinal = 1))
+	private void epic$sidebarHead(int x0, int y0, int x1, int y1, int color) {
+		Sidebar.fill(true, x0, y0, x1, y1, color, DrawableHelper::fill);
+	}
+
+	/** The gap below the title. */
+	@Redirect(method = "method_4943", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/hud/InGameHud;fill(IIIII)V", ordinal = 2))
+	private void epic$sidebarGap(int x0, int y0, int x1, int y1, int color) {
+		if (Sidebar.title()) Sidebar.fill(false, x0, y0, x1, y1, color, DrawableHelper::fill);
+	}
+
+	@Unique
+	private static int epic$sidebarText(TextRenderer font, String s, int x, int y, int color) {
+		color = Sidebar.text(color);
+		return Sidebar.shadow() ? font.draw(s, x, y, color, true) : font.draw(s, x, y, color);
+	}
+
+	@Redirect(method = "method_4943", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/font/TextRenderer;draw(Ljava/lang/String;III)I", ordinal = 0))
+	private int epic$names(TextRenderer font, String s, int x, int y, int color) {
+		return epic$sidebarText(font, s, x, y, color);
 	}
 
 	/** The second text of every line is the red number. */
 	@Redirect(method = "method_4943", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/font/TextRenderer;draw(Ljava/lang/String;III)I", ordinal = 1))
 	private int epic$numbers(TextRenderer font, String s, int x, int y, int color) {
-		return Modules.SCOREBOARD.enabled() && !Modules.SCOREBOARD.numbers.on() ? x : font.draw(s, x, y, color);
+		return Sidebar.numbers() ? epic$sidebarText(font, s, x, y, color) : x;
+	}
+
+	@Redirect(method = "method_4943", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/font/TextRenderer;draw(Ljava/lang/String;III)I", ordinal = 2))
+	private int epic$title(TextRenderer font, String s, int x, int y, int color) {
+		return Sidebar.title() ? epic$sidebarText(font, s, x, y, color) : x;
 	}
 
 	@Inject(method = "renderBossBar", at = @At("HEAD"), cancellable = true)
