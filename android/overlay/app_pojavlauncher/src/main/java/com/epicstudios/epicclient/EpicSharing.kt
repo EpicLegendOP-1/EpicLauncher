@@ -4,14 +4,19 @@ import android.content.Context
 import android.os.Build
 import android.util.Log
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
@@ -239,23 +244,31 @@ object EpicSharing {
         if (accepted) return
         val scroll = rememberScrollState()
         val scope = rememberCoroutineScope()
-        AlertDialog(
-            onDismissRequest = {}, // read it and press OK
-            properties = DialogProperties(dismissOnBackPress = false, dismissOnClickOutside = false, usePlatformDefaultWidth = false),
-            modifier = Modifier.fillMaxWidth(0.86f).widthIn(max = 720.dp).fillMaxHeight(0.94f),
-            confirmButton = {
-                Button({
-                    if (scroll.canScrollForward) scope.launch { scroll.animateScrollTo(scroll.value + scroll.viewportSize * 4 / 5) } else accept()
-                }) { Text(if (scroll.canScrollForward) "Read more" else "OK") }
-            },
-            title = { Text("Epic Client anti-cheat") },
-            text = {
-                Column(Modifier.verticalScroll(scroll), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text("To help catch players who use hacked clients, Epic Client shares your activity with the Epic Studios developer.")
-                    NoticeList()
+        var stuck by remember { mutableStateOf(false) } // never keep a player here if scrolling doesn't work
+        val more = scroll.canScrollForward && !stuck
+        Box(
+            Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background.copy(alpha = 0.9f))
+                .clickable(remember { MutableInteractionSource() }, null) {},
+            Alignment.Center
+        ) {
+            Surface(Modifier.padding(12.dp).widthIn(max = 760.dp).fillMaxWidth(0.9f), shape = RoundedCornerShape(20.dp), color = epicPanel()) {
+                Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text("Epic Client anti-cheat", style = MaterialTheme.typography.headlineSmall)
+                    Column(Modifier.weight(1f, fill = false).verticalScroll(scroll), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Text("To help catch players who use hacked clients, Epic Client shares your activity with the Epic Studios developer.")
+                        NoticeList()
+                    }
+                    EpicButton(if (more) "Read more" else "OK", Modifier.align(Alignment.End), large = true) {
+                        if (more) scope.launch {
+                            val before = scroll.value
+                            scroll.animateScrollTo(before + scroll.viewportSize * 4 / 5)
+                            stuck = scroll.value == before
+                        } else accept()
+                    }
                 }
             }
-        )
+        }
+        BackHandler {}
     }
 
     /** The same list as SHARE_LIST on PC (src/renderer/app.js). Change both together, and NOTICE when something is added. */
