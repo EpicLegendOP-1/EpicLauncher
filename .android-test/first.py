@@ -23,22 +23,29 @@ for i in range(12):  # the welcome tour
     if not tap('(?i)(next|skip|got it|done|finish|ok|close).*', 3): sh('input tap 1200 540')
     time.sleep(1)
 shot('after-tour'); dump()
-tap('Add Account'); time.sleep(2); shot('accounts'); dump()
-tap('Offline'); time.sleep(2); dump()
-tap('Username'); sh('input text EpicTester'); sh('input keyevent 4'); shot('name')
-tap('Confirm'); time.sleep(3); shot('account-made'); dump()
-sh('input keyevent 4'); time.sleep(3); shot('home'); dump()
-tap('Launch'); 
-for i in range(40):
-    time.sleep(6)
-    if i % 5 == 0: shot(f'launch{i}'); dump()
-    if sh(f"dumpsys activity activities | grep -m1 topResumedActivity").find('VMActivity') >= 0: break
-for i in range(10):
-    time.sleep(20); shot(f'game{i}')
+def need(text, wait=20, **k):
+    if not tap(text, wait, **k): shot('stuck'); sys.exit()
+need('1.21.11'); shot('versions'); dump()
+need('fabric-1.21.11'); time.sleep(2); dump()
+if not any(t == 'Add Account' for t, _ in nodes()): sh('input keyevent 4'); time.sleep(3)
+need('Add Account'); time.sleep(2); need('Add Account'); time.sleep(2); shot('accounts'); dump()
+need('Offline'); time.sleep(2); need('Username'); sh('input text EpicTester'); sh('input keyevent 111'); time.sleep(1); shot('name'); dump()
+need('Confirm'); time.sleep(3); shot('account-made'); dump()
+if not any(t == 'Launch' for t, _ in nodes()): need('Main Menu'); time.sleep(3)
+shot('home'); need('Launch')
+for i in range(50):
+    time.sleep(5)
+    if i % 4 == 0: shot(f'launch{i}'); dump()
+    if 'VMActivity' in sh("dumpsys activity activities | grep topResumedActivity"): break
+else: sys.exit()
+for i in range(8):
+    time.sleep(25)
+    if i % 2: shot(f'game{i}')
 dump()
-if tap('Epic Client', 5):
+if tap('Epic Client', 10):
     shot('menu-controls'); dump()
     for t in ('Mods', 'Appearance', 'Game'):
         tap(t); time.sleep(1); shot('menu-' + t); dump()
     tap('Controls'); tap('Move and edit the buttons'); time.sleep(3); shot('editor'); dump()
+sh('input keyevent 4')
 print(sh('free -m; dumpsys meminfo ' + APP + ':game | head -40'))
