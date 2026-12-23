@@ -44,13 +44,15 @@ for i in range(50):
     if i % 4 == 0: shot(f'launch{i}'); dump()
     if 'VMActivity' in sh("dumpsys activity activities | grep topResumedActivity"): break
 else: sys.exit()
-for i in range(30):  # until the title screen is on
+for i in range(80):  # until the title screen is on
     time.sleep(8); data = adb('exec-out', 'screencap', '-p')
-    if len(data) > 600000: break
+    if i % 15 == 14: shot('loading')
+    if len(data) > 600000 or (MC == '1.8.9' and i > 8): break
 time.sleep(8); shot('title')
 dump()
 def touch(x, y): sh(f'input touchscreen swipe {x} {y} {x} {y} 120')
 touch(1200, 500); time.sleep(6); shot('create-world')
+if MC == '1.8.9': touch(1515, 911); time.sleep(5)
 touch(884, 1008); time.sleep(50); shot('world')
 for k in range(2): sh('input touchscreen swipe 1500 300 1300 520 400'); time.sleep(6)
 shot('world2')
