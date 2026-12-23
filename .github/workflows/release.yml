@@ -113,7 +113,7 @@ jobs:
             - **Shield Fix**: other players' shields no longer glitch (Minecraft 1.12.2 and newer)
             - **Enchantment Glint**: pick the color, strength and speed of the shimmer, or turn it off
             - **Scoreboard**: nine new options, such as size, position, colors and a border
-            - **HUD editor**: double-click an item to open its settings
+            - **HUD editor**: click an item for its Settings and Delete buttons, or double-click it to open its settings
             - **Keys**: right-click a key in the Epic Client menu to remove it
             - **Epic Rewind**: the FPS counter in replays and videos shows what you had while playing. Recordings from before 1.4.2 don't have that number, so the counter is hidden there. Replays start where the world has loaded, and a recording that can't be played shows a message instead of closing the game
 

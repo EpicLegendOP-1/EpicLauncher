@@ -65,6 +65,12 @@ public final class RewindMod extends HudModule {
 		return enabled() && dot.on();
 	}
 
+	/** Only the REC sign goes away; recording keeps working. */
+	@Override
+	public void hide() {
+		dot.set(false);
+	}
+
 	@Override
 	public boolean hasContent() {
 		Rewind.Take r = Rewind.I.recorder();

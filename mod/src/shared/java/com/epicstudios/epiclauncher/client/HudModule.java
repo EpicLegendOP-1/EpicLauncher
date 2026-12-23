@@ -112,6 +112,11 @@ public abstract class HudModule extends Module {
 		return enabled();
 	}
 
+	/** Takes the box off the screen (Delete in the HUD editor); its settings and place are kept. */
+	public void hide() {
+		setEnabled(false);
+	}
+
 	/** False hides the box in game (it still shows, with sample data, in the HUD editor). */
 	public boolean hasContent() {
 		return true;
