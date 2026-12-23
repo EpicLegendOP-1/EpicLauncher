@@ -2,6 +2,7 @@ package com.epicstudios.epiclauncher.client.mixin;
 
 import com.epicstudios.epiclauncher.client.Stats;
 import com.epicstudios.epiclauncher.client.rewind.Replay;
+import com.epicstudios.epiclauncher.platform.Api;
 import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientPacketListener;
@@ -29,6 +30,6 @@ public class PacketListenerMixin {
 
 	@Inject(method = "handleSetTime", at = @At("RETURN"))
 	private void epic$time(ClientboundSetTimePacket p, CallbackInfo ci) {
-		Stats.serverTime(p.gameTime());
+		Stats.serverTime(Api.gameTime(p));
 	}
 }

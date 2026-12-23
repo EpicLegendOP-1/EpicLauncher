@@ -15,13 +15,17 @@ public abstract class HudModule extends Module {
 	/** Size in unscaled HUD pixels, updated by draw(). */
 	public int w = 40, h = 14;
 
-	public final Setting.Num scale = num("scale", "Size", 1, 0.5, 3, 0.05, "x");
+	public final Setting.Num scale = num("scale", "Size", 1, 0.5, 3, 0.01, "x");
 	public final Setting.Bool background;
 	public final Setting.Bool shadow = bool("shadow", "Text shadow", true);
 	public final Setting.Color text;
 
 	protected HudModule(String id, String name, String description, String icon, boolean on, int ax, int ay, float dx, float dy) {
-		super(id, name, description, Category.HUD, icon, on);
+		this(id, name, description, Category.HUD, icon, on, ax, ay, dx, dy);
+	}
+
+	protected HudModule(String id, String name, String description, Category category, String icon, boolean on, int ax, int ay, float dx, float dy) {
+		super(id, name, description, category, icon, on);
 		this.anchorX = defAnchorX = ax;
 		this.anchorY = defAnchorY = ay;
 		this.dx = defDx = dx;
@@ -57,7 +61,7 @@ public abstract class HudModule extends Module {
 	private boolean overlaps(int sw, int sh) {
 		float ax = x(sw), ay = y(sh), aw = w * scale.f(), ah = h * scale.f();
 		for (Module m : Modules.ALL) {
-			if (m == this || !m.enabled() || !(m instanceof HudModule)) continue;
+			if (m == this || !(m instanceof HudModule) || !((HudModule) m).boxed()) continue;
 			HudModule o = (HudModule) m;
 			float bx = o.x(sw), by = o.y(sh);
 			if (ax < bx + o.w * o.scale.f() + 2 && bx < ax + aw + 2 && ay < by + o.h * o.scale.f() + 2 && by < ay + ah + 2) return true;
@@ -101,6 +105,11 @@ public abstract class HudModule extends Module {
 		anchorY = defAnchorY;
 		dx = defDx;
 		dy = defDy;
+	}
+
+	/** False when this mod is on but doesn't show a box, so there is nothing to place in the HUD editor. */
+	public boolean boxed() {
+		return enabled();
 	}
 
 	/** False hides the box in game (it still shows, with sample data, in the HUD editor). */

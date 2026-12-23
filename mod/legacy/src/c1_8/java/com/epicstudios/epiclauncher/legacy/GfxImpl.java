@@ -11,7 +11,6 @@ import net.minecraft.client.render.BufferBuilder;
 import net.minecraft.client.render.DiffuseLighting;
 import net.minecraft.client.render.Tessellator;
 import net.minecraft.client.render.VertexFormats;
-import net.minecraft.client.render.item.ItemRenderer;
 import net.minecraft.client.util.Window;
 import net.minecraft.entity.effect.StatusEffect;
 import net.minecraft.item.ItemStack;
@@ -19,7 +18,7 @@ import net.minecraft.util.Identifier;
 import org.lwjgl.opengl.GL11;
 
 /**
- * Gfx for Minecraft 1.8.9. Flat things are drawn without the depth test, in the order they come;
+ * Gfx for old versions. Flat things are drawn without the depth test, in the order they come;
  * call end() after the last one.
  */
 public final class GfxImpl implements Gfx {
@@ -138,11 +137,10 @@ public final class GfxImpl implements Gfx {
 
 	@Override public void item(Object stack, int x, int y) {
 		if (stack == null) return;
-		ItemRenderer items = mc.getItemRenderer();
 		GlStateManager.enableDepthTest();
 		GlStateManager.enableRescaleNormal();
 		DiffuseLighting.enable();
-		items.renderInGuiWithOverrides((ItemStack) stack, x, y);
+		Old.drawItem((ItemStack) stack, x, y);
 		DiffuseLighting.disable();
 		GlStateManager.disableRescaleNormal();
 		GlStateManager.disableLighting();

@@ -1,0 +1,126 @@
+package com.epicstudios.epiclauncher.platform;
+
+import com.epicstudios.epiclauncher.client.rewind.Rewind;
+import com.mojang.authlib.GameProfile;
+import com.mojang.blaze3d.pipeline.RenderTarget;
+import com.mojang.blaze3d.platform.InputConstants;
+import com.mojang.blaze3d.systems.RenderSystem;
+import java.nio.file.Path;
+import java.util.HashMap;
+import java.util.Map;
+import net.minecraft.client.DeltaTracker;
+import net.minecraft.client.KeyMapping;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientRegistryLayer;
+import net.minecraft.client.multiplayer.CommonListenerCookie;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.client.telemetry.TelemetryEventSender;
+import net.minecraft.client.telemetry.WorldSessionTelemetryManager;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.ServerLinks;
+import net.minecraft.Util;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.flag.FeatureFlags;
+
+/** The parts of Epic Rewind that differ between Minecraft versions. */
+public final class RewindPlatform {
+	private RewindPlatform() {}
+
+	private static final Minecraft mc = Minecraft.getInstance();
+
+	/** True while the key is pressed, also when a screen is open. */
+	public static boolean held(KeyMapping key) {
+		InputConstants.Key k = InputConstants.getKey(key.saveString());
+		return k.getType() != InputConstants.Type.MOUSE && k != InputConstants.UNKNOWN && InputConstants.isKeyDown(mc.getWindow().getWindow(), k.getValue());
+	}
+
+	public static void openFolder(Path folder) {
+		Util.getPlatform().openPath(folder);
+	}
+
+	/** The login data a replay starts from. Telemetry is off, because nobody is really playing. */
+	public static CommonListenerCookie cookie(GameProfile profile, Screen parent) {
+		return new CommonListenerCookie(profile,
+			new WorldSessionTelemetryManager(TelemetryEventSender.DISABLED, false, null, null),
+			ClientRegistryLayer.createRegistryAccess().compositeAccess(), FeatureFlags.DEFAULT_FLAGS, null, null, parent,
+			new HashMap<>(), null, false, Map.of(), ServerLinks.EMPTY);
+	}
+
+	/** How far the arm swing is, or 0 while the arm is still. */
+	public static float swing(LocalPlayer p) {
+		return p.swinging ? p.getAttackAnim(1) + 0.01f : 0;
+	}
+
+	public static boolean swingsOffhand(LocalPlayer p) {
+		return p.swingingArm == InteractionHand.OFF_HAND;
+	}
+
+	public static void startSwing(LocalPlayer p, InteractionHand hand) {
+		p.swinging = false;
+		p.swing(hand);
+	}
+
+	/** Draws one frame without showing it on the window and hands over the picture, unless "done" is null. */
+	public static void renderFrame(DeltaTracker time, Rewind.Done done) {
+		RenderTarget target = target();
+		target.bindWrite(true);
+		RenderSystem.clear(16640, Minecraft.ON_OSX);
+		RenderSystem.enableCull();
+		mc.gameRenderer.render(time, true);
+		target.bindWrite(true);
+		if (done != null) Readback.start(target.width, target.height, done);
+		target.unbindWrite();
+	}
+
+	/** After a jump, messages from the skipped part would all look new. */
+	public static void clearChat() {
+		net.minecraft.client.Minecraft.getInstance().gui.getChat().clearMessages(false);
+	}
+
+	/** A message only this player sees. */
+	public static void tell(String text) {
+		mc.gui.getChat().addMessage(Component.literal(text));
+	}
+
+	public static String graphicsCard() {
+		return com.mojang.blaze3d.platform.GlUtil.getRenderer();
+	}
+
+	/** Pop-ups are part of playing, not of the replay. */
+	public static void clearToasts() {
+		net.minecraft.client.Minecraft.getInstance().getToasts().clear();
+	}
+
+	/** Letters always arrive in this version; newer ones have to be asked. */
+	public static void typing(Object owner, boolean on) {}
+
+	/** Hands over the pictures the graphics card has finished. */
+	public static void pump() {
+		Readback.next();
+	}
+
+	public static void exportEnded() {
+		Readback.end();
+	}
+
+	public static void preview(int[] argb, int width, int height) {
+		Preview.upload(argb, width, height);
+	}
+
+	/** False while parts of the visible world are still being built. */
+	public static boolean worldReady() {
+		return mc.levelRenderer.hasRenderedAllSections();
+	}
+
+	public static RenderTarget target() {
+		return mc.getMainRenderTarget();
+	}
+
+	/** Changes the size everything is drawn at; the window itself keeps its size. */
+	public static void renderSize(int width, int height) {
+		mc.getWindow().setWidth(width);
+		mc.getWindow().setHeight(height);
+		mc.resizeDisplay();
+	}
+}

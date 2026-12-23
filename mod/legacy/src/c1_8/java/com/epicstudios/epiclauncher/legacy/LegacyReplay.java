@@ -8,7 +8,6 @@ import com.epicstudios.epiclauncher.client.rewind.Sample;
 import com.epicstudios.epiclauncher.legacy.mixin.ClientTickAccessor;
 import com.mojang.authlib.GameProfile;
 import io.netty.buffer.Unpooled;
-import io.netty.util.concurrent.Future;
 import io.netty.util.concurrent.GenericFutureListener;
 import java.io.IOException;
 import java.util.Arrays;
@@ -20,7 +19,6 @@ import net.minecraft.client.input.Input;
 import net.minecraft.client.network.ClientPlayNetworkHandler;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.player.ClientPlayerEntity;
-import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NbtCompound;
 import net.minecraft.network.ClientConnection;
 import net.minecraft.network.NetworkSide;
@@ -40,9 +38,7 @@ public final class LegacyReplay extends Playback {
 	private static final Set<Class<?>> IGNORED = new HashSet<Class<?>>(Arrays.<Class<?>>asList(OpenScreenS2CPacket.class, CloseScreenS2CPacket.class,
 		SignEditorOpenS2CPacket.class, DisconnectS2CPacket.class, ResourcePackSendS2CPacket.class, SetCameraEntityS2CPacket.class, CombatEventS2CPacket.class,
 		CustomPayloadS2CPacket.class, StatsUpdateS2CPacket.class, KeepAliveS2CPacket.class));
-	/** Short-lived effects that would pile up while jumping through the recording. */
-	private static final Set<Class<?>> MOMENTARY = new HashSet<Class<?>>(Arrays.<Class<?>>asList(ParticleS2CPacket.class, PlaySoundIdS2CPacket.class,
-		WorldEventS2CPacket.class, ExplosionS2CPacket.class, BlockBreakingProgressS2CPacket.class));
+	private static final Set<Class<?>> MOMENTARY = new HashSet<Class<?>>(Arrays.asList(Old.MOMENTARY));
 
 	private final MinecraftClient mc = MinecraftClient.getInstance();
 	private final int oldPerspective = mc.options.perspective;
@@ -62,12 +58,13 @@ public final class LegacyReplay extends Playback {
 	// ---- connection ----
 
 	/** There is no server, so whatever the game sends goes nowhere. */
+	@SuppressWarnings("rawtypes")
 	private static final class Nowhere extends ClientConnection {
 		Nowhere() { super(NetworkSide.CLIENTBOUND); }
 
 		@Override public void send(Packet p) {}
 
-		@Override public void send(Packet p, GenericFutureListener<? extends Future<? super Void>> l, GenericFutureListener<? extends Future<? super Void>>... more) {}
+		@Override public void send(Packet p, GenericFutureListener l, GenericFutureListener... more) {}
 
 		@Override public void disconnect(Text reason) {}
 	}
@@ -120,7 +117,7 @@ public final class LegacyReplay extends Playback {
 	protected void gameTick() { mc.tick(); }
 
 	@Override
-	protected void clearChat() { mc.inGameHud.getChatHud().clear(); }
+	protected void clearChat() { Old.clearChat(); }
 
 	// ---- the player ----
 
@@ -150,7 +147,7 @@ public final class LegacyReplay extends Playback {
 
 	/** End of a game tick while a replay is open. */
 	public void endTick() {
-		mc.notification.reset();
+		Old.clearToasts();
 		moveVehicle();
 	}
 
@@ -173,17 +170,16 @@ public final class LegacyReplay extends Playback {
 		p.velocityZ = dz;
 		if (cur.has(Sample.SWING) && !settling()) {
 			p.handSwinging = false;
-			p.swingHand();
+			Old.swing(p);
 		}
 		boolean use = cur.has(Sample.USING);
-		ItemStack hand = p.inventory.getMainHandStack();
-		if (use && !p.isUsingItem() && hand != null) p.setUseItem(hand, hand.getMaxUseTime());
-		else if (!use && p.isUsingItem()) p.resetUseItem();
+		if (use && !Old.using(p)) Old.use(p);
+		else if (!use && Old.using(p)) Old.stopUsing(p);
 	}
 
 	public void afterPlayerTick(ClientPlayerEntity p) {
 		if (cur == null) return;
-		if (p.vehicle == null) p.updatePosition(cur.x, cur.y, cur.z);
+		if (Old.vehicle(p) == null) p.updatePosition(cur.x, cur.y, cur.z);
 		p.yaw = cur.yaw;
 		p.pitch = cur.pitch;
 		p.headYaw = cur.head;

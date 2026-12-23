@@ -24,8 +24,16 @@ sourceSets {
 			java { srcDirs = ['src/core/java'] + t.src.split(',').collect { "src/${it}/java" } }
 			resources { srcDirs = ['src/core/resources'] + t.src.split(',').collect { "src/${it}/resources" } + (t.res ? t.res.split(',').collect { "src/${it}/resources" } : []) }
 		} else {
-			java { srcDirs = ['src/shared/java', 'src/common/java', 'src/client/java'] + t.src.split(',').collect { "src/${it}/java" } }
-			resources { srcDirs = ['src/shared/resources', 'src/common/resources', 'src/client/resources'] + t.src.split(',').collect { "src/${it}/resources" } }
+			def layers = t.src.split(',').toList() + ['client', 'common', 'shared']
+			java { srcDirs = layers.collect { "src/${it}/java" } }
+			resources { srcDirs = layers.collect { "src/${it}/resources" } }
+			// a file in an earlier layer replaces the same file of a later one
+			def dirs = layers.collect { file("src/${it}/java") }
+			java.exclude { e ->
+				if (e.directory) return false
+				int own = dirs.findIndexOf { e.file.toPath().startsWith(it.toPath()) }
+				own > 0 && dirs.take(own).any { new File(it, e.relativePath.pathString).exists() }
+			}
 		}
 	}
 }

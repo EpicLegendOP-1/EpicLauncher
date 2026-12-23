@@ -4,12 +4,11 @@ import com.epicstudios.epiclauncher.Gfx;
 import com.epicstudios.epiclauncher.Theme;
 import com.epicstudios.epiclauncher.client.Game;
 import com.epicstudios.epiclauncher.client.Key;
-import com.epicstudios.epiclauncher.client.Module;
+import com.epicstudios.epiclauncher.client.HudModule;
 import com.epicstudios.epiclauncher.client.Setting;
-import com.epicstudios.epiclauncher.client.Style;
 
 /** Epic Rewind: record, clip and mark gameplay, then edit it from the main menu. */
-public final class RewindMod extends Module {
+public final class RewindMod extends HudModule {
 	private final Key recordKey = key("rewind_record", "Start / stop recording", Game.F9);
 	private final Key clipKey = key("rewind_clip", "Save the last seconds", Game.F8);
 	private final Key markKey = key("rewind_mark", "Add a marker", Game.F7);
@@ -19,7 +18,7 @@ public final class RewindMod extends Module {
 	public final Setting.Num disk = num("disk", "Most space to use", 3, 1, 50, 1, " GB");
 
 	public RewindMod() {
-		super("rewind", "Epic Rewind", "Record your gameplay and edit it from the main menu.", Category.REWIND, "history", true);
+		super("rewind", "Epic Rewind", "Record your gameplay and edit it from the main menu.", Category.REWIND, "history", true, 1, 2, 127, -3);
 		action("open", "Recordings and editor", "Open", () -> Game.I.show(new RewindListPage(Game.I.screen())));
 	}
 
@@ -61,13 +60,24 @@ public final class RewindMod extends Module {
 		Game.I.actionBar("Rejoin the world to start recording.");
 	}
 
-	public void drawDot(Gfx g) {
+	@Override
+	public boolean boxed() {
+		return enabled() && dot.on();
+	}
+
+	@Override
+	public boolean hasContent() {
 		Rewind.Take r = Rewind.I.recorder();
-		if (r == null || !r.clipping() || !dot.on()) return;
-		String t = "REC " + Recording.time(r.clipTicks());
-		int w = g.textWidth(t) + 17, x = g.width() / 2 + 95, y = g.height() - 16;
-		g.round(x, y, x + w, y + 13, Style.hudBackground());
-		if (System.currentTimeMillis() / 600 % 2 == 0) g.fill(x + 5, y + 4, x + 10, y + 9, Theme.RED);
-		g.text(t, x + 13, y + 3, 0xFFFFFFFF, true);
+		return dot.on() && r != null && r.clipping();
+	}
+
+	/** REC and the time, while a recording runs. */
+	@Override
+	protected void draw(Gfx g, boolean sample) {
+		Rewind.Take r = Rewind.I.recorder();
+		String t = "REC " + Recording.time(r != null && r.clipping() ? r.clipTicks() : 240);
+		box(g, g.textWidth(t) + 17, 13);
+		if (System.currentTimeMillis() / 600 % 2 == 0) g.fill(5, 4, 10, 9, Theme.RED);
+		g.text(t, 13, 3, color(), shadow.on());
 	}
 }

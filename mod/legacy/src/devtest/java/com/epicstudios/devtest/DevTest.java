@@ -28,6 +28,8 @@ public class DevTest implements ClientModInitializer {
 	@Override
 	public void onInitializeClient() {
 		if (DIR == null) return;
+		// EPIC_AUDIT=1 loads every class the mod changes, so all broken hooks show up in one run
+		if (System.getenv("EPIC_AUDIT") != null) org.spongepowered.asm.mixin.MixinEnvironment.getCurrentEnvironment().audit();
 		Thread t = new Thread(() -> {
 			while (true) {
 				try {
@@ -63,6 +65,15 @@ public class DevTest implements ClientModInitializer {
 		}
 	}
 
+	/** The game mode's class has another name in 1.12, so it is looked up. */
+	private static Object creative(Class<?> modes) { return modes.getEnumConstants()[2]; }
+
+	private static LevelInfo info(LevelGeneratorType type) throws Exception {
+		for (java.lang.reflect.Constructor<?> c : LevelInfo.class.getConstructors())
+			if (c.getParameterCount() == 5) return ((LevelInfo) c.newInstance(7L, creative(c.getParameterTypes()[1]), true, false, type)).enableCommands();
+		throw new IllegalStateException();
+	}
+
 	private String run(MinecraftClient mc, String[] a) throws Exception {
 		switch (a[0]) {
 			case "menu": Game.I.show(new EpicMenu(null)); break;
@@ -82,11 +93,12 @@ public class DevTest implements ClientModInitializer {
 			case "look": mc.player.yaw = Float.parseFloat(a[1]); mc.player.pitch = Float.parseFloat(a[2]); break;
 			case "state": return "level=" + (mc.world != null) + " screen=" + Game.I.screen() + " fps=" + MinecraftClient.getCurrentFps() + (mc.player == null ? "" : " pos=" + mc.player.getPos());
 			case "newworld":
-				mc.startIntegratedServer("test" + System.currentTimeMillis(), "Test", new LevelInfo(7, LevelInfo.GameMode.CREATIVE, true, false, a.length > 1 ? LevelGeneratorType.FLAT : LevelGeneratorType.DEFAULT).enableCommands());
+				mc.startIntegratedServer("test" + System.currentTimeMillis(), "Test", info(a.length > 1 ? LevelGeneratorType.FLAT : LevelGeneratorType.DEFAULT));
 				break;
 			case "lan": // lan: lets a second test game join, prints the port
 				mc.getServer().setOnlineMode(false);
-				return mc.getServer().getPort(LevelInfo.GameMode.CREATIVE, true);
+				for (java.lang.reflect.Method m : mc.getServer().getClass().getMethods()) if (m.getReturnType() == String.class && m.getParameterCount() == 2 && m.getParameterTypes()[0].isEnum() && m.getParameterTypes()[1] == boolean.class) return String.valueOf(m.invoke(mc.getServer(), creative(m.getParameterTypes()[0]), true));
+				return "no way to open it";
 			case "join": // join <port>
 				mc.setScreen(new net.minecraft.client.gui.screen.ConnectScreen(new TitleScreen(), mc, new net.minecraft.client.network.ServerInfo("Test server", "127.0.0.1:" + a[1], false)));
 				break;

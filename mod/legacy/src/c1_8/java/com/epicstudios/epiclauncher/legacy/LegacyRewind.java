@@ -23,7 +23,7 @@ import net.minecraft.client.gl.Framebuffer;
 import net.minecraft.client.gui.screen.TitleScreen;
 import net.minecraft.util.Util;
 
-/** Epic Rewind for Minecraft 1.8.9. */
+/** Epic Rewind for old versions. */
 public final class LegacyRewind extends Rewind {
 	/** The picture video frames are drawn into; the window keeps its own. */
 	private Framebuffer video, window;
@@ -34,7 +34,7 @@ public final class LegacyRewind extends Rewind {
 
 	@Override public void tick() { LegacyRecorder.tick(mc()); }
 
-	@Override public String gameVersion() { return "1.8.9"; }
+	@Override public String gameVersion() { return Game.I.version(); }
 
 	@Override public Path gameDir() { return mc().runDirectory.toPath(); }
 
@@ -112,7 +112,7 @@ public final class LegacyRewind extends Rewind {
 	public boolean worldReady() {
 		WorldRendererAccessor w = (WorldRendererAccessor) mc().worldRenderer;
 		ChunkBuilderAccessor b = (ChunkBuilderAccessor) w.epic$builder();
-		return w.epic$rebuild().isEmpty() && b.epic$queue().isEmpty() && b.epic$buffers().size() >= 5 && b.epic$uploads().isEmpty();
+		return w.epic$rebuild().isEmpty() && b.epic$queue().isEmpty() && Old.chunksIdle(b) && b.epic$uploads().isEmpty();
 	}
 
 	@Override

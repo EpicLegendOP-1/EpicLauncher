@@ -28,8 +28,7 @@ import net.minecraft.util.PacketByteBuf;
 /** Records what the server sends and what the player does. */
 public final class LegacyRecorder extends Session {
 	private static final String NAME = "epic_rewind";
-	/** Hotbar and armor, numbered like in the player's inventory. */
-	private static final int[] SLOTS = {0, 1, 2, 3, 4, 5, 6, 7, 8, 36, 37, 38, 39};
+	private static final int[] SLOTS = Old.SLOTS;
 
 	private final ClientConnection connection;
 	private final ItemStack[] seen = new ItemStack[SLOTS.length];
@@ -91,9 +90,7 @@ public final class LegacyRecorder extends Session {
 			b.writeVarInt(id);
 			p.write(b);
 			copy(b);
-		} catch (IOException e) {
-			LegacyMod.LOG.warn("Epic Rewind could not record a packet", e);
-		} catch (RuntimeException e) {
+		} catch (Exception e) {
 			LegacyMod.LOG.warn("Epic Rewind could not record a packet", e);
 		} finally {
 			b.release();
@@ -142,7 +139,7 @@ public final class LegacyRecorder extends Session {
 		for (int i = 0; i < SLOTS.length; i++) {
 			ItemStack now = p.inventory.getInvStack(SLOTS[i]);
 			if (!all && ItemStack.equalsAll(seen[i], now)) continue;
-			seen[i] = ItemStack.copyOf(now);
+			seen[i] = Old.copy(now);
 			PacketByteBuf buf = new PacketByteBuf(Unpooled.buffer());
 			buf.writeItemStack(now);
 			byte[] b = new byte[buf.readableBytes()];
@@ -156,7 +153,7 @@ public final class LegacyRecorder extends Session {
 		if (p.isSprinting()) f |= Sample.SPRINT;
 		if (p.onGround) f |= Sample.GROUND;
 		if (p.abilities.flying) f |= Sample.FLYING;
-		if (p.isUsingItem()) f |= Sample.USING;
+		if (Old.using(p)) f |= Sample.USING;
 		int swing = p.handSwinging ? p.handSwingTicks + 2 : 0;
 		if (swing > 0 && (lastSwing == 0 || swing < lastSwing)) f |= Sample.SWING;
 		lastSwing = swing;
@@ -168,7 +165,7 @@ public final class LegacyRecorder extends Session {
 		s.head = p.headYaw;
 		s.body = p.bodyYaw;
 		s.slot = p.inventory.selectedSlot;
-		Entity v = p.vehicle;
+		Entity v = Old.vehicle(p);
 		if (v != null) {
 			f |= Sample.VEHICLE;
 			s.vehicle = v.getEntityId();

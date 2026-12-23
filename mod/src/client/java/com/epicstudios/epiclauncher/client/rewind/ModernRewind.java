@@ -1,17 +1,16 @@
 package com.epicstudios.epiclauncher.client.rewind;
 
 import com.epicstudios.epiclauncher.Bridge;
+import com.epicstudios.epiclauncher.platform.Api;
 import com.epicstudios.epiclauncher.platform.Platform;
 import com.epicstudios.epiclauncher.platform.RewindPlatform;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import java.io.IOException;
 import java.nio.file.Path;
-import net.minecraft.SharedConstants;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.multiplayer.ClientLevel;
 
-/** Epic Rewind for Minecraft 1.21.11 and newer. */
+/** Epic Rewind for Minecraft 1.21 and newer. */
 public final class ModernRewind extends Rewind {
 	private static final Minecraft mc = Minecraft.getInstance();
 
@@ -27,7 +26,7 @@ public final class ModernRewind extends Rewind {
 
 	@Override
 	public String gameVersion() {
-		return SharedConstants.getCurrentVersion().name();
+		return Api.version();
 	}
 
 	@Override
@@ -44,7 +43,7 @@ public final class ModernRewind extends Rewind {
 	public Object leaveWorld() {
 		if (mc.level != null) {
 			Session last = Session.active();
-			mc.disconnectFromWorld(ClientLevel.DEFAULT_QUIT_MESSAGE);
+			Api.quitWorld();
 			Session.awaitSaved(last);
 		}
 		return Platform.screen();
@@ -62,7 +61,7 @@ public final class ModernRewind extends Rewind {
 
 	@Override
 	public void renderFrame(Done done) {
-		RewindPlatform.renderFrame(mc.getDeltaTracker(), done);
+		RewindPlatform.renderFrame(Api.timer(), done);
 	}
 
 	@Override

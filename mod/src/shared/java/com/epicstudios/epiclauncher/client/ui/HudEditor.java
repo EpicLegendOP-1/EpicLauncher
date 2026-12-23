@@ -14,13 +14,18 @@ import com.epicstudios.epiclauncher.client.Style;
 import com.epicstudios.epiclauncher.client.rewind.Rewind;
 import com.epicstudios.epiclauncher.client.rewind.RewindListPage;
 
-/** Opened with Right Shift: the button in the middle leads to all mods. Drag HUD boxes around, scroll to resize them, right-click for their settings. */
+/** Opened with Right Shift: the button in the middle leads to all mods. Drag HUD boxes around, pull a corner (or scroll) to resize them, right-click for their settings. */
 public class HudEditor extends Page {
 	private static final int SNAP = 4;
 	private final Object parent;
 	private HudModule drag, hovered;
 	private float grabX, grabY;
 	private int lineX = -1, lineY = -1;
+	/** The box whose corner is being pulled, and that corner: bit 0 = right, bit 1 = bottom. */
+	private HudModule sizing;
+	private int corner;
+	/** The opposite corner, which stays where it is. */
+	private float fixedX, fixedY;
 
 	public HudEditor(Object parent) {
 		super("Edit HUD");
@@ -30,10 +35,27 @@ public class HudEditor extends Page {
 	private HudModule at(double x, double y) {
 		HudModule hit = null;
 		for (Module m : Modules.ALL) {
-			if (!(m instanceof HudModule) || !m.enabled()) continue;
+			if (!(m instanceof HudModule) || !((HudModule) m).boxed()) continue;
 			HudModule h = (HudModule) m;
 			float hx = h.x(width), hy = h.y(height);
 			if (x >= hx && y >= hy && x < hx + h.w * h.scale.f() && y < hy + h.h * h.scale.f()) hit = h;
+		}
+		return hit;
+	}
+
+	/** The box with a corner handle under the mouse, or null. Sets "corner". */
+	private HudModule cornerAt(double x, double y) {
+		HudModule hit = null;
+		for (Module m : Modules.ALL) {
+			if (!(m instanceof HudModule) || !((HudModule) m).boxed()) continue;
+			HudModule h = (HudModule) m;
+			float x0 = h.x(width), y0 = h.y(height), w = h.w * h.scale.f(), bh = h.h * h.scale.f();
+			for (int c = 0; c < 4; c++) {
+				double ox = (c & 1) == 0 ? x0 - x : x - x0 - w, oy = (c & 2) == 0 ? y0 - y : y - y0 - bh;
+				if (ox < -4 || oy < -4 || ox > 5 || oy > 5) continue;
+				hit = h;
+				corner = c;
+			}
 		}
 		return hit;
 	}
@@ -53,25 +75,35 @@ public class HudEditor extends Page {
 	@Override
 	public void paintForeground(Gfx g) {
 		if (drag != null) move();
-		hovered = drag != null ? drag : buttonAt(mouseX, mouseY) != 0 ? null : at(mouseX, mouseY);
+		if (sizing != null) resize();
+		boolean free = drag == null && sizing == null && buttonAt(mouseX, mouseY) == 0;
+		HudModule onCorner = sizing != null ? sizing : free ? cornerAt(mouseX, mouseY) : null;
+		hovered = drag != null ? drag : onCorner != null ? onCorner : free ? at(mouseX, mouseY) : null;
 		for (Module m : Modules.ALL) {
-			if (!(m instanceof HudModule) || !m.enabled()) continue;
+			if (!(m instanceof HudModule) || !((HudModule) m).boxed()) continue;
 			HudModule h = (HudModule) m;
 			h.render(g, true);
 			int x = Math.round(h.x(width)), y = Math.round(h.y(height));
 			int x1 = Math.round(x + h.w * h.scale.f()), y1 = Math.round(y + h.h * h.scale.f());
 			g.roundLine(x - 1, y - 1, x1 + 1, y1 + 1, h == hovered ? Style.accent() : 0x50FFFFFF);
+			for (int c = 0; c < 4; c++) handle(g, (c & 1) == 0 ? x : x1, (c & 2) == 0 ? y : y1, h == hovered, h == onCorner && c == corner);
 		}
 		if (drag != null) {
 			if (lineX >= 0) g.fill(lineX, 0, lineX + 1, height, Style.accent2());
 			if (lineY >= 0) g.fill(0, lineY, width, lineY + 1, Style.accent2());
 		}
 		g.layer();
-		if (drag == null) menuButtons(g);
-		String help = hovered == null ? "Drag to move, scroll to resize, right-click for settings." : hovered.name + "  " + hovered.scale.label();
+		if (drag == null && sizing == null) menuButtons(g);
+		String help = hovered == null ? "Drag to move, pull a corner to resize, right-click for settings." : hovered.name + "  " + hovered.scale.label();
 		int tw = g.textWidth(help), cx = width / 2, cy = height / 2 + 34;
 		g.round(cx - tw / 2 - 7, cy, cx + tw / 2 + 7, cy + 15, 0xB00B0C10);
 		g.text(help, cx - tw / 2, cy + 4, hovered == null ? Theme.MUTED : Theme.TEXT, false);
+	}
+
+	private static void handle(Gfx g, int x, int y, boolean lit, boolean active) {
+		int r = active ? 4 : 3;
+		g.fill(x - r, y - r, x + r, y + r, lit ? Style.accent() : 0x90101218);
+		g.fill(x - r + 1, y - r + 1, x + r - 1, y + r - 1, lit ? 0xFFFFFFFF : 0xC0FFFFFF);
 	}
 
 	private static final int BIG_W = 132, BIG_H = 26, SMALL_H = 17;
@@ -121,13 +153,26 @@ public class HudEditor extends Page {
 			}
 		}
 		for (Module m : Modules.ALL) {
-			if (!(m instanceof HudModule) || m == drag || !m.enabled()) continue;
+			if (!(m instanceof HudModule) || m == drag || !((HudModule) m).boxed()) continue;
 			HudModule o = (HudModule) m;
 			float ox = o.x(width), oy = o.y(height), ow = o.w * o.scale.f(), oh = o.h * o.scale.f();
 			for (float t : new float[] {ox, ox + ow + SNAP, ox + ow - w, ox - w - SNAP}) if (lineX < 0 && Math.abs(x - t) < 2 && Math.abs(y - oy) < 80) x = t;
 			for (float t : new float[] {oy, oy + oh + SNAP, oy + oh - h, oy - h - SNAP}) if (lineY < 0 && Math.abs(y - t) < 2 && Math.abs(x - ox) < 140) y = t;
 		}
 		drag.moveTo(x, y, width, height);
+		ClientConfig.changed();
+	}
+
+	/** Follows the mouse along the box's diagonal, and never grows past the edge of the screen. */
+	private void resize() {
+		boolean right = (corner & 1) != 0, bottom = (corner & 2) != 0;
+		float w = sizing.w, h = sizing.h;
+		float px = right ? mouseX - grabX - fixedX : fixedX - mouseX + grabX, py = bottom ? mouseY - grabY - fixedY : fixedY - mouseY + grabY;
+		double s = (px * w + py * h) / (w * w + h * h);
+		s = Math.min(s, Math.min((right ? width - fixedX : fixedX) / w, (bottom ? height - fixedY : fixedY) / h));
+		sizing.scale.set(s);
+		s = sizing.scale.get();
+		sizing.moveTo((float) (right ? fixedX : fixedX - w * s), (float) (bottom ? fixedY : fixedY - h * s), width, height);
 		ClientConfig.changed();
 	}
 
@@ -141,7 +186,18 @@ public class HudEditor extends Page {
 			else onClose();
 			return true;
 		}
-		HudModule h = at(x, y);
+		HudModule h = button == 0 ? cornerAt(x, y) : null;
+		if (h != null) {
+			float x0 = h.x(width), y0 = h.y(height), x1 = x0 + h.w * h.scale.f(), y1 = y0 + h.h * h.scale.f();
+			boolean right = (corner & 1) != 0, bottom = (corner & 2) != 0;
+			fixedX = right ? x0 : x1;
+			fixedY = bottom ? y0 : y1;
+			grabX = (float) x - (right ? x1 : x0);
+			grabY = (float) y - (bottom ? y1 : y0);
+			sizing = h;
+			return true;
+		}
+		h = at(x, y);
 		if (h == null) return false;
 		if (button == 1) {
 			Game.I.show(new EpicMenu(parent, h));
@@ -155,7 +211,7 @@ public class HudEditor extends Page {
 
 	@Override
 	public boolean onRelease(double x, double y, int button) {
-		drag = null;
+		drag = sizing = null;
 		return false;
 	}
 

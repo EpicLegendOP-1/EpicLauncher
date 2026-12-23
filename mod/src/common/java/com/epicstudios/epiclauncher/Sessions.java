@@ -1,10 +1,10 @@
 package com.epicstudios.epiclauncher;
 
 import com.epicstudios.epiclauncher.mixin.MinecraftAccessor;
+import com.epicstudios.epiclauncher.platform.Api;
 import com.epicstudios.epiclauncher.platform.Platform;
 import com.mojang.authlib.minecraft.UserApiService;
 import com.mojang.util.UndashedUuid;
-import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import net.minecraft.client.Minecraft;
@@ -20,14 +20,14 @@ public final class Sessions {
 	public static void apply(Minecraft mc, Bridge.Credentials c) {
 		UUID uuid = c.uuid().contains("-") ? UUID.fromString(c.uuid()) : UndashedUuid.fromStringLenient(c.uuid());
 		String token = c.microsoft() ? c.accessToken() : "0";
-		User user = new User(c.name(), uuid, token, Optional.empty(), Optional.empty());
+		User user = Api.user(c, uuid, token);
 		UserApiService api = c.microsoft() ? Platform.createUserApiService(mc, token) : UserApiService.OFFLINE;
 
 		MinecraftAccessor acc = (MinecraftAccessor) mc;
 		acc.epic$setUser(user);
 		acc.epic$setUserApiService(api);
 		if (c.microsoft()) {
-			acc.epic$setProfileFuture(CompletableFuture.supplyAsync(() -> mc.services().sessionService().fetchProfile(uuid, true)));
+			acc.epic$setProfileFuture(CompletableFuture.supplyAsync(() -> Api.profile(uuid)));
 		} else {
 			acc.epic$setProfileFuture(CompletableFuture.completedFuture(null));
 		}

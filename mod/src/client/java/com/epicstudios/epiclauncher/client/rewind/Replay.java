@@ -1,5 +1,6 @@
 package com.epicstudios.epiclauncher.client.rewind;
 
+import com.epicstudios.epiclauncher.platform.Api;
 import com.epicstudios.epiclauncher.platform.PageScreen;
 import com.epicstudios.epiclauncher.platform.RewindPlatform;
 import com.mojang.authlib.GameProfile;
@@ -17,7 +18,6 @@ import java.util.UUID;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientConfigurationPacketListenerImpl;
-import net.minecraft.client.player.ClientInput;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.Connection;
@@ -32,7 +32,6 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.Pose;
-import net.minecraft.world.entity.player.Input;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.HitResult;
@@ -172,7 +171,7 @@ public final class Replay extends Playback {
 	protected void applySample() {
 		LocalPlayer p = mc.player;
 		if (p == null || cur == null) return;
-		if (p.getInventory().getSelectedSlot() != cur.slot && cur.slot < 9) p.getInventory().setSelectedSlot(cur.slot);
+		if (Api.slot(p.getInventory()) != cur.slot && cur.slot < 9) Api.slot(p.getInventory(), cur.slot);
 		moveVehicle();
 		if (seeking()) placeSelf(p);
 	}
@@ -207,9 +206,7 @@ public final class Replay extends Playback {
 	/** Runs before the replayed player's own tick: gives it the recorded movement and actions. */
 	public void beforePlayerTick(LocalPlayer p) {
 		if (cur == null) return;
-		if (p.input.getClass() != ClientInput.class) p.input = new ClientInput();
-		int f = cur.flags;
-		p.input.keyPresses = new Input((f & 1) != 0, (f & 2) != 0, (f & 4) != 0, (f & 8) != 0, (f & 16) != 0, (f & 32) != 0, (f & 64) != 0);
+		Api.keys(p, cur.flags);
 		p.getAbilities().flying = cur.has(Sample.FLYING);
 		p.setYRot(cur.yaw);
 		p.setXRot(cur.pitch);

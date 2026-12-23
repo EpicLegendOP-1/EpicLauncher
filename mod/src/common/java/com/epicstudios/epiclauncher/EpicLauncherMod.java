@@ -11,6 +11,7 @@ import com.epicstudios.epiclauncher.client.rewind.ReplayTimer;
 import com.epicstudios.epiclauncher.client.rewind.Rewind;
 import com.epicstudios.epiclauncher.client.rewind.RewindListPage;
 import com.epicstudios.epiclauncher.client.ui.EpicMenu;
+import com.epicstudios.epiclauncher.platform.Api;
 import com.epicstudios.epiclauncher.platform.ModernGame;
 import com.epicstudios.epiclauncher.platform.Platform;
 import com.epicstudios.epiclauncher.ui.AccountScreen;
@@ -71,7 +72,7 @@ public class EpicLauncherMod implements ClientModInitializer {
 			if (Replay.active() != null) Replay.active().endTick();
 			EpicClient.tick();
 		});
-		ClientLifecycleEvents.CLIENT_STARTED.register(mc -> Exporter.timer((ReplayTimer) mc.getDeltaTracker()));
+		ClientLifecycleEvents.CLIENT_STARTED.register(mc -> Exporter.timer((ReplayTimer) Api.timer()));
 		ClientPlayConnectionEvents.JOIN.register((handler, sender, mc) -> EpicClient.joined());
 		AttackEntityCallback.EVENT.register((player, level, hand, target, hit) -> {
 			Minecraft mc = Minecraft.getInstance();

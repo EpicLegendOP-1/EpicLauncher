@@ -90,7 +90,7 @@ public final class PageScreen extends EpicScreen {
 		String name = full.getName();
 		// names like "key.keyboard.k" are the same in every version, the numbers are not
 		if (code == 0 && name.startsWith("key.keyboard.") && name.length() == 14) code = Character.toUpperCase(name.charAt(13));
-		return new Key.Press(code, name, Minecraft.getInstance().hasControlDown());
+		return new Key.Press(code, name, Api.ctrl());
 	}
 
 	@Override

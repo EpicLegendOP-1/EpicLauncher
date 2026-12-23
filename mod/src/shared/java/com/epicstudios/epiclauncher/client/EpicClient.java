@@ -62,14 +62,13 @@ public final class EpicClient {
 		if (!Game.I.inWorld() || Game.I.hudHidden() || Rewind.playing()) return; // replays show the plain game
 		if (Game.I.screen() instanceof HudEditor) return;
 		Stats.frame();
-		if (Rewind.I != null) Modules.REWIND.drawDot(g);
 		if (Modules.WAYPOINTS.enabled()) Modules.WAYPOINTS.draw(g);
 		if (Modules.CROSSHAIR.enabled()) Modules.CROSSHAIR.draw(g);
 		boolean hidden = Modules.AUTO_HIDE.hidden();
 		for (Module m : Modules.ALL) {
 			if (!m.enabled()) continue;
 			if (m.hasOverlay()) m.overlay(g);
-			if (!hidden && m instanceof HudModule) ((HudModule) m).render(g, false);
+			if ((!hidden || m == Modules.REWIND) && m instanceof HudModule) ((HudModule) m).render(g, false);
 		}
 	}
 }

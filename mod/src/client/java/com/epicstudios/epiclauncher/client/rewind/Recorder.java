@@ -2,6 +2,7 @@ package com.epicstudios.epiclauncher.client.rewind;
 
 import com.epicstudios.epiclauncher.EpicLauncherMod;
 import com.epicstudios.epiclauncher.client.Modules;
+import com.epicstudios.epiclauncher.platform.Api;
 import com.epicstudios.epiclauncher.platform.RewindPlatform;
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.Unpooled;
@@ -16,7 +17,6 @@ import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.protocol.common.ClientCommonPacketListener;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.player.Input;
 import net.minecraft.world.item.ItemStack;
 
 /**
@@ -121,8 +121,7 @@ public final class Recorder extends Session {
 			item(SLOTS[i], b);
 		}
 		Sample s = new Sample();
-		Input k = p.input.keyPresses;
-		int f = (k.forward() ? 1 : 0) | (k.backward() ? 2 : 0) | (k.left() ? 4 : 0) | (k.right() ? 8 : 0) | (k.jump() ? 16 : 0) | (k.shift() ? 32 : 0) | (k.sprint() ? 64 : 0);
+		int f = Api.keys(p);
 		if (p.isSprinting()) f |= Sample.SPRINT;
 		if (p.onGround()) f |= Sample.GROUND;
 		if (p.getAbilities().flying) f |= Sample.FLYING;
@@ -140,7 +139,7 @@ public final class Recorder extends Session {
 		s.pitch = p.getXRot();
 		s.head = p.getYHeadRot();
 		s.body = p.yBodyRot;
-		s.slot = inv.getSelectedSlot();
+		s.slot = Api.slot(inv);
 		s.pose = p.getPose().ordinal();
 		Entity v = p.getVehicle();
 		if (v != null && v.getControllingPassenger() == p) {

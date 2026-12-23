@@ -23,6 +23,8 @@ public class DevTest implements ClientModInitializer {
 	@Override
 	public void onInitializeClient() {
 		if (DIR == null) return;
+		// EPIC_AUDIT=1 loads every class the mod changes, so all broken hooks show up in one run
+		if (System.getenv("EPIC_AUDIT") != null) org.spongepowered.asm.mixin.MixinEnvironment.getCurrentEnvironment().audit();
 		// between frames instead of on ticks, because a paused replay has no ticks
 		Thread t = new Thread(() -> {
 			Minecraft mc = Minecraft.getInstance();
@@ -78,12 +80,19 @@ public class DevTest implements ClientModInitializer {
 				net.minecraft.client.multiplayer.resolver.ServerAddress.parseString(a[1]),
 				new net.minecraft.client.multiplayer.ServerData("test", a[1], net.minecraft.client.multiplayer.ServerData.Type.OTHER), false, null);
 			case "respawn" -> { mc.player.respawn(); Platform.setScreen(null); }
-			case "newworld" -> net.minecraft.client.gui.screens.worldselection.CreateWorldScreen.testWorld(mc, () -> {});
+			case "newworld" -> {
+				Class<?> c = net.minecraft.client.gui.screens.worldselection.CreateWorldScreen.class;
+				for (var m : c.getMethods()) if (m.getName().equals("testWorld")) { m.invoke(null, mc, (Runnable) () -> {}); return "ok"; }
+				c.getMethod("openFresh", Minecraft.class, net.minecraft.client.gui.screens.Screen.class).invoke(null, mc, null);
+			}
+			case "cheats" -> { // allows commands on the create world screen
+				if (Platform.screen() instanceof net.minecraft.client.gui.screens.worldselection.CreateWorldScreen c) { var f = c.getClass().getDeclaredField("uiState"); f.setAccessible(true); ((net.minecraft.client.gui.screens.worldselection.WorldCreationUiState) f.get(c)).setAllowCommands(true); }
+			}
 			case "yes" -> { // answers yes on a confirm screen
 				if (Platform.screen() instanceof net.minecraft.client.gui.screens.ConfirmScreen c) for (var f : net.minecraft.client.gui.screens.ConfirmScreen.class.getDeclaredFields())
 					if (f.getType() == it.unimi.dsi.fastutil.booleans.BooleanConsumer.class) { f.setAccessible(true); ((it.unimi.dsi.fastutil.booleans.BooleanConsumer) f.get(c)).accept(true); return "ok"; }
 			}
-			case "disconnect" -> mc.disconnectFromWorld(net.minecraft.client.multiplayer.ClientLevel.DEFAULT_QUIT_MESSAGE);
+			case "disconnect" -> com.epicstudios.epiclauncher.platform.Api.quitWorld();
 			case "edit" -> { // edit <index> [clip]: opens a recording in the editor
 				var r = com.epicstudios.epiclauncher.client.rewind.Recording.list().get(Integer.parseInt(a[1]));
 				com.epicstudios.epiclauncher.client.rewind.EditorPage.open(new net.minecraft.client.gui.screens.TitleScreen(), r, a.length > 2 ? r.meta.clips.get(Integer.parseInt(a[2])) : null);

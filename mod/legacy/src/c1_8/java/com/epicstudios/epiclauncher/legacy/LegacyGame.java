@@ -11,13 +11,10 @@ import com.epicstudios.epiclauncher.legacy.mixin.InteractionAccessor;
 import com.epicstudios.epiclauncher.legacy.mixin.ClientTickAccessor;
 import java.nio.FloatBuffer;
 import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.HashSet;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.Set;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockState;
@@ -31,16 +28,13 @@ import net.minecraft.client.option.KeyBinding;
 import net.minecraft.client.render.Camera;
 import net.minecraft.client.resource.ResourcePackLoader;
 import net.minecraft.client.resource.language.I18n;
-import net.minecraft.client.sound.PositionedSoundInstance;
 import net.minecraft.client.util.Window;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.ItemEntity;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.TntEntity;
 import net.minecraft.entity.attribute.EntityAttributes;
-import net.minecraft.entity.effect.StatusEffect;
 import net.minecraft.entity.effect.StatusEffectInstance;
-import net.minecraft.entity.passive.HorseBaseEntity;
 import net.minecraft.entity.player.ClientPlayerEntity;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.Item;
@@ -55,11 +49,8 @@ import org.lwjgl.input.Keyboard;
 import org.lwjgl.opengl.Display;
 import org.lwjgl.opengl.GL11;
 
-/** Game for Minecraft 1.8.9. */
+/** Game for old versions; what differs between them is in Old. */
 public final class LegacyGame extends Game {
-	/** Mods about things this version doesn't have: shields, elytras, item cooldowns, menu blur... */
-	private static final Set<String> MISSING = new HashSet<String>(Arrays.asList("lowshield", "cooldown", "cooldowns", "flight", "noblur", "nodarkness", "chunkborders"));
-
 	/** Strength of the enchantment glint and of nausea, in percent; this version has no options for them. */
 	public static int glint = 100, distortion = 100;
 
@@ -68,6 +59,11 @@ public final class LegacyGame extends Game {
 	private static ClientPlayerEntity player() { return mc().player; }
 
 	private static GameOptions options() { return mc().options; }
+
+	private static final String VERSION = FabricLoader.getInstance().getModContainer("minecraft").get().getMetadata().getVersion().getFriendlyString();
+
+	/** For mixins, which are in another package. */
+	public static boolean ridden(Entity e) { return Old.ridden(e); }
 
 	public static float tickDelta() { return ((ClientTickAccessor) mc()).epic$ticker().tickDelta; }
 
@@ -128,7 +124,7 @@ public final class LegacyGame extends Game {
 
 	// ---- the game ----
 
-	@Override public String version() { return "1.8.9"; }
+	@Override public String version() { return VERSION; }
 
 	@Override public String config() { return FabricLoader.getInstance().getConfigDir().toString(); }
 
@@ -227,25 +223,25 @@ public final class LegacyGame extends Game {
 
 	@Override public boolean flying() { return player().abilities.flying; }
 
-	@Override public boolean gliding() { return false; }
+	@Override public boolean gliding() { return Old.gliding(player()); }
 
-	@Override public float attackStrength() { return 1; }
+	@Override public float attackStrength() { return Old.attackStrength(player()); }
 
-	@Override public int using() { return player().isUsingItem() ? player().getItemUseTicks() : 0; }
+	@Override public int using() { return Old.using(player()) ? Old.useTicks(player()) : 0; }
 
 	// ---- items ----
 
-	@Override public Object slot(int i) { return player().inventory.main[i]; }
+	@Override public Object slot(int i) { return player().inventory.getInvStack(i); }
 
-	@Override public Object armorItem(int i) { return player().inventory.armor[3 - i]; }
+	@Override public Object armorItem(int i) { return player().inventory.getArmor(3 - i); }
 
 	@Override public Object hand() { return player().inventory.getMainHandStack(); }
 
-	@Override public Object offhand() { return null; }
+	@Override public Object offhand() { return Old.offhand(player()); }
 
-	@Override public boolean empty(Object item) { return item == null || ((ItemStack) item).count <= 0; }
+	@Override public boolean empty(Object item) { return Old.count((ItemStack) item) <= 0; }
 
-	@Override public int count(Object item) { return item == null ? 0 : ((ItemStack) item).count; }
+	@Override public int count(Object item) { return Old.count((ItemStack) item); }
 
 	@Override public int maxDamage(Object item) { return item != null && ((ItemStack) item).isDamageable() ? ((ItemStack) item).getMaxDamage() : 0; }
 
@@ -263,13 +259,13 @@ public final class LegacyGame extends Game {
 		return i == null ? null : new ItemStack(i);
 	}
 
-	@Override public float cooldown(Object item) { return 0; }
+	@Override public float cooldown(Object item) { return item == null ? 0 : Old.cooldown(player(), (ItemStack) item); }
 
 	@Override public List<Effect> effects() {
 		List<Effect> out = new ArrayList<Effect>();
 		for (StatusEffectInstance e : player().getStatusEffectInstances()) {
 			Effect x = new Effect();
-			x.icon = StatusEffect.STATUS_EFFECTS[e.getEffectId()];
+			x.icon = Old.effect(e);
 			x.name = I18n.translate(e.getTranslationKey()) + (e.getAmplifier() > 0 ? " " + (e.getAmplifier() + 1) : "");
 			x.ticks = e.getDuration();
 			x.infinite = e.isPermanent();
@@ -287,7 +283,7 @@ public final class LegacyGame extends Game {
 
 	private static BlockPos feet() { return new BlockPos(player().x, player().getBoundingBox().minY, player().z); }
 
-	@Override public String biome() { return mc().world.getBiome(feet()).name; }
+	@Override public String biome() { return Old.name(mc().world.getBiome(feet())); }
 
 	@Override public int light(boolean sky) { return mc().world.getLightAtPos(sky ? LightType.SKY : LightType.BLOCK, feet()); }
 
@@ -339,14 +335,12 @@ public final class LegacyGame extends Game {
 	@Override public boolean aimingAtMob() { return mc().targetedEntity instanceof LivingEntity; }
 
 	@Override public Target mount() {
-		if (!(player().vehicle instanceof LivingEntity)) return null;
-		LivingEntity v = (LivingEntity) player().vehicle;
+		if (!(Old.vehicle(player()) instanceof LivingEntity)) return null;
+		LivingEntity v = (LivingEntity) Old.vehicle(player());
 		Target t = target(v);
 		t.speed = v.initializeAttribute(EntityAttributes.GENERIC_MOVEMENT_SPEED).getValue() * 42.16;
-		if (v instanceof HorseBaseEntity) {
-			double j = ((HorseBaseEntity) v).getJumpStrength();
-			t.jump = -0.1817584952 * j * j * j + 3.689713992 * j * j + 2.128599134 * j - 0.343930367; // height in blocks
-		}
+		double j = Old.jump(v);
+		if (j >= 0) t.jump = -0.1817584952 * j * j * j + 3.689713992 * j * j + 2.128599134 * j - 0.343930367; // height in blocks
 		return t;
 	}
 
@@ -370,7 +364,7 @@ public final class LegacyGame extends Game {
 		List<Spot> out = new ArrayList<Spot>();
 		for (Entity e : mc().world.loadedEntities) {
 			if (!(e instanceof TntEntity) || e.squaredDistanceTo(player()) > 48 * 48) continue;
-			float s = ((TntEntity) e).fuseTimer / 20f;
+			float s = Old.fuse((TntEntity) e) / 20f;
 			out.add(spot(e, 1.3, String.format(Locale.ROOT, "%.1f", s), s < 1 ? 0xFFEF4444 : s < 2 ? 0xFFF59E0B : 0xFF22C55E));
 		}
 		return out;
@@ -383,7 +377,7 @@ public final class LegacyGame extends Game {
 			if (!(e instanceof ItemEntity) || e.squaredDistanceTo(player()) > within * within || !player().canSee(e)) continue;
 			ItemStack s = ((ItemEntity) e).getItemStack();
 			if (s == null) continue;
-			out.add(spot(e, 0.7, s.getCustomName() + (s.count > 1 ? " x" + s.count : ""), 0xFFFFFFFF));
+			out.add(spot(e, 0.7, s.getCustomName() + (Old.count(s) > 1 ? " x" + Old.count(s) : ""), 0xFFFFFFFF));
 			if (out.size() >= 40) break;
 		}
 		return out;
@@ -437,15 +431,14 @@ public final class LegacyGame extends Game {
 	@Override public void say(String text) { if (player() != null) player().sendChatMessage(text); }
 
 	@Override public void sound(String name) {
-		String s = name.equals("click") ? "gui.button.press" : name.equals("ping") ? "random.orb" : name.equals("hit") ? "random.successful_hit" : "note.pling";
-		mc().getSoundManager().play(PositionedSoundInstance.master(new Identifier(s), name.equals("hit") ? 1.2f : name.equals("alert") ? 0.8f : 1));
+		Old.sound(name, name.equals("hit") ? 1.2f : name.equals("alert") ? 0.8f : 1);
 	}
 
 	@Override public void copy(String text) { Screen.setClipboard(text); }
 
-	@Override public void clearChat() { mc().inGameHud.getChatHud().clear(); }
+	@Override public void clearChat() { Old.clearChat(); }
 
-	@Override public void clearToasts() { mc().notification.reset(); }
+	@Override public void clearToasts() { Old.clearToasts(); }
 
 	@Override public int perspective() { return options().perspective; }
 
@@ -458,7 +451,7 @@ public final class LegacyGame extends Game {
 
 	@Override public void hitboxes(boolean on) { mc().getEntityRenderManager().setRenderHitboxes(on); }
 
-	@Override public void chunkBorders(boolean on) {}
+	@Override public void chunkBorders(boolean on) { Old.chunkBorders(on); }
 
 	@Override public void smoothCamera(boolean on) { options().smoothCameraEnabled = on; }
 
@@ -466,7 +459,6 @@ public final class LegacyGame extends Game {
 		GameOptions o = options();
 		o.fancyGraphics = false;
 		o.ao = 0;
-		o.viewDistance = Math.min(o.viewDistance, 8);
 		o.cloudMode = 0;
 		o.entityShadows = false;
 		o.particle = 1;
@@ -502,5 +494,5 @@ public final class LegacyGame extends Game {
 
 	@Override public void saveOptions() { options().save(); }
 
-	@Override public boolean supports(String mod) { return !MISSING.contains(mod) && (!mod.equals("rewind") || Rewind.I != null); }
+	@Override public boolean supports(String mod) { return !Old.MISSING.contains(mod) && (!mod.equals("rewind") || Rewind.I != null); }
 }
