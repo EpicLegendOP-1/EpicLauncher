@@ -1,6 +1,6 @@
 """Epic Client's own mods: the list in the game, the Mods page of the app's menu and whether its switches work."""
 exec(open('.android-test/game.py').read())
-touch(1200, 510); shot('mod-list'); time.sleep(5); shot('mod-list')
+touch(1232, 510); touch(1232, 510); time.sleep(4); shot('mod-list'); time.sleep(5); shot('mod-list')
 for i in range(3): sh('input keyevent 4'); time.sleep(4)
 shot('back')
 F = f'/sdcard/Android/data/{APP}/files/epic-client/mods.json'
@@ -9,7 +9,7 @@ if 'Controls' not in [t for t, _ in nodes()]: touch(1232, 30)
 tap('Mods'); time.sleep(3); shot('page')
 state = lambda: re.findall(r'"id":"(\w+)"[^}]*"on":(\w+)', sh(f'cat {F}'))
 before = state(); tap('Visual'); time.sleep(2); shot('page-visual')
-b = next(b for t, b in nodes() if t == 'Zoom'); sh(f'input tap 1250 {b[1] + 40}'); time.sleep(8); shot('page-switched')
+b = next(b for t, b in nodes() if t == 'Zoom'); sh(f'input tap 1390 {b[1] + 40}'); time.sleep(8); shot('page-switched')
 print('SWITCHED', set(state()) - set(before))
 sh('input touchscreen swipe 1400 900 1400 300 400'); time.sleep(3); shot('page-down')
 sh(f'am start -n {APP}/com.epicstudios.epicclient.EpicActivity -e page Mods'); time.sleep(8); shot('launcher-mods')

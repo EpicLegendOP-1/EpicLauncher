@@ -53,7 +53,7 @@ object EpicOwnMods {
 }
 
 internal class EpicOwnModsState(val items: List<EpicOwnMods.Item>) {
-    val categories = items.map { it.category }.distinct()
+    val categories = items.groupBy { it.category }.entries.sortedByDescending { it.value.size }.map { it.key }
     var category by mutableStateOf(categories.firstOrNull())
     val on = mutableStateMapOf<String, Boolean>().apply { items.forEach { put(it.id, it.on) } }
     val rows get() = items.filter { it.category == category }.chunked(2)
