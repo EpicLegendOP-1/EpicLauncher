@@ -30,9 +30,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { mc: "26.2", gpu: swangle_indirect, angle: 1, clicks: "1200,500 920,1009" }
-          - { mc: "26.2", gpu: lavapipe, angle: 1, clicks: "1200,500 920,1009" }
-          - { mc: "26.2", gpu: lavapipe, angle: 1, renderer: opengles_system_gles, clicks: "1200,500 920,1009" }
+          - { mc: "26.3", gpu: lavapipe, angle: 1, clicks: "1200,500 920,1009" }
+          - { mc: "26.4.1", gpu: lavapipe, angle: 1, clicks: "1200,500 920,1009" }
+          - { mc: "1.21.11", gpu: lavapipe, angle: 1, clicks: "1200,500 920,1009" }
     env:
       ANGLE: ${{ matrix.angle }}
       MC: ${{ matrix.mc }}
