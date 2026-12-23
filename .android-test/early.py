@@ -17,7 +17,7 @@ for i in range(60):
     time.sleep(6); t = sh(f'tail -c 200000 {LOG}')
     if re.search('Sound engine started|Starting up SoundSystem|OpenAL initialized', t): break
 time.sleep(30); shot('title')
-def touch(x, y, t=200, w=5): sh(f'input touchscreen swipe {x} {y} {x} {y} {t}'); time.sleep(w)
+def touch(x, y, t=60, w=5): sh(f'input touchscreen swipe {x} {y} {x} {y} {t}'); time.sleep(w)
 def creative():
     """How much the Game Mode button's word looks like "Creative" (small = the same)."""
     open('o.png', 'wb').write(adb('exec-out', 'screencap', '-p'))

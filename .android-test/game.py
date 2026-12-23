@@ -24,7 +24,7 @@ for i in range(60):  # until the title screen is on
 print(sh(f"grep -n -i -A30 'Loading [0-9]* mods' {log} | head -45")); print('old mod file:', sh(f'find /sdcard/Android/data/{APP}/files -name "epiclauncher-mod*"'))
 print(sh(f'ls -la /data/data/{APP}/files/epic-mod'))
 time.sleep(40); shot('title')
-def touch(x, y, t=200): sh(f'input touchscreen swipe {x} {y} {x} {y} {t}'); time.sleep(6)
+def touch(x, y, t=60): sh(f'input touchscreen swipe {x} {y} {x} {y} {t}'); time.sleep(6)
 for step in os.environ['CLICKS'].split():
     touch(*map(int, step.split(','))); shot('click-' + step)
 touch(*map(int, step.split(','))); time.sleep(60); shot('world')

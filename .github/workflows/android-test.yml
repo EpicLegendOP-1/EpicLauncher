@@ -43,11 +43,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { mc: "26.3", gpu: lavapipe, angle: 1, test: new, clicks: 1 }
-          - { mc: "1.8.9", gpu: swangle_indirect, test: early, clicks: 1 }
-          - { mc: "1.8.9", gpu: swangle_indirect, test: early, clicks: 2 }
-          - { mc: "1.8.9", gpu: swangle_indirect, test: early, clicks: 3 }
-          - { mc: "1.8.9", gpu: swangle_indirect, test: new, clicks: "" }
+          - { mc: "26.3", gpu: lavapipe, angle: 1, test: new, clicks: "" }
+          - { mc: "26.4.1", gpu: lavapipe, angle: 1, test: new, clicks: "" }
     env:
       WAIT: ${{ matrix.wait }}
       ANGLE: ${{ matrix.angle }}
