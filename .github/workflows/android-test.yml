@@ -36,6 +36,7 @@ jobs:
           cores: 4
           ram-size: 6144M
           disk-size: 12000M
+          enable-hw-keyboard: true
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
           script: bash .android-test/run.sh
       - uses: actions/upload-artifact@v4
