@@ -117,7 +117,7 @@ jobs:
             Download one of these:
             - **Epic-Client-Setup-${{ steps.v.outputs.version }}.exe**: Windows installer with Start Menu and desktop shortcuts (recommended)
             - **Epic-Client-${{ steps.v.outputs.version }}-amd64.deb**: Linux (Ubuntu, Debian, Mint)
-            - **Epic-Client-${{ steps.v.outputs.version }}.apk**: Android 8 and newer, 64-bit phones. Installs over the older version and keeps your instances. Source and licenses are in the android folder. Minecraft 26.4.1 needs a newer phone with good Vulkan support, and closes at the start on others
+            - **Epic-Client-${{ steps.v.outputs.version }}.apk**: Android 8 and newer, 64-bit phones. Installs over the older version and keeps your instances. Source and licenses are in the android folder. Minecraft 26.3 and 26.4.1 may still close at the start on phones
 
             If Windows shows "Windows protected your PC", click More info, then Run anyway. The app isn't code-signed.
 
