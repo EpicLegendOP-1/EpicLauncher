@@ -1,7 +1,8 @@
 #!/bin/bash
 adb root; sleep 3; adb wait-for-device
 adb logcat -G 16M; adb logcat -c
-adb install -r apk/*.apk || exit 1
+[ $TEST = release ] && cp apk/release/*.apk apk/
+adb install -r $(ls -t apk/*.apk | head -1) || exit 1
 python3 -u .android-test/$TEST.py
 adb logcat -d > shots/logcat.txt
 adb pull /sdcard/Android/data/com.epicstudios.epicclient/files shots/files >/dev/null 2>&1

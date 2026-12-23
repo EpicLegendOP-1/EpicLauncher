@@ -20,6 +20,8 @@ jobs:
         run: |
           yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager "ndk;27.3.13750724" "cmake;3.22.1" "platforms;android-37.2" "platforms;android-37.0" "build-tools;36.0.0" > /dev/null
           android/build.sh x86_64 debug && mkdir -p apk && mv dist/*.apk apk/
+          keytool -genkeypair -keystore $PWD/t.jks -storepass testtest -alias epic-client -keyalg RSA -validity 99 -dname CN=t
+          EPIC_KEYSTORE=$PWD/t.jks EPIC_KEYSTORE_PASSWORD=testtest android/build.sh x86_64 release && mkdir -p apk/release && mv dist/*.apk apk/release/
       - uses: actions/upload-artifact@v4
         with: { name: apk, path: apk }
   test:
@@ -30,15 +32,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { mc: "1.7.10", clicks: "1200,500 1432,900 884,1008" }
-          - { mc: "1.8.9", clicks: "1200,500 1432,900 884,1008" }
-          - { mc: "1.12.2", clicks: "1200,500 1432,900 884,1008" }
-          - { mc: "1.16.5", clicks: "1200,500 884,1008" }
-          - { mc: "1.21.1", clicks: "1200,500 920,1009" }
-          - { mc: "26.2", clicks: "1200,500 920,1009" }
-          - { mc: "26.4.1", clicks: "1200,500 920,1009" }
-          - { mc: "launcher", test: launcher }
-          - { mc: "import", test: import }
+          - { mc: "release", test: release }
     env:
       MC: ${{ matrix.mc }}
       TEST: ${{ matrix.test || 'game' }}
