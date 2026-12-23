@@ -93,7 +93,7 @@ public class EpicLauncherMod implements ClientModInitializer {
 		int w = Math.min(150, mc.font.width(label) + 16);
 		Button b = Button.builder(label, btn -> Platform.setScreen(new AccountScreen(screen)))
 			.bounds(6, 6, w, 20)
-			.tooltip(Tooltip.create(Component.literal("Switch account (Microsoft or offline)")))
+			.tooltip(Tooltip.create(Component.literal("Switch account (Microsoft or local)")))
 			.build();
 		Platform.addWidget(screen, b);
 	}

@@ -33,7 +33,7 @@ Art for old versions comes from `tools/make_legacy_art.py` (run after `make_art.
   passes the path to the game as `EPIC_BRIDGE_FILE`. Requests use `Authorization: Bearer <token>`:
   `GET /accounts`, `POST /accounts/microsoft`, `POST /accounts/offline {name}`, `POST /accounts/remove {id}`,
   `POST /accounts/use {id}` (returns `{name, uuid, accessToken, type}`). Replies are `{data}` or `{error}`.
-  Offline accounts can be added without a Microsoft account.
+  Local accounts can be added without a Microsoft account.
 
 ## Epic Client and Epic Rewind (1.8.9, 1.21.11 and 26.x)
 

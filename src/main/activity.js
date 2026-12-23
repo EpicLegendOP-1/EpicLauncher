@@ -1,7 +1,7 @@
 // Activity sharing for the Epic Studios control panel.
 // Always on since 1.3.12 (anti-cheat, Amir's decision). It starts once the player has seen the one-time notice
 // (settings.activityNoticeSeen); the same list is in Settings > Privacy.
-// Sends: the selected account's name/UUID/type, launcher version, OS, which instances are running,
+// Sends: the selected account's name/UUID/type (the server keeps the ones used before), launcher version, OS, which instances are running,
 // and each instance's name, game version, loader, play time and mod list. Nothing else
 // (no tokens, files, worlds, chat, IP-based tracking or hardware info).
 const crypto = require('crypto');
