@@ -38,6 +38,7 @@ fun EpicApp(ready: Boolean) {
     Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Box(Modifier.fillMaxSize()) {
             if (ready) Launcher()
+            if (ready && !intro) EpicSharing.Notice()
             AnimatedVisibility(intro, enter = EnterTransition.None, exit = fadeOut(tween(350)) + scaleOut(tween(350), targetScale = 1.08f)) {
                 EpicStartup(ready) { intro = false }
             }
@@ -78,7 +79,7 @@ private fun Launcher() {
         AlertDialog(
             onDismissRequest = { EpicWork.show(null) },
             confirmButton = { TextButton({ EpicWork.show(null) }) { Text("OK") } },
-            title = { Text("Something went wrong") },
+            title = { Text(if (it.startsWith("You are banned")) "Banned" else "Something went wrong") },
             text = { Text(it, Modifier.verticalScroll(rememberScrollState())) }
         )
     }

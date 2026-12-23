@@ -41,6 +41,7 @@ class EpicActivity : ComponentActivity() {
                 EpicMods.recommendedVersions(this@EpicActivity) // reads the jars once
             }
             ready = true
+            EpicSharing.start(this@EpicActivity, null)
             EpicDebug.run(this@EpicActivity, intent)
             EpicUpdates.check()
         }

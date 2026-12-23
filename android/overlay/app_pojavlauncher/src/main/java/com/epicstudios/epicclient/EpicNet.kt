@@ -30,6 +30,23 @@ internal object EpicNet {
     fun text(url: String): String = read(url) { _, input -> input.readBytes().decodeToString() }
     fun json(url: String): JSONObject = JSONObject(text(url))
     fun array(url: String): JSONArray = JSONArray(text(url))
+    /** Sends json and reads the json answer. */
+    fun post(url: String, body: JSONObject): JSONObject {
+        val connection = open(url)
+        try {
+            connection.connectTimeout = 10_000
+            connection.readTimeout = 10_000
+            connection.requestMethod = "POST"
+            connection.doOutput = true
+            connection.setRequestProperty("Content-Type", "application/json")
+            connection.outputStream.use { it.write(body.toString().toByteArray()) }
+            if (connection.responseCode !in 200..299) throw IOException("$url answered ${connection.responseCode}")
+            return JSONObject(connection.inputStream.use { it.readBytes().decodeToString() })
+        } finally {
+            connection.disconnect()
+        }
+    }
+
     fun bytes(url: String): ByteArray = read(url) { _, input -> input.readBytes() }
 
     /** Downloads into [target] only when everything arrived and the checksum is right. */

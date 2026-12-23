@@ -27,6 +27,7 @@ const epicClient = require('./client');
 const bridge = require('./bridge');
 const videoFolder = require('./video-folder');
 const activity = require('./activity');
+const currentServer = require('./current-server');
 let accountBridge = null;
 let updater = null;
 
@@ -87,7 +88,7 @@ app.whenReady().then(() => {
   accountBridge = bridge.start({ onChange: () => { send('accounts:changed'); activity.nudge(); } });
   updater = updaterMod.init((e) => { if (e.error) updating = false; send('update', e); });
   // Epic Studios control panel: only if the player said yes in the privacy notice
-  activity.init(getSettings().activityNoticeSeen === true, () => [...running].map(([id, r]) => ({ id, started: r.started })), (b) => send('ban', b));
+  activity.init(getSettings().activityNoticeSeen === true, () => [...running].map(([id, r]) => ({ id, started: r.started })), (b) => send('ban', b), noticeSeen);
 });
 app.on('window-all-closed', () => app.quit());
 
@@ -184,6 +185,8 @@ handle('accounts:remove', (id) => { const r = auth.remove(id); activity.nudge();
 handle('accounts:select', (id) => { const r = auth.select(id); activity.nudge(); return r; });
 
 // ---- launch
+/** Has the player seen the notice of 1.4.5 or newer (current server, logo next to names)? */
+const noticeSeen = () => getSettings().activityNotice >= 2;
 const RUNNING_FILE = path.join(P.root, 'running.json');
 let updating = false; // true only while the launcher restarts itself to install an update
 function saveRunning() {
@@ -191,6 +194,7 @@ function saveRunning() {
 }
 function gameLogger(id) {
   return (line) => {
+    currentServer.fromLog(id, line);
     const l = logs.get(id) || []; logs.set(id, l);
     l.push(line); if (l.length > 5000) l.splice(0, l.length - 5000);
     send('game:log', { id, line });
@@ -200,6 +204,7 @@ function gameExit(id, started) {
   return (code) => {
     ingame.release((running.get(id) || {}).mod);
     running.delete(id);
+    currentServer.clear(id);
     saveRunning();
     const played = Math.round((Date.now() - started) / 1000);
     try { const cur = instances.get(id); instances.update(id, { playTime: (cur.playTime || 0) + played }); } catch {}
@@ -262,7 +267,8 @@ handle('game:launch', async (id) => {
   prog('Starting Minecraft', 1, 1);
   logs.set(id, [`[Epic Client] Launching ${inst.name} (${inst.gameVersion} ${inst.loader}) as ${account.name}`, ...setupLog]);
   const started = Date.now();
-  const proc = startProcess(prepared, gameLogger(id), gameExit(id, started), { EPIC_BRIDGE_FILE: bridge.FILE, EPIC_TICKET: ticket.create() });
+  const serverFile = currentServer.start(id);
+  const proc = startProcess(prepared, gameLogger(id), gameExit(id, started), { EPIC_BRIDGE_FILE: bridge.FILE, EPIC_TICKET: ticket.create(), ...(noticeSeen() ? { EPIC_SERVER_FILE: serverFile } : {}) });
   running.set(id, { proc, started, mod });
   saveRunning();
   instances.update(id, { lastPlayed: Date.now() });
