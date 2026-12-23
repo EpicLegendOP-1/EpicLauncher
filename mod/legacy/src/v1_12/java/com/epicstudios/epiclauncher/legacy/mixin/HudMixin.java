@@ -9,6 +9,7 @@ import com.epicstudios.epiclauncher.client.rewind.Rewind;
 import com.epicstudios.epiclauncher.legacy.GfxImpl;
 import com.epicstudios.epiclauncher.legacy.LegacyGame;
 import com.epicstudios.epiclauncher.legacy.LegacyReplay;
+import com.epicstudios.epiclauncher.legacy.Speed;
 import com.mojang.blaze3d.platform.GlStateManager;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.font.TextRenderer;
@@ -39,9 +40,9 @@ public class HudMixin {
 		MinecraftClient mc = MinecraftClient.getInstance();
 		if (mc.options.debugEnabled || mc.options.hudHidden) return;
 		GlStateManager.clear(256); // the hotbar's items must not cover ours
-		GfxImpl g = new GfxImpl();
+		final GfxImpl g = new GfxImpl();
 		EpicClient.drawHud(g);
-		if (Style.WATERMARK.on() && !Rewind.playing() && !(mc.currentScreen instanceof ChatScreen)) Watermark.draw(g, 3, g.height() - 3, 0.85f);
+		if (Style.WATERMARK.on() && !Rewind.playing() && !(mc.currentScreen instanceof ChatScreen)) Speed.hud(1, () -> Watermark.draw(g, 3, g.height() - 3, 0.85f));
 		g.end();
 	}
 

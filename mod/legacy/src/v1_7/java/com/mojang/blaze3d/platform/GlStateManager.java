@@ -49,4 +49,9 @@ public final class GlStateManager {
 	public static void translate(float x, float y, float z) { GL11.glTranslatef(x, y, z); }
 
 	public static void scale(float x, float y, float z) { GL11.glScalef(x, y, z); }
+
+	/** Newer versions remember the colour and forget it here. */
+	public static void clearColor() {}
+
+	public static void depthMask(boolean on) { GL11.glDepthMask(on); }
 }

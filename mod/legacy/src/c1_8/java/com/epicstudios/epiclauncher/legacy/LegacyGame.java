@@ -459,6 +459,8 @@ public final class LegacyGame extends Game {
 
 	@Override public void smoothCamera(boolean on) { options().smoothCameraEnabled = on; }
 
+	@Override public void drawHud(Runnable draw) { Speed.hud(0, draw); }
+
 	@Override public void lowEndSettings() {
 		GameOptions o = options();
 		o.fancyGraphics = false;

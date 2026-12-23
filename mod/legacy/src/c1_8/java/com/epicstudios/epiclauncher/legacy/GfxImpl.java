@@ -54,6 +54,21 @@ public final class GfxImpl implements Gfx {
 		GlStateManager.color(1, 1, 1, 1);
 	}
 
+	/** The same state before and after a part of the HUD that is drawn from memory. */
+	static void rest() {
+		GlStateManager.enableTexture();
+		GlStateManager.bindTexture(0);
+		GlStateManager.disableLighting();
+		GlStateManager.disableDepthTest();
+		GlStateManager.depthMask(true);
+		GlStateManager.enableAlphaTest();
+		GlStateManager.enableBlend();
+		GlStateManager.blendFuncSeparate(770, 771, 1, 0);
+		GlStateManager.disableRescaleNormal();
+		GlStateManager.clearColor();
+		GlStateManager.color(1, 1, 1, 1);
+	}
+
 	@Override public void fill(int x0, int y0, int x1, int y1, int argb) {
 		if (argb >>> 24 != 0) gradient(x0, y0, x1, y1, argb, argb);
 	}

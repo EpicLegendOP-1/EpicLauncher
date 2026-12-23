@@ -141,6 +141,7 @@ public class DevTest implements ClientModInitializer {
 				}
 				break;
 			}
+			case "option": Game.I.option(a[1], Integer.parseInt(a[2])); break;
 			case "quit": mc.scheduleStop(); break;
 			default: return "unknown";
 		}

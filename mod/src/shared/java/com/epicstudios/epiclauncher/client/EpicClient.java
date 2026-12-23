@@ -92,11 +92,13 @@ public final class EpicClient {
 		Stats.frame();
 		if (Modules.WAYPOINTS.enabled()) Modules.WAYPOINTS.draw(g);
 		if (Modules.CROSSHAIR.enabled()) Modules.CROSSHAIR.draw(g);
-		boolean hidden = Modules.AUTO_HIDE.hidden();
-		for (Module m : Modules.ALL) {
-			if (!m.enabled()) continue;
-			if (m.hasOverlay()) m.overlay(g);
-			if ((!hidden || m == Modules.REWIND) && m instanceof HudModule) ((HudModule) m).render(g, false);
-		}
+		Game.I.drawHud(() -> {
+			boolean hidden = Modules.AUTO_HIDE.hidden();
+			for (Module m : Modules.ALL) {
+				if (!m.enabled()) continue;
+				if (m.hasOverlay()) m.overlay(g);
+				if ((!hidden || m == Modules.REWIND) && m instanceof HudModule) ((HudModule) m).render(g, false);
+			}
+		});
 	}
 }
