@@ -62,7 +62,7 @@ function init(send) {
   setInterval(check, 2 * 60 * 1000);
   const fail = (msg) => emit({ state: 'ready', version: last.version, error: msg });
 
-  // Windows: the standard Epic Launcher installer window (the same one as a fresh install) updates the
+  // Windows: the standard Epic Client installer window (the same one as a fresh install) updates the
   // launcher and opens it again. The custom PowerShell update window from 1.3.5-1.3.9 was removed:
   // it kept failing halfway on some PCs.
   const installWindows = () => {

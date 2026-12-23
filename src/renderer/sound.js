@@ -1,4 +1,4 @@
-/* Epic Launcher UI sounds: synthesized with WebAudio (no audio files needed). */
+/* Epic Client UI sounds: synthesized with WebAudio (no audio files needed). */
 (function () {
   let ctx = null;
   let master = null;

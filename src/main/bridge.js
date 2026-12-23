@@ -49,7 +49,7 @@ function start({ onChange = () => {} } = {}) {
     'POST /accounts/remove': async (b) => auth.remove(String(b.id || '')),
     'POST /accounts/use': async (b) => {
       const id = String(b.id || '');
-      if (!auth.publicList().accounts.some((a) => a.id === id)) throw new Error('That account is not in Epic Launcher any more.');
+      if (!auth.publicList().accounts.some((a) => a.id === id)) throw new Error('That account is not in Epic Client any more.');
       auth.select(id);
       const a = await auth.getLaunchAccount();
       return { name: a.name, uuid: a.uuid, accessToken: a.accessToken || '0', type: a.type };

@@ -1,6 +1,6 @@
 package com.epicstudios.epiclauncher;
 
-/** Epic Launcher colours (ARGB), taken from the launcher's styles.css. */
+/** Epic Client colours (ARGB), taken from the launcher's styles.css. */
 public final class Theme {
 	public static final int BG = 0xFF0F1115;
 	public static final int PANEL = 0xFF1B1E24;

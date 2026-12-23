@@ -1,4 +1,4 @@
-name: Build and release Epic Launcher
+name: Build and release Epic Client
 
 # Windows and Linux build side by side. The GitHub release (which the launcher's updater watches)
 # is published only in the last job, after both builds succeeded, with every file at once.
@@ -30,8 +30,8 @@ jobs:
         with:
           name: windows
           path: |
-            dist/Epic-Launcher-Setup-*.exe
-            dist/Epic-Launcher-*-portable.exe
+            dist/Epic-Client-Setup-*.exe
+            dist/Epic-Client-*-portable.exe
             dist/latest.yml
             dist/*.blockmap
 
@@ -73,7 +73,7 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v${{ steps.v.outputs.version }}
-          name: Epic Launcher ${{ steps.v.outputs.version }}
+          name: Epic Client ${{ steps.v.outputs.version }}
           make_latest: true
           body: |
             ## Massive update: Epic Client and Epic Rewind
@@ -84,12 +84,12 @@ jobs:
             - Fabric and Quilt, Minecraft 1.21.11 and 26.1 to 26.4
 
             Download one of these:
-            - **Epic-Launcher-Setup-${{ steps.v.outputs.version }}.exe**: Windows installer with Start Menu and desktop shortcuts (recommended)
-            - **Epic-Launcher-${{ steps.v.outputs.version }}-portable.exe**: a single Windows file you just double-click, with nothing to install
-            - **Epic-Launcher-${{ steps.v.outputs.version }}-amd64.deb**: Linux (Ubuntu, Debian, Mint)
+            - **Epic-Client-Setup-${{ steps.v.outputs.version }}.exe**: Windows installer with Start Menu and desktop shortcuts (recommended)
+            - **Epic-Client-${{ steps.v.outputs.version }}-portable.exe**: a single Windows file you just double-click, with nothing to install
+            - **Epic-Client-${{ steps.v.outputs.version }}-amd64.deb**: Linux (Ubuntu, Debian, Mint)
 
             If Windows shows "Windows protected your PC", click More info, then Run anyway. The app isn't code-signed.
 
-            Anti-cheat: Epic Launcher shares your Minecraft name, online status, what you play, your instances and their mods with the Epic Studios developer. No passwords, files or worlds. Full list in the launcher under Settings, Privacy.
+            Anti-cheat: Epic Client shares your Minecraft name, online status, what you play, your instances and their mods with the Epic Studios developer. No passwords, files or worlds. Full list in the launcher under Settings, Privacy.
           files: |
             out/*

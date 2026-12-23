@@ -1,4 +1,4 @@
-/* Epic Launcher renderer */
+/* Epic Client renderer */
 const api = window.epic;
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
@@ -173,7 +173,7 @@ function setupChrome() {
   $('#fwdBtn').innerHTML = ic('right');
   $('#backBtn').onclick = () => { if (S.back.length) { S.fwd.push(S.route); S.route = S.back.pop(); render(); } };
   $('#fwdBtn').onclick = () => { if (S.fwd.length) { S.back.push(S.route); S.route = S.fwd.pop(); render(); } };
-  const nav = { home: ['home', 'Home'], client: ['rocket', 'Epic Client'], discover: ['compass', 'Discover'], skins: ['shirt', 'Skins'], settings: ['gear', 'Settings'] };
+  const nav = { home: ['home', 'Home'], client: ['rocket', 'In-game mods'], discover: ['compass', 'Discover'], skins: ['shirt', 'Skins'], settings: ['gear', 'Settings'] };
   for (const b of $$('[data-nav]')) {
     const [i, t] = nav[b.dataset.nav];
     b.innerHTML = ic(i) + `<span class="lbl">${t}</span>`;
@@ -203,7 +203,7 @@ function renderCrumbs() {
   if (r.page === 'home') parts = [['Home']];
   if (r.page === 'settings') parts = [['Settings']];
   if (r.page === 'skins') parts = [['Skins']];
-  if (r.page === 'client') parts = [['Epic Client']];
+  if (r.page === 'client') parts = [['In-game mods']];
   if (r.page === 'instance' && inst) parts = [[inst.name]];
   if (r.page === 'discover') parts = inst ? [[inst.name, { page: 'instance', id: inst.id, tab: 'content' }], ['Discover content']] : [['Discover content']];
   $('#crumbs').innerHTML = parts.map((p, i) => (i ? `<span class="sep">${ic('right')}</span>` : '') +
@@ -236,7 +236,7 @@ function renderRight() {
       <div class="card run-item">${instIcon(i, 32)}<div style="flex:1;font-weight:700">${esc(i.name)}</div>
       <button class="iconbtn" data-logs="${i.id}" title="Logs">${ic('log')}</button><button class="iconbtn" data-stop="${i.id}" title="Stop">${ic('stop')}</button></div>`).join('')}</div>` : ''}
     ${U && ['ready', 'available', 'downloading', 'installing'].includes(U.state) ? `<div class="card update-card">
-      <b>${ic('sparkles')} Epic Launcher ${esc(U.version)} ${U.state === 'downloading' ? 'is downloading' : U.state === 'installing' ? 'is installing' : 'is ready'}</b>
+      <b>${ic('sparkles')} Epic Client ${esc(U.version)} ${U.state === 'downloading' ? 'is downloading' : U.state === 'installing' ? 'is installing' : 'is ready'}</b>
       ${U.state === 'downloading' ? `<div class="bar"><div style="width:${U.percent || 0}%"></div></div>`
         : U.state === 'installing' ? `<div class="muted small">Closing the launcher to install. It reopens by itself when done.</div><div class="bar indet"><div></div></div>`
         : U.state === 'ready' ? `${S.running.size ? '<div class="muted small">Minecraft keeps running while the launcher updates.</div>' : ''}<button class="btn sm play" id="updInstall">${ic('refresh')} Restart to update</button>`
@@ -275,7 +275,7 @@ function renderRight() {
   for (const b of $$('[data-rm]')) b.onclick = async (e) => {
     e.stopPropagation();
     if (!confirmBox) return;
-    if (await confirmBox('Remove this account from Epic Launcher?')) { S.accounts = await call('accounts:remove', b.dataset.rm); renderRight(); }
+    if (await confirmBox('Remove this account from Epic Client?')) { S.accounts = await call('accounts:remove', b.dataset.rm); renderRight(); }
   };
   for (const b of $$('[data-stop]')) b.onclick = () => call('game:stop', b.dataset.stop);
   for (const b of $$('[data-logs]')) b.onclick = () => go({ page: 'instance', id: b.dataset.logs, tab: 'logs' });
@@ -283,18 +283,18 @@ function renderRight() {
 
 // ---------- modal ----------
 // ---------- activity sharing (Epic Studios control panel) ----------
-const SHARE_LIST = `<div class="small"><b>What Epic Launcher sends</b>
+const SHARE_LIST = `<div class="small"><b>What Epic Client sends</b>
   <ul style="margin:6px 0 10px;padding-left:18px;line-height:1.7">
     <li>Your selected Minecraft name and UUID, and whether it is a Microsoft or offline account</li>
     <li>Whether the launcher is open, and which instance you are playing right now</li>
     <li>Your instances: name, Minecraft version, mod loader and play time</li>
     <li>The mods in each instance (name and version)</li>
-    <li>Your Epic Launcher version and operating system</li></ul>
+    <li>Your Epic Client version and operating system</li></ul>
   <b>Never sent:</b> passwords or sign-in tokens, your files, worlds, screenshots, chat or anything else on your PC.
-  Only the Epic Studios developer can see it. This is required to use Epic Launcher. If you don't agree, please uninstall Epic Launcher.</div>`;
+  Only the Epic Studios developer can see it. This is required to use Epic Client. If you don't agree, please uninstall Epic Client.</div>`;
 function privacyNotice() {
-  const m = modal(`<h3><span style="display:flex;align-items:center;gap:10px">${ic('shield')} Epic Launcher anti-cheat</span></h3>
-    <div>To help catch players who use hacked clients, Epic Launcher shares your activity with the Epic Studios developer.</div>
+  const m = modal(`<h3><span style="display:flex;align-items:center;gap:10px">${ic('shield')} Epic Client anti-cheat</span></h3>
+    <div>To help catch players who use hacked clients, Epic Client shares your activity with the Epic Studios developer.</div>
     <div class="card" style="padding:14px;margin-top:10px">${SHARE_LIST}</div>
     <div class="actions"><button class="btn primary" id="shareOk">OK</button></div>`);
   $('#modalRoot').onclick = null; // read it and press OK; clicking outside doesn't close it
@@ -649,7 +649,7 @@ async function pageHome() {
       <img src="icon.png" class="hero-logo" alt="">
       <div style="flex:1;min-width:0">
         <div class="hero-kicker">${greet}${acct ? ', ' + esc(acct.name) : ''}</div>
-        <div class="hero-title"><b>Epic</b> Launcher</div>
+        <div class="hero-title"><b>Epic</b> Client</div>
         <div class="muted">${S.instances.length} instance${S.instances.length === 1 ? '' : 's'} · ${S.running.size ? S.running.size + ' running' : 'ready to play'}</div>
       </div>
       <button class="btn primary" id="heroNew">${ic('plus')} New instance</button>
@@ -895,7 +895,7 @@ async function renderShotsTab(inst) {
   stagger(body);
 }
 
-function logClass(l) { return /\[Epic Launcher\]/.test(l) ? 'epic' : /ERROR|Exception|FATAL/.test(l) ? 'err' : /WARN/.test(l) ? 'warn' : ''; }
+function logClass(l) { return /\[Epic (Client|Launcher)\]/.test(l) ? 'epic' : /ERROR|Exception|FATAL/.test(l) ? 'err' : /WARN/.test(l) ? 'warn' : ''; }
 
 async function renderLogsTab(inst) {
   const body = $('#instBody');
@@ -922,7 +922,7 @@ async function renderInstSettings(inst) {
       <span class="muted small">Leave on the default unless you run big modpacks. Default: ${g.memory} MB.</span></label>
     <label class="switchrow" style="font-weight:400"><span>Use the default memory from launcher settings</span><input type="checkbox" id="isMemDef" style="width:auto" ${inst.memory ? '' : 'checked'}></label>
     <label>Extra Java arguments <input id="isJvm" placeholder="${esc(g.jvmArgs || 'e.g. -XX:+UseG1GC')}" value="${esc(inst.jvmArgs || '')}"></label>
-    <label>Custom Java path <input id="isJava" placeholder="Automatic (Epic Launcher downloads the right Java)" value="${esc(inst.javaPath || '')}"></label>
+    <label>Custom Java path <input id="isJava" placeholder="Automatic (Epic Client downloads the right Java)" value="${esc(inst.javaPath || '')}"></label>
     <div class="row"><label style="flex:1">Window width <input id="isW" type="number" value="${inst.width || ''}" placeholder="${g.width}"></label>
       <label style="flex:1">Window height <input id="isH" type="number" value="${inst.height || ''}" placeholder="${g.height}"></label></div>
     <div class="card" style="padding:14px"><div style="font-weight:700;margin-bottom:6px">Version</div>
@@ -1197,22 +1197,22 @@ async function pageSettings() {
     ${row('Open logs when the game crashes', '', tog('openLogsOnCrash', s.openLogsOnCrash !== false))}
     ${row('Add performance mods for me', 'Installs Sodium, Lithium, FerriteCore, ImmediatelyFast and EntityCulling once in every Epic Client instance (Fabric 1.21.11 and 26.1 or newer).', tog('perfMods', s.perfMods !== false))}`;
   if (sec === 'updates') body = `
-    ${row(`Epic Launcher ${esc(info.version)}`, S.update && S.update.state !== 'none' ? `Version ${esc(S.update.version)} is available.` : 'Updates are checked when the launcher starts.',
+    ${row(`Epic Client ${esc(info.version)}`, S.update && S.update.state !== 'none' ? `Version ${esc(S.update.version)} is available.` : 'Updates are checked when the launcher starts.',
       `<button class="btn sm" id="chkUpd">${ic('refresh')} Check now</button>`)}
     ${row('Release notes and downloads', 'All versions are on GitHub.', `<button class="btn sm" id="ghRel">${ic('github')} Open GitHub</button>`)}`;
   if (sec === 'privacy') body = `
-    ${row('Anti-cheat activity sharing', 'Epic Launcher shares your online status, what you play, your instances and their mods with the Epic Studios developer to help catch cheaters. It is always on.', `<span class="muted small" style="white-space:nowrap">Always on</span>`)}
+    ${row('Anti-cheat activity sharing', 'Epic Client shares your online status, what you play, your instances and their mods with the Epic Studios developer to help catch cheaters. It is always on.', `<span class="muted small" style="white-space:nowrap">Always on</span>`)}
     <div class="card" style="padding:16px;margin-top:12px">${SHARE_LIST}</div>`;
   if (sec === 'java') body = `
     ${row(`Default memory <span class="muted" id="memLbl">${s.memory} MB</span>`, `Your PC has ${Math.round((s.totalMem || 0) / 1024)} GB. 4096 MB suits most mod setups.`, `<input type="range" id="sMem" min="1024" max="${Math.max(4096, s.totalMem || 16384)}" step="256" value="${s.memory}" style="width:240px">`)}
     ${row('Extra Java arguments', '', `<input id="sJvm" value="${esc(s.jvmArgs)}" placeholder="-XX:+UseG1GC" style="width:260px">`)}
-    ${row('Custom Java path', 'Leave empty and Epic Launcher downloads the right Java automatically.', `<input id="sJava" value="${esc(s.javaPath)}" placeholder="Automatic" style="width:260px">`)}`;
+    ${row('Custom Java path', 'Leave empty and Epic Client downloads the right Java automatically.', `<input id="sJava" value="${esc(s.javaPath)}" placeholder="Automatic" style="width:260px">`)}`;
   if (sec === 'window') body = `
     ${row('Width', '', `<input id="sW" type="number" value="${s.width}" style="width:120px">`)}
     ${row('Height', '', `<input id="sH" type="number" value="${s.height}" style="width:120px">`)}`;
   if (sec === 'about') body = `
     <div class="card" style="padding:20px;display:flex;gap:16px;align-items:center"><img src="icon.png" style="width:72px;height:72px" alt="">
-      <div><div style="font-family:var(--font-head);font-size:22px;font-weight:800">Epic Launcher ${esc(info.version)}</div>
+      <div><div style="font-family:var(--font-head);font-size:22px;font-weight:800">Epic Client ${esc(info.version)}</div>
       <div class="muted">Mods and packs from Modrinth. Not affiliated with Mojang or Microsoft.</div></div></div>
     ${row('Data folder', esc(info.dataDir), `<button class="btn sm" id="sData">${ic('folder')} Open</button>`)}`;
 
@@ -1447,8 +1447,8 @@ async function pageSkins() {
   const selX = saved.find((k) => k.id === st.sel);
   if (selX) showSkin(selX.data, selX.variant);
 
-  // Default skins: Steve, Alex and the Epic Launcher skin
-  const DEFS = [['epic', 'Epic Launcher', 'classic'], ['steve', 'Steve', 'classic'], ['alex', 'Alex', 'slim']];
+  // Default skins: Steve, Alex and the Epic Client skin
+  const DEFS = [['epic', 'Epic Client', 'classic'], ['steve', 'Steve', 'classic'], ['alex', 'Alex', 'slim']];
   const defData = {};
   $('#defSkins').innerHTML = `<div class="sec-title">${ic('user')} Default skins</div>
     <div class="skin-grid">${DEFS.map(([k, n, v]) => `<div class="card skin-card" data-def="${k}"><img class="prev" data-defprev="${k}" alt="">
@@ -1489,7 +1489,7 @@ async function pageSkins() {
   const capes = await epicCapes();
   const eq = S.settings.epicCape || null;
   $('#epicCapes').innerHTML = `<div class="sec-title">${ic('sparkles')} Epic Capes <span class="chip" style="color:var(--green);border-color:rgba(34,197,94,.4)">FREE</span></div>
-    <div class="muted small" style="margin:-4px 0 10px">Free capes made for Epic Launcher players. Click one to preview it, then Equip it.</div>
+    <div class="muted small" style="margin:-4px 0 10px">Free capes made for Epic Client players. Click one to preview it, then Equip it.</div>
     <div class="cape-row">
       <div class="cape ecape ${!eq ? 'sel' : ''}" data-ecape="">None</div>
       ${capes.map((c) => `<div class="cape ecape ${eq === c.id ? 'sel' : ''}" data-ecape="${c.id}" title="${esc(c.name)}"
@@ -1752,7 +1752,7 @@ document.addEventListener('drop', async (e) => {
 
 api.onUpdate((u) => { S.update = u; renderRight(); updateScreen(u); if (u.error) toast(`Update failed: ${u.error}`, 'err'); else if (u.state === 'ready') toast(`Update ${u.version} downloaded. Restart to install.`, 'ok'); });
 
-// ---- full-screen "Updating Epic Launcher" screen (1.3.5)
+// ---- full-screen "Updating Epic Client" screen (1.3.5)
 let updTimer = null;
 function updateScreen(u) {
   let el = $('#updScreen');
@@ -1766,7 +1766,7 @@ function updateScreen(u) {
     el = document.createElement('div');
     el.id = 'updScreen';
     el.innerHTML = `<div class="sp-glow"></div><img src="icon.png" class="sp-logo" alt="">
-      <div class="sp-title">Updating <b>Epic</b> Launcher</div>
+      <div class="sp-title">Updating <b>Epic</b> Client</div>
       <div class="upd-ver">to version ${esc(u.version || '')}</div>
       <div class="upd-steps"><span class="done" data-s="dl">✓ Downloaded</span><span data-s="install">Installing</span><span data-s="restart">Restarting</span></div>
       <div class="sp-bar"><div id="updBar"></div></div>
@@ -1791,9 +1791,9 @@ function updateScreen(u) {
     sp.className = i < cur ? 'done' : i === cur ? 'now' : '';
     if (i < cur && !sp.textContent.startsWith('✓')) sp.textContent = '✓ ' + sp.textContent;
   });
-  $('#updStatus').textContent = step === 'restart' ? 'Installed! Restarting Epic Launcher…'
+  $('#updStatus').textContent = step === 'restart' ? 'Installed! Restarting Epic Client…'
     : linux ? 'Installing the update. Enter your password if your computer asks for it.'
-    : 'The launcher closes now and the Windows installer updates it. Epic Launcher opens again by itself when it is done.';
+    : 'The launcher closes now and the Windows installer updates it. Epic Client opens again by itself when it is done.';
 }
 
 /** After the launcher reopens on a new version, celebrate it once. */
@@ -1807,7 +1807,7 @@ async function showUpdatedNote() {
     const item = (S.news || []).find((n) => n.source === 'epic' && n.tag === 'v' + info.version);
     const el = document.createElement('div');
     el.id = 'updDone';
-    el.innerHTML = `<div class="card upd-done-card"><img src="icon.png" alt=""><div><b>Updated to Epic Launcher ${esc(info.version)}</b>
+    el.innerHTML = `<div class="card upd-done-card"><img src="icon.png" alt=""><div><b>Updated to Epic Client ${esc(info.version)}</b>
       <div class="muted small">${esc(item ? item.title + '. ' + item.text : 'You are on the newest version.')}</div></div>
       <button class="iconbtn" title="Close">✕</button></div>`;
     document.body.appendChild(el);
@@ -1822,12 +1822,12 @@ async function showUpdatedNote() {
 function massiveModal() {
   sfx.play('success');
   const { el, close } = modal(`<div class="mm"><img src="img/client-menu.jpg" alt="">
-    <span class="mega-tag">Epic Launcher 1.4.0 · Massive update</span><h3>Meet Epic Client</h3>
+    <span class="mega-tag">Epic Client 1.4.0 · Massive update</span><h3>Meet Epic Client</h3>
     <ul><li><b>50 mods in one menu.</b> Press Right Shift in the game: FPS, ping, keystrokes, freelook, zoom, low fire, low shield and more.</li>
       <li><b>Epic Rewind.</b> Record your gameplay, move the camera anywhere afterwards and export an MP4. Its editor is on Minecraft's main menu.</li>
       <li><b>More FPS.</b> Free performance mods are added for you. Switch this off in Settings, Behavior.</li></ul>
     <div class="muted small">For Fabric on Minecraft 1.21.11 and 26.1 to 26.4.</div>
-    <div class="actions"><button class="btn" data-x>Later</button><button class="btn primary" data-go>${ic('rocket')} Open Epic Client</button></div></div>`);
+    <div class="actions"><button class="btn" data-x>Later</button><button class="btn primary" data-go>${ic('rocket')} See the mods</button></div></div>`);
   $('[data-x]', el).onclick = close;
   $('[data-go]', el).onclick = () => { close(); go({ page: 'client' }); };
 }
@@ -1844,7 +1844,7 @@ function splash(pct, text) {
   setupChrome();
   splash(35, 'Signing you in…');
   try { S.accounts = await api.call('accounts:list'); } catch {}
-  // accounts can also change from inside Minecraft (Epic Launcher's in-game account switcher)
+  // accounts can also change from inside Minecraft (Epic Client's in-game account switcher)
   if (api.onAccounts) api.onAccounts(async () => { try { S.accounts = await api.call('accounts:list'); renderRight(); } catch {} });
   try { (await api.call('game:running')).forEach((id) => S.running.add(id)); } catch {}
   splash(60, 'Loading your instances…');

@@ -4,6 +4,12 @@ protocol.registerSchemesAsPrivileged([{ scheme: 'epic-file', privileges: { stand
 const path = require('path');
 const fs = require('fs');
 
+// Epic Client was called Epic Launcher until 1.4.0. Electron finds its own files, the lock that stops a
+// second copy and the key that decrypts saved Microsoft sign-ins by the app's name, so it keeps the old
+// name internally. Changing it signs every player out.
+app.setName('Epic Launcher');
+app.setPath('userData', path.join(app.getPath('appData'), 'Epic Launcher'));
+
 if (!app.requestSingleInstanceLock()) { app.quit(); process.exit(0); }
 
 const { P, readJson, writeJson } = require('./paths');
@@ -45,7 +51,7 @@ function createWindow() {
   Menu.setApplicationMenu(null);
   win = new BrowserWindow({
     width: 1280, height: 800, minWidth: 980, minHeight: 620,
-    title: 'Epic Launcher', backgroundColor: '#111317', show: false,
+    title: 'Epic Client', backgroundColor: '#111317', show: false,
     icon: path.join(__dirname, '..', 'renderer', 'icon.png'),
     titleBarStyle: 'hidden',
     titleBarOverlay: { color: '#15171c', symbolColor: '#e8eaed', height: 48 },
@@ -75,7 +81,7 @@ app.whenReady().then(() => {
   });
   reattachGames();
   createWindow();
-  // lets the in-game account switcher (Epic Launcher mod) use the launcher's accounts
+  // lets the in-game account switcher (Epic Client mod) use the launcher's accounts
   accountBridge = bridge.start({ onChange: () => { send('accounts:changed'); activity.nudge(); } });
   updater = updaterMod.init((e) => { if (e.error) updating = false; send('update', e); });
   // Epic Studios control panel: only if the player said yes in the privacy notice
@@ -184,7 +190,7 @@ function gameExit(id, started) {
     saveRunning();
     const played = Math.round((Date.now() - started) / 1000);
     try { const cur = instances.get(id); instances.update(id, { playTime: (cur.playTime || 0) + played }); } catch {}
-    send('game:log', { id, line: code == null ? '[Epic Launcher] Game closed' : `[Epic Launcher] Game exited with code ${code}` });
+    send('game:log', { id, line: code == null ? '[Epic Client] Game closed' : `[Epic Client] Game exited with code ${code}` });
     send('game:state', { id, running: false, code });
     activity.nudge();
     if (win && (!win.isVisible() || win.isMinimized())) { win.show(); win.restore(); }
@@ -196,7 +202,7 @@ function reattachGames() {
   try { list = readJson(RUNNING_FILE, []) || []; } catch {}
   for (const g of list) {
     if (!g || !g.id || running.has(g.id) || !isJava(g.pid)) continue;
-    logs.set(g.id, ['[Epic Launcher] Reconnected to the running game after the launcher update']);
+    logs.set(g.id, ['[Epic Client] Reconnected to the running game after the launcher update']);
     const proc = attachProcess({ pid: g.pid, logFile: g.logFile }, gameLogger(g.id), gameExit(g.id, g.started || Date.now()));
     running.set(g.id, { proc, started: g.started || Date.now() });
   }
@@ -235,7 +241,7 @@ handle('game:launch', async (id) => {
   }
   const prepared = await prepareLaunch(inst, account, settings, prog);
   prog('Starting Minecraft', 1, 1);
-  logs.set(id, [`[Epic Launcher] Launching ${inst.name} (${inst.gameVersion} ${inst.loader}) as ${account.name}`, ...setupLog]);
+  logs.set(id, [`[Epic Client] Launching ${inst.name} (${inst.gameVersion} ${inst.loader}) as ${account.name}`, ...setupLog]);
   const started = Date.now();
   const proc = startProcess(prepared, gameLogger(id), gameExit(id, started), { EPIC_BRIDGE_FILE: bridge.FILE });
   running.set(id, { proc, started });

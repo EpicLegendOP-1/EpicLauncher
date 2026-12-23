@@ -1,9 +1,9 @@
-# Epic Launcher
+# Epic Client
 
 A Minecraft: Java Edition launcher for Windows with instances and Modrinth mods.
 
 ## Download
-Get the latest `Epic-Launcher-*-portable.exe` from the [Releases page](../../releases/latest). There's nothing to install: double-click it to run.
+Get the latest `Epic-Client-*-portable.exe` from the [Releases page](../../releases/latest). There's nothing to install: double-click it to run.
 If Windows shows "Windows protected your PC", click **More info**, then **Run anyway** (the app isn't code-signed).
 
 ## Features
@@ -30,4 +30,4 @@ Not affiliated with Mojang or Microsoft.
 
 ## Activity sharing (anti-cheat)
 
-Since 1.3.12 every Epic Launcher shares the player's activity with the Epic Studios developer for anti-cheat (always on). Players are told in a one-time notice, and the full list is in Settings > Privacy.
+Since 1.3.12 every Epic Client shares the player's activity with the Epic Studios developer for anti-cheat (always on). Players are told in a one-time notice, and the full list is in Settings > Privacy.

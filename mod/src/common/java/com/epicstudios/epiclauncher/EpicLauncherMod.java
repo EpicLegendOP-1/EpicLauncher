@@ -19,7 +19,7 @@ import org.slf4j.LoggerFactory;
 
 public class EpicLauncherMod implements ClientModInitializer {
 	public static final String ID = "epiclauncher";
-	public static final Logger LOG = LoggerFactory.getLogger("Epic Launcher");
+	public static final Logger LOG = LoggerFactory.getLogger("Epic Client");
 
 	@Override
 	public void onInitializeClient() {
@@ -40,7 +40,7 @@ public class EpicLauncherMod implements ClientModInitializer {
 				addAccountButton(mc, screen);
 			}
 		});
-		LOG.info("Epic Launcher in-game UI loaded");
+		LOG.info("Epic Client in-game UI loaded");
 	}
 
 	private static void addAccountButton(Minecraft mc, Screen screen) {
