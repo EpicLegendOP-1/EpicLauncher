@@ -35,7 +35,10 @@ internal fun EpicActivity.play(instance: EpicInstance) {
         return
     }
     EpicSound.play(EpicSound.Sound.Launch)
-    EpicWork.run(scope, "Starting ${instance.name}", starting = true) { EpicGame.launch(this, instance) { text, progress -> EpicWork.status(text, progress) } }
+    EpicWork.run(scope, "Starting ${instance.name}", starting = true) {
+        EpicSharing.checkBan(this)
+        EpicGame.launch(this, instance) { text, progress -> EpicWork.status(text, progress) }
+    }
 }
 
 @Composable

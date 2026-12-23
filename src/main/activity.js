@@ -1,7 +1,9 @@
 // Activity sharing for the Epic Studios control panel.
 // Always on since 1.3.12 (anti-cheat, Amir's decision). It starts once the player has seen the one-time notice
-// (settings.activityNoticeSeen); the same list is in Settings > Privacy.
-// Sends: the selected account's name/UUID/type (the server keeps the ones used before), launcher version, OS, which instances are running,
+// (settings.activityNoticeSeen); the same list is in Settings > Privacy. The notice was extended in 1.4.5: what it
+// added (the current server) is only sent after settings.activityNotice reaches 2.
+// Sends: the selected account's name/UUID/type (the server keeps the ones used before), launcher version, OS, which instances are running
+// and which server each is on right now (public addresses only; the server forgets them after minutes),
 // and each instance's name, game version, loader, play time and mod list. Nothing else
 // (no tokens, files, worlds, chat, IP-based tracking or hardware info).
 const crypto = require('crypto');
@@ -12,14 +14,19 @@ const { app, net } = require('electron');
 const { P, readJson, writeJson } = require('./paths');
 const instances = require('./instances');
 const auth = require('./auth');
+const currentServer = require('./current-server');
 
 const API = process.env.EPIC_ACTIVITY_API || 'https://epicstudios.vercel.app/api/launcher/report';
 const FILE = path.join(P.root, 'activity.json');
 const HEARTBEAT_MS = 60 * 1000;
+const SERVER_CHECK_MS = 5 * 1000;
 const FULL_SYNC_MS = 30 * 60 * 1000;
 
 let timer = null;
+let serverTimer = null;
+let lastServers = '';
 let getRunning = () => [];
+let mayShareServer = () => false;
 let lastFingerprint = null;
 let lastFull = 0;
 let onBan = () => {};
@@ -70,14 +77,14 @@ async function post(body) {
 
 async function report({ offline = false, forceFull = false } = {}) {
   const { installId, secret } = identity();
-  const body = { installId, secret, launcherVersion: app.getVersion(), os: osLabel(), account: account(), offline };
+  const body = { installId, secret, launcherVersion: app.getVersion(), os: osLabel(), device: 'pc', account: account(), offline };
   if (!offline) {
     let list = [];
     try { list = instances.list(); } catch {}
     const byId = new Map(list.map((i) => [i.id, i]));
     body.playing = getRunning().map(({ id: iid, started }) => {
       const i = byId.get(iid);
-      return i ? { instance: i.name, gameVersion: i.gameVersion, loader: i.loader, since: started } : null;
+      return i ? { instance: i.name, gameVersion: i.gameVersion, loader: i.loader, since: started, server: mayShareServer() ? currentServer.get(iid) : null } : null;
     }).filter(Boolean);
     const fp = fingerprint(list);
     if (forceFull || fp !== lastFingerprint || Date.now() - lastFull > FULL_SYNC_MS) {
@@ -117,13 +124,24 @@ function configure(enabled) {
     lastFingerprint = null;
     safeReport({ forceFull: true });
     timer = setInterval(() => safeReport(), HEARTBEAT_MS);
+    serverTimer = setInterval(checkServers, SERVER_CHECK_MS);
   } else if (!enabled && timer) {
     clearInterval(timer);
+    clearInterval(serverTimer);
     timer = null;
   }
 }
 
-function init(enabled, runningGetter, banListener) {
+/** Tells the panel soon after a player joins or leaves a server, instead of at the next minute. */
+function checkServers() {
+  const now = mayShareServer() ? JSON.stringify(getRunning().map(({ id }) => [id, currentServer.get(id)])) : '';
+  if (now === lastServers) return;
+  lastServers = now;
+  safeReport();
+}
+
+function init(enabled, runningGetter, banListener, serverAllowed) {
+  mayShareServer = serverAllowed;
   onBan = banListener;
   getRunning = runningGetter;
   configure(enabled);
@@ -133,6 +151,6 @@ function init(enabled, runningGetter, banListener) {
 function nudge() { if (timer) safeReport(); }
 
 /** Launcher is closing: mark the player offline (best effort, short timeout). */
-function goingOffline() { if (timer) { clearInterval(timer); timer = null; return report({ offline: true }).catch(() => {}); } return Promise.resolve(); }
+function goingOffline() { if (timer) { clearInterval(timer); clearInterval(serverTimer); timer = null; return report({ offline: true }).catch(() => {}); } return Promise.resolve(); }
 
 module.exports = { init, configure, nudge, goingOffline, banned, checkBan };

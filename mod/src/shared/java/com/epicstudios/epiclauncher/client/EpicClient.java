@@ -34,6 +34,7 @@ public final class EpicClient {
 		if (++saveTimer >= 20) {
 			saveTimer = 0;
 			AppMods.update();
+			ServerFile.update();
 			ClientConfig.saveIfChanged();
 		}
 		if (Game.I.inWorld()) Game.I.glint(Modules.GLINT); // also when it is off, and in replays with their own mods

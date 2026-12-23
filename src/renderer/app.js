@@ -305,12 +305,15 @@ const SHARE_LIST = `<div class="small"><b>What Epic Client sends</b>
   <ul style="margin:6px 0 10px;padding-left:18px;line-height:1.7">
     <li>The Minecraft name and UUID of the account you have selected, and whether it is a Microsoft or local account. Accounts you used before stay on the list</li>
     <li>Whether the launcher is open, and which instance you are playing right now</li>
+    <li>The address of the server you are on right now. It is deleted a few minutes after you stop playing, and no list of your servers is kept. Singleplayer and LAN worlds are shared only as "singleplayer" or "LAN"</li>
     <li>Your instances: name, Minecraft version, mod loader and play time</li>
     <li>The mods in each instance (name and version)</li>
     <li>Your Epic Client version and operating system</li></ul>
   <div style="margin-bottom:10px">Epic Studios can ban players who break the rules. A banned player can't start Minecraft from Epic Client.</div>
+  <div style="margin-bottom:10px"><b>Epic Client logo:</b> while you play, your player ID is shared so other Epic Client players see the Epic Client logo next to your name.
+  The IDs of the players on your server are checked for the same reason and are not kept. You can turn this off with the Epic Logo mod (Right Shift).</div>
   <b>Never sent:</b> passwords or sign-in tokens, your files, worlds, screenshots, chat or anything else on your PC.
-  Only the Epic Studios developer can see it. This is required to use Epic Client. If you don't agree, please uninstall Epic Client.</div>`;
+  Only the Epic Studios developer can see this list. Other Epic Client players can only see that you use Epic Client. Sharing is required to use Epic Client. If you don't agree, please uninstall Epic Client.</div>`;
 function banNotice(ban) {
   if (!ban) return toast('Your Epic Client ban was lifted. You can play again.', 'ok');
   modal(`<h3><span style="display:flex;align-items:center;gap:10px">${ic('shield')} You are banned from Epic Client</span></h3>
@@ -318,13 +321,15 @@ function banNotice(ban) {
     <div style="margin-top:10px">You can't start Minecraft from Epic Client while you are banned. If you think this is a mistake, contact Epic Studios.</div>
     <div class="actions"><button class="btn primary" data-close>OK</button></div>`);
 }
-function privacyNotice() {
-  const m = modal(`<h3><span style="display:flex;align-items:center;gap:10px">${ic('shield')} Epic Client anti-cheat</span></h3>
-    <div>To help catch players who use hacked clients, Epic Client shares your activity with the Epic Studios developer.</div>
+const NOTICE = 2; // goes up when Epic Client sends something new; main.js and the game wait for it
+function privacyNotice(then = () => {}) {
+  const again = S.settings.activityNoticeSeen;
+  const m = modal(`<h3><span style="display:flex;align-items:center;gap:10px">${ic('shield')} ${again ? 'What Epic Client shares has changed' : 'Epic Client anti-cheat'}</span></h3>
+    <div>${again ? '<b>New:</b> the server you are playing on, and the Epic Client logo next to your name. Here is the full list.' : 'To help catch players who use hacked clients, Epic Client shares your activity with the Epic Studios developer.'}</div>
     <div class="card" style="padding:14px;margin-top:10px">${SHARE_LIST}</div>
     <div class="actions"><button class="btn primary" id="shareOk">OK</button></div>`);
   $('#modalRoot').onclick = null; // read it and press OK; clicking outside doesn't close it
-  $('#shareOk', m.el).onclick = () => { m.close(); saveSetting({ activityNoticeSeen: true }); };
+  $('#shareOk', m.el).onclick = () => { m.close(); saveSetting({ activityNoticeSeen: true, activityNotice: NOTICE }); then(); };
 }
 function modal(html, { wide = false } = {}) {
   const root = $('#modalRoot');
@@ -1289,7 +1294,7 @@ async function pageSettings() {
       `<button class="btn sm" id="chkUpd">${ic('refresh')} Check now</button>`)}
     ${row('Release notes and downloads', 'All versions are on GitHub.', `<button class="btn sm" id="ghRel">${ic('github')} Open GitHub</button>`)}`;
   if (sec === 'privacy') body = `
-    ${row('Anti-cheat activity sharing', 'Epic Client shares your online status, what you play, your instances and their mods with the Epic Studios developer to help catch cheaters. It is always on.', `<span class="muted small" style="white-space:nowrap">Always on</span>`)}
+    ${row('Anti-cheat activity sharing', 'Epic Client shares your online status, what you play and on which server, your instances and their mods with the Epic Studios developer to help catch cheaters. It is always on.', `<span class="muted small" style="white-space:nowrap">Always on</span>`)}
     <div class="card" style="padding:16px;margin-top:12px">${SHARE_LIST}</div>`;
   if (sec === 'java') body = `
     ${row(`Default memory <span class="muted" id="memLbl">${s.memory} MB</span>`, `Your PC has ${Math.round((s.totalMem || 0) / 1024)} GB. 4096 MB suits most mod setups.`, `<input type="range" id="sMem" min="1024" max="${Math.max(4096, s.totalMem || 16384)}" step="256" value="${s.memory}" style="width:240px">`)}
@@ -1915,18 +1920,16 @@ async function showUpdatedNote() {
   } catch {}
 }
 
-/** The 1.4.2 "what's new" window, shown once after updating to it. */
+/** The "what's new" window of this version, shown once after updating to it. */
 function newsModal() {
   sfx.play('success');
-  const { el, close } = modal(`<div class="mm"><img src="img/client-rewind.jpg" alt="">
+  const { el, close } = modal(`<div class="mm"><img src="img/client-rewind.jpg" alt="" style="height:225px;object-fit:cover">
     <span class="mega-tag">1.4.5 · New update</span><h3>FPS Leap</h3>
-    <ul><li><b>FPS Upscaler.</b> Draws the world smaller and makes it sharp again. Helps most with shader packs. For 26.2, 26.3 and 26.4.1; turn it on in the Epic Client menu.</li>
+    <ul><li><b>FPS Upscaler.</b> Draws the world smaller and makes it sharp again. Helps most with shader packs. For 26.2 and newer.</li>
       <li><b>Three more new mods.</b> Motion Blur, Shield Fix (1.12.2 and newer) and Enchantment Glint.</li>
       <li><b>Epic Logo.</b> See who else uses Epic Client: the logo is next to their name, and next to yours for them.</li>
-      <li><b>Easier HUD.</b> Click an item for its Settings and Delete buttons, or double-click it for its settings.</li>
-      <li><b>More scoreboard options.</b> Size, position, colors, a border and more.</li>
-      <li><b>Epic Rewind shows your real FPS.</b> And a recording that can't be played no longer closes the game.</li>
-      <li><b>Clear a key.</b> Right-click it in the Epic Client menu.</li></ul>
+      <li><b>Easier HUD.</b> Click an item for its Settings and Delete buttons. The scoreboard has more options too.</li>
+      <li><b>Epic Rewind shows your real FPS.</b> And a recording that can't be played no longer closes the game.</li></ul>
     <div class="muted small">For Minecraft 1.7.10, 1.8.9, 1.12.2, 1.16.5, 1.21.1, 1.21.11 and 26.1 to 26.4.</div>
     <div class="actions"><button class="btn" data-x>Later</button><button class="btn primary" data-go>${ic('rocket')} See the mods</button></div></div>`);
   $('[data-x]', el).onclick = close;
@@ -1961,8 +1964,9 @@ function splash(pct, text) {
     sp.classList.add('out');
     sfx.play('success');
     setTimeout(() => sp.remove(), 700);
-    showUpdatedNote();
-    if (!S.settings.activityNoticeSeen) setTimeout(privacyNotice, 900);
+    // the notice comes first: both are windows, and the second one would replace the first
+    if (S.settings.activityNotice >= NOTICE) showUpdatedNote();
+    else setTimeout(() => privacyNotice(showUpdatedNote), 900);
     api.onBan(banNotice);
     api.call('ban:get').then((b) => { if (b) banNotice(b); });
   }, Math.max(350, 1400 - (Date.now() - t0)));
