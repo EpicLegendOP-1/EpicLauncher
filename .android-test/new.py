@@ -26,6 +26,7 @@ def creative():
     ref = Image.open(f".android-test/ref/{'old' if OLD else 'new'}.png").point(lambda v: 255 * (v > 190))
     d = ImageStat.Stat(ImageChops.difference(now, ref)).mean[0]; print('MODE', round(d, 1), flush=True); return d
 touch(1200, 500, w=8)
+if os.environ.get('CLICKS'): touch(1200, 500, w=8)
 if OLD: touch(1432, 900, w=8)
 for i in range(12):
     if creative() < 25: break
