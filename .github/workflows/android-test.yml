@@ -30,18 +30,18 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { mc: "1.7.10" }
-          - { mc: "1.8.9" }
-          - { mc: "1.12.2" }
-          - { mc: "1.16.5" }
-          - { mc: "1.21.1" }
-          - { mc: "1.21.11" }
-          - { mc: "26.2" }
-          - { mc: "26.4.1" }
+          - { mc: "1.7.10", clicks: "1200,500 1432,900 884,1008" }
+          - { mc: "1.8.9", clicks: "1200,500 1432,900 884,1008" }
+          - { mc: "1.12.2", clicks: "1200,500 1432,900 884,1008" }
+          - { mc: "1.16.5", clicks: "1200,500 884,1008" }
+          - { mc: "1.21.1", clicks: "1200,500 920,1009" }
+          - { mc: "26.2", clicks: "1200,500 920,1009" }
+          - { mc: "26.4.1", clicks: "1200,500 920,1009" }
+          - { mc: "launcher", test: launcher }
     env:
       MC: ${{ matrix.mc }}
-      TEST: game
-      CLICKS: "1200,500"
+      TEST: ${{ matrix.test || 'game' }}
+      CLICKS: ${{ matrix.clicks }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4

@@ -2,20 +2,28 @@ package com.epicstudios.epicclient
 
 import android.app.Activity
 import android.content.Context
+import android.database.sqlite.SQLiteDatabase
 import android.util.Log
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.withContext
+import com.kdt.mcgui.ProgressLayout
+import net.kdt.pojavlaunch.JMinecraftVersionList
 import net.kdt.pojavlaunch.PojavProfile
-import net.kdt.pojavlaunch.R
 import net.kdt.pojavlaunch.Tools
+import net.kdt.pojavlaunch.authenticator.microsoft.MicrosoftBackgroundLogin
+import net.kdt.pojavlaunch.authenticator.microsoft.PresentedException
 import net.kdt.pojavlaunch.extra.ExtraConstants
 import net.kdt.pojavlaunch.extra.ExtraCore
+import net.kdt.pojavlaunch.fragments.NeoForgeInstallFragment
 import net.kdt.pojavlaunch.lifecycle.ContextAwareDoneListener
-import net.kdt.pojavlaunch.multirt.MultiRTUtils
+import net.kdt.pojavlaunch.modloaders.ForgeUtils
+import net.kdt.pojavlaunch.modloaders.modpacks.api.ModLoader
 import net.kdt.pojavlaunch.prefs.LauncherPreferences
+import net.kdt.pojavlaunch.progresskeeper.ProgressKeeper
+import net.kdt.pojavlaunch.progresskeeper.ProgressListener
 import net.kdt.pojavlaunch.tasks.AsyncMinecraftDownloader
 import net.kdt.pojavlaunch.tasks.AsyncVersionList
 import net.kdt.pojavlaunch.tasks.MinecraftDownloader
@@ -35,6 +43,8 @@ enum class EpicLoader(val title: String, val meta: String?, val runsFabricMods: 
     Fabric("Fabric", "https://meta.fabricmc.net/v2", true),
     LegacyFabric("Legacy Fabric", "https://meta.legacyfabric.net/v2", true),
     Quilt("Quilt", "https://meta.quiltmc.org/v3", true),
+    Forge("Forge", null, false),
+    NeoForge("NeoForge", null, false),
     Other("Modded", null, false);
 
     companion object {
@@ -44,6 +54,17 @@ enum class EpicLoader(val title: String, val meta: String?, val runsFabricMods: 
             EpicMods.compareVersions(minecraft, "1.14") >= 0 -> Fabric
             EpicMods.compareVersions(minecraft, "1.13.2") <= 0 && EpicMods.compareVersions(minecraft, "1.7.10") >= 0 -> LegacyFabric
             else -> null
+        }
+
+        /** The loaders that exist for a Minecraft version, the best one for Epic Client first. */
+        fun choices(minecraft: String): List<EpicLoader> {
+            val release = minecraft.matches(Regex("""\d+(\.\d+)*"""))
+            return listOfNotNull(
+                fabricFor(minecraft), Vanilla,
+                Forge.takeIf { release },
+                NeoForge.takeIf { release && EpicMods.compareVersions(minecraft, "1.20.2") >= 0 },
+                Quilt.takeIf { !release || EpicMods.compareVersions(minecraft, "1.14") >= 0 },
+            )
         }
     }
 }
@@ -67,11 +88,16 @@ object EpicGame {
     private fun toInstance(key: String, profile: MinecraftProfile): EpicInstance? {
         val id = profile.lastVersionId ?: return null
         val json = versionJson(id)
-        val parent = json?.optString("inheritsFrom").orEmpty()
+        val parent = json?.optString("inheritsFrom").orEmpty().ifEmpty {
+            // the first Android version of Epic Client wrote loaders and Minecraft into one file
+            json?.optJSONArray("libraries")?.objects()?.map { it.optString("name") }?.find { ":intermediary:" in it }?.substringAfterLast(':').orEmpty()
+        }
         val loader = when {
             id.startsWith("fabric-loader") || "net.fabricmc" in json?.optString("mainClass").orEmpty() ->
                 if ("legacyfabric" in json?.toString().orEmpty()) EpicLoader.LegacyFabric else EpicLoader.Fabric
             id.startsWith("quilt-loader") -> EpicLoader.Quilt
+            id.startsWith("neoforge") -> EpicLoader.NeoForge
+            "forge" in id.lowercase() -> EpicLoader.Forge
             parent.isNotEmpty() -> EpicLoader.Other
             else -> EpicLoader.Vanilla
         }
@@ -93,6 +119,39 @@ object EpicGame {
     }
 
     private const val TYPE = "epic"
+
+    /** Up to version 1.4.3 the Android app was built on another launcher. Its instances and local accounts move over once. */
+    fun importOld(context: Context) {
+        val old = context.getDatabasePath("launcher_data.db")
+        val done = "epic_imported"
+        if (LauncherPreferences.DEFAULT_PREF.getBoolean(done, false)) return
+        LauncherPreferences.DEFAULT_PREF.edit().putBoolean(done, true).commit()
+        if (!old.isFile) return
+        runCatching {
+            SQLiteDatabase.openDatabase(old.path, null, SQLiteDatabase.OPEN_READONLY).use { database ->
+                database.rawQuery("SELECT username, accountType FROM accounts", null).use {
+                    while (it.moveToNext()) if (it.getString(1) == "local" && isNameValid(it.getString(0))) addLocal(context, it.getString(0))
+                }
+            }
+        }.onFailure { Log.w(TAG, "Could not read the old accounts", it) }
+        runCatching {
+            val ids = File(Tools.DIR_HOME_VERSION).list().orEmpty().filter { versionJson(it) != null }
+            val parents = ids.mapNotNull { versionJson(it)?.optString("inheritsFrom") }.toSet()
+            for (id in ids - parents) {
+                val own = File(Tools.DIR_HOME_VERSION, id)
+                val isolated = listOf("saves", "mods", "options.txt", "EpicClient").any { File(own, it).exists() }
+                val key = LauncherProfiles.getFreeProfileKey()
+                LauncherProfiles.mainProfileJson.profiles[key] = MinecraftProfile().apply {
+                    name = id
+                    type = TYPE
+                    lastVersionId = id
+                    gameDir = if (isolated) ".minecraft/versions/$id" else null
+                    created = "%015d".format(own.lastModified())
+                }
+            }
+            LauncherProfiles.write()
+        }.onFailure { Log.w(TAG, "Could not bring over the old instances", it) }
+    }
 
     @Synchronized
     fun select(instance: EpicInstance) {
@@ -124,10 +183,48 @@ object EpicGame {
     private const val FOLDER = "instances"
 
     /** Installs the loader if needed and adds the instance. Minecraft itself downloads at the first start. */
-    suspend fun create(name: String, minecraft: String, loader: EpicLoader): EpicInstance = withContext(Dispatchers.IO) {
-        val versionId = if (loader.meta == null) minecraft else installLoader(minecraft, loader)
-        add(name, versionId)
+    suspend fun create(activity: EpicActivity, name: String, minecraft: String, loader: EpicLoader, loaderVersion: String? = null): EpicInstance =
+        withContext(Dispatchers.IO) {
+            EpicWork.status(if (loader == EpicLoader.Vanilla) "" else "Installing ${loader.title}")
+            val versionId = when (loader) {
+                EpicLoader.Vanilla, EpicLoader.Other -> minecraft
+                EpicLoader.Forge, EpicLoader.NeoForge -> installForge(activity, minecraft, loader, loaderVersion)
+                else -> installLoader(minecraft, loader, loaderVersion)
+            }
+            add(name, versionId)
+        }
+
+    /** Forge and NeoForge come with their own installer, a Java program that runs in a window of its own. */
+    private suspend fun installForge(activity: EpicActivity, minecraft: String, loader: EpicLoader, wanted: String?): String {
+        val neo = loader == EpicLoader.NeoForge
+        val version = wanted ?: if (neo) {
+            // NeoForge 21.1.x is for Minecraft 1.21.1, and 26.1.0.x for Minecraft 26.1
+            val parts = minecraft.removePrefix("1.").split('.')
+            val prefix = (parts + List(((if (minecraft.startsWith("1.")) 2 else 3) - parts.size).coerceAtLeast(0)) { "0" }).joinToString(".") + "."
+            val all = NeoForgeInstallFragment.downloadNeoForgeVersions().orEmpty().filter { it.startsWith(prefix) }.sortedWith(::compareLoose)
+            all.lastOrNull { "-" !in it } ?: all.lastOrNull()
+        } else {
+            ForgeUtils.downloadForgeVersions().orEmpty().filter { it.startsWith("$minecraft-") }.map { it.removePrefix("$minecraft-") }.maxWithOrNull(::compareLoose)
+        } ?: throw IOException("${loader.title} has no build for Minecraft $minecraft")
+
+        ensureVanilla(minecraft, versionList())
+        EpicRuntimes.ensure(activity, requiredJava(minecraft), true) { text, progress -> EpicWork.status(text, progress) }
+        EpicWork.status("Installing ${loader.title} $version")
+        val before = File(Tools.DIR_HOME_VERSION).list().orEmpty().toSet()
+        val url = if (neo) "https://maven.neoforged.net/releases/net/neoforged/neoforge/$version/neoforge-$version-installer.jar" else ForgeUtils.getInstallerUrl("$minecraft-$version")
+        val jar = File(Tools.DIR_CACHE, "installer.jar")
+        EpicNet.file(url, jar) { done, total -> EpicWork.status("Downloading ${loader.title} $version", if (total > 0) done.toFloat() / total else null) }
+        val api = ModLoader(if (neo) ModLoader.MOD_LOADER_NEOFORGE else ModLoader.MOD_LOADER_FORGE, version.substringBefore("-$minecraft"), minecraft)
+        activity.runAndReturn(api.getInstallationIntent(activity, jar))
+        jar.delete()
+        fun installed(id: String) = versionJson(id)?.optString("inheritsFrom") == minecraft
+        val names = File(Tools.DIR_HOME_VERSION).list().orEmpty().toList()
+        return names.firstOrNull { it !in before && installed(it) }
+            ?: names.firstOrNull { loader.name.lowercase() in it.lowercase() && version.substringBefore("-$minecraft") in it && installed(it) }
+            ?: throw IOException("${loader.title} wasn't installed. Please try again.")
     }
+
+    private fun compareLoose(a: String, b: String): Int = EpicMods.compareVersions(a.substringBefore('-'), b.substringBefore('-'))
 
     internal fun installLoader(minecraft: String, loader: EpicLoader, wanted: String? = null): String {
         val base = "${loader.meta}/versions/loader/${URLEncoder.encode(minecraft, "UTF-8")}"
@@ -199,6 +296,27 @@ object EpicGame {
         useAccount(context, account)
     }
 
+    private suspend fun login(context: Context, code: String, refresh: Boolean): MinecraftAccount {
+        val result = CompletableDeferred<MinecraftAccount>()
+        MicrosoftBackgroundLogin(refresh, code).performLogin(null, { result.complete(it) }) {
+            result.completeExceptionally(IOException((it as? PresentedException)?.toString(context) ?: EpicWork.readable(it)))
+        }
+        return result.await()
+    }
+
+    suspend fun signIn(context: Context, code: String) {
+        val account = login(context, code, false)
+        EpicSkins.forget()
+        useAccount(context, account)
+    }
+
+    /** The account in use, with a Minecraft token that still works. */
+    suspend fun freshAccount(context: Context): MinecraftAccount? {
+        val account = account.value ?: return null
+        if (!account.isMicrosoft || System.currentTimeMillis() < account.expiresAt) return account
+        return login(context, account.msaRefreshToken, true).also { refreshAccounts(context) }
+    }
+
     // ---- versions ----
 
     suspend fun versions(): List<EpicVersion> {
@@ -208,9 +326,9 @@ object EpicGame {
             .filter { it.time >= "2014-05-14" } // 1.7.10 and newer, as on PC
     }
 
-    private suspend fun versionList(): net.kdt.pojavlaunch.JMinecraftVersionList? {
-        (ExtraCore.getValue(ExtraConstants.RELEASE_TABLE) as? net.kdt.pojavlaunch.JMinecraftVersionList)?.let { return it }
-        val result = CompletableDeferred<net.kdt.pojavlaunch.JMinecraftVersionList?>()
+    private suspend fun versionList(): JMinecraftVersionList? {
+        (ExtraCore.getValue(ExtraConstants.RELEASE_TABLE) as? JMinecraftVersionList)?.let { return it }
+        val result = CompletableDeferred<JMinecraftVersionList?>()
         AsyncVersionList().getVersionList({ result.complete(it) }, false)
         return result.await()?.also { ExtraCore.setValue(ExtraConstants.RELEASE_TABLE, it) }
     }
@@ -223,17 +341,21 @@ object EpicGame {
         return json.optString("inheritsFrom").ifEmpty { null }?.let(::requiredJava) ?: 8
     }
 
+    private fun ensureVanilla(minecraft: String, list: JMinecraftVersionList?) {
+        if (versionJson(minecraft) != null) return
+        val listed = list?.versions?.find { it.id == minecraft }
+            ?: throw IOException("Connect to the internet once so Epic Client can download Minecraft $minecraft.")
+        EpicNet.file(listed.url, File(Tools.DIR_HOME_VERSION, "$minecraft/$minecraft.json"), "SHA-1", listed.sha1)
+    }
+
     /** Gets everything ready and starts Minecraft. This process ends when the game takes over. */
     suspend fun launch(activity: Activity, instance: EpicInstance, status: (String, Float?) -> Unit) = withContext(Dispatchers.IO) {
         val online = Tools.isOnline(activity)
         select(instance)
         val list = if (online) versionList() else null
         // the vanilla description says which Java is needed
-        if (versionJson(instance.minecraft) == null) {
-            val listed = list?.versions?.find { it.id == instance.minecraft }
-                ?: throw IOException(activity.getString(R.string.epic_need_internet))
-            EpicNet.file(listed.url, File(Tools.DIR_HOME_VERSION, "${listed.id}/${listed.id}.json"), "SHA-1", listed.sha1)
-        }
+        ensureVanilla(instance.minecraft, list)
+        if (online) freshAccount(activity)
         val java = EpicRuntimes.ensure(activity, requiredJava(instance.versionId), online, status)
         update(instance) {
             it.javaDir = Tools.LAUNCHERPROFILES_RTPREFIX + java
@@ -242,8 +364,27 @@ object EpicGame {
         EpicMods.prepare(instance, online, activity) { status(it, null) }
         val id = instance.versionId
         Log.i(TAG, "Starting $id with $java")
-        withContext(Dispatchers.Main) {
-            MinecraftDownloader().start(activity, AsyncMinecraftDownloader.getListedVersion(id), id, ContextAwareDoneListener(activity, id))
+        val finished = CompletableDeferred<Unit>()
+        val opener = ContextAwareDoneListener(activity, id)
+        val listener = object : AsyncMinecraftDownloader.DoneListener {
+            override fun onDownloadDone() = opener.onDownloadDone()
+            override fun onDownloadFailed(throwable: Throwable) {
+                finished.completeExceptionally(throwable)
+            }
+        }
+        val progress = object : ProgressListener {
+            override fun onProgressStarted() = Unit
+            override fun onProgressEnded() = Unit
+            override fun onProgressUpdated(progress: Int, resid: Int, vararg va: Any?) =
+                status(if (resid > 0) activity.getString(resid, *va) else "", if (progress in 0..100) progress / 100f else null)
+        }
+        status("Checking the game files", null)
+        ProgressKeeper.addListener(ProgressLayout.DOWNLOAD_MINECRAFT, progress)
+        try {
+            withContext(Dispatchers.Main) { MinecraftDownloader().start(activity, AsyncMinecraftDownloader.getListedVersion(id), id, listener) }
+            finished.await() // this process ends when the game opens
+        } finally {
+            ProgressKeeper.removeListener(ProgressLayout.DOWNLOAD_MINECRAFT, progress)
         }
     }
 }

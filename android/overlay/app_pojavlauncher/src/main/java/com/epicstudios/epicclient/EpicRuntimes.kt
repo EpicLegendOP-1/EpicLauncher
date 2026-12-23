@@ -2,7 +2,6 @@ package com.epicstudios.epicclient
 
 import android.content.Context
 import net.kdt.pojavlaunch.Architecture
-import net.kdt.pojavlaunch.R
 import net.kdt.pojavlaunch.Tools
 import net.kdt.pojavlaunch.multirt.MultiRTUtils
 import org.json.JSONObject
@@ -25,7 +24,7 @@ object EpicRuntimes {
         val major = versions.first { it >= required }
         val name = name(major)
         if (MultiRTUtils.forceReread(name).javaVersion == major) return name
-        if (!online) throw IOException(context.getString(R.string.epic_java_offline, major))
+        if (!online) throw IOException("Minecraft needs Java $major. Connect to the internet once so Epic Client can download it.")
 
         val list = JSONObject(context.assets.open("epic/runtimes.json").use { it.readBytes().decodeToString() })
         val arch = Architecture.archAsString(Architecture.getDeviceArchitecture())
@@ -33,7 +32,7 @@ object EpicRuntimes {
         val hash = list.getJSONObject("sha256").getString(file)
         val archive = File(Tools.DIR_CACHE, file)
         val progress = { done: Long, total: Long ->
-            status(context.getString(R.string.epic_java_downloading, major, done shr 20, total shr 20), if (total > 0) done.toFloat() / total else null)
+            status("Downloading Java $major (${done shr 20} of ${total shr 20} MB, only the first time)", if (total > 0) done.toFloat() / total else null)
         }
         try {
             try {
@@ -41,7 +40,7 @@ object EpicRuntimes {
             } catch (_: IOException) {
                 EpicNet.file(list.getString("source").format(major) + "/$file", archive, "SHA-256", hash, progress)
             }
-            status(context.getString(R.string.epic_java_unpacking, major), null)
+            status("Unpacking Java $major", null)
             MultiRTUtils.installRuntimeNamed(Tools.NATIVE_LIB_DIR, archive.inputStream(), name)
             MultiRTUtils.postPrepare(name)
         } finally {

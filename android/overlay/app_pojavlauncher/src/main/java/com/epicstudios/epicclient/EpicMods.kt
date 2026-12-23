@@ -2,7 +2,6 @@ package com.epicstudios.epicclient
 
 import android.content.Context
 import android.util.Log
-import net.kdt.pojavlaunch.R
 import net.kdt.pojavlaunch.Tools
 import org.json.JSONArray
 import org.json.JSONObject
@@ -131,8 +130,10 @@ object EpicMods {
         .map(::read).sortedBy { it.name.lowercase() }
 
     /** Turns a mod on or off by its file name, like the PC app. */
-    fun setEnabled(mod: Mod, on: Boolean): Boolean =
-        mod.enabled == on || mod.file.renameTo(File(mod.file.parentFile, if (on) mod.key else mod.key + DISABLED))
+    fun setEnabled(mod: Mod, on: Boolean): Mod? {
+        val target = File(mod.file.parentFile, if (on) mod.key else mod.key + DISABLED)
+        return if (mod.file == target || mod.file.renameTo(target)) mod.copy(file = target) else null
+    }
 
     /** The newest file of a Modrinth project for this Minecraft version, or null when there is none. */
     internal fun modrinthFile(project: String, minecraft: String?, loaders: List<String>?): JSONObject? {
@@ -171,12 +172,12 @@ object EpicMods {
             return
         }
         dir.mkdirs()
-        status(context.getString(R.string.epic_mods_preparing))
+        status("Setting up the Epic Client mods")
 
         val legacy = instance.loader == EpicLoader.LegacyFabric
         if (!File(dir, FILE + DISABLED).exists()) { // turned off in the mods list: leave it off
             attempt("in-game mod") {
-                val ready = !jar.needsFabricApi || legacy || list(instance).any { it.enabled && it.id == FABRIC_API } ||
+                val ready = !jar.needsFabricApi || legacy || hasFabricApi(instance) ||
                         (online && install(FABRIC_API, instance.minecraft, dir))
                 if (ready) {
                     val data = context.assets.open(jar.asset).use { it.readBytes() }
@@ -187,11 +188,19 @@ object EpicMods {
                 }
             }
         }
-        if (!legacy && online) performance(instance, dir, context, status)
+        if (!legacy && online) performance(instance, dir, status)
+    }
+
+    // Fabric API was called just "fabric" for a long time
+    private fun hasFabricApi(instance: EpicInstance) = list(instance).any { it.enabled && (it.id == FABRIC_API || it.id == "fabric") }
+
+    private fun needsFabricApi(mod: File): Boolean = ZipFile(mod).use { zip ->
+        val json = JSONObject(zip.getInputStream(zip.getEntry("fabric.mod.json")).readBytes().decodeToString().replace(Regex("[\u0000-\u001f]+"), " "))
+        json.optJSONObject("depends")?.let { it.has(FABRIC_API) || it.has("fabric") } == true
     }
 
     /** Each performance mod is added once per instance: one the player removes stays removed. */
-    private fun performance(instance: EpicInstance, dir: File, context: Context, status: (String) -> Unit) {
+    private fun performance(instance: EpicInstance, dir: File, status: (String) -> Unit) {
         val stateFile = File(instance.dir, "epic.json")
         val done = runCatching { JSONObject(stateFile.readText()).getJSONArray("performance").strings() }.getOrDefault(emptyList()).toMutableSet()
         val todo = PERFORMANCE.filter { it.first !in done }
@@ -199,9 +208,17 @@ object EpicMods {
         val have = list(instance).mapNotNull { it.id }
         for ((slug, id) in todo) {
             if (id !in have) {
-                status(context.getString(R.string.epic_mods_adding, slug))
+                status("Adding $slug for better FPS")
                 var added = false
-                val ok = attempt(slug) { added = install(slug, instance.minecraft, dir) }
+                val ok = attempt(slug) {
+                    val version = modrinthFile(slug, instance.minecraft, listOf("fabric"))
+                    if (version != null) {
+                        val file = downloadModrinth(version, dir)
+                        added = !needsFabricApi(file) || hasFabricApi(instance) || install(FABRIC_API, instance.minecraft, dir)
+                        // Fabric refuses to start a mod whose dependency is missing
+                        if (!added) file.delete()
+                    }
+                }
                 if (!ok) break // most likely a bad connection: don't hold up the game
                 if (!added) continue // may come out later for this version
             }
