@@ -107,8 +107,9 @@ jobs:
           name: "Epic Client ${{ steps.v.outputs.version }}: FPS Leap"
           make_latest: true
           body: |
-            **FPS Leap: Motion Blur, Shield Fix, Enchantment Glint, and a better Epic Rewind.**
+            **FPS Leap: our own FPS Upscaler, Motion Blur, Shield Fix, Enchantment Glint, and a better Epic Rewind.**
 
+            - **FPS Upscaler** (Minecraft 26.2, 26.3 and 26.4.1): draws the world smaller and makes it sharp again, so your graphics card has less to do. The HUD stays at full resolution. Choose Epic Leap (our own), AMD FSR 1 or Simple, plus quality, sharpness and more. It helps most with shader packs; it can't help when your processor is the slow part, and in very simple views it can cost a little. It is off until you turn it on, and Epic Rewind videos keep the full resolution
             - **Motion Blur**: smooth movement when you turn, in the game and in your Epic Rewind videos. Made to cost very little FPS
             - **Shield Fix**: other players' shields no longer glitch (Minecraft 1.12.2 and newer)
             - **Enchantment Glint**: pick the color, strength and speed of the shimmer, or turn it off
@@ -117,6 +118,7 @@ jobs:
             - **HUD editor**: click an item for its Settings and Delete buttons, or double-click it to open its settings
             - **Keys**: right-click a key in the Epic Client menu to remove it
             - **Epic Rewind**: the FPS counter in replays and videos shows what you had while playing. Recordings from before 1.4.2 don't have that number, so the counter is hidden there. Replays start where the world has loaded, and a recording that can't be played shows a message instead of closing the game
+            - **Shader packs**: adding Iris no longer stops the game with "Incompatible mods" on 26.2 and 26.1.2. The launcher picks the Sodium version that works with Iris
 
             Download one of these:
             - **Epic-Client-Setup-${{ steps.v.outputs.version }}.exe**: Windows installer with Start Menu and desktop shortcuts (recommended)
