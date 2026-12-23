@@ -1,9 +1,12 @@
-// Epic Launcher in-game mod for Legacy Fabric (Minecraft 1.8.9 - 1.12.2), yarn names.
+// Epic Client in-game mod for Legacy Fabric (Minecraft 1.8.9 - 1.12.2), yarn names.
 // Shares the version-free code in ../src/core with the Fabric build for 1.14 - 1.19.
+// Minecraft 1.8.9 (src/c1_8) also gets the whole client from ../src/shared.
 plugins { id 'legacy-looming' version '1.11.8' }
 
 def t = new Properties()
 file("targets/${project.target}.properties").withInputStream { t.load(it) }
+
+def full = t.src.contains('c1_8')
 
 version = "${project.mod_version}+mc${t.minecraft_version}"
 group = 'com.epicstudios'
@@ -14,8 +17,18 @@ repositories { maven { url = 'https://maven.legacyfabric.net/' } }
 
 sourceSets {
 	main {
-		java { srcDirs = ['../src/core/java'] + t.src.split(',').collect { "src/${it}/java" } }
-		resources { srcDirs = ['src/res/resources', '../src/core/resources'] }
+		java { srcDirs = ['../src/core/java'] + (full ? ['../src/shared/java'] : []) + t.src.split(',').collect { "src/${it}/java" } }
+		resources { srcDirs = ['src/res/resources', '../src/core/resources'] + (full ? ['../src/shared/resources'] : []) + t.src.split(',').collect { "src/${it}/resources" } }
+	}
+}
+
+// Test driver for runClient (src/devtest); never part of the built jar.
+if (full) {
+	sourceSets {
+		devtest {
+			compileClasspath += sourceSets.main.compileClasspath + sourceSets.main.output
+			runtimeClasspath += sourceSets.main.runtimeClasspath
+		}
 	}
 }
 
@@ -26,7 +39,10 @@ dependencies {
 }
 
 processResources {
-	def props = [version: project.version, mc_range: t.mc_range]
+	duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+	def props = [version: project.version, mc_range: t.mc_range,
+		mixins: full ? 'epicclient.mixins.json' : 'epiclauncher.mixins.json',
+		description: full ? 'Epic Client: HUD mods, Zoom, FPS boosts, a light main menu and an account switcher.' : 'Epic Client watermark, title logo and account switcher.']
 	inputs.properties props
 	filesMatching(['fabric.mod.json']) { expand props }
 }
@@ -34,4 +50,11 @@ processResources {
 java { sourceCompatibility = 8; targetCompatibility = 8 }
 tasks.withType(JavaCompile).configureEach { options.release = 8; options.compilerArgs << '-Xlint:-options' }
 
-loom { runs { client { runDir = "run/${project.target}" } } }
+loom {
+	runs {
+		client {
+			runDir = "run/${project.target}"
+			if (full) source sourceSets.devtest
+		}
+	}
+}

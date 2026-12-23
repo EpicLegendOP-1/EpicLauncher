@@ -26,25 +26,12 @@ interface VideoSink {
 			try {
 				return new Launcher(file, width, height, fps, quality);
 			} catch (IOException e) {
-				if (ffmpeg() == null) throw e;
+				if (Ffmpeg.find() == null) throw e;
 				Game.I.warn("Epic Rewind uses FFmpeg, because the launcher can't encode", e);
 			}
 		}
-		if (ffmpeg() == null) throw new IOException("Start Minecraft from the Epic Client launcher to export videos.");
-		return new Ffmpeg(ffmpeg(), file, width, height, fps, quality);
-	}
-
-	private static Path ffmpeg() {
-		String path = System.getenv("PATH");
-		if (path == null) return null;
-		for (String d : path.split(File.pathSeparator)) {
-			for (String n : new String[] {"ffmpeg", "ffmpeg.exe"}) {
-				if (d.trim().isEmpty()) continue;
-				Path f = Paths.get(d.replace("\"", ""), n);
-				if (Files.isExecutable(f) && Files.isRegularFile(f)) return f;
-			}
-		}
-		return null;
+		if (Ffmpeg.find() == null) throw new IOException("Start Minecraft from the Epic Client launcher to export videos.");
+		return new Ffmpeg(Ffmpeg.find(), file, width, height, fps, quality);
 	}
 
 	/** Uses the video encoder of the launcher's built-in browser, on the graphics card where possible. */
@@ -86,6 +73,19 @@ interface VideoSink {
 		private final Process process;
 		private final OutputStream out;
 		private final StringBuffer log = new StringBuffer();
+
+		static Path find() {
+			String path = System.getenv("PATH");
+			if (path == null) return null;
+			for (String d : path.split(File.pathSeparator)) {
+				for (String n : new String[] {"ffmpeg", "ffmpeg.exe"}) {
+					if (d.trim().isEmpty()) continue;
+					Path f = Paths.get(d.replace("\"", ""), n);
+					if (Files.isExecutable(f) && Files.isRegularFile(f)) return f;
+				}
+			}
+			return null;
+		}
 
 		Ffmpeg(Path ffmpeg, Path file, int width, int height, int fps, int quality) throws IOException {
 			process = new ProcessBuilder(ffmpeg.toString(), "-hide_banner", "-loglevel", "error", "-y",

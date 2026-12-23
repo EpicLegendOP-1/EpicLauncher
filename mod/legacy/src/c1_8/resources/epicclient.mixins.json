@@ -1,0 +1,7 @@
+{
+	"required": true,
+	"package": "com.epicstudios.epiclauncher.legacy.mixin",
+	"compatibilityLevel": "JAVA_8",
+	"client": ["ClientAccessor", "AttackMixin", "CameraAccessor", "CameraMixin", "ChatMixin", "ClientTickAccessor", "ClientWorldMixin", "EntitiesMixin", "FovMixin", "GameRendererMixin", "HandMixin", "HudMixin", "HurtMixin", "InteractionAccessor", "ItemsMixin", "KeyAccessor", "KeyMixin", "MinecraftMixin", "NetworkMixin", "OptionsMixin", "ParticlesMixin", "TabMixin", "TitleScreenMixin", "WorldMixin", "WorldRendererMixin"],
+	"injectors": { "defaultRequire": 1 }
+}
