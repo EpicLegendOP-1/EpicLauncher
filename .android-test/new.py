@@ -54,3 +54,4 @@ touch(221, 46); shot('editor-tap1'); touch(221, 46); shot('editor-tap2'); touch(
 for s in os.environ.get('EDIT', '').split(): touch(*map(int, s.split(','))); touch(*map(int, s.split(','))); shot('edit-' + s)
 print('SWITCHES', re.findall(r'"id":"(motionblur|glint|shieldfix|fps|upscaler)"[^}]*"on":(\w+)', sh(f'cat {DIR}/mods.json')))
 print('WARN', sh(f"grep -n -i 'WARN\\|ERROR\\|Epic Client' {LOG} | tail -40"))
+ 
