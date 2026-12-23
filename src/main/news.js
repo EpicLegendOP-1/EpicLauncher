@@ -2,7 +2,7 @@ const { getJson } = require('./net');
 
 let cache = null;
 
-/** Epic Launcher news (news.json in the GitHub repo) + Minecraft Java patch notes from Mojang. */
+/** Epic Client news (news.json in the GitHub repo) + Minecraft Java patch notes from Mojang. */
 async function getNews() {
   if (cache && Date.now() - cache.at < 10 * 60 * 1000) return cache.data;
   const [epic, mc] = await Promise.allSettled([
@@ -12,7 +12,7 @@ async function getNews() {
   const items = [];
   if (epic.status === 'fulfilled' && Array.isArray(epic.value.items)) {
     for (const n of epic.value.items.slice(0, 6)) {
-      items.push({ source: 'epic', title: n.title, text: n.text, date: n.date, tag: n.version ? 'v' + n.version : 'Epic Launcher', url: n.url || 'https://github.com/EpicLegendOP-1/EpicLauncher/releases' });
+      items.push({ source: 'epic', title: n.title, text: n.text, date: n.date, tag: n.version ? 'v' + n.version : 'Epic Client', url: n.url || 'https://github.com/EpicLegendOP-1/EpicLauncher/releases' });
     }
   }
   if (mc.status === 'fulfilled' && Array.isArray(mc.value.entries)) {

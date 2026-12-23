@@ -90,6 +90,12 @@ async function listForge(mc) {
   return list;
 }
 
+/** Every Minecraft version that has a Forge build the launcher can install (1.6 and newer). */
+async function forgeGameVersions() {
+  const { versions } = await forgeVersionsAll();
+  return [...new Set(versions.map((v) => v.split('-')[0]))].filter((mc) => { const [maj, min] = mc.split('.').map(Number); return maj > 1 || min >= 6; });
+}
+
 /** "21.1.77" -> "1.21.1", "20.2.3-beta" -> "1.20.2", "26.4.1.3-beta" -> "26.4.1" */
 function neoToMc(v) {
   const p = v.split('-')[0].split('.').map((x) => parseInt(x, 10));
@@ -98,7 +104,7 @@ function neoToMc(v) {
 }
 
 let neoCache = null;
-async function listNeoForge(mc) {
+async function neoVersionsAll() {
   if (!neoCache || Date.now() - neoCache.at > 30 * 60 * 1000) {
     const cacheFile = path.join(P.cache, 'neoforge-versions.json');
     try {
@@ -110,8 +116,16 @@ async function listNeoForge(mc) {
       if (!neoCache) throw e;
     }
   }
-  return neoCache.versions
-    .filter((v) => !/^0\./.test(v) && neoToMc(v) === mc)
+  return neoCache.versions.filter((v) => !/^0\./.test(v));
+}
+
+async function neoForgeGameVersions() {
+  return [...new Set((await neoVersionsAll()).map(neoToMc))];
+}
+
+async function listNeoForge(mc) {
+  return (await neoVersionsAll())
+    .filter((v) => neoToMc(v) === mc)
     .reverse()
     .map((v) => ({ version: v, stable: !/beta|alpha|rc/i.test(v) }));
 }
@@ -290,4 +304,4 @@ function readInstalled(loader, mc, loaderVersion) {
   return readJson(path.join(P.versions, id, `${id}.json`), null);
 }
 
-module.exports = { listForge, listNeoForge, ensureForge, readInstalled, neoToMc, fixUrl, mavenPath };
+module.exports = { listForge, listNeoForge, forgeGameVersions, neoForgeGameVersions, ensureForge, readInstalled, neoToMc, fixUrl, mavenPath };

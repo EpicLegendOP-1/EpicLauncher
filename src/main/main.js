@@ -4,6 +4,12 @@ protocol.registerSchemesAsPrivileged([{ scheme: 'epic-file', privileges: { stand
 const path = require('path');
 const fs = require('fs');
 
+// Epic Client was called Epic Launcher until 1.4.0. Electron finds its own files, the lock that stops a
+// second copy and the key that decrypts saved Microsoft sign-ins by the app's name, so it keeps the old
+// name internally. Changing it signs every player out.
+app.setName('Epic Launcher');
+app.setPath('userData', path.join(app.getPath('appData'), 'Epic Launcher'));
+
 if (!app.requestSingleInstanceLock()) { app.quit(); process.exit(0); }
 
 const { P, readJson, writeJson } = require('./paths');
@@ -18,6 +24,7 @@ const updaterMod = require('./updater');
 const ingame = require('./ingame');
 const epicClient = require('./client');
 const bridge = require('./bridge');
+const videoFolder = require('./video-folder');
 const activity = require('./activity');
 let accountBridge = null;
 let updater = null;
@@ -45,7 +52,7 @@ function createWindow() {
   Menu.setApplicationMenu(null);
   win = new BrowserWindow({
     width: 1280, height: 800, minWidth: 980, minHeight: 620,
-    title: 'Epic Launcher', backgroundColor: '#111317', show: false,
+    title: 'Epic Client', backgroundColor: '#111317', show: false,
     icon: path.join(__dirname, '..', 'renderer', 'icon.png'),
     titleBarStyle: 'hidden',
     titleBarOverlay: { color: '#15171c', symbolColor: '#e8eaed', height: 48 },
@@ -75,7 +82,7 @@ app.whenReady().then(() => {
   });
   reattachGames();
   createWindow();
-  // lets the in-game account switcher (Epic Launcher mod) use the launcher's accounts
+  // lets the in-game account switcher (Epic Client mod) use the launcher's accounts
   accountBridge = bridge.start({ onChange: () => { send('accounts:changed'); activity.nudge(); } });
   updater = updaterMod.init((e) => { if (e.error) updating = false; send('update', e); });
   // Epic Studios control panel: only if the player said yes in the privacy notice
@@ -95,6 +102,7 @@ function handle(name, fn) {
 
 // ---- meta
 handle('versions:game', (snap) => versions.listGameVersions(snap));
+handle('versions:support', () => versions.loaderSupport());
 handle('versions:loader', (loader, mc) => versions.listLoaderVersions(loader, mc));
 
 // ---- settings
@@ -110,8 +118,17 @@ handle('app:info', () => ({ version: app.getVersion(), dataDir: P.root, totalMem
 const withRunning = (i) => ({ ...i, running: running.has(i.id) });
 handle('instances:list', () => instances.list().map(withRunning));
 handle('instances:get', (id) => withRunning(instances.get(id)));
-handle('instances:create', (opts) => instances.create(opts));
-handle('instances:update', (id, patch) => instances.update(id, patch));
+handle('instances:create', async (opts) => {
+  await versions.checkLoader(opts.loader, opts.gameVersion);
+  return instances.create(opts);
+});
+handle('instances:update', async (id, patch) => {
+  if (patch.loader || patch.gameVersion) {
+    const now = instances.get(id);
+    await versions.checkLoader(patch.loader || now.loader, patch.gameVersion || now.gameVersion);
+  }
+  return instances.update(id, patch);
+});
 handle('instances:remove', (id) => { if (running.has(id)) throw new Error('Stop the game first'); return instances.remove(id); });
 handle('instances:duplicate', (id) => instances.duplicate(id));
 handle('instances:openFolder', (id, sub) => {
@@ -184,7 +201,7 @@ function gameExit(id, started) {
     saveRunning();
     const played = Math.round((Date.now() - started) / 1000);
     try { const cur = instances.get(id); instances.update(id, { playTime: (cur.playTime || 0) + played }); } catch {}
-    send('game:log', { id, line: code == null ? '[Epic Launcher] Game closed' : `[Epic Launcher] Game exited with code ${code}` });
+    send('game:log', { id, line: code == null ? '[Epic Client] Game closed' : `[Epic Client] Game exited with code ${code}` });
     send('game:state', { id, running: false, code });
     activity.nudge();
     if (win && (!win.isVisible() || win.isMinimized())) { win.show(); win.restore(); }
@@ -196,7 +213,7 @@ function reattachGames() {
   try { list = readJson(RUNNING_FILE, []) || []; } catch {}
   for (const g of list) {
     if (!g || !g.id || running.has(g.id) || !isJava(g.pid)) continue;
-    logs.set(g.id, ['[Epic Launcher] Reconnected to the running game after the launcher update']);
+    logs.set(g.id, ['[Epic Client] Reconnected to the running game after the launcher update']);
     const proc = attachProcess({ pid: g.pid, logFile: g.logFile }, gameLogger(g.id), gameExit(g.id, g.started || Date.now()));
     running.set(g.id, { proc, started: g.started || Date.now() });
   }
@@ -235,7 +252,7 @@ handle('game:launch', async (id) => {
   }
   const prepared = await prepareLaunch(inst, account, settings, prog);
   prog('Starting Minecraft', 1, 1);
-  logs.set(id, [`[Epic Launcher] Launching ${inst.name} (${inst.gameVersion} ${inst.loader}) as ${account.name}`, ...setupLog]);
+  logs.set(id, [`[Epic Client] Launching ${inst.name} (${inst.gameVersion} ${inst.loader}) as ${account.name}`, ...setupLog]);
   const started = Date.now();
   const proc = startProcess(prepared, gameLogger(id), gameExit(id, started), { EPIC_BRIDGE_FILE: bridge.FILE });
   running.set(id, { proc, started });
@@ -255,7 +272,10 @@ handle('shell:open', (url) => { if (/^https:\/\//.test(url)) shell.openExternal(
 handle('shell:openData', () => shell.openPath(P.root));
 
 // ---- Epic Client & Epic Rewind
-handle('client:info', () => ({ versions: epicClient.VERSIONS, pack: epicClient.PACK, videos: epicClient.videos() }));
+handle('client:info', () => ({ versions: epicClient.VERSIONS, pack: epicClient.PACK, videos: epicClient.videos(), folder: videoFolder.info() }));
+handle('client:pickFolder', () => videoFolder.pick(win));
+handle('client:resetFolder', () => videoFolder.reset());
+handle('client:openFolder', () => { const d = videoFolder.current(); videoFolder.writable(d); return shell.openPath(d); });
 
 // ---- worlds & screenshots
 handle('worlds:list', (id) => instances.listWorlds(id));

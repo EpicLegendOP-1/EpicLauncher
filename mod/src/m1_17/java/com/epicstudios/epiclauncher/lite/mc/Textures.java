@@ -52,7 +52,7 @@ public final class Textures {
 				tm.register(e.getKey(), t);
 				LIVE.put(e.getKey(), t);
 			} catch (Exception ex) {
-				org.apache.logging.log4j.LogManager.getLogger("Epic Launcher").warn("Could not load " + e.getKey(), ex);
+				org.apache.logging.log4j.LogManager.getLogger("Epic Client").warn("Could not load " + e.getKey(), ex);
 			}
 		}
 	}

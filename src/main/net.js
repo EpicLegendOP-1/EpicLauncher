@@ -4,7 +4,7 @@ const crypto = require('crypto');
 const { Readable } = require('stream');
 const { pipeline } = require('stream/promises');
 
-const UA = 'EpicLauncher/1.0.0 (Minecraft launcher)';
+const UA = 'EpicClient/1.0.0 (Minecraft launcher)';
 
 async function fetchRetry(url, opts = {}, tries = 3) {
   let lastErr;

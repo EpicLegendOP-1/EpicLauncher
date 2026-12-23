@@ -1,0 +1,489 @@
+package com.epicstudios.epiclauncher.platform;
+
+import com.epicstudios.epiclauncher.EpicLauncherMod;
+import com.epicstudios.epiclauncher.client.EpicClient;
+import com.epicstudios.epiclauncher.client.Game;
+import com.epicstudios.epiclauncher.client.Key;
+import com.epicstudios.epiclauncher.client.Page;
+import com.epicstudios.epiclauncher.client.mods.HudMods;
+import com.mojang.blaze3d.platform.InputConstants;
+import java.util.ArrayList;
+import java.util.IdentityHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import net.fabricmc.loader.api.FabricLoader;
+import net.minecraft.SharedConstants;
+import net.minecraft.client.Camera;
+import net.minecraft.client.CameraType;
+import net.minecraft.client.CloudStatus;
+import net.minecraft.client.KeyMapping;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.Options;
+import net.minecraft.client.gui.screens.ChatScreen;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.multiplayer.PlayerInfo;
+import net.minecraft.client.multiplayer.ServerData;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.Identifier;
+import net.minecraft.server.packs.repository.Pack;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.item.PrimedTnt;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.LightLayer;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec3;
+
+/** Game for Minecraft 1.21.11 and newer. */
+public final class ModernGame extends Game {
+	private static final Minecraft mc = Minecraft.getInstance();
+	private static final EquipmentSlot[] ARMOR = {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET};
+
+	// ---- keys ----
+
+	private static final class McKey extends Key {
+		private final KeyMapping k;
+		private final String title;
+
+		McKey(KeyMapping k, String title) {
+			this.k = k;
+			this.title = title;
+		}
+
+		@Override public String title() { return title; }
+
+		@Override public String label() { return k.getTranslatedKeyMessage().getString(); }
+
+		@Override public String bound() { return k.saveString(); }
+
+		@Override public boolean unset() { return k.isUnbound(); }
+
+		@Override public void bind(Press p) {
+			k.setKey(p == null || p.name == null ? InputConstants.UNKNOWN : InputConstants.getKey(p.name));
+			KeyMapping.resetMapping();
+			mc.options.save();
+		}
+
+		@Override public boolean down() { return k.isDown(); }
+
+		@Override public boolean clicked() { return k.consumeClick(); }
+
+		@Override public void press(boolean down) { k.setDown(down); }
+
+		@Override public boolean held() { return RewindPlatform.held(k); }
+	}
+
+	private static int code(int key) {
+		return switch (key) {
+			case NONE -> InputConstants.UNKNOWN.getValue();
+			case RSHIFT -> InputConstants.KEY_RSHIFT;
+			case F7 -> InputConstants.KEY_F7;
+			case F8 -> InputConstants.KEY_F8;
+			case F9 -> InputConstants.KEY_F9;
+			case LALT -> InputConstants.KEY_LALT;
+			default -> InputConstants.getKey("key.keyboard." + (char) Character.toLowerCase(key)).getValue();
+		};
+	}
+
+	@Override public Key key(String id, String title, int def) { return new McKey(Platform.key(id, code(def)), title); }
+
+	private final Map<KeyMapping, Key> wrapped = new IdentityHashMap<>();
+
+	private Key wrap(KeyMapping k) { return wrapped.computeIfAbsent(k, x -> new McKey(x, x.getName())); }
+
+	@Override public Key forward() { return wrap(mc.options.keyUp); }
+
+	@Override public Key back() { return wrap(mc.options.keyDown); }
+
+	@Override public Key left() { return wrap(mc.options.keyLeft); }
+
+	@Override public Key right() { return wrap(mc.options.keyRight); }
+
+	@Override public Key jump() { return wrap(mc.options.keyJump); }
+
+	@Override public Key sneak() { return wrap(mc.options.keyShift); }
+
+	@Override public Key sprint() { return wrap(mc.options.keySprint); }
+
+	@Override public Key attack() { return wrap(mc.options.keyAttack); }
+
+	@Override public Key use() { return wrap(mc.options.keyUse); }
+
+	@Override public Key.Press mouse(int button) { return new Key.Press(0, Platform.mouseKey(button).getName(), false); }
+
+	// ---- screens ----
+
+	@Override public void show(Object screen) { Platform.setScreen(screen instanceof Page p ? new PageScreen(p) : (Screen) screen); }
+
+	@Override public Object screen() {
+		Screen s = Platform.screen();
+		return s instanceof PageScreen p ? p.page : s;
+	}
+
+	@Override public boolean chatOpen() { return Platform.screen() instanceof ChatScreen; }
+
+	// ---- the game ----
+
+	@Override public String version() { return SharedConstants.getCurrentVersion().name(); }
+
+	@Override public String config() { return FabricLoader.getInstance().getConfigDir().toString(); }
+
+	@Override public void warn(String text, Throwable e) { EpicLauncherMod.LOG.warn("{}", text, e); }
+
+	@Override public boolean inWorld() { return mc.level != null && mc.player != null; }
+
+	@Override public boolean hudHidden() { return Platform.hudHidden(); }
+
+	@Override public boolean windowActive() { return mc.isWindowActive(); }
+
+	@Override public int fps() { return mc.getFps(); }
+
+	@Override public int ping() {
+		if (mc.getConnection() == null || mc.player == null) return 0;
+		PlayerInfo i = mc.getConnection().getPlayerInfo(mc.player.getUUID());
+		return i == null ? 0 : i.getLatency();
+	}
+
+	@Override public int players() { return mc.getConnection() == null ? 0 : mc.getConnection().getOnlinePlayers().size(); }
+
+	@Override public boolean singleplayer() { return mc.getSingleplayerServer() != null; }
+
+	@Override public String server() {
+		ServerData d = mc.getCurrentServer();
+		return d == null ? null : d.ip;
+	}
+
+	@Override public String world() {
+		ServerData s = mc.getCurrentServer();
+		if (s != null) return s.ip;
+		return mc.getSingleplayerServer() == null ? "world" : mc.getSingleplayerServer().getWorldData().getLevelName();
+	}
+
+	@Override public String pack() {
+		String top = "Default";
+		for (Pack p : mc.getResourcePackRepository().getSelectedPacks()) if (p.getId().startsWith("file/")) top = p.getTitle().getString();
+		return top;
+	}
+
+	@Override public String graphicsCard() { return RewindPlatform.graphicsCard(); }
+
+	// ---- the player ----
+
+	@Override public String playerName() { return mc.getUser().getName(); }
+
+	@Override public double x() { return mc.player.getX(); }
+
+	@Override public double y() { return mc.player.getY(); }
+
+	@Override public double z() { return mc.player.getZ(); }
+
+	@Override public double dx() { return mc.player.getX() - mc.player.xo; }
+
+	@Override public double dy() { return mc.player.getY() - mc.player.yo; }
+
+	@Override public double dz() { return mc.player.getZ() - mc.player.zo; }
+
+	@Override public float yaw() { return mc.player.getYRot(); }
+
+	@Override public float pitch() { return mc.player.getXRot(); }
+
+	@Override public float cameraYaw() { return Platform.camera().yRot(); }
+
+	@Override public float health() { return mc.player.getHealth(); }
+
+	@Override public float maxHealth() { return mc.player.getMaxHealth(); }
+
+	@Override public float absorption() { return mc.player.getAbsorptionAmount(); }
+
+	@Override public int food() { return mc.player.getFoodData().getFoodLevel(); }
+
+	@Override public float saturation() { return mc.player.getFoodData().getSaturationLevel(); }
+
+	@Override public int armor() { return mc.player.getArmorValue(); }
+
+	@Override public int level() { return mc.player.experienceLevel; }
+
+	@Override public float levelProgress() { return mc.player.experienceProgress; }
+
+	@Override public int air() { return mc.player.getAirSupply(); }
+
+	@Override public int maxAir() { return mc.player.getMaxAirSupply(); }
+
+	@Override public boolean onGround() { return mc.player.onGround(); }
+
+	@Override public boolean sprinting() { return mc.player.isSprinting(); }
+
+	@Override public boolean sneaking() { return mc.player.isCrouching(); }
+
+	@Override public boolean flying() { return mc.player.getAbilities().flying; }
+
+	@Override public boolean gliding() { return mc.player.isFallFlying(); }
+
+	@Override public float attackStrength() { return mc.player.getAttackStrengthScale(0); }
+
+	@Override public int using() { return mc.player.isUsingItem() ? mc.player.getTicksUsingItem() : 0; }
+
+	// ---- items ----
+
+	private static ItemStack stack(Object o) { return o == null ? ItemStack.EMPTY : (ItemStack) o; }
+
+	@Override public Object slot(int i) { return mc.player.getInventory().getItem(i); }
+
+	@Override public Object armorItem(int i) { return mc.player.getItemBySlot(ARMOR[i]); }
+
+	@Override public Object hand() { return mc.player.getMainHandItem(); }
+
+	@Override public Object offhand() { return mc.player.getOffhandItem(); }
+
+	@Override public boolean empty(Object item) { return stack(item).isEmpty(); }
+
+	@Override public int count(Object item) { return stack(item).getCount(); }
+
+	@Override public int maxDamage(Object item) { return stack(item).isDamageableItem() ? stack(item).getMaxDamage() : 0; }
+
+	@Override public int damage(Object item) { return stack(item).getDamageValue(); }
+
+	@Override public String name(Object item) { return stack(item).getHoverName().getString(); }
+
+	@Override public String id(Object item) { return BuiltInRegistries.ITEM.getKey(stack(item).getItem()).getPath(); }
+
+	@Override public Object item(String id) { return new ItemStack(BuiltInRegistries.ITEM.getValue(Identifier.withDefaultNamespace(id))); }
+
+	@Override public float cooldown(Object item) { return mc.player.getCooldowns().getCooldownPercent(stack(item), 0); }
+
+	@Override public List<Effect> effects() {
+		List<Effect> out = new ArrayList<>();
+		for (MobEffectInstance e : mc.player.getActiveEffects()) {
+			Effect x = new Effect();
+			x.icon = e.getEffect();
+			x.name = e.getEffect().value().getDisplayName().getString() + (e.getAmplifier() > 0 ? " " + (e.getAmplifier() + 1) : "");
+			x.ticks = e.getDuration();
+			x.infinite = e.isInfiniteDuration();
+			out.add(x);
+		}
+		return out;
+	}
+
+	// ---- the world ----
+
+	@Override public String dimension() { return mc.level.dimension().identifier().getPath(); }
+
+	@Override public String biome() { return mc.level.getBiome(mc.player.blockPosition()).unwrapKey().map(k -> HudMods.title(k.identifier().getPath())).orElse("Unknown"); }
+
+	@Override public int light(boolean sky) { return mc.level.getBrightness(sky ? LightLayer.SKY : LightLayer.BLOCK, mc.player.blockPosition()); }
+
+	@Override public long dayTime() { return Platform.dayTime(mc.level); }
+
+	@Override public boolean raining() { return mc.level.isRaining(); }
+
+	@Override public boolean thundering() { return mc.level.isThundering(); }
+
+	@Override public int entities() { return mc.level.getEntityCount(); }
+
+	@Override public double[] spawn() {
+		BlockPos p = mc.level.getRespawnData().pos();
+		return new double[] {p.getX() + 0.5, p.getZ() + 0.5};
+	}
+
+	private BlockState lastBlock;
+	private Target block;
+
+	@Override public Target block() {
+		if (!(mc.hitResult instanceof BlockHitResult b) || b.getType() != HitResult.Type.BLOCK) return null;
+		BlockState s = mc.level.getBlockState(b.getBlockPos());
+		if (s == lastBlock) return block;
+		lastBlock = s;
+		block = new Target();
+		block.item = new ItemStack(s.getBlock());
+		block.name = s.getBlock().getName().getString();
+		block.detail = HudMods.title(BuiltInRegistries.BLOCK.getKey(s.getBlock()).getNamespace());
+		return block;
+	}
+
+	private static Target target(Entity e) {
+		Target t = new Target();
+		t.name = e.getDisplayName().getString();
+		t.player = e instanceof Player;
+		if (e instanceof LivingEntity l) {
+			t.health = l.getHealth();
+			t.maxHealth = l.getMaxHealth();
+		}
+		return t;
+	}
+
+	@Override public Target entity() { return mc.crosshairPickEntity == null ? null : target(mc.crosshairPickEntity); }
+
+	@Override public boolean aimingAtMob() { return mc.crosshairPickEntity instanceof LivingEntity; }
+
+	@Override public Target mount() {
+		if (!(mc.player.getVehicle() instanceof LivingEntity v)) return null;
+		Target t = target(v);
+		if (v.getAttribute(Attributes.MOVEMENT_SPEED) != null) t.speed = v.getAttributeValue(Attributes.MOVEMENT_SPEED) * 42.16;
+		if (v.getAttribute(Attributes.JUMP_STRENGTH) != null) {
+			double j = v.getAttributeValue(Attributes.JUMP_STRENGTH);
+			t.jump = -0.1817584952 * j * j * j + 3.689713992 * j * j + 2.128599134 * j - 0.343930367; // height in blocks
+		}
+		return t;
+	}
+
+	@Override public int breaking() {
+		int stage = mc.gameMode == null || !mc.gameMode.isDestroying() ? -1 : mc.gameMode.getDestroyStage();
+		return stage < 0 ? -1 : stage * 10;
+	}
+
+	private static Spot spot(Entity e, double up, String text, int color) {
+		Vec3 p = e.getPosition(mc.getDeltaTracker().getGameTimeDeltaPartialTick(true));
+		Spot s = new Spot();
+		s.x = p.x;
+		s.y = p.y + up;
+		s.z = p.z;
+		s.text = text;
+		s.color = color;
+		return s;
+	}
+
+	@Override public List<Spot> tnt() {
+		List<Spot> out = new ArrayList<>();
+		for (Entity e : mc.level.entitiesForRendering()) {
+			if (!(e instanceof PrimedTnt t) || t.distanceToSqr(mc.player) > 48 * 48) continue;
+			float s = t.getFuse() / 20f;
+			out.add(spot(e, 1.3, String.format(Locale.ROOT, "%.1f", s), s < 1 ? 0xFFEF4444 : s < 2 ? 0xFFF59E0B : 0xFF22C55E));
+		}
+		return out;
+	}
+
+	@Override public List<Spot> droppedItems(double within) {
+		List<Spot> out = new ArrayList<>();
+		for (Entity e : mc.level.entitiesForRendering()) {
+			// only what the player can see anyway, never through walls
+			if (!(e instanceof ItemEntity i) || i.distanceToSqr(mc.player) > within * within || !mc.player.hasLineOfSight(i)) continue;
+			ItemStack s = i.getItem();
+			out.add(spot(e, 0.7, s.getHoverName().getString() + (s.getCount() > 1 ? " x" + s.getCount() : ""), 0xFFFFFFFF));
+			if (out.size() >= 40) break;
+		}
+		return out;
+	}
+
+	@Override public double[] camera() {
+		Vec3 p = Platform.camera().position();
+		return new double[] {p.x, p.y, p.z};
+	}
+
+	@Override public float[] project(double x, double y, double z) {
+		Camera cam = Platform.camera();
+		Vec3 p = cam.position();
+		double yaw = Math.toRadians(cam.yRot()), pitch = Math.toRadians(cam.xRot());
+		double fx = -Math.sin(yaw) * Math.cos(pitch), fy = -Math.sin(pitch), fz = Math.cos(yaw) * Math.cos(pitch);
+		if ((x - p.x) * fx + (y - p.y) * fy + (z - p.z) * fz <= 0.1) return null; // behind the camera
+		Vec3 s = mc.gameRenderer.projectPointToScreen(new Vec3(x, y, z));
+		if (Math.abs(s.x) > 1.1 || Math.abs(s.y) > 1.1) return null;
+		return new float[] {(float) ((s.x + 1) / 2 * mc.getWindow().getGuiScaledWidth()), (float) ((1 - s.y) / 2 * mc.getWindow().getGuiScaledHeight())};
+	}
+
+	// ---- doing things ----
+
+	private static boolean telling;
+
+	/** Every new line in the chat. */
+	public static void chat(String text) {
+		if (!telling) EpicClient.chat(text);
+	}
+
+	@Override public void actionBar(String text) { Platform.actionBar(text); }
+
+	@Override public void tell(String text) {
+		telling = true;
+		try {
+			RewindPlatform.tell(text);
+		} finally {
+			telling = false;
+		}
+	}
+
+	@Override public void say(String text) {
+		if (mc.getConnection() == null) return;
+		if (text.startsWith("/")) mc.getConnection().sendCommand(text.substring(1));
+		else mc.getConnection().sendChat(text);
+	}
+
+	@Override public void sound(String name) {
+		switch (name) {
+			case "click" -> Platform.clickSound();
+			case "ping" -> Platform.sound(SoundEvents.EXPERIENCE_ORB_PICKUP, 1, 0.6f);
+			case "hit" -> Platform.sound(SoundEvents.ARROW_HIT_PLAYER, 1.2f, 0.35f);
+			default -> Platform.sound(SoundEvents.NOTE_BLOCK_PLING.value(), 0.8f, 0.8f);
+		}
+	}
+
+	@Override public void copy(String text) { mc.keyboardHandler.setClipboard(text); }
+
+	@Override public void clearChat() { RewindPlatform.clearChat(); }
+
+	@Override public void clearToasts() { RewindPlatform.clearToasts(); }
+
+	@Override public int perspective() { return mc.options.getCameraType().ordinal(); }
+
+	@Override public void perspective(int p) { mc.options.setCameraType(CameraType.values()[p]); }
+
+	@Override public void hitboxes(boolean on) { Platform.hitboxes(on); }
+
+	@Override public void chunkBorders(boolean on) { Platform.chunkBorders(on); }
+
+	@Override public void smoothCamera(boolean on) { mc.options.smoothCamera = on; }
+
+	@Override public void lowEndSettings() {
+		Options o = mc.options;
+		Platform.lowEndGraphics();
+		o.renderDistance().set(Math.min(o.renderDistance().get(), 8));
+		o.simulationDistance().set(Math.min(o.simulationDistance().get(), 6));
+		o.entityDistanceScaling().set(0.5);
+		o.entityShadows().set(false);
+		o.mipmapLevels().set(Math.min(o.mipmapLevels().get(), 2));
+		o.enableVsync().set(false);
+		o.save();
+	}
+
+	@Override public int option(String name) {
+		Options o = mc.options;
+		return switch (name) {
+			case "clouds" -> o.cloudStatus().get().ordinal();
+			case "shadows" -> o.entityShadows().get() ? 1 : 0;
+			case "distance" -> o.renderDistance().get();
+			case "blur" -> o.menuBackgroundBlurriness().get();
+			case "glint" -> (int) Math.round(o.glintStrength().get() * 100);
+			case "distortion" -> (int) Math.round(o.screenEffectScale().get() * 100);
+			case "darkness" -> (int) Math.round(o.darknessEffectScale().get() * 100);
+			case "bobbing" -> o.bobView().get() ? 1 : 0;
+			default -> 0;
+		};
+	}
+
+	@Override public void option(String name, int v) {
+		Options o = mc.options;
+		switch (name) {
+			case "clouds" -> o.cloudStatus().set(CloudStatus.values()[v]);
+			case "shadows" -> o.entityShadows().set(v != 0);
+			case "distance" -> o.renderDistance().set(v);
+			case "blur" -> o.menuBackgroundBlurriness().set(v);
+			case "glint" -> o.glintStrength().set(v / 100.0);
+			case "distortion" -> o.screenEffectScale().set(v / 100.0);
+			case "darkness" -> o.darknessEffectScale().set(v / 100.0);
+			case "bobbing" -> o.bobView().set(v != 0);
+			default -> {}
+		}
+	}
+
+	@Override public void saveOptions() { mc.options.save(); }
+
+	@Override public boolean supports(String mod) { return true; }
+}

@@ -24,8 +24,8 @@ sourceSets {
 			java { srcDirs = ['src/core/java'] + t.src.split(',').collect { "src/${it}/java" } }
 			resources { srcDirs = ['src/core/resources'] + t.src.split(',').collect { "src/${it}/resources" } + (t.res ? t.res.split(',').collect { "src/${it}/resources" } : []) }
 		} else {
-			java { srcDirs = ['src/common/java', 'src/client/java'] + t.src.split(',').collect { "src/${it}/java" } }
-			resources { srcDirs = ['src/common/resources', 'src/client/resources'] + t.src.split(',').collect { "src/${it}/resources" } }
+			java { srcDirs = ['src/shared/java', 'src/common/java', 'src/client/java'] + t.src.split(',').collect { "src/${it}/java" } }
+			resources { srcDirs = ['src/shared/resources', 'src/common/resources', 'src/client/resources'] + t.src.split(',').collect { "src/${it}/resources" } }
 		}
 	}
 }

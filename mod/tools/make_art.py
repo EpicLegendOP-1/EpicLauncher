@@ -1,4 +1,4 @@
-"""Generates the Epic Launcher in-game theme textures.
+"""Generates the Epic Client in-game theme textures.
 
 Run: python3 mod/tools/make_art.py   (from the repo root)
 Writes into mod/src/common/resources/assets/{minecraft,epiclauncher}/...
@@ -220,7 +220,7 @@ def title_logo(cube_img):
     while True:  # shrink the words until everything fits with a margin
         f = ImageFont.truetype(FONT, size)
         epic, epic_m = gradient_text('EPIC', f, [PURPLE, PINK])
-        launch, launch_m = gradient_text('LAUNCHER', f, [PINK, ORANGE])
+        launch, launch_m = gradient_text('CLIENT', f, [PINK, ORANGE])
         total = c.width + gap + epic.width + sp + launch.width
         if total <= W - 40:
             break

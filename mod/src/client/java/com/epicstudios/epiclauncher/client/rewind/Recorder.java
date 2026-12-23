@@ -7,19 +7,7 @@ import io.netty.buffer.ByteBuf;
 import io.netty.buffer.Unpooled;
 import io.netty.channel.ChannelHandlerContext;
 import io.netty.channel.ChannelInboundHandlerAdapter;
-import java.io.BufferedOutputStream;
-import java.io.ByteArrayOutputStream;
-import java.io.DataOutputStream;
 import java.io.IOException;
-import java.io.OutputStream;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.time.LocalDateTime;
-import java.time.format.DateTimeFormatter;
-import java.util.List;
-import java.util.concurrent.LinkedBlockingQueue;
-import java.util.zip.Deflater;
-import java.util.zip.GZIPOutputStream;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.BlockPos;
@@ -33,40 +21,21 @@ import net.minecraft.world.item.ItemStack;
 
 /**
  * Records the game by keeping a copy of what the server sends, plus the player's own movement once
- * per tick. No picture is captured while playing, so the frame rate is not touched: the network
- * thread copies bytes, and a background thread compresses and saves them.
+ * per tick.
  */
-public final class Recorder {
-	/** Entry types in data.bin.gz. */
-	static final int PACKET = 0, TICK = 1, ITEM = 2, EVENT = 3;
+public final class Recorder extends Session {
 	/** Slots of the player inventory that can be seen: hotbar, armor and offhand. */
 	static final int[] SLOTS = {0, 1, 2, 3, 4, 5, 6, 7, 8, 36, 37, 38, 39, 40};
-	private static final long MAX_BYTES = 1_500_000_000L;
-	private static final byte[] END = new byte[0];
-
-	private static volatile Recorder current;
-
 	private final Connection connection;
-	private final Recording recording;
-	private final LinkedBlockingQueue<byte[]> queue = new LinkedBlockingQueue<>();
-	private volatile boolean closed;
-	private long written;
 	// only used on the game thread
-	private int ticks;
-	private int clipStart = -1;
 	private final ItemStack[] seen = new ItemStack[SLOTS.length];
 	private Object seenPlayer;
 	private float lastSwing;
 	private float lastStrength = 1;
-	private final ByteArrayOutputStream scratch = new ByteArrayOutputStream(128);
 
-	private Recorder(Connection connection, Recording recording) {
+	private Recorder(Connection connection, Recording.Meta meta) throws IOException {
+		super(meta);
 		this.connection = connection;
-		this.recording = recording;
-		Thread t = new Thread(this::writeLoop, "Epic Rewind writer");
-		t.setDaemon(true);
-		t.setPriority(Thread.MIN_PRIORITY);
-		t.start();
 	}
 
 	/** Sits just before Minecraft's packet decoder, so it sees plain packets in order. */
@@ -88,16 +57,10 @@ public final class Recorder {
 					if (Modules.REWIND.enabled()) recorder = start(connection);
 				}
 				Recorder r = recorder;
-				if (r != null && !r.closed) {
-					int n = buf.readableBytes();
-					byte[] e = new byte[n + 5];
-					e[0] = PACKET;
-					e[1] = (byte) (n >>> 24);
-					e[2] = (byte) (n >>> 16);
-					e[3] = (byte) (n >>> 8);
-					e[4] = (byte) n;
-					buf.getBytes(buf.readerIndex(), e, 5, n);
-					r.queue.add(e);
+				if (r != null && !r.closed()) {
+					byte[] e = packetEntry(buf.readableBytes());
+					buf.getBytes(buf.readerIndex(), e, PACKET_START, e.length - PACKET_START);
+					r.packet(e);
 				}
 			}
 			super.channelRead(ctx, msg);
@@ -114,41 +77,23 @@ public final class Recorder {
 		try {
 			Minecraft mc = Minecraft.getInstance();
 			Recording.Meta m = new Recording.Meta();
-			m.minecraft = Recording.gameVersion();
-			m.started = System.currentTimeMillis();
 			m.player = mc.getUser().getName();
 			m.uuid = mc.getUser().getProfileId().toString();
 			var server = mc.getCurrentServer();
 			var local = mc.getSingleplayerServer();
 			m.world = local != null ? local.getWorldData().getLevelName() : server != null ? server.name.isBlank() ? server.ip : server.name : "Server";
-			String name = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd_HH-mm-ss"));
-			Path dir = Recording.root().resolve(name);
-			for (int i = 2; Files.exists(dir); i++) dir = Recording.root().resolve(name + "_" + i);
-			Files.createDirectories(dir);
-			Recorder old = current;
-			if (old != null) old.close();
-			Recorder r = new Recorder(connection, new Recording(dir, m));
-			r.recording.save();
-			current = r;
-			return r;
+			return new Recorder(connection, m);
 		} catch (IOException | RuntimeException e) {
 			EpicLauncherMod.LOG.warn("Epic Rewind could not start a recording", e);
 			return null;
 		}
 	}
 
-	/** The recorder of the world the player is in, or null. */
-	static Recorder active() {
-		Recorder r = current;
-		return r == null || r.closed ? null : r;
-	}
-
 	// ---- game thread ----
 
 	/** Called at the end of every client tick. */
 	static void tick(Minecraft mc) {
-		Recorder r = active();
-		if (r == null) return;
+		if (!(active() instanceof Recorder r)) return;
 		LocalPlayer p = mc.player;
 		if (p == null || mc.level == null || p.connection.getConnection() != r.connection) return;
 		try {
@@ -173,11 +118,7 @@ public final class Recorder {
 			ItemStack.OPTIONAL_STREAM_CODEC.encode(buf, now);
 			byte[] b = new byte[buf.readableBytes()];
 			buf.readBytes(b);
-			DataOutputStream o = entry(ITEM);
-			o.writeByte(SLOTS[i]);
-			o.writeInt(b.length);
-			o.write(b);
-			queue.add(scratch.toByteArray());
+			item(SLOTS[i], b);
 		}
 		Sample s = new Sample();
 		Input k = p.input.keyPresses;
@@ -212,142 +153,12 @@ public final class Recorder {
 			s.vpitch = v.getXRot();
 		}
 		s.flags = f;
-		s.write(entry(TICK));
-		queue.add(scratch.toByteArray());
-		recording.meta.ticks = ++ticks;
-	}
-
-	private DataOutputStream entry(int type) {
-		scratch.reset();
-		scratch.write(type);
-		return new DataOutputStream(scratch);
+		sample(s);
 	}
 
 	/** Effects the player causes (like breaking a block) are only known on this side. */
 	public static void localEvent(int type, BlockPos pos, int data) {
-		Recorder r = active();
-		if (r == null) return;
-		try {
-			DataOutputStream o = r.entry(EVENT);
-			o.writeInt(type);
-			o.writeLong(pos.asLong());
-			o.writeInt(data);
-			r.queue.add(r.scratch.toByteArray());
-		} catch (IOException e) {
-			// writing to memory can't fail
-		}
-	}
-
-	boolean clipping() {
-		return clipStart >= 0;
-	}
-
-	int clipTicks() {
-		return ticks - clipStart;
-	}
-
-	void startClip() {
-		clipStart = ticks;
-	}
-
-	void stopClip() {
-		addClip("Recording", clipStart, ticks);
-		clipStart = -1;
-	}
-
-	/** Saves the last few seconds. Returns how many ticks were kept. */
-	int clipLast(int length) {
-		int from = Math.max(0, ticks - length);
-		addClip("Clip", from, ticks);
-		return ticks - from;
-	}
-
-	private void addClip(String kind, int from, int to) {
-		List<Recording.Clip> clips = recording.meta.clips;
-		int n = 1;
-		for (Recording.Clip c : clips) if (c.name.startsWith(kind)) n++;
-		clips.add(new Recording.Clip(kind + " " + n, from, Math.max(from + 1, to)));
-		recording.meta.pinned = true;
-		queue.add(new byte[] {-1}); // the writer saves meta.json
-	}
-
-	void mark() {
-		recording.meta.markers.add(ticks);
-		queue.add(new byte[] {-1});
-	}
-
-	void close() {
-		if (closed) return;
-		closed = true;
-		if (current == this) current = null;
-		if (clipStart >= 0) {
-			recording.meta.clips.add(new Recording.Clip("Recording " + (recording.meta.clips.size() + 1), clipStart, Math.max(clipStart + 1, ticks)));
-			recording.meta.pinned = true;
-			clipStart = -1;
-		}
-		queue.add(END);
-	}
-
-	// ---- writer thread ----
-
-	private void writeLoop() {
-		Recording.prune(Modules.REWIND.keep.get().intValue(), (long) (Modules.REWIND.disk.get() * 1_000_000_000L), recording.dir);
-		try (OutputStream out = new BufferedOutputStream(new FastGzip(Files.newOutputStream(recording.data())), 1 << 16)) {
-			long flushed = System.nanoTime();
-			while (true) {
-				byte[] e = queue.take();
-				if (e == END) break;
-				if (e.length == 1) {
-					recording.save();
-					continue;
-				}
-				out.write(e);
-				written += e.length;
-				if (written > MAX_BYTES && !closed) {
-					EpicLauncherMod.LOG.info("Epic Rewind: this session reached its size limit, so recording stopped");
-					closed = true;
-					if (current == this) current = null;
-					break;
-				}
-				if (System.nanoTime() - flushed > 10_000_000_000L) {
-					// keeps what was played so far even if the game crashes
-					out.flush();
-					recording.save();
-					flushed = System.nanoTime();
-				}
-			}
-		} catch (IOException e) {
-			EpicLauncherMod.LOG.warn("Epic Rewind could not write the recording (is the disk full?)", e);
-			closed = true;
-			if (current == this) current = null;
-		} catch (InterruptedException e) {
-			Thread.currentThread().interrupt();
-		}
-		queue.clear();
-		if (recording.meta.ticks < 40 && !recording.meta.pinned) recording.delete();
-		else recording.save();
-		done = true;
-	}
-
-	private volatile boolean done;
-
-	/** Waits (briefly) for the last session to reach the disk, so the list shows it. */
-	static void awaitSaved(Recorder r) {
-		if (r == null) return;
-		for (int i = 0; i < 100 && !r.done; i++) {
-			try {
-				Thread.sleep(10);
-			} catch (InterruptedException e) {
-				Thread.currentThread().interrupt();
-				return;
-			}
-		}
-	}
-
-	private static final class FastGzip extends GZIPOutputStream {
-		FastGzip(OutputStream out) throws IOException {
-			super(out, 1 << 16, true);
-			def.setLevel(Deflater.BEST_SPEED);
-		}
+		Session s = active();
+		if (s != null) s.event(type, pos.asLong(), data);
 	}
 }

@@ -1,0 +1,506 @@
+package com.epicstudios.epiclauncher.legacy;
+
+import com.epicstudios.epiclauncher.client.EpicClient;
+import com.epicstudios.epiclauncher.client.Game;
+import com.epicstudios.epiclauncher.client.Key;
+import com.epicstudios.epiclauncher.client.Modules;
+import com.epicstudios.epiclauncher.client.Page;
+import com.epicstudios.epiclauncher.client.rewind.Rewind;
+import com.epicstudios.epiclauncher.legacy.mixin.CameraAccessor;
+import com.epicstudios.epiclauncher.legacy.mixin.InteractionAccessor;
+import com.epicstudios.epiclauncher.legacy.mixin.ClientTickAccessor;
+import java.nio.FloatBuffer;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.HashSet;
+import java.util.IdentityHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+import net.fabricmc.loader.api.FabricLoader;
+import net.minecraft.block.Block;
+import net.minecraft.block.BlockState;
+import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.gui.screen.ChatScreen;
+import net.minecraft.client.gui.screen.Screen;
+import net.minecraft.client.network.PlayerListEntry;
+import net.minecraft.client.network.ServerInfo;
+import net.minecraft.client.option.GameOptions;
+import net.minecraft.client.option.KeyBinding;
+import net.minecraft.client.render.Camera;
+import net.minecraft.client.resource.ResourcePackLoader;
+import net.minecraft.client.resource.language.I18n;
+import net.minecraft.client.sound.PositionedSoundInstance;
+import net.minecraft.client.util.Window;
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.ItemEntity;
+import net.minecraft.entity.LivingEntity;
+import net.minecraft.entity.TntEntity;
+import net.minecraft.entity.attribute.EntityAttributes;
+import net.minecraft.entity.effect.StatusEffect;
+import net.minecraft.entity.effect.StatusEffectInstance;
+import net.minecraft.entity.passive.HorseBaseEntity;
+import net.minecraft.entity.player.ClientPlayerEntity;
+import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.item.Item;
+import net.minecraft.item.ItemStack;
+import net.minecraft.text.LiteralText;
+import net.minecraft.util.Identifier;
+import net.minecraft.util.hit.BlockHitResult;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.Vec3d;
+import net.minecraft.world.LightType;
+import org.lwjgl.input.Keyboard;
+import org.lwjgl.opengl.Display;
+import org.lwjgl.opengl.GL11;
+
+/** Game for Minecraft 1.8.9. */
+public final class LegacyGame extends Game {
+	/** Mods about things this version doesn't have: shields, elytras, item cooldowns, menu blur... */
+	private static final Set<String> MISSING = new HashSet<String>(Arrays.asList("lowshield", "cooldown", "cooldowns", "flight", "noblur", "nodarkness", "chunkborders"));
+
+	/** Strength of the enchantment glint and of nausea, in percent; this version has no options for them. */
+	public static int glint = 100, distortion = 100;
+
+	private static MinecraftClient mc() { return MinecraftClient.getInstance(); }
+
+	private static ClientPlayerEntity player() { return mc().player; }
+
+	private static GameOptions options() { return mc().options; }
+
+	public static float tickDelta() { return ((ClientTickAccessor) mc()).epic$ticker().tickDelta; }
+
+	// ---- keys ----
+
+	private static int code(int key) {
+		switch (key) {
+			case NONE: return 0;
+			case RSHIFT: return Keyboard.KEY_RSHIFT;
+			case F7: return Keyboard.KEY_F7;
+			case F8: return Keyboard.KEY_F8;
+			case F9: return Keyboard.KEY_F9;
+			case LALT: return Keyboard.KEY_LMENU;
+			default: return Keyboard.getKeyIndex(String.valueOf((char) key));
+		}
+	}
+
+	@Override public Key key(String id, String title, int def) { return new LegacyKey(new KeyBinding(title, code(def), "Epic Client"), true); }
+
+	private final Map<KeyBinding, Key> wrapped = new IdentityHashMap<KeyBinding, Key>();
+
+	private Key wrap(KeyBinding k) {
+		Key w = wrapped.get(k);
+		if (w == null) wrapped.put(k, w = new LegacyKey(k, false));
+		return w;
+	}
+
+	@Override public Key forward() { return wrap(options().forwardKey); }
+
+	@Override public Key back() { return wrap(options().backKey); }
+
+	@Override public Key left() { return wrap(options().leftKey); }
+
+	@Override public Key right() { return wrap(options().rightKey); }
+
+	@Override public Key jump() { return wrap(options().jumpKey); }
+
+	@Override public Key sneak() { return wrap(options().sneakKey); }
+
+	@Override public Key sprint() { return wrap(options().sprintKey); }
+
+	@Override public Key attack() { return wrap(options().attackKey); }
+
+	@Override public Key use() { return wrap(options().useKey); }
+
+	@Override public Key.Press mouse(int button) { return new Key.Press(0, LegacyKey.name(button - 100), false); }
+
+	// ---- screens ----
+
+	@Override public void show(Object screen) { mc().setScreen(screen instanceof Page ? new PageScreen((Page) screen) : (Screen) screen); }
+
+	@Override public Object screen() {
+		Screen s = mc().currentScreen;
+		return s instanceof PageScreen ? ((PageScreen) s).page : s;
+	}
+
+	@Override public boolean chatOpen() { return mc().currentScreen instanceof ChatScreen; }
+
+	// ---- the game ----
+
+	@Override public String version() { return "1.8.9"; }
+
+	@Override public String config() { return FabricLoader.getInstance().getConfigDir().toString(); }
+
+	@Override public void warn(String text, Throwable e) { LegacyMod.LOG.warn(text, e); }
+
+	@Override public boolean inWorld() { return mc().world != null && player() != null; }
+
+	@Override public boolean hudHidden() { return options().hudHidden || options().debugEnabled; }
+
+	@Override public boolean windowActive() { return Display.isActive(); }
+
+	@Override public int fps() { return MinecraftClient.getCurrentFps(); }
+
+	@Override public int ping() {
+		if (mc().getNetworkHandler() == null || player() == null) return 0;
+		PlayerListEntry e = mc().getNetworkHandler().getPlayerListEntry(player().getUuid());
+		return e == null ? 0 : e.getLatency();
+	}
+
+	@Override public int players() { return mc().getNetworkHandler() == null ? 0 : mc().getNetworkHandler().getPlayerList().size(); }
+
+	@Override public boolean singleplayer() { return mc().getServer() != null; }
+
+	@Override public String server() {
+		ServerInfo s = mc().getCurrentServerEntry();
+		return s == null || singleplayer() ? null : s.address;
+	}
+
+	@Override public String world() {
+		String s = server();
+		return s != null ? s : singleplayer() ? mc().getServer().getLevelName() : "world";
+	}
+
+	@Override public String pack() {
+		List<ResourcePackLoader.Entry> on = mc().getResourcePackLoader().getSelectedResourcePacks();
+		return on.isEmpty() ? "Default" : on.get(0).getName();
+	}
+
+	private String card;
+
+	@Override public String graphicsCard() {
+		if (card == null) card = GL11.glGetString(GL11.GL_RENDERER);
+		return card;
+	}
+
+	// ---- the player ----
+
+	@Override public String playerName() { return mc().getSession().getUsername(); }
+
+	@Override public double x() { return player().x; }
+
+	@Override public double y() { return player().y; }
+
+	@Override public double z() { return player().z; }
+
+	@Override public double dx() { return player().x - player().prevX; }
+
+	@Override public double dy() { return player().y - player().prevY; }
+
+	@Override public double dz() { return player().z - player().prevZ; }
+
+	@Override public float yaw() { return player().yaw; }
+
+	@Override public float pitch() { return player().pitch; }
+
+	@Override public float cameraYaw() {
+		float y = Modules.FREELOOK.active() ? Modules.FREELOOK.yaw() : player().yaw;
+		return options().perspective == 2 ? y + 180 : y;
+	}
+
+	@Override public float health() { return player().getHealth(); }
+
+	@Override public float maxHealth() { return player().getMaxHealth(); }
+
+	@Override public float absorption() { return player().getAbsorption(); }
+
+	@Override public int food() { return player().getHungerManager().getFoodLevel(); }
+
+	@Override public float saturation() { return player().getHungerManager().getSaturationLevel(); }
+
+	@Override public int armor() { return player().getArmorProtectionValue(); }
+
+	@Override public int level() { return player().experienceLevel; }
+
+	@Override public float levelProgress() { return player().experienceProgress; }
+
+	@Override public int air() { return player().getAir(); }
+
+	@Override public int maxAir() { return 300; }
+
+	@Override public boolean onGround() { return player().onGround; }
+
+	@Override public boolean sprinting() { return player().isSprinting(); }
+
+	@Override public boolean sneaking() { return player().isSneaking(); }
+
+	@Override public boolean flying() { return player().abilities.flying; }
+
+	@Override public boolean gliding() { return false; }
+
+	@Override public float attackStrength() { return 1; }
+
+	@Override public int using() { return player().isUsingItem() ? player().getItemUseTicks() : 0; }
+
+	// ---- items ----
+
+	@Override public Object slot(int i) { return player().inventory.main[i]; }
+
+	@Override public Object armorItem(int i) { return player().inventory.armor[3 - i]; }
+
+	@Override public Object hand() { return player().inventory.getMainHandStack(); }
+
+	@Override public Object offhand() { return null; }
+
+	@Override public boolean empty(Object item) { return item == null || ((ItemStack) item).count <= 0; }
+
+	@Override public int count(Object item) { return item == null ? 0 : ((ItemStack) item).count; }
+
+	@Override public int maxDamage(Object item) { return item != null && ((ItemStack) item).isDamageable() ? ((ItemStack) item).getMaxDamage() : 0; }
+
+	@Override public int damage(Object item) { return item == null ? 0 : ((ItemStack) item).getDamage(); }
+
+	@Override public String name(Object item) { return item == null ? "" : ((ItemStack) item).getCustomName(); }
+
+	@Override public String id(Object item) {
+		Identifier id = item == null ? null : Item.REGISTRY.getIdentifier(((ItemStack) item).getItem());
+		return id == null ? "air" : id.getPath();
+	}
+
+	@Override public Object item(String id) {
+		Item i = Item.REGISTRY.get(new Identifier(id.equals("grass_block") ? "grass" : id));
+		return i == null ? null : new ItemStack(i);
+	}
+
+	@Override public float cooldown(Object item) { return 0; }
+
+	@Override public List<Effect> effects() {
+		List<Effect> out = new ArrayList<Effect>();
+		for (StatusEffectInstance e : player().getStatusEffectInstances()) {
+			Effect x = new Effect();
+			x.icon = StatusEffect.STATUS_EFFECTS[e.getEffectId()];
+			x.name = I18n.translate(e.getTranslationKey()) + (e.getAmplifier() > 0 ? " " + (e.getAmplifier() + 1) : "");
+			x.ticks = e.getDuration();
+			x.infinite = e.isPermanent();
+			out.add(x);
+		}
+		return out;
+	}
+
+	// ---- the world ----
+
+	@Override public String dimension() {
+		int d = player().dimension;
+		return d == -1 ? "the_nether" : d == 1 ? "the_end" : "overworld";
+	}
+
+	private static BlockPos feet() { return new BlockPos(player().x, player().getBoundingBox().minY, player().z); }
+
+	@Override public String biome() { return mc().world.getBiome(feet()).name; }
+
+	@Override public int light(boolean sky) { return mc().world.getLightAtPos(sky ? LightType.SKY : LightType.BLOCK, feet()); }
+
+	@Override public long dayTime() { return mc().world.getTimeOfDay(); }
+
+	@Override public boolean raining() { return mc().world.getLevelProperties().isRaining(); }
+
+	@Override public boolean thundering() { return mc().world.getLevelProperties().isThundering(); }
+
+	@Override public int entities() { return mc().world.loadedEntities.size(); }
+
+	@Override public double[] spawn() {
+		BlockPos p = mc().world.getSpawnPos();
+		return new double[] {p.getX() + 0.5, p.getZ() + 0.5};
+	}
+
+	private BlockState lastBlock;
+	private Target block;
+
+	@Override public Target block() {
+		BlockHitResult hit = mc().result;
+		if (hit == null || hit.type != BlockHitResult.Type.BLOCK || hit.getBlockPos() == null) return null;
+		BlockState s = mc().world.getBlockState(hit.getBlockPos());
+		if (s == lastBlock) return block;
+		lastBlock = s;
+		Block b = s.getBlock();
+		block = new Target();
+		Item i = Item.fromBlock(b);
+		ItemStack stack = i == null ? null : new ItemStack(i, 1, b.getMeta(s));
+		block.item = stack;
+		block.name = stack == null ? b.getTranslatedName() : stack.getCustomName();
+		block.detail = "Minecraft";
+		return block;
+	}
+
+	private static Target target(Entity e) {
+		Target t = new Target();
+		t.name = e.getName().asFormattedString();
+		t.player = e instanceof PlayerEntity;
+		if (e instanceof LivingEntity) {
+			t.health = ((LivingEntity) e).getHealth();
+			t.maxHealth = ((LivingEntity) e).getMaxHealth();
+		}
+		return t;
+	}
+
+	@Override public Target entity() { return mc().targetedEntity == null ? null : target(mc().targetedEntity); }
+
+	@Override public boolean aimingAtMob() { return mc().targetedEntity instanceof LivingEntity; }
+
+	@Override public Target mount() {
+		if (!(player().vehicle instanceof LivingEntity)) return null;
+		LivingEntity v = (LivingEntity) player().vehicle;
+		Target t = target(v);
+		t.speed = v.initializeAttribute(EntityAttributes.GENERIC_MOVEMENT_SPEED).getValue() * 42.16;
+		if (v instanceof HorseBaseEntity) {
+			double j = ((HorseBaseEntity) v).getJumpStrength();
+			t.jump = -0.1817584952 * j * j * j + 3.689713992 * j * j + 2.128599134 * j - 0.343930367; // height in blocks
+		}
+		return t;
+	}
+
+	@Override public int breaking() {
+		if (mc().interactionManager == null || !mc().interactionManager.isBreakingBlock()) return -1;
+		return Math.min(100, (int) (((InteractionAccessor) mc().interactionManager).epic$progress() * 100));
+	}
+
+	private static Spot spot(Entity e, double up, String text, int color) {
+		float t = tickDelta();
+		Spot s = new Spot();
+		s.x = e.prevTickX + (e.x - e.prevTickX) * t;
+		s.y = e.prevTickY + (e.y - e.prevTickY) * t + up;
+		s.z = e.prevTickZ + (e.z - e.prevTickZ) * t;
+		s.text = text;
+		s.color = color;
+		return s;
+	}
+
+	@Override public List<Spot> tnt() {
+		List<Spot> out = new ArrayList<Spot>();
+		for (Entity e : mc().world.loadedEntities) {
+			if (!(e instanceof TntEntity) || e.squaredDistanceTo(player()) > 48 * 48) continue;
+			float s = ((TntEntity) e).fuseTimer / 20f;
+			out.add(spot(e, 1.3, String.format(Locale.ROOT, "%.1f", s), s < 1 ? 0xFFEF4444 : s < 2 ? 0xFFF59E0B : 0xFF22C55E));
+		}
+		return out;
+	}
+
+	@Override public List<Spot> droppedItems(double within) {
+		List<Spot> out = new ArrayList<Spot>();
+		for (Entity e : mc().world.loadedEntities) {
+			// only what the player can see anyway, never through walls
+			if (!(e instanceof ItemEntity) || e.squaredDistanceTo(player()) > within * within || !player().canSee(e)) continue;
+			ItemStack s = ((ItemEntity) e).getItemStack();
+			if (s == null) continue;
+			out.add(spot(e, 0.7, s.getCustomName() + (s.count > 1 ? " x" + s.count : ""), 0xFFFFFFFF));
+			if (out.size() >= 40) break;
+		}
+		return out;
+	}
+
+	@Override public double[] camera() {
+		Vec3d p = Camera.getEntityPos(mc().getCameraEntity(), tickDelta());
+		return new double[] {p.x, p.y, p.z};
+	}
+
+	private static float[] times(FloatBuffer m, float x, float y, float z, float w) {
+		float[] o = new float[4];
+		for (int i = 0; i < 4; i++) o[i] = m.get(i) * x + m.get(4 + i) * y + m.get(8 + i) * z + m.get(12 + i) * w;
+		return o;
+	}
+
+	@Override public float[] project(double x, double y, double z) {
+		// Minecraft keeps the matrices of the last frame; they are relative to the feet of the player
+		Entity e = mc().getCameraEntity();
+		float t = tickDelta();
+		float[] v = times(CameraAccessor.epic$model(), (float) (x - (e.prevTickX + (e.x - e.prevTickX) * t)),
+			(float) (y - (e.prevTickY + (e.y - e.prevTickY) * t)), (float) (z - (e.prevTickZ + (e.z - e.prevTickZ) * t)), 1);
+		float[] c = times(CameraAccessor.epic$projection(), v[0], v[1], v[2], v[3]);
+		if (c[3] <= 0.1f) return null; // behind the camera
+		float sx = c[0] / c[3], sy = c[1] / c[3];
+		if (Math.abs(sx) > 1.1 || Math.abs(sy) > 1.1) return null;
+		Window w = new Window(mc());
+		return new float[] {(sx + 1) / 2 * w.getWidth(), (1 - sy) / 2 * w.getHeight()};
+	}
+
+	// ---- doing things ----
+
+	private static boolean telling;
+
+	/** Every new line in the chat. */
+	public static void chat(String text) {
+		if (!telling) EpicClient.chat(text);
+	}
+
+	@Override public void actionBar(String text) { mc().inGameHud.setOverlayMessage(text, false); }
+
+	@Override public void tell(String text) {
+		telling = true;
+		try {
+			mc().inGameHud.getChatHud().addMessage(new LiteralText(text));
+		} finally {
+			telling = false;
+		}
+	}
+
+	@Override public void say(String text) { if (player() != null) player().sendChatMessage(text); }
+
+	@Override public void sound(String name) {
+		String s = name.equals("click") ? "gui.button.press" : name.equals("ping") ? "random.orb" : name.equals("hit") ? "random.successful_hit" : "note.pling";
+		mc().getSoundManager().play(PositionedSoundInstance.master(new Identifier(s), name.equals("hit") ? 1.2f : name.equals("alert") ? 0.8f : 1));
+	}
+
+	@Override public void copy(String text) { Screen.setClipboard(text); }
+
+	@Override public void clearChat() { mc().inGameHud.getChatHud().clear(); }
+
+	@Override public void clearToasts() { mc().notification.reset(); }
+
+	@Override public int perspective() { return options().perspective; }
+
+	@Override public void perspective(int p) {
+		if (options().perspective == p) return;
+		options().perspective = p;
+		mc().gameRenderer.onCameraEntitySet(p == 0 ? mc().getCameraEntity() : null);
+		mc().worldRenderer.scheduleTerrainUpdate();
+	}
+
+	@Override public void hitboxes(boolean on) { mc().getEntityRenderManager().setRenderHitboxes(on); }
+
+	@Override public void chunkBorders(boolean on) {}
+
+	@Override public void smoothCamera(boolean on) { options().smoothCameraEnabled = on; }
+
+	@Override public void lowEndSettings() {
+		GameOptions o = options();
+		o.fancyGraphics = false;
+		o.ao = 0;
+		o.viewDistance = Math.min(o.viewDistance, 8);
+		o.cloudMode = 0;
+		o.entityShadows = false;
+		o.particle = 1;
+		o.vbo = true;
+		if (o.vsync) {
+			o.vsync = false;
+			Display.setVSyncEnabled(false);
+		}
+		o.save();
+		if (mc().world != null) mc().worldRenderer.reload();
+	}
+
+	@Override public int option(String name) {
+		GameOptions o = options();
+		if (name.equals("clouds")) return o.cloudMode;
+		if (name.equals("shadows")) return o.entityShadows ? 1 : 0;
+		if (name.equals("distance")) return o.viewDistance;
+		if (name.equals("glint")) return glint;
+		if (name.equals("distortion")) return distortion;
+		if (name.equals("bobbing")) return o.bobView ? 1 : 0;
+		return 0;
+	}
+
+	@Override public void option(String name, int v) {
+		GameOptions o = options();
+		if (name.equals("clouds")) o.cloudMode = v;
+		else if (name.equals("shadows")) o.entityShadows = v != 0;
+		else if (name.equals("distance")) o.viewDistance = v;
+		else if (name.equals("glint")) glint = v;
+		else if (name.equals("distortion")) distortion = v;
+		else if (name.equals("bobbing")) o.bobView = v != 0;
+	}
+
+	@Override public void saveOptions() { options().save(); }
+
+	@Override public boolean supports(String mod) { return !MISSING.contains(mod) && (!mod.equals("rewind") || Rewind.I != null); }
+}

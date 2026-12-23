@@ -1,6 +1,8 @@
 package com.epicstudios.epiclauncher.platform;
 
 import com.epicstudios.epiclauncher.Gfx;
+import java.util.HashMap;
+import java.util.Map;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
@@ -32,6 +34,15 @@ public final class GfxImpl implements Gfx {
 		g.blit(Identifier.fromNamespaceAndPath("epiclauncher", path), x, y, x + w, y + h, 0f, 1f, 0f, 1f);
 	}
 
+	private static final Map<String, Identifier> ICONS = new HashMap<>();
+
+	@Override public void icon(String name, int x, int y, int size, int argb) {
+		Identifier id = ICONS.computeIfAbsent(name, n -> Identifier.fromNamespaceAndPath("epiclauncher", "textures/icons/" + n + ".png"));
+		g.blit(RenderPipelines.GUI_TEXTURED, id, x, y, 0f, 0f, size, size, 64, 64, 64, 64, argb);
+	}
+
+	@Override public void preview(int x, int y, int w, int h) { Preview.draw(g, x, y, w, h); }
+
 	@Override public void push(float x, float y, float scale) {
 		g.pose().pushMatrix();
 		g.pose().translate(x, y);
@@ -40,12 +51,13 @@ public final class GfxImpl implements Gfx {
 
 	@Override public void pop() { g.pose().popMatrix(); }
 
-	@Override public void item(ItemStack stack, int x, int y) { g.renderItem(stack, x, y); }
+	@Override public void item(Object stack, int x, int y) { g.renderItem((ItemStack) stack, x, y); }
 
-	@Override public void itemBar(ItemStack stack, int x, int y) { g.renderItemDecorations(font, stack, x, y); }
+	@Override public void itemBar(Object stack, int x, int y) { g.renderItemDecorations(font, (ItemStack) stack, x, y); }
 
-	@Override public void effect(Holder<MobEffect> effect, int x, int y) {
-		g.blitSprite(RenderPipelines.GUI_TEXTURED, Gui.getMobEffectSprite(effect), x, y, 18, 18);
+	@SuppressWarnings("unchecked")
+	@Override public void effect(Object effect, int x, int y) {
+		g.blitSprite(RenderPipelines.GUI_TEXTURED, Gui.getMobEffectSprite((Holder<MobEffect>) effect), x, y, 18, 18);
 	}
 
 	@Override public void clip(int x0, int y0, int x1, int y1) { g.enableScissor(x0, y0, x1, y1); }

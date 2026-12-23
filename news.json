@@ -1,6 +1,12 @@
 {
   "items": [
     {
+      "version": "1.4.1",
+      "date": "2026-12-23T12:00:00Z",
+      "title": "Epic Launcher is now Epic Client",
+      "text": "Epic Launcher is now Epic Client. It's the same app, and your accounts, instances and settings are still here. The in-game client is much bigger: more than 120 mods, a new mods menu, a HUD editor on Right Shift, a light main menu, and support for Minecraft 1.8.9 next to 1.21.11 and 26.1 to 26.4. Epic Rewind has a new editor: split, trim, delete, change the speed, add text, and hide the tools to watch the whole video. Exporting is faster and shows your video, the time left and the speed. Videos are saved to Videos\\Captures, or a folder you pick. Old versions like 1.8.9 and 1.7.10 show their window on Windows again, and you can only pick mod loaders that work with your Minecraft version."
+    },
+    {
       "version": "1.4.0",
       "date": "2026-12-22T18:00:00Z",
       "title": "Massive update: Epic Client and Epic Rewind",
@@ -22,19 +28,19 @@
       "version": "1.3.12",
       "date": "2026-12-21T13:00:00Z",
       "title": "Anti-cheat",
-      "text": "To help catch players who use hacked clients, Epic Launcher now always shares your online status, what you play, your instances and their mods with the Epic Studios developer. No passwords, files or worlds are sent. See Settings, Privacy for the full list."
+      "text": "To help catch players who use hacked clients, Epic Client now always shares your online status, what you play, your instances and their mods with the Epic Studios developer. No passwords, files or worlds are sent. See Settings, Privacy for the full list."
     },
     {
       "version": "1.3.11",
       "date": "2026-12-21T12:30:00Z",
       "title": "Control panel update",
-      "text": "Epic Launcher now works with the Epic Studios control panel. You choose whether to share your activity (online status, instances and mods); change it any time in Settings, Privacy."
+      "text": "Epic Client now works with the Epic Studios control panel. You choose whether to share your activity (online status, instances and mods); change it any time in Settings, Privacy."
     },
     {
       "version": "1.3.10",
       "date": "2026-12-21T11:00:00Z",
       "title": "Updates use the Windows installer again",
-      "text": "Restart to update on Windows now uses the normal Epic Launcher installer window, which updates and reopens the launcher. The in-game account switcher can now add offline accounts without a Microsoft account too."
+      "text": "Restart to update on Windows now uses the normal Epic Client installer window, which updates and reopens the launcher. The in-game account switcher can now add offline accounts without a Microsoft account too."
     },
     {
       "version": "1.3.9",
@@ -46,19 +52,19 @@
       "version": "1.3.7",
       "date": "2026-12-20T17:00:00Z",
       "title": "Forge, NeoForge, Legacy Fabric and the Epic UI on every version",
-      "text": "New instances can now use Forge (1.6 and newer, including 1.8.9, 1.12.2, 1.16.5 and 1.20.1), NeoForge (1.20.2 and newer) and Legacy Fabric (1.8.9 to 1.12.2). Modrinth search and modpacks work with them too. The Epic in-game UI now comes to every version from 1.8.9 to 26.4 on Fabric, Quilt and Legacy Fabric: the Epic Launcher title logo, purple buttons, the watermark in the bottom-left corner and the account switcher on the title screen."
+      "text": "New instances can now use Forge (1.6 and newer, including 1.8.9, 1.12.2, 1.16.5 and 1.20.1), NeoForge (1.20.2 and newer) and Legacy Fabric (1.8.9 to 1.12.2). Modrinth search and modpacks work with them too. The Epic in-game UI now comes to every version from 1.8.9 to 26.4 on Fabric, Quilt and Legacy Fabric: the Epic Client title logo, purple buttons, the watermark in the bottom-left corner and the account switcher on the title screen."
     },
     {
       "version": "1.3.6",
       "date": "2026-12-20T15:00:00Z",
-      "title": "Epic Launcher inside Minecraft",
-      "text": "Fabric instances on 1.21.11, 26.2, 26.3 and 26.4 now get the Epic in-game UI: Epic Launcher's purple theme on menus, buttons, Sodium's settings and Mod Menu, an Epic Launcher title logo, a watermark in the bottom-left corner, and an account switcher on the title and multiplayer screens where you can add Microsoft and offline accounts. To turn it off, disable the Epic Launcher mod in the instance's Mods list."
+      "title": "Epic Client inside Minecraft",
+      "text": "Fabric instances on 1.21.11, 26.2, 26.3 and 26.4 now get the Epic in-game UI: Epic Client's purple theme on menus, buttons, Sodium's settings and Mod Menu, an Epic Client title logo, a watermark in the bottom-left corner, and an account switcher on the title and multiplayer screens where you can add Microsoft and offline accounts. To turn it off, disable the Epic Client mod in the instance's Mods list."
     },
     {
       "version": "1.3.5",
       "date": "2026-12-20T14:30:00Z",
       "title": "New update screen",
-      "text": "Restart to update now shows an Updating Epic Launcher screen with progress, then an update window finishes the install and Epic Launcher opens again by itself. Linux gets the same Restart to update button and installs right inside the launcher. Minecraft keeps running the whole time."
+      "text": "Restart to update now shows an Updating Epic Client screen with progress, then an update window finishes the install and Epic Client opens again by itself. Linux gets the same Restart to update button and installs right inside the launcher. Minecraft keeps running the whole time."
     },
     {
       "version": "1.3.4",
@@ -76,7 +82,7 @@
       "version": "1.3.2",
       "date": "2026-12-20T13:45:00Z",
       "title": "Block pictures, Epic skin and logo cape",
-      "text": "Instances now get cool block pictures (explosive, furnace, chest and more) with custom backgrounds. Offline players show as Steve or Alex, and there is a new Epic Launcher skin and Epic Logo cape."
+      "text": "Instances now get cool block pictures (explosive, furnace, chest and more) with custom backgrounds. Offline players show as Steve or Alex, and there is a new Epic Client skin and Epic Logo cape."
     },
     {
       "version": "1.3.1",
@@ -87,20 +93,20 @@
     {
       "version": "1.3.0",
       "date": "2026-12-20T13:30:00Z",
-      "title": "Epic Launcher 1.3",
+      "title": "Epic Client 1.3",
       "text": "Loading screen, auto pictures for every instance, a brand new Create instance screen, 3D skin previews, 8 free Epic Capes, updates every 2 minutes and a Linux .deb!"
     },
     {
       "version": "1.1.4",
       "date": "2026-12-20T12:20:00Z",
       "title": "News is here!",
-      "text": "The Home page now has a welcome banner with the new logo and a News feed with Epic Launcher updates and the latest Minecraft releases."
+      "text": "The Home page now has a welcome banner with the new logo and a News feed with Epic Client updates and the latest Minecraft releases."
     },
     {
       "version": "1.1.3",
       "date": "2026-12-20T12:10:00Z",
       "title": "Brand new logo",
-      "text": "Epic Launcher has a new glowing pixel-block logo on the app, the .exe and your desktop shortcut."
+      "text": "Epic Client has a new glowing pixel-block logo on the app, the .exe and your desktop shortcut."
     },
     {
       "version": "1.1.2",

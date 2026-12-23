@@ -9,7 +9,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /**
  * Sodium's video settings colour each mod's pages with that mod's theme colour.
- * This gives every page Epic Launcher's purple. Skipped when Sodium isn't installed.
+ * This gives every page Epic Client's purple. Skipped when Sodium isn't installed.
  */
 @Pseudo
 @Mixin(targets = "net.caffeinemc.mods.sodium.client.config.structure.ModOptions", remap = false)

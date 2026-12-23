@@ -9,9 +9,10 @@ const fs = require('fs');
 const path = require('path');
 const AdmZip = require('adm-zip');
 const instances = require('./instances');
+const videoFolder = require('./video-folder');
 
 /** Newest first; the jars themselves decide what else is covered (see hasClient). */
-const VERSIONS = ['26.4.1', '26.3', '26.2', '26.1.2', '1.21.11'];
+const VERSIONS = ['26.4.1', '26.3', '26.2', '26.1.2', '1.21.11', '1.8.9'];
 
 const PACK = [
   { slug: 'sodium', mod: 'sodium', name: 'Sodium', what: 'Rewrites how the world is drawn. The biggest FPS boost.' },
@@ -62,9 +63,9 @@ async function ensurePerformance(inst, modrinth, log = () => {}, onProgress = ()
       onProgress(p.name);
       try {
         await modrinth.install(inst.id, { projectId: p.slug });
-        log(`[Epic Launcher] Added ${p.name} for better FPS`);
+        log(`[Epic Client] Added ${p.name} for better FPS`);
       } catch (e) {
-        log(`[Epic Launcher] Could not add ${p.name}: ${e.message}`);
+        log(`[Epic Client] Could not add ${p.name}: ${e.message}`);
         if (/^No version/.test(e.message)) continue; // may come out later
         break; // most likely offline: don't hold up the game
       }
@@ -74,17 +75,17 @@ async function ensurePerformance(inst, modrinth, log = () => {}, onProgress = ()
   }
 }
 
-/** The newest Epic Rewind videos from every instance. */
+/** The newest Epic Rewind videos: the video folder, and what older versions saved inside each instance. */
 function videos() {
   const out = [];
-  for (const i of instances.list()) {
-    const dir = path.join(i.dir, 'epic-rewind', 'videos');
+  const folders = [{ dir: videoFolder.current(), from: 'Video folder' }, ...instances.list().map((i) => ({ dir: path.join(i.dir, 'epic-rewind', 'videos'), from: i.name }))];
+  for (const { dir, from } of folders) {
     let files = [];
-    try { files = fs.readdirSync(dir).filter((f) => f.endsWith('.mp4')); } catch {}
+    try { files = fs.readdirSync(dir).filter((f) => /^Epic Rewind .+\.mp4$/.test(f)); } catch {}
     for (const f of files) {
       try {
         const st = fs.statSync(path.join(dir, f));
-        if (st.size) out.push({ path: path.join(dir, f), name: f.replace(/\.mp4$/, ''), size: st.size, time: st.mtimeMs, instance: i.name });
+        if (st.size) out.push({ path: path.join(dir, f), name: f.replace(/\.mp4$/, ''), size: st.size, time: st.mtimeMs, instance: from });
       } catch {}
     }
   }

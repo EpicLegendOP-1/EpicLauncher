@@ -1,0 +1,143 @@
+package com.epicstudios.epiclauncher.client;
+
+/** Live numbers the HUD mods share: clicks, combo, reach, server ticks. Filled in by the mixins. */
+public final class Stats {
+	private static final long[] LEFT = new long[64];
+	private static final long[] RIGHT = new long[64];
+	private static int leftPos, rightPos;
+
+	public static int combo;
+	public static long lastComboMs;
+	public static double lastReach = -1;
+	public static long lastReachMs;
+	public static long sessionStart = System.currentTimeMillis();
+
+	private static final double[] TPS = new double[6];
+	private static int tpsCount;
+	private static long lastTimeNs, lastGameTime;
+
+	/** Clicks since joining. */
+	public static int leftClicks, rightClicks;
+	/** Since joining. */
+	public static int jumps, deaths;
+	public static double distance;
+	private static boolean ground, dead;
+	/** When the player last moved or looked around. */
+	public static long lastInputMs = System.currentTimeMillis();
+	private static float lastYaw, lastPitch;
+
+	/** Follows the player, 20 times a second. True in the tick the player dies. */
+	public static boolean follow(Game g) {
+		boolean on = g.onGround();
+		if (ground && !on && g.dy() > 0.3) jumps++;
+		ground = on;
+		double moved = Math.sqrt(g.dx() * g.dx() + g.dz() * g.dz());
+		if (moved < 20) distance += moved; // more than that was a teleport
+		if (moved > 0.01 || g.yaw() != lastYaw || g.pitch() != lastPitch || g.attack().down() || g.screen() != null) lastInputMs = System.currentTimeMillis();
+		lastYaw = g.yaw();
+		lastPitch = g.pitch();
+		boolean d = g.health() <= 0, died = d && !dead;
+		dead = d;
+		if (died) deaths++;
+		return died;
+	}
+
+	private static final long[] FRAMES = new long[1024];
+	private static int framePos;
+	private static long lastFrameNs;
+
+	private Stats() {}
+
+	/** Called once per drawn frame while a mod needs frame times. */
+	public static void frame() {
+		long now = System.nanoTime();
+		if (lastFrameNs != 0) FRAMES[framePos++ & 1023] = now - lastFrameNs;
+		lastFrameNs = now;
+	}
+
+	/** The time one of the last frames took, in milliseconds; 0 is the newest. */
+	public static float frameMs(int back) {
+		return back >= framePos || back > 1023 ? 0 : FRAMES[framePos - 1 - back & 1023] / 1e6f;
+	}
+
+	/** FPS of the slowest 1% of the last thousand frames. */
+	public static int onePercentLow() {
+		int n = Math.min(framePos, 1000);
+		if (n < 100) return 0;
+		long[] a = new long[n];
+		for (int i = 0; i < n; i++) a[i] = FRAMES[framePos - 1 - i & 1023];
+		java.util.Arrays.sort(a);
+		long sum = 0;
+		int worst = Math.max(1, n / 100);
+		for (int i = 0; i < worst; i++) sum += a[n - 1 - i];
+		return (int) (1e9 * worst / Math.max(1, sum));
+	}
+
+	public static void click(boolean right) {
+		long now = System.currentTimeMillis();
+		if (right) {
+			RIGHT[rightPos++ & 63] = now;
+			rightClicks++;
+		} else {
+			LEFT[leftPos++ & 63] = now;
+			leftClicks++;
+		}
+	}
+
+	public static int cps(boolean right) {
+		long from = System.currentTimeMillis() - 1000;
+		int n = 0;
+		for (long t : right ? RIGHT : LEFT) if (t > from) n++;
+		return n;
+	}
+
+	/** Called for each damage event the server reports. */
+	public static void damage(int victim, int attacker, int self) {
+		if (victim == self) combo = 0;
+		else if (attacker == self) {
+			hit();
+			combo++;
+			lastComboMs = System.currentTimeMillis();
+		}
+	}
+
+	/** When the server last sent anything about the time; it does so every second. */
+	public static long lastServerMs;
+	public static long lastHitMs;
+
+	/** The player hit something. */
+	public static void hit() {
+		lastHitMs = System.currentTimeMillis();
+	}
+
+	public static void serverTime(long gameTime) {
+		lastServerMs = System.currentTimeMillis();
+		long now = System.nanoTime();
+		long ticks = gameTime - lastGameTime;
+		if (lastTimeNs != 0 && ticks > 0 && ticks <= 200) {
+			TPS[tpsCount++ % TPS.length] = Math.min(20, ticks / ((now - lastTimeNs) / 1e9));
+		}
+		lastTimeNs = now;
+		lastGameTime = gameTime;
+	}
+
+	/** Average server ticks per second, or -1 before the first measurement. */
+	public static double tps() {
+		int n = Math.min(tpsCount, TPS.length);
+		if (n == 0) return -1;
+		double sum = 0;
+		for (int i = 0; i < n; i++) sum += TPS[i];
+		return sum / n;
+	}
+
+	public static void joined() {
+		sessionStart = System.currentTimeMillis();
+		combo = leftClicks = rightClicks = jumps = deaths = 0;
+		distance = 0;
+		dead = false;
+		lastReach = -1;
+		tpsCount = 0;
+		lastTimeNs = 0;
+		lastServerMs = 0;
+	}
+}
