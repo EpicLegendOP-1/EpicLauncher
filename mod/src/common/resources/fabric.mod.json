@@ -10,7 +10,7 @@
 	"icon": "assets/epiclauncher/icon.png",
 	"environment": "client",
 	"entrypoints": { "client": ["com.epicstudios.epiclauncher.EpicLauncherMod"] },
-	"mixins": ["epiclauncher.mixins.json", "epicclient.mixins.json", "epicclient.fam.mixins.json", "epicclient.hand.mixins.json", "epicclient.hud.mixins.json", "epicclient.overlay.mixins.json", "epicclient.clock.mixins.json", "epicclient.look.mixins.json"],
+	"mixins": ["epiclauncher.lock.mixins.json", "epiclauncher.mixins.json", "epicclient.mixins.json", "epicclient.fam.mixins.json", "epicclient.hand.mixins.json", "epicclient.hud.mixins.json", "epicclient.overlay.mixins.json", "epicclient.clock.mixins.json", "epicclient.look.mixins.json"],
 	"depends": {
 		"fabricloader": ">=0.16.0",
 		"minecraft": "${mc_range}",
