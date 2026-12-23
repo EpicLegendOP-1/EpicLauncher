@@ -26,12 +26,20 @@ playing = lambda: got[-1]['playing'][0]
 ingame = lambda: 'MainActivity' in sh('dumpsys activity activities | grep topResumedActivity')
 def launcher(): sh(f'am start -W -n {APP}/net.kdt.pojavlaunch.TestStorageActivity'); time.sleep(20)
 sh('settings put global hide_error_dialogs 1; settings put secure immersive_mode_confirmations confirmed')
-launcher(); shot('notice'); dump(); time.sleep(8)
-sh('input keyevent 4'); time.sleep(2); check('back does not close it', any('anti-cheat' in t for t, _ in nodes()))
-check('nothing sent before OK', not got)
-check('no OK before the end', not any(t == 'OK' for t, _ in nodes()))
-for i in range(8):
-    if any(t == 'OK' for t, _ in nodes()): break
-    tap('Read more'); time.sleep(1); shot('notice-more')
-check('end is reached', any('uninstall' in t for t, _ in nodes())); check('still nothing sent', not got)
-tap('OK'); check('report after OK', until(lambda: got, 15)); shot('home')
+texts = lambda: [t for t, _ in nodes()]
+def read(name):
+    launcher(); shot(name); check('back does not close it', (sh('input keyevent 4'), time.sleep(2), any('anti-cheat' in t for t in texts()))[2])
+    check('nothing sent before OK', not got); check('no OK before the end', 'OK' not in texts())
+    for i in range(8):
+        if 'OK' in texts(): break
+        tap('Read more'); time.sleep(1); shot(name + '-more')
+    dump(); check('end is reached', any('uninstall' in t for t in texts())); check('still nothing sent', not got)
+read('still'); sh(f'am force-stop {APP}')
+sh('settings put global animator_duration_scale 1.0'); read('moving'); sh(f'am force-stop {APP}')
+launcher(); sh('input touchscreen swipe 1200 650 1200 200 400'); sh('input touchscreen swipe 1200 650 1200 200 400'); sh('input touchscreen swipe 1200 650 1200 200 400'); time.sleep(2); shot('by-finger')
+check('OK after scrolling by finger', 'OK' in texts())
+tap('OK'); check('report after OK', until(lambda: got, 15)); time.sleep(2); shot('home'); check('notice is gone', not any('anti-cheat' in t for t in texts()))
+sh(f'am start -n {ACT} -e page Settings'); time.sleep(3); tap('Privacy'); time.sleep(2)
+for i in range(4): sh('input touchscreen swipe 1500 900 1500 200 400')
+time.sleep(1); shot('privacy-end'); check('settings show all of it', any('uninstall' in t for t in texts()))
+print(sh('logcat -d -s EpicTest'))

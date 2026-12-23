@@ -34,6 +34,7 @@ jobs:
           yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager "ndk;27.3.13750724" "cmake;3.22.1" "platforms;android-37.2" "platforms;android-37.0" "build-tools;36.0.0" > /dev/null
           android/prepare.sh dist/android-src
           sed -i 's#https://epicstudios.vercel.app/api/launcher/report#http://10.0.2.2:7002/report#' dist/android-src/app_pojavlauncher/src/main/java/com/epicstudios/epicclient/EpicSharing.kt
+          sed -i 's/stuck = scroll.value == before/stuck = scroll.value == before; Log.i("EpicTest", "scroll $before ${scroll.value} of ${scroll.maxValue} view ${scroll.viewportSize}")/' dist/android-src/app_pojavlauncher/src/main/java/com/epicstudios/epicclient/EpicSharing.kt
           sed -i '0,/<application/s//<application android:usesCleartextTraffic="true"/' dist/android-src/app_pojavlauncher/src/main/AndroidManifest.xml
           android/build.sh x86_64 debug && mkdir -p apk && mv dist/*.apk apk/
       - uses: actions/upload-artifact@v4
