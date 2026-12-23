@@ -19,20 +19,23 @@ repositories { maven { url = 'https://maven.legacyfabric.net/' } }
 // skip= names files of the later folders that a version has no use for.
 def skip = (t.skip ?: '').split(',').findAll { it }
 def layers = t.src.split(',').collect { "src/${it}" } + (full ? ['../src/shared'] : []) + ['../src/core']
+def replaced = { dirs, file ->
+	def roots = dirs.collect { project.file(it).toPath() }
+	def f = file.toPath()
+	def i = roots.findIndexOf { f.startsWith(it) }
+	i > 0 && roots.take(i).any { it.resolve(roots[i].relativize(f)).toFile().exists() }
+}
 sourceSets {
 	main {
 		java {
 			srcDirs = layers.collect { "$it/java" }
-			def roots = layers.collect { file("$it/java").toPath() }
-			exclude { e ->
-				if (e.directory) return false
-				def f = e.file.toPath()
-				if (skip.contains(e.file.name - '.java')) return true
-				def i = roots.findIndexOf { f.startsWith(it) }
-				i > 0 && roots.take(i).any { it.resolve(roots[i].relativize(f)).toFile().exists() }
-			}
+			exclude { e -> !e.directory && (skip.contains(e.file.name - '.java') || replaced(layers.collect { "$it/java" }, e.file)) }
 		}
-		resources { srcDirs = layers.collect { "$it/resources" } + ['src/res/resources'] }
+		resources {
+			def dirs = layers.collect { "$it/resources" } + ['src/res/resources']
+			srcDirs = dirs
+			exclude { e -> !e.directory && replaced(dirs, e.file) }
+		}
 	}
 }
 

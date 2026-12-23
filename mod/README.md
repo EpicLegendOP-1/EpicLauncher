@@ -1,7 +1,7 @@
 # Epic Client in-game mod
 
 Client mod that Epic Client puts into Fabric, Quilt and Legacy Fabric instances (as `mods/epiclauncher-mod.jar`),
-for every Minecraft version from 1.8.9 to 26.x (not 1.13.2 yet). Forge and NeoForge instances don't get it yet.
+for every Minecraft version from 1.7.10 to 26.x (not 1.13.2 yet). Forge and NeoForge instances don't get it yet.
 
 There are three kinds of builds:
 
@@ -9,6 +9,8 @@ There are three kinds of builds:
 | --- | --- | --- |
 | 1.21.11, 26.2 - 26.4 (and 26.1) | `src/common` + `src/v*` | The full mod described below, with vanilla-widget screens. Needs Fabric API. |
 | 1.14 - 1.21.10 | `src/core` + small folders picked per target | "Lite" builds: the same look, drawn by the mod itself. 1.20.2+ need Fabric API (for the sprite theme in `src/common/resources`); older ones don't, and paint the buttons onto the game's own widgets texture in memory. |
+| 1.21.1, 1.16.5 | small layers on top of the same code (`layers=` in `targets/`) | Epic Client and Epic Rewind. 1.16.5 needs no Fabric API; 1.16 - 1.16.4 get the small mod. |
+| 1.7.10, 1.12.2 | `legacy/src/v1_7`, `legacy/src/v1_12` in front of `c1_8` | The same on Legacy Fabric. A file in an earlier folder replaces the same one in a later folder. |
 | 1.8.9 | `legacy/src/c1_8` + `legacy/src/l1_8` + `src/shared` + `src/core` | Epic Client and Epic Rewind on Legacy Fabric. |
 | 1.9.4 - 1.12.2 | `legacy/` (Legacy Fabric, yarn names) + `src/core` | "Lite" builds: accounts, title and watermark only. Separate Gradle project (Gradle 8.14, JDK 21). |
 
@@ -65,3 +67,13 @@ with the launcher. `src/main/ingame.js` picks the jar whose `+mc<version>` match
 their whole minor line) and installs Fabric API from Modrinth if it is missing.
 
 Test one version: `./gradlew runClient -Ptarget=26.3` (game folder: `run/26.3`).
+
+### Drawing on 1.7.10 - 1.12.2
+
+These versions send every chunk section to the graphics driver with several commands and rebuild the clouds
+every frame, so they are slow even on fast PCs. With FPS Boost on, `Speed` and its mixins change that:
+
+- `Regions` keeps the faces of 8x8 columns of chunks in shared buffers and draws them with `glMultiDrawArrays`.
+- `Clouds` keeps the clouds in a display list that only moves.
+- `Speed.hud` repeats the HUD from a display list and redraws it 60 times a second.
+- `Speed.direct` skips the off-screen framebuffer while no shader or replay needs it.

@@ -7,7 +7,7 @@ Get the latest `Epic-Client-*-portable.exe` from the [Releases page](../../relea
 If Windows shows "Windows protected your PC", click **More info**, then **Run anyway** (the app isn't code-signed).
 
 ## Features
-- Epic Client inside Minecraft 1.8.9, 1.21.11 and 26.x: more than 120 mods, a HUD editor (Right Shift) and a light main menu.
+- Epic Client inside Minecraft 1.7.10, 1.8.9, 1.12.2, 1.16.5, 1.21.1, 1.21.11 and 26.x: more than 120 mods, a HUD editor (Right Shift) and a light main menu.
 - Epic Rewind: records your gameplay without filming the screen. Split, trim, add text, move the camera anywhere and export an MP4.
 - Create instances: Vanilla, Fabric or Quilt, any Minecraft version. The right Java downloads automatically.
 - Browse Modrinth for mods, modpacks, resource packs and shaders. Required dependencies install automatically.
