@@ -4,7 +4,7 @@
       "version": "1.4.5",
       "date": "2026-12-23T21:00:00Z",
       "title": "FPS Leap",
-      "text": "Three new in-game mods. Motion Blur makes turning look smooth, in the game and in your Epic Rewind videos. Shield Fix stops other players' shields from glitching (Minecraft 1.12.2 and newer). Enchantment Glint lets you pick the color, strength and speed of the shimmer. The scoreboard has nine new options: size, position, colors, border and more. In the HUD editor, click an item for its Settings and Delete buttons, or double-click it to open its settings. Right-click a key in the Epic Client menu to remove it. Epic Rewind now shows the FPS you had while playing, not the speed of the video. A replay starts where the world has loaded, and when a recording can't be played you get a message instead of a crash."
+      "text": "Three new in-game mods. Motion Blur makes turning look smooth, in the game and in your Epic Rewind videos. Shield Fix stops other players' shields from glitching (Minecraft 1.12.2 and newer). Enchantment Glint lets you pick the color, strength and speed of the shimmer. Epic Logo puts the Epic Client logo next to the names of other players who use Epic Client, above their heads and in the player list, and they see it next to yours. The scoreboard has nine new options: size, position, colors, border and more. In the HUD editor, click an item for its Settings and Delete buttons, or double-click it to open its settings. Right-click a key in the Epic Client menu to remove it. Epic Rewind now shows the FPS you had while playing, not the speed of the video. A replay starts where the world has loaded, and when a recording can't be played you get a message instead of a crash."
     },
     {
       "version": "1.4.4",

@@ -112,6 +112,7 @@ jobs:
             - **Motion Blur**: smooth movement when you turn, in the game and in your Epic Rewind videos. Made to cost very little FPS
             - **Shield Fix**: other players' shields no longer glitch (Minecraft 1.12.2 and newer)
             - **Enchantment Glint**: pick the color, strength and speed of the shimmer, or turn it off
+            - **Epic Logo**: everyone who plays with Epic Client gets the Epic Client logo next to their name, above their head and in the player list. Only players with Epic Client see it. On 1.7.10 the player list shows it for players near you
             - **Scoreboard**: nine new options, such as size, position, colors and a border
             - **HUD editor**: click an item for its Settings and Delete buttons, or double-click it to open its settings
             - **Keys**: right-click a key in the Epic Client menu to remove it

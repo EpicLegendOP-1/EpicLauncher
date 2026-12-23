@@ -1921,6 +1921,7 @@ function newsModal() {
   const { el, close } = modal(`<div class="mm"><img src="img/client-rewind.jpg" alt="">
     <span class="mega-tag">1.4.5 · New update</span><h3>FPS Leap</h3>
     <ul><li><b>Three new mods.</b> Motion Blur, Shield Fix (1.12.2 and newer) and Enchantment Glint.</li>
+      <li><b>Epic Logo.</b> See who else uses Epic Client: the logo is next to their name, and next to yours for them.</li>
       <li><b>Easier HUD.</b> Click an item for its Settings and Delete buttons, or double-click it for its settings.</li>
       <li><b>More scoreboard options.</b> Size, position, colors, a border and more.</li>
       <li><b>Epic Rewind shows your real FPS.</b> And a recording that can't be played no longer closes the game.</li>

@@ -1,0 +1,6 @@
+{
+	"providers": [
+		{ "type": "space", "advances": { " ": 1 } },
+		{ "type": "bitmap", "file": "epiclauncher:font/logo.png", "height": 9, "ascent": 8, "chars": ["\ue0ec"] }
+	]
+}

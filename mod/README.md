@@ -60,6 +60,20 @@ The key is in the source, so this stops copying the jar, not changing the code.
 - Version folders: `x21`/`x26` (common mixins), `hud_*`, `hand_*`, `overlay_*`, `clock_*` and `rw*` (rendering calls Rewind needs).
 - `src/devtest` – a driver for testing with `runClient`; it reads commands from `$EPIC_TEST_DIR/cmd` and is not in the jar. `legacy/src/devtest` does the same for 1.8.9 (LWJGL 2 needs `xrandr` on Linux).
 
+## Epic Logo
+
+The logo next to names (`EpicLogo` in `src/shared`). While on a server, the mod sends the player's UUID every 5 minutes
+and asks which UUIDs in the player list did the same: `POST /logo {me, ask}` on the launcher's bridge
+(`src/main/logo.js`), which passes it to `api/launcher/logo.js` in the EpicStudios repo. On phones the game asks that
+address itself, if the app set `EPIC_NOTICE=1`. Nothing is sent before the player accepted the privacy notice
+(`settings.activityNotice` 2), in singleplayer without guests, or while the mod is off.
+
+The logo is one letter (U+E0EC), so names keep their place and background: a font file on 1.21 and newer, a font made
+in code on 1.16.5 (`LogoText`), and a hook in the text renderer on 1.7.10 to 1.12.2 (`LogoFontMixin`). The player list
+of 1.7.10 has no UUIDs, so only players nearby get it there.
+
+To test without the real server: `EPIC_LOGO_API` for the launcher.
+
 ## Layout
 
 - `src/common` – code shared by every Minecraft version (Mojang names).
