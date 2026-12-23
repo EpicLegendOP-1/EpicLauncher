@@ -43,13 +43,18 @@ internal object EpicNet {
                 part.outputStream().use { output ->
                     val buffer = ByteArray(64 * 1024)
                     var done = 0L
+                    var told = 0L
                     while (true) {
                         val count = input.read(buffer)
                         if (count < 0) break
                         output.write(buffer, 0, count)
                         digest?.update(buffer, 0, count)
                         done += count
-                        progress(done, total)
+                        val now = System.nanoTime() / 100_000_000
+                        if (now != told) { // ten times a second is plenty for a progress bar
+                            told = now
+                            progress(done, total)
+                        }
                     }
                 }
             }

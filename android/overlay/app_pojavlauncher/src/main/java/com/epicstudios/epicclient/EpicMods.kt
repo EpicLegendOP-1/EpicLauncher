@@ -3,12 +3,16 @@ package com.epicstudios.epicclient
 import android.content.Context
 import android.util.Log
 import net.kdt.pojavlaunch.Tools
+import net.kdt.pojavlaunch.prefs.LauncherPreferences
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
 import java.net.URLEncoder
+import java.security.SecureRandom
 import java.util.zip.ZipFile
 import java.util.zip.ZipInputStream
+import javax.crypto.Mac
+import javax.crypto.spec.SecretKeySpec
 
 private const val TAG = "EpicMods"
 
@@ -17,7 +21,7 @@ private const val TAG = "EpicMods"
  * src/main/client.js do on PC. The jars come from src/main/mod-jars and are packed into assets/epic/mods.
  */
 object EpicMods {
-    const val FILE = "epiclauncher-mod.jar"
+    private const val OLD_FILE = "epiclauncher-mod.jar"
     const val DISABLED = ".disabled"
     private const val JARS = "epic/mods"
     private const val FABRIC_API = "fabric-api"
@@ -45,6 +49,32 @@ object EpicMods {
     @JvmStatic
     val bridgeFile: File
         get() = File(File(Tools.DIR_GAME_HOME, "epic-client").apply { mkdirs() }, "bridge.json")
+
+    /** The in-game mod of an instance. It stays in the app's own storage and Fabric gets its path at the start. */
+    private fun modFile(context: Context, key: String) = File(context.filesDir, "epic-mod/$key.jar")
+
+    /** The Java arguments that add the in-game mod to the game that starts now. */
+    @JvmStatic
+    fun gameArguments(context: Context): List<String> {
+        val key = LauncherPreferences.DEFAULT_PREF.getString(LauncherPreferences.PREF_KEY_CURRENT_PROFILE, null) ?: return emptyList()
+        val file = modFile(context, key)
+        return if (file.isFile) listOf("-Dfabric.addMods=${file.path}", "-Dloader.addMods=${file.path}") else emptyList()
+    }
+
+    /** Shows the in-game mod that Epic Client itself started the game. Made fresh for each start, valid for 15 minutes. */
+    @JvmStatic
+    fun startTicket(): String {
+        val nonce = ByteArray(16).also { SecureRandom().nextBytes(it) }
+        return ticket(System.currentTimeMillis(), nonce.hex())
+    }
+
+    internal fun ticket(time: Long, nonce: String): String {
+        val text = "v1.$time.$nonce"
+        val mac = Mac.getInstance("HmacSHA256").apply { init(SecretKeySpec("epic-client/start-ticket/6f1d0c52b98e4b7f9a3e".toByteArray(), "HmacSHA256")) }
+        return "$text.${mac.doFinal(text.toByteArray()).hex()}"
+    }
+
+    private fun ByteArray.hex() = joinToString("") { "%02x".format(it) }
 
     @Volatile
     private var jars: List<Jar>? = null
@@ -110,7 +140,7 @@ object EpicMods {
 
     /** Is the Epic Client mods menu (Right Shift on PC) running in this instance? */
     fun hasModsMenu(instance: EpicInstance, context: Context): Boolean =
-        jarFor(instance, context)?.hasClient == true && File(modsDir(instance), FILE).isFile
+        jarFor(instance, context)?.hasClient == true && modFile(context, instance.key).isFile
 
     private fun read(file: File): Mod {
         val fallback = file.name.removeSuffix(DISABLED).removeSuffix(".jar")
@@ -119,14 +149,14 @@ object EpicMods {
                 val entry = zip.getEntry("fabric.mod.json") ?: return@use null
                 // Some mods have raw line breaks inside their description, which isn't valid json
                 val json = JSONObject(zip.getInputStream(entry).readBytes().decodeToString().replace(Regex("[\u0000-\u001f]+"), " "))
-                val name = if (file.name.startsWith(FILE)) "Epic Client" else json.optString("name").ifEmpty { fallback }
-                Mod(file, json.optString("id"), name, json.optString("version").ifEmpty { null })
+                Mod(file, json.optString("id"), json.optString("name").ifEmpty { fallback }, json.optString("version").ifEmpty { null })
             }
         }.getOrNull() ?: Mod(file, null, fallback, null)
     }
 
     fun list(instance: EpicInstance): List<Mod> = modsDir(instance).listFiles().orEmpty()
         .filter { it.name.endsWith(".jar") || it.name.endsWith(".jar$DISABLED") }
+        .filter { !it.name.startsWith(OLD_FILE) }
         .map(::read).sortedBy { it.name.lowercase() }
 
     /** Turns a mod on or off by its file name, like the PC app. */
@@ -165,7 +195,9 @@ object EpicMods {
      */
     fun prepare(instance: EpicInstance, online: Boolean, context: Context, status: (String) -> Unit) {
         val dir = modsDir(instance)
-        val target = File(dir, FILE)
+        val target = modFile(context, instance.key)
+        File(dir, OLD_FILE).delete() // up to 1.4.3 it was in the mods folder
+        File(dir, OLD_FILE + DISABLED).delete()
         val jar = jarFor(instance, context)
         if (jar == null) {
             target.delete()
@@ -175,17 +207,17 @@ object EpicMods {
         status("Setting up the Epic Client mods")
 
         val legacy = instance.loader == EpicLoader.LegacyFabric
-        if (!File(dir, FILE + DISABLED).exists()) { // turned off in the mods list: leave it off
-            attempt("in-game mod") {
-                val ready = !jar.needsFabricApi || legacy || hasFabricApi(instance) ||
-                        (online && install(FABRIC_API, instance.minecraft, dir))
-                if (ready) {
-                    val data = context.assets.open(jar.asset).use { it.readBytes() }
-                    if (!target.isFile || !target.readBytes().contentEquals(data)) target.writeBytes(data)
-                } else {
-                    // Fabric refuses to start a mod whose dependency is missing
-                    target.delete()
+        attempt("in-game mod") {
+            val ready = !jar.needsFabricApi || legacy || hasFabricApi(instance) || (online && install(FABRIC_API, instance.minecraft, dir))
+            if (ready) {
+                val data = context.assets.open(jar.asset).use { it.readBytes() }
+                if (!target.isFile || !target.readBytes().contentEquals(data)) {
+                    target.parentFile?.mkdirs()
+                    target.writeBytes(data)
                 }
+            } else {
+                // Fabric refuses to start a mod whose dependency is missing
+                target.delete()
             }
         }
         if (!legacy && online) performance(instance, dir, status)

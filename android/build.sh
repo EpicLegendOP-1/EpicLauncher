@@ -6,13 +6,14 @@ set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
 root="$(cd "$here/.." && pwd)"
 arch="${1:-arm64}"
+abi="${arch/#arm64/arm64-v8a}"
 type="${2:-release}"
 work="${EPIC_ANDROID_WORK:-$root/dist/android-src}"
 export EPIC_VERSION="${EPIC_VERSION:-$(node -p "require('$root/package.json').version")}"
 
 [ -d "$work/app_pojavlauncher" ] || "$here/prepare.sh" "$work"
 cd "$work"
-./gradlew ":app_pojavlauncher:assemble${type^}" "-Parch=$arch"
+./gradlew ":app_pojavlauncher:assemble${type^}" "-Parch=$abi"
 
 suffix=""
 [ "$arch" = arm64 ] || suffix="-$arch"
