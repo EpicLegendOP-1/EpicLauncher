@@ -3,7 +3,7 @@
 A Minecraft: Java Edition launcher for Windows with instances and Modrinth mods.
 
 ## Download
-Get the latest `Epic-Client-*-portable.exe` from the [Releases page](../../releases/latest). There's nothing to install: double-click it to run.
+Get the latest version from the [Releases page](../../releases/latest): `Epic-Client-Setup-*.exe` for Windows, `*.deb` for Linux and `*.apk` for Android phones ([source](android)).
 If Windows shows "Windows protected your PC", click **More info**, then **Run anyway** (the app isn't code-signed).
 
 ## Features
@@ -25,7 +25,7 @@ If Windows shows "Windows protected your PC", click **More info**, then **Run an
 ```
 npm install
 npm start                                  # run in development
-npx electron-builder --win portable zip    # build the Windows .exe
+npx electron-builder --win nsis    # build the Windows installer
 ```
 
 Not affiliated with Mojang or Microsoft.
