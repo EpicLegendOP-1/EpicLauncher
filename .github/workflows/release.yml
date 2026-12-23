@@ -84,6 +84,8 @@ jobs:
             - **Faster exports** that play your video while it is made and show the time left and the speed
             - **Your folder**: videos are saved to Videos\Captures, or a folder you pick
             - **A light main menu**, and a scroll bar you can drag
+            - **Fixed: 1.8.9, 1.7.10 and other old versions** started on Windows but never showed their window
+            - **No more broken instances**: versions with Epic Client are marked Recommended, and you can only pick mod loaders that work with your Minecraft version
 
             Download one of these:
             - **Epic-Client-Setup-${{ steps.v.outputs.version }}.exe**: Windows installer with Start Menu and desktop shortcuts (recommended)

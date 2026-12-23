@@ -50,6 +50,42 @@ async function listGameVersions(includeSnapshots = false) {
   };
 }
 
+let support = null;
+/**
+ * Which Minecraft versions each mod loader works with: { fabric: ['26.4.1', ...], ... }.
+ * A loader whose list can't be loaded is left out, which means "not known" and not "none".
+ */
+async function loaderSupport() {
+  if (support && Date.now() - support.at < 30 * 60 * 1000) return support.loaders;
+  const cacheFile = path.join(P.cache, 'loader-support.json');
+  const old = readJson(cacheFile, {});
+  const ids = async (url) => (await getJson(url)).map((v) => v.version);
+  const sources = {
+    fabric: () => ids(`${FABRIC_META}/versions/game`),
+    quilt: () => ids(`${QUILT_META}/versions/game`),
+    legacyfabric: legacyFabricGameVersions,
+    forge: forge.forgeGameVersions,
+    neoforge: forge.neoForgeGameVersions,
+  };
+  const loaders = {};
+  let complete = true;
+  await Promise.all(Object.entries(sources).map(async ([name, get]) => {
+    try { loaders[name] = await get(); } catch { complete = false; if (old[name]) loaders[name] = old[name]; }
+  }));
+  // Quilt supports nothing that Fabric doesn't, so Fabric's list is the next best answer
+  if (!loaders.quilt && loaders.fabric) loaders.quilt = loaders.fabric;
+  if (complete) support = { at: Date.now(), loaders };
+  writeJson(cacheFile, loaders);
+  return loaders;
+}
+
+/** Throws when a loader doesn't exist for a Minecraft version, so a broken instance is never saved. */
+async function checkLoader(loader, mcVersion) {
+  if (!loader || loader === 'vanilla') return;
+  const list = (await loaderSupport())[loader];
+  if (list && !list.includes(mcVersion)) throw new Error(`This mod loader doesn't work with Minecraft ${mcVersion}. Pick another loader.`);
+}
+
 async function listLoaderVersions(loader, mcVersion) {
   if (loader === 'fabric') {
     const list = await getJson(`${FABRIC_META}/versions/loader/${encodeURIComponent(mcVersion)}`);
@@ -133,4 +169,4 @@ async function resolveProfile(inst) {
   return { profile: vanilla, vanilla };
 }
 
-module.exports = { legacyFabricGameVersions, getManifest, listGameVersions, listLoaderVersions, resolveProfile, getVanillaJson };
+module.exports = { loaderSupport, checkLoader, legacyFabricGameVersions, getManifest, listGameVersions, listLoaderVersions, resolveProfile, getVanillaJson };

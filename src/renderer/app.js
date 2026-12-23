@@ -341,8 +341,13 @@ function popMenu(anchor, items) {
 }
 
 // ---------- new instance ----------
+/** Does this loader exist for this Minecraft version? Unknown (no internet yet) counts as yes. */
+const loaderWorks = (support, loader, ver) => loader === 'vanilla' || !ver || !support[loader] || support[loader].includes(ver);
+/** The loader to use when the chosen one doesn't exist for a version. */
+const loaderFor = (support, ver) => ['fabric', 'legacyfabric', 'forge', 'neoforge', 'quilt'].find((l) => support[l] && support[l].includes(ver)) || 'vanilla';
+
 async function newInstanceModal() {
-  const st = { loader: 'fabric', icon: null, customIcon: false, seed: 0, snaps: false, versions: [], ver: null, lv: null, lvs: [], vq: '', nameTouched: false, best: [], loaderPicked: false };
+  const st = { loader: 'fabric', icon: null, customIcon: false, seed: 0, snaps: false, versions: [], ver: null, lv: null, lvs: [], vq: '', nameTouched: false, best: [], support: {}, loaderPicked: false };
   const LOADERS = [
     ['vanilla', 'Vanilla', 'The pure game, no mods.', 'box'],
     ['fabric', 'Fabric', 'Light and fast. Most popular for mods like Sodium and Iris.', 'sparkles'],
@@ -366,14 +371,14 @@ async function newInstanceModal() {
       <div class="ni-form">
         <label class="ni-lbl">Name</label>
         <input id="niName" placeholder="My Fabric world" maxlength="40">
-        <label class="ni-lbl">Mod loader</label>
-        <div class="ni-loaders">${LOADERS.map(([k, n, d, i]) => `<button class="ni-loader ${k === st.loader ? 'active' : ''}" data-l="${k}">
-          <span class="ni-li">${ic(i)}</span><b>${n}</b><small>${d}</small></button>`).join('')}</div>
         <div class="row" style="justify-content:space-between;margin-top:6px"><label class="ni-lbl" style="margin:0">Minecraft version</label>
           <label class="row small muted" style="gap:6px;cursor:pointer"><input type="checkbox" id="niSnaps" style="width:auto"> Snapshots</label></div>
         <div class="small muted">Recommended versions have Epic Client and Epic Rewind.</div>
         <div class="search">${ic('search')}<input id="niVq" placeholder="Search versions…"></div>
         <div class="ni-vers" id="niVers"><div class="muted">Loading versions…</div></div>
+        <label class="ni-lbl">Mod loader</label>
+        <div class="ni-loaders">${LOADERS.map(([k, n, d, i]) => `<button class="ni-loader ${k === st.loader ? 'active' : ''}" data-l="${k}">
+          <span class="ni-li">${ic(i)}</span><b>${n}</b><small data-d="${esc(d)}">${d}</small></button>`).join('')}</div>
         <details class="ni-adv" id="niAdv"><summary>${ic('sliders')} Advanced: loader version</summary>
           <select id="niLv"><option>Loading…</option></select></details>
       </div>
@@ -404,13 +409,23 @@ async function newInstanceModal() {
       ${best(v) ? '<span class="badge best" title="Has Epic Client and Epic Rewind">Recommended</span>' : ''}</button>`).join('') || '<div class="muted">No versions match.</div>';
     for (const b of $$('[data-v]', el)) b.onclick = () => {
       st.ver = b.dataset.v;
-      if (!st.loaderPicked) setLoader(st.best.includes(st.ver) ? clientLoader(st.ver) : 'fabric');
-      drawVersions(); loadLoaders(); preview();
+      if (!st.loaderPicked) setLoader(st.best.includes(st.ver) ? clientLoader(st.ver) : loaderFor(st.support, st.ver));
+      drawVersions(); limitLoaders(); loadLoaders(); preview();
     };
   }
   function setLoader(loader) {
     st.loader = loader;
     $$('[data-l]', el).forEach((x) => x.classList.toggle('active', x.dataset.l === loader));
+  }
+  /** Only the loaders that work with the chosen version can be picked. */
+  function limitLoaders() {
+    if (!loaderWorks(st.support, st.loader, st.ver)) { setLoader(loaderFor(st.support, st.ver)); st.loaderPicked = false; }
+    for (const b of $$('[data-l]', el)) {
+      const ok = loaderWorks(st.support, b.dataset.l, st.ver), note = $('small', b);
+      b.disabled = !ok;
+      b.classList.toggle('off', !ok);
+      note.textContent = ok ? note.dataset.d : `Doesn't work with ${st.ver}.`;
+    }
   }
   async function loadVersions() {
     try {
@@ -418,7 +433,13 @@ async function newInstanceModal() {
       const v = await api.call('versions:game', st.snaps);
       st.versions = v.versions;
       if (!st.ver || !st.versions.some((x) => x.id === st.ver)) st.ver = (st.versions.find((x) => x.type === 'release') || st.versions[0] || {}).id;
-      drawVersions(); await loadLoaders(); preview();
+      drawVersions(); limitLoaders(); await loadLoaders(); preview();
+      if (!Object.keys(st.support).length) {
+        st.support = await api.call('versions:support').catch(() => ({}));
+        const was = st.loader;
+        limitLoaders();
+        if (st.loader !== was) await loadLoaders();
+      }
     } catch (e) { $('#niVers', el).innerHTML = `<div class="muted">Couldn't load versions: ${esc(e.message)}</div>`; }
   }
   async function loadLoaders() {
@@ -987,6 +1008,17 @@ async function changeVersionModal(inst) {
   $('#cvVer', el).innerHTML = v.versions.map((x) => `<option>${esc(x.id)}</option>`).join('');
   if (!v.versions.some((x) => x.id === inst.gameVersion)) $('#cvVer', el).insertAdjacentHTML('afterbegin', `<option>${esc(inst.gameVersion)}</option>`);
   $('#cvVer', el).value = inst.gameVersion;
+  let support = {};
+  function limit() {
+    const ver = $('#cvVer', el).value;
+    if (!loaderWorks(support, st.loader, ver)) st.loader = loaderFor(support, ver);
+    for (const b of $$('[data-l]', el)) {
+      b.disabled = !loaderWorks(support, b.dataset.l, ver);
+      b.title = b.disabled ? `Doesn't work with ${ver}` : '';
+      b.classList.toggle('active', b.dataset.l === st.loader);
+    }
+    lv();
+  }
   async function lv() {
     $('#cvLvW', el).classList.toggle('hidden', st.loader === 'vanilla');
     if (st.loader === 'vanilla') return;
@@ -995,8 +1027,9 @@ async function changeVersionModal(inst) {
     const s = l.find((x) => x.stable); if (s) $('#cvLv', el).value = s.version;
   }
   for (const b of $$('[data-l]', el)) b.onclick = () => { st.loader = b.dataset.l; $$('[data-l]', el).forEach((x) => x.classList.toggle('active', x === b)); lv(); };
-  $('#cvVer', el).onchange = lv;
-  lv();
+  $('#cvVer', el).onchange = limit;
+  limit();
+  api.call('versions:support').then((s) => { support = s; limit(); }, () => {});
   $('#cvOk', el).onclick = async () => {
     const loaderVersion = st.loader === 'vanilla' ? null : $('#cvLv', el).value;
     if (st.loader !== 'vanilla' && !loaderVersion) return toast('Loader not available for that version', 'err');

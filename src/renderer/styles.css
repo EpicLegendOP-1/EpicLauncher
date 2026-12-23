@@ -482,9 +482,9 @@ h1 { font-size: 28px; }
 .ni-form { display: grid; gap: 10px; align-content: start; min-width: 0; }
 .ni-lbl { font-weight: 800; font-size: 13px; text-transform: uppercase; letter-spacing: .6px; color: var(--muted); margin-top: 6px; }
 .ni-loaders { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
-.ni-loader.off { opacity: .45; }
+.ni-loader.off, .seg button:disabled { opacity: .4; cursor: not-allowed; }
 .ni-loader { display: grid; gap: 4px; text-align: left; padding: 14px; border-radius: 16px; border: 2px solid var(--line); background: var(--bg2); transition: transform .15s, border-color .15s, background .15s; }
-.ni-loader:hover { transform: translateY(-2px); border-color: color-mix(in srgb, var(--accent) 40%, var(--line)); }
+.ni-loader:not(.off):hover { transform: translateY(-2px); border-color: color-mix(in srgb, var(--accent) 40%, var(--line)); }
 .ni-loader.active { border-color: var(--accent); background: var(--accent-soft); }
 .ni-loader b { font-size: 16px; }
 .ni-loader small { color: var(--muted); font-size: 12px; line-height: 1.35; }

@@ -102,6 +102,7 @@ function handle(name, fn) {
 
 // ---- meta
 handle('versions:game', (snap) => versions.listGameVersions(snap));
+handle('versions:support', () => versions.loaderSupport());
 handle('versions:loader', (loader, mc) => versions.listLoaderVersions(loader, mc));
 
 // ---- settings
@@ -117,8 +118,17 @@ handle('app:info', () => ({ version: app.getVersion(), dataDir: P.root, totalMem
 const withRunning = (i) => ({ ...i, running: running.has(i.id) });
 handle('instances:list', () => instances.list().map(withRunning));
 handle('instances:get', (id) => withRunning(instances.get(id)));
-handle('instances:create', (opts) => instances.create(opts));
-handle('instances:update', (id, patch) => instances.update(id, patch));
+handle('instances:create', async (opts) => {
+  await versions.checkLoader(opts.loader, opts.gameVersion);
+  return instances.create(opts);
+});
+handle('instances:update', async (id, patch) => {
+  if (patch.loader || patch.gameVersion) {
+    const now = instances.get(id);
+    await versions.checkLoader(patch.loader || now.loader, patch.gameVersion || now.gameVersion);
+  }
+  return instances.update(id, patch);
+});
 handle('instances:remove', (id) => { if (running.has(id)) throw new Error('Stop the game first'); return instances.remove(id); });
 handle('instances:duplicate', (id) => instances.duplicate(id));
 handle('instances:openFolder', (id, sub) => {

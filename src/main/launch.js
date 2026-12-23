@@ -309,7 +309,9 @@ function startProcess({ javaPath, args, gameDir }, onLog, onExit, env = {}) {
   const fd = fs.openSync(logFile, 'w');
   let child;
   try {
-    child = spawn(javaPath, args, { cwd: gameDir, windowsHide: true, detached: true, stdio: ['ignore', fd, fd], env: { ...process.env, ...env } });
+    // No windowsHide here: Minecraft 1.12.2 and older (LWJGL 2) would open its window hidden on Windows.
+    // javaw.exe has no console window that would need hiding.
+    child = spawn(javaPath, args, { cwd: gameDir, detached: true, stdio: ['ignore', fd, fd], env: { ...process.env, ...env } });
   } finally { fs.closeSync(fd); }
   const tail = tailFile(logFile, 0, onLog);
   let done = false;
