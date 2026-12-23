@@ -1,0 +1,8 @@
+{
+	"required": true,
+	"package": "com.epicstudios.epiclauncher.client.mixin.upscale",
+	"plugin": "com.epicstudios.epiclauncher.lock.LockPlugin",
+	"compatibilityLevel": "JAVA_21",
+	"client": ["GlSamplerMixin", "LevelRendererMixin", "MainTargetAccessor", "UpscaleMixin", "VulkanSamplerMixin"],
+	"injectors": { "defaultRequire": 1 }
+}

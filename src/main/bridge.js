@@ -4,6 +4,7 @@
  * each time the launcher starts; the game finds that file through EPIC_BRIDGE_FILE, so it
  * keeps working after an update restart. Accounts and their rules stay in auth.js
  * (local accounts can be added on their own, no Microsoft account needed).
+ * The Epic Logo mod asks through here who else uses Epic Client (see logo.js).
  * Epic Rewind also sends the frames of a video export through here (see video.js).
  */
 const http = require('http');
@@ -11,6 +12,7 @@ const path = require('path');
 const crypto = require('crypto');
 const { P, writeJson } = require('./paths');
 const auth = require('./auth');
+const logo = require('./logo');
 const video = require('./video');
 const videoFolder = require('./video-folder');
 
@@ -88,6 +90,9 @@ function start({ onChange = () => {} } = {}) {
     if (f) {
       req.resume();
       try { return reply(200, { data: { ...f(), problem: folderError } }); } catch (e) { return reply(200, { error: e.message || 'Something went wrong' }); }
+    }
+    if (req.method === 'POST' && req.url === '/logo') {
+      try { return reply(200, { data: await logo.ask(await readBody(req)) }); } catch (e) { return reply(200, { error: e.message || 'Something went wrong' }); }
     }
     const route = routes[`${req.method} ${req.url}`];
     if (!route) return reply(404, { error: 'Unknown request' });
