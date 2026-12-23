@@ -18,7 +18,7 @@ pid, tid = render()
 if tid:
     print('STRACE', sh(f'timeout 5 strace -c -p {tid} 2>&1 | head -30', 60)); print(sh(f'timeout 2 strace -T -p {tid} 2>&1 | tail -40', 60))
     print('PERF', sh(f'cd /data/local/tmp; simpleperf record -t {tid} --call-graph dwarf --duration 6 -o p.data 2>&1 | tail -5; simpleperf report -i p.data --sort dso,symbol 2>/dev/null | head -45', 200))
-    print('GRAPH', sh('cd /data/local/tmp; simpleperf report -i p.data -g caller --sort dso --max-stack 60 --percent-limit 8 2>/dev/null | cut -c1-150 | head -120', 200))
+    print('GRAPH', sh('cd /data/local/tmp; simpleperf report -i p.data -g callee --sort dso --max-stack 60 --percent-limit 8 2>/dev/null | head -90', 200))
 
-for i in range(4): time.sleep(110); shot('wait'); render()
+for i in range(1): time.sleep(110); shot('wait'); render()
 print(sh(f'tail -c 3500 /sdcard/Android/data/{APP}/files/latestlog.txt'))
