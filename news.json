@@ -1,6 +1,12 @@
 {
   "items": [
     {
+      "version": "1.4.3",
+      "date": "2026-12-23T18:30:00Z",
+      "title": "The launcher rests while you play",
+      "text": "Epic Client's window now uses almost no CPU while Minecraft runs or another window is in front. It stays open, and its animations start again when you come back after your game. The moving background is also lighter while you use the launcher."
+    },
+    {
       "version": "1.4.2",
       "date": "2026-12-23T18:00:00Z",
       "title": "10 versions, more FPS, shaders and Android",

@@ -107,22 +107,11 @@ jobs:
           name: Epic Client ${{ steps.v.outputs.version }}
           make_latest: true
           body: |
-            **Epic Client on 10 Minecraft versions, more FPS on the old ones, and now on Android phones.**
+            **The launcher rests while you play.**
 
-            - **New versions**: Epic Client and Epic Rewind also run on Minecraft 1.21.1, 1.16.5, 1.12.2 and 1.7.10. All 10 versions are marked Recommended
-            - **More FPS on 1.7.10, 1.8.9 and 1.12.2**: blocks are drawn in big groups, and clouds and the HUD are no longer rebuilt every frame
-            - **Epic Rewind shows everything**: your HUD, mods, inventory, chests and menus are in new recordings, and you pick which mods show
-            - **Shaders in the Epic Rewind editor**, for your videos
-            - **HUD editor**: drag a corner to resize an item, and move the REC label
-            - **Fixed**: FPS Boost no longer changes your render distance
-
-            **On Android**
-
-            - **Minecraft: Java Edition on your phone**, with the same Epic Client mods as on PC
-            - **A small settings icon** at the top middle of the game opens Epic Client: Controls, Mods, Appearance and Game
-            - **Your own touch controls**: move, resize, add and restyle every button
-            - **Light**: Java is only downloaded when your Minecraft version needs it
-            - The portable .exe is gone. If you used it, get the Windows installer: your instances are kept
+            - **Almost no CPU use during a game**: the window stays open, but its animations stop while Minecraft runs or another window is in front. They start again when you come back after your game
+            - **Lighter while you use it**: the moving background costs less to draw and looks the same
+            - The Windows, Linux and Android apps all get this version number. The in-game mods and the Android app are the same as in 1.4.2
 
             Download one of these:
             - **Epic-Client-Setup-${{ steps.v.outputs.version }}.exe**: Windows installer with Start Menu and desktop shortcuts (recommended)

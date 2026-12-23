@@ -5,6 +5,8 @@
   const cfg = { on: true, volume: 0.6, hover: true };
   let lastHover = 0;
 
+  let quiet = null;
+
   function ac() {
     if (!ctx) {
       ctx = new (window.AudioContext || window.webkitAudioContext)();
@@ -12,6 +14,9 @@
       master.connect(ctx.destination);
     }
     if (ctx.state === 'suspended') ctx.resume();
+    // an open audio context keeps playing silence, which costs CPU, so close it down after the last sound
+    clearTimeout(quiet);
+    quiet = setTimeout(() => ctx.suspend(), 3000);
     master.gain.value = cfg.volume * 0.5;
     return ctx;
   }
