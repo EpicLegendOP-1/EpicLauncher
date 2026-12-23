@@ -8,15 +8,23 @@ jobs:
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        id: apk
+        with:
+          path: dist
+          key: apk-${{ hashFiles('android/**', 'src/main/mod-jars/**', 'package.json') }}
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: 21 }
-      - uses: gradle/actions/setup-gradle@v4
+      - if: steps.apk.outputs.cache-hit != 'true'
+        uses: gradle/actions/setup-gradle@v4
       - name: Let the emulator use KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
-      - run: yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager "ndk;25.2.9519653" "platforms;android-37.2" "build-tools;36.0.0" > /dev/null
-      - run: android/build.sh x86_64
+      - if: steps.apk.outputs.cache-hit != 'true'
+        run: yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager "ndk;25.2.9519653" "platforms;android-37.2" "build-tools;36.0.0" > /dev/null
+      - if: steps.apk.outputs.cache-hit != 'true'
+        run: android/build.sh x86_64 && rm -rf dist/android-src
       - uses: actions/upload-artifact@v4
         with: { name: apk-x86_64, path: dist/*.apk }
       - uses: reactivecircus/android-emulator-runner@v2

@@ -4,12 +4,10 @@ from ui import *
 MC = '1.21.11'
 def get(u): return json.load(urllib.request.urlopen(urllib.request.Request(u, headers={'User-Agent': 'epic-test'})))
 base = f'/sdcard/Android/data/{APP}/files/.minecraft'
-sh(f'am start -W -n {APP}/com.movtery.zalithlauncher.ui.activities.SplashActivity')
-time.sleep(8); shot('start'); dump()
-for _ in range(3):
-    if not tap('(?i)(install|agree|start|continue|confirm|begin).*', 6): break
-    time.sleep(12); shot('unpack')
-time.sleep(10); shot('main'); dump()
+sh('settings put secure immersive_mode_confirmations confirmed')
+START = f'am start -W -n {APP}/com.movtery.zalithlauncher.ui.activities.SplashActivity'
+sh(START); time.sleep(6); shot('start')
+tap('Install'); time.sleep(20); shot('main'); dump()
 # a Fabric instance, put there by hand: installing one through the screens isn't what this checks
 loader = next(l for l in get('https://meta.fabricmc.net/v2/versions/loader') if l['stable'])['version']
 name = f'fabric-{MC}'
@@ -19,9 +17,28 @@ van = get(man['url']); prof['id'] = name
 for v, j in ((MC, van), (name, prof)):
     json.dump(j, open(f'{v}.json', 'w')); sh(f'mkdir -p {base}/versions/{v}'); adb('push', f'{v}.json', f'{base}/versions/{v}/{v}.json')
 sh(f'chown -R $(stat -c %u:%g {base}/..) {base}; ls -laR {base} | head -30')
-for _ in range(10):
-    if not tap('(?i)(next|skip|got it|done|finish).*', 3): break
-    shot('guide')
+sh(f'am force-stop {APP}'); sh(START); time.sleep(10); shot('main2'); dump()
+for i in range(12):  # the welcome tour
+    if not any('Welcome' in t or 'Tap here' in t or 'launch button' in t or 'Long-press' in t or 'pin content' in t for t, _ in nodes()): break
+    if not tap('(?i)(next|skip|got it|done|finish|ok|close).*', 3): sh('input tap 1200 540')
+    time.sleep(1)
+shot('after-tour'); dump()
+tap('Add Account'); time.sleep(2); shot('accounts'); dump()
+tap('Offline'); time.sleep(2); dump()
+tap('Username'); sh('input text EpicTester'); sh('input keyevent 4'); shot('name')
+tap('Confirm'); time.sleep(3); shot('account-made'); dump()
+sh('input keyevent 4'); time.sleep(3); shot('home'); dump()
+tap('Launch'); 
+for i in range(40):
+    time.sleep(6)
+    if i % 5 == 0: shot(f'launch{i}'); dump()
+    if sh(f"dumpsys activity activities | grep -m1 topResumedActivity").find('VMActivity') >= 0: break
+for i in range(10):
+    time.sleep(20); shot(f'game{i}')
 dump()
-sh(f'am force-stop {APP}'); sh(f'am start -W -n {APP}/com.movtery.zalithlauncher.ui.activities.SplashActivity')
-time.sleep(12); shot('main2'); dump()
+if tap('Epic Client', 5):
+    shot('menu-controls'); dump()
+    for t in ('Mods', 'Appearance', 'Game'):
+        tap(t); time.sleep(1); shot('menu-' + t); dump()
+    tap('Controls'); tap('Move and edit the buttons'); time.sleep(3); shot('editor'); dump()
+print(sh('free -m; dumpsys meminfo ' + APP + ':game | head -40'))
