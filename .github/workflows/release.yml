@@ -117,6 +117,7 @@ jobs:
             - **HUD editor**: click an item for its Settings and Delete buttons, or double-click it to open its settings
             - **Keys**: right-click a key in the Epic Client menu to remove it
             - **Epic Rewind**: the FPS counter in replays and videos shows what you had while playing. Recordings from before 1.4.2 don't have that number, so the counter is hidden there. Replays start where the world has loaded, and a recording that can't be played shows a message instead of closing the game
+            - **Shader packs**: adding Iris no longer stops the game with "Incompatible mods" on 26.2 and 26.1.2. The launcher picks the Sodium version that works with Iris
 
             Download one of these:
             - **Epic-Client-Setup-${{ steps.v.outputs.version }}.exe**: Windows installer with Start Menu and desktop shortcuts (recommended)
