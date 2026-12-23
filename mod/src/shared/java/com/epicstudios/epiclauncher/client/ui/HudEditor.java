@@ -21,6 +21,8 @@ public class HudEditor extends Page {
 	private final Object parent;
 	private HudModule drag, hovered;
 	private float grabX, grabY;
+	/** True for one frame after a click: with a finger, the mouse can still be where it was before. */
+	private boolean grabbed;
 	private int lineX = -1, lineY = -1;
 	/** The box whose corner is being pulled, and that corner: bit 0 = right, bit 1 = bottom. */
 	private HudModule sizing;
@@ -82,8 +84,9 @@ public class HudEditor extends Page {
 
 	@Override
 	public void paintForeground(Gfx g) {
-		if (drag != null) move();
-		if (sizing != null) resize();
+		if (grabbed) grabbed = false;
+		else if (drag != null) move();
+		else if (sizing != null) resize();
 		boolean free = drag == null && sizing == null && toolAt(mouseX, mouseY) == 0 && buttonAt(mouseX, mouseY) == 0;
 		HudModule onCorner = sizing != null ? sizing : free ? cornerAt(mouseX, mouseY) : null;
 		hovered = drag != null ? drag : onCorner != null ? onCorner : free ? at(mouseX, mouseY) : null;
@@ -280,11 +283,13 @@ public class HudEditor extends Page {
 			grabX = (float) x - (right ? x1 : x0);
 			grabY = (float) y - (bottom ? y1 : y0);
 			sizing = h;
+			grabbed = true;
 			return true;
 		}
 		h = at(x, y);
 		if (h == null) return false;
 		drag = h;
+		grabbed = true;
 		grabX = (float) x - h.x(width);
 		grabY = (float) y - h.y(height);
 		return true;
