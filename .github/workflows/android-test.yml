@@ -32,9 +32,12 @@ jobs:
       fail-fast: false
       matrix:
         include:
+          - { mc: "26.2", test: diag }
+          - { mc: "26.2 zink", test: diag, renderer: opengles3_desktopgl_zink_kopper }
           - { mc: "release", test: release }
     env:
       MC: ${{ matrix.mc }}
+      RENDERER: ${{ matrix.renderer }}
       TEST: ${{ matrix.test || 'game' }}
       CLICKS: ${{ matrix.clicks }}
     steps:
