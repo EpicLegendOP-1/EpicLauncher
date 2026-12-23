@@ -222,15 +222,17 @@ h1, h2, h3, .inst-head .t, .brand, .rp-title, .sec-title { font-family: var(--fo
 
 /* animated background */
 #bgfx { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
-#bgfx i { position: absolute; width: 520px; height: 520px; border-radius: 50%; filter: blur(90px); opacity: .16; animation: blob 22s ease-in-out infinite alternate; }
-#bgfx i:nth-child(1) { background: var(--accent); top: -160px; left: 20%; }
-#bgfx i:nth-child(2) { background: var(--accent2); bottom: -200px; right: 10%; animation-duration: 28s; }
-#bgfx i:nth-child(3) { background: #06b6d4; top: 40%; left: -180px; animation-duration: 32s; opacity: .08; }
+/* soft edges come from the gradient: a blur filter would be worked out again for every frame */
+#bgfx i { position: absolute; width: 760px; height: 760px; border-radius: 50%; opacity: .16; animation: blob 22s ease-in-out infinite alternate; }
+#bgfx i:nth-child(1) { --c: var(--accent); top: -280px; left: calc(20% - 120px); }
+#bgfx i:nth-child(2) { --c: var(--accent2); bottom: -320px; right: calc(10% - 120px); animation-duration: 28s; }
+#bgfx i:nth-child(3) { --c: #06b6d4; top: calc(40% - 120px); left: -300px; animation-duration: 32s; opacity: .08; }
 @keyframes blob { 50% { transform: translate(80px, 60px) scale(1.15); } 100% { transform: translate(-40px, 120px) scale(.95); } }
+#bgfx i { background: radial-gradient(closest-side, var(--c) 34%, color-mix(in srgb, var(--c) 82%, transparent) 46%, color-mix(in srgb, var(--c) 50%, transparent) 65%, color-mix(in srgb, var(--c) 18%, transparent) 82%, transparent); }
 [data-effects="off"] #bgfx { display: none; }
 #main, #rightPanel, #sidebar, #titlebar { background-color: transparent; }
-#sidebar, #rightPanel, #titlebar { background: color-mix(in srgb, var(--bg2) 82%, transparent); backdrop-filter: blur(14px); }
-[data-effects="off"] #sidebar, [data-effects="off"] #rightPanel, [data-effects="off"] #titlebar { background: var(--bg2); backdrop-filter: none; }
+#sidebar, #rightPanel, #titlebar { background: color-mix(in srgb, var(--bg2) 82%, transparent); }
+[data-effects="off"] #sidebar, [data-effects="off"] #rightPanel, [data-effects="off"] #titlebar { background: var(--bg2); }
 .card { background: color-mix(in srgb, var(--panel) 92%, transparent); }
 
 /* motion */
@@ -390,7 +392,7 @@ h1, h2, h3, .inst-head .t, .brand, .rp-title, .sec-title { font-family: var(--fo
 .side-inst .nm b { font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .side-inst .nm small { color: var(--muted); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .side-inst .live { width: 9px; height: 9px; border-radius: 50%; background: var(--green); box-shadow: 0 0 8px var(--green); flex: none; }
-#rightPanel { width: auto; border: 0; background: none !important; backdrop-filter: none !important; padding: 10px 0 0; border-top: 1px solid var(--line); overflow: visible; gap: 10px; flex: none; max-height: 45%; overflow-y: auto; }
+#rightPanel { width: auto; border: 0; background: none !important; padding: 10px 0 0; border-top: 1px solid var(--line); overflow: visible; gap: 10px; flex: none; max-height: 45%; overflow-y: auto; }
 #rightPanel > div:last-child { display: flex; flex-direction: column-reverse; gap: 6px; }
 #rightPanel .rp-title { font-size: 11px; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); margin: 0 4px 6px; }
 .acct { padding: 10px 12px; border-radius: 14px; }
@@ -555,3 +557,10 @@ kbd { font: inherit; font-size: .9em; font-weight: 700; padding: 1px 8px; border
 .mm h3 { font-size: 26px; margin: 10px 0 6px; }
 .mm ul { margin: 0 0 12px; padding-left: 20px; display: grid; gap: 8px; line-height: 1.5; }
 @media (max-width: 1080px) { .cl-hero, .mega { grid-template-columns: 1fr; } .mega { padding: 22px 26px; } .mega img { display: none; } .cl-shots { grid-template-columns: 1fr 1fr; } }
+
+/* =================== resting =================== */
+/* Every endless animation makes the PC redraw the window 60 times a second, so all of them stop when they
+   aren't needed (see updateRest in app.js). Only endless ones: a page that is still fading in must finish.
+   calm = a game is running or the launcher isn't in front; away = the launcher isn't in front. */
+.calm #bgfx i, .calm .brand span b, .calm .hero-title b, .calm .hero-logo, .calm #playBtn.play, .calm .ni-icon img,
+.away .bar.indet > div, .away .lp-step.active .ico, .away #runningPill.busy .dot { animation-play-state: paused !important; }

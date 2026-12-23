@@ -120,6 +120,24 @@ function applySettings(st) {
   sfx.configure({ on: st.sounds !== false, volume: (st.volume ?? 60) / 100, hover: st.hoverSounds !== false });
   $('#navSkins').classList.toggle('hidden', st.sidebarSkins === false);
 }
+/**
+ * Lets the window rest so it costs no CPU next to the game. `calm` stops the decorations, `away` also stops
+ * everything else that redraws; game output that arrives while away is shown when the player comes back.
+ */
+let away = false;
+const missedLogs = [];
+function updateRest() {
+  away = document.hidden || !document.hasFocus();
+  document.body.classList.toggle('away', away);
+  document.body.classList.toggle('calm', away || S.running.size > 0);
+  if (skinViewer) skinViewer.renderPaused = away;
+  if (away) return;
+  for (const l of missedLogs.splice(0)) addLogLine(l);
+  tickClock();
+}
+for (const e of ['focus', 'blur']) window.addEventListener(e, updateRest);
+document.addEventListener('visibilitychange', updateRest);
+
 async function saveSetting(patch) {
   try { applySettings(await api.call('settings:set', patch)); } catch (e) { toast(e.message, 'err'); }
 }
@@ -566,7 +584,8 @@ function renderLaunchPanel() {
   renderRunningPill();
 }
 const fmtClock = (s) => { s = Math.floor(s); const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), x = s % 60; return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(x).padStart(2, '0'); };
-setInterval(() => { if (S.launch && S.launch.status === 'playing' && !S.launch.hidden && !S.launch.min) { const sm = $('#lpHead .small'); if (sm) sm.textContent = 'Playing · ' + fmtClock((Date.now() - S.launch.started) / 1000); } }, 1000);
+function tickClock() { if (!away && S.launch && S.launch.status === 'playing' && !S.launch.hidden && !S.launch.min) { const sm = $('#lpHead .small'); if (sm) sm.textContent = 'Playing · ' + fmtClock((Date.now() - S.launch.started) / 1000); } }
+setInterval(tickClock, 1000);
 
 async function playToggle(id) {
   if (S.running.has(id)) return call('game:stop', id);
@@ -949,6 +968,7 @@ async function renderLogsTab(inst) {
     <button class="btn sm" id="copyLog">${ic('copy')} Copy</button><button class="btn sm" id="openLogs">${ic('folder')} Logs folder</button>
     <button class="btn sm" id="openCrash">${ic('folder')} Crash reports</button></div><div id="logBox"></div>`;
   const lines = await api.call('game:logs', inst.id).catch(() => []);
+  missedLogs.length = 0; // the whole log was just loaded
   const box = $('#logBox');
   box.innerHTML = lines.length ? lines.map((l) => `<div class="${logClass(l)}">${esc(l)}</div>`).join('') : '<div class="muted">No logs yet. Press Play to start the game.</div>';
   box.scrollTop = box.scrollHeight;
@@ -1410,6 +1430,7 @@ async function pageSkins() {
     skinViewer.autoRotateSpeed = 0.6;
     skinViewer.controls.enableZoom = true;
     setAnim(st.anim);
+    updateRest();
   } catch (e) {
     console.warn('3D viewer failed, using 2D preview', e);
     skinViewer = null;
@@ -1752,10 +1773,17 @@ api.onLog(({ id, line }) => {
   if (L && L.id === id) {
     const clean = line.replace(/<[^>]+>|<!\[CDATA\[|\]\]>/g, '').trim();
     if (clean && !/^\s*$/.test(clean)) L.lastLog = clean.slice(0, 200);
-    if (L.status === 'launching' && READY_RE.test(line)) { L.status = 'playing'; L.step = 'window'; sfx.play('success'); if (S.settings.launchPanel !== false) L.min = true; }
-    if (!L.hidden && !L.min) { const lg = $('#launchPanel .lp-log'); if (lg) { lg.textContent = L.lastLog; } else renderLaunchPanel(); }
-    else if (L.status === 'playing' && L.step === 'window') renderLaunchPanel();
+    const ready = L.status === 'launching' && READY_RE.test(line);
+    if (ready) { L.status = 'playing'; L.step = 'window'; sfx.play('success'); if (S.settings.launchPanel !== false) L.min = true; }
+    if (ready) renderLaunchPanel();
+    else if (!L.hidden && !L.min && !(away && L.status === 'playing')) { const lg = $('#launchPanel .lp-log'); if (lg) { lg.textContent = L.lastLog; } else renderLaunchPanel(); }
   }
+  if (!away || !S.running.has(id)) return addLogLine({ id, line });
+  missedLogs.push({ id, line });
+  if (missedLogs.length > 5000) missedLogs.shift();
+});
+/** Adds a line to the Logs tab, if that is what the player is looking at. */
+function addLogLine({ id, line }) {
   if (S.route.page === 'instance' && S.route.id === id && (S.route.tab || 'content') === 'logs') {
     const box = $('#logBox');
     if (!box) return;
@@ -1765,9 +1793,10 @@ api.onLog(({ id, line }) => {
     d.className = logClass(line); d.textContent = line; box.appendChild(d);
     if (stick) box.scrollTop = box.scrollHeight;
   }
-});
+}
 api.onGameState(async ({ id, running, code }) => {
   if (running) S.running.add(id); else S.running.delete(id);
+  updateRest();
   const L = S.launch;
   if (L && L.id === id) {
     if (running) { L.step = 'window'; L.started = Date.now(); }
@@ -1907,6 +1936,7 @@ function splash(pct, text) {
   // accounts can also change from inside Minecraft (Epic Client's in-game account switcher)
   if (api.onAccounts) api.onAccounts(async () => { try { S.accounts = await api.call('accounts:list'); renderRight(); } catch {} });
   try { (await api.call('game:running')).forEach((id) => S.running.add(id)); } catch {}
+  updateRest();
   splash(60, 'Loading your instances…');
   await refreshInstances();
   splash(80, 'Getting the news…');
