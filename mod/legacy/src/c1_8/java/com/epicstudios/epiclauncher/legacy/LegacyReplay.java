@@ -1,10 +1,5 @@
 package com.epicstudios.epiclauncher.legacy;
 
-import com.epicstudios.epiclauncher.legacy.mixin.LookInvoker;
-import com.mojang.blaze3d.platform.GLX;
-import net.minecraft.client.gl.Framebuffer;
-import net.minecraft.client.gl.ShaderEffect;
-import net.minecraft.util.Identifier;
 import com.epicstudios.epiclauncher.Gfx;
 import com.epicstudios.epiclauncher.client.Page;
 import com.epicstudios.epiclauncher.client.rewind.Playback;
@@ -124,21 +119,8 @@ public final class LegacyReplay extends Playback {
 		camera = null;
 	}
 
-	private static String look = "";
-	/** The picture the effect was made for; an export draws into another one. */
-	private static Framebuffer lookOn;
-
 	@Override
-	protected void look(String name) {
-		if (name.isEmpty() && look.isEmpty()) return;
-		look = name;
-		if (!GLX.supportsFbo() || !GLX.areShadersSupported()) return;
-		ShaderEffect now = mc.gameRenderer.getShader();
-		Identifier file = new Identifier("epiclauncher", "shaders/post/" + name + ".json");
-		if (name.isEmpty()) mc.gameRenderer.disableShader();
-		else if (now == null || lookOn != mc.getFramebuffer() || !now.getName().equals(file.toString())) ((LookInvoker) mc.gameRenderer).epic$look(file);
-		lookOn = mc.getFramebuffer();
-	}
+	protected void look(String name) { Looks.set(name); }
 
 	@Override
 	protected void restore() { mc.options.perspective = oldPerspective; }
