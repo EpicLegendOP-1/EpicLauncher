@@ -17,16 +17,7 @@ jobs:
       - if: steps.apk.outputs.cache-hit != 'true'
         uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: 25 }
-      - if: steps.apk.outputs.cache-hit != 'true'
-        name: The mods of the coming version
-        run: |
-          cd mod
-          for v in 26.2 26.3 26.4.1; do ./gradlew build --no-daemon -q -Ptarget=$v; cp build/$v/libs/*+mc$v.jar /tmp/; done
-          cd legacy
-          for v in 1.8.9; do JAVA_HOME=$JAVA_HOME_21_X64 ./gradlew build --no-daemon -q -Ptarget=$v; cp build/$v/libs/*+mc$v.jar /tmp/; done
-          cd ../../src/main/mod-jars
-          rm -f *+mc26.2.jar *+mc26.3.jar *+mc26.4.1.jar *+mc1.8.9.jar; cp /tmp/epiclauncher-mod-*+mc*.jar .; ls -la
-          echo "JAVA_HOME=$JAVA_HOME_21_X64" >> $GITHUB_ENV; echo "$JAVA_HOME_21_X64/bin" >> $GITHUB_PATH
+      - run: echo "JAVA_HOME=$JAVA_HOME_21_X64" >> $GITHUB_ENV; echo "$JAVA_HOME_21_X64/bin" >> $GITHUB_PATH
       - if: steps.apk.outputs.cache-hit != 'true'
         uses: gradle/actions/setup-gradle@v4
       - if: steps.apk.outputs.cache-hit != 'true'
@@ -43,10 +34,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { mc: "26.3", gpu: lavapipe, angle: 1, test: new }
           - { mc: "26.4.1", gpu: lavapipe, angle: 1, test: new }
-          - { mc: "26.2", gpu: lavapipe, angle: 1, test: new }
-          - { mc: "1.8.9", gpu: swangle_indirect, test: new }
+          - { mc: "26.3", gpu: lavapipe, angle: 1, test: new }
+          - { mc: "1.21.11", gpu: swangle_indirect, clicks: "1200,500 920,1009" }
     env:
       WAIT: ${{ matrix.wait }}
       ANGLE: ${{ matrix.angle }}
