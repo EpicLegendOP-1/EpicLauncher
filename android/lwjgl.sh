@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Amethyst keeps LWJGL as finished jars. After editing jre_lwjgl3glfw/lwjgl-3.4.1/src/main/java/org/lwjgl/sdl,
+# Amethyst keeps LWJGL as finished jars. After editing jre_lwjgl3glfw/lwjgl-3.4.1/src/main/java/org/lwjgl/sdl or util/shaderc,
 # this compiles those classes into the jar that the game loads first.
 #   android/lwjgl.sh <folder>
 set -euo pipefail
@@ -8,8 +8,8 @@ jars="$src/app_pojavlauncher/src/main/assets/components/lwjgl3/3.4.1"
 out="$(mktemp -d)"; trap 'rm -rf "$out"' EXIT
 curl -sSfo "$out/jspecify.jar" "${MAVEN:-https://repo1.maven.org/maven2}/org/jspecify/jspecify/1.0.0/jspecify-1.0.0.jar"
 mkdir "$out/classes"
-javac --release 8 -nowarn -d "$out/classes" -cp "$jars/lwjgl.jar:$jars/lwjgl-sdl.jar:$jars/lwjgl-3.4.1-merged-modules.jar:$out/jspecify.jar" \
-  "$src"/jre_lwjgl3glfw/lwjgl-3.4.1/src/main/java/org/lwjgl/sdl/*.java
+javac --release 8 -nowarn -d "$out/classes" -cp "$jars/lwjgl.jar:$jars/lwjgl-sdl.jar:$jars/lwjgl-shaderc.jar:$jars/lwjgl-3.4.1-merged-modules.jar:$out/jspecify.jar" \
+  "$src"/jre_lwjgl3glfw/lwjgl-3.4.1/src/main/java/org/lwjgl/{sdl,util/shaderc}/*.java
 python3 -I - "$jars" "$out/classes" <<'PY'
 import hashlib, pathlib, sys, zipfile
 jars, classes = map(pathlib.Path, sys.argv[1:])

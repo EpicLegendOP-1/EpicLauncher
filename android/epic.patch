@@ -333,13 +333,13 @@ index 296fb5a..8d24eac 100644
              android:name=".scoped.FolderProvider"
              android:authorities="@string/storageProviderAuthorities"
 diff --git a/app_pojavlauncher/src/main/assets/components/lwjgl3/3.4.1/version b/app_pojavlauncher/src/main/assets/components/lwjgl3/3.4.1/version
-index ae5d654..fdd129a 100644
+index ae5d654..2705f58 100644
 --- a/app_pojavlauncher/src/main/assets/components/lwjgl3/3.4.1/version
 +++ b/app_pojavlauncher/src/main/assets/components/lwjgl3/3.4.1/version
 @@ -1 +1 @@
 -05f096b3981ba80c3302f69040197da8465bacc7
 \ No newline at end of file
-+a203a82ae0d861d1ca037cfb54ae7cc829e15a6b
++7d054797b28adbf4f5162b64c4957f19718c1df5
 \ No newline at end of file
 diff --git a/app_pojavlauncher/src/main/assets/default.json b/app_pojavlauncher/src/main/assets/default.json
 index 0bd7016..1c94e83 100644
@@ -1508,6 +1508,135 @@ index 5c7e51d..efb3007 100644
              try {
                  Os.setenv(env.getKey(), env.getValue(), true);
              }catch (NullPointerException exception){
+diff --git a/app_pojavlauncher/src/main/java/org/libsdl/app/SDLActivity.java b/app_pojavlauncher/src/main/java/org/libsdl/app/SDLActivity.java
+index cf4402f..64add75 100644
+--- a/app_pojavlauncher/src/main/java/org/libsdl/app/SDLActivity.java
++++ b/app_pojavlauncher/src/main/java/org/libsdl/app/SDLActivity.java
+@@ -1211,70 +1211,8 @@ public class SDLActivity extends Activity implements View.OnSystemUiVisibilityCh
+      */
+     public static void setOrientationBis(int w, int h, boolean resizable, String hint)
+     {
+-        int orientation_landscape = -1;
+-        int orientation_portrait = -1;
+-
+-        if (w <= 1 || h <= 1) {
+-            // Invalid width/height, ignore this request
+-            return;
+-        }
+-
+-        /* If set, hint "explicitly controls which UI orientations are allowed". */
+-        if (hint.contains("LandscapeRight") && hint.contains("LandscapeLeft")) {
+-            orientation_landscape = ActivityInfo.SCREEN_ORIENTATION_USER_LANDSCAPE;
+-        } else if (hint.contains("LandscapeLeft")) {
+-            orientation_landscape = ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE;
+-        } else if (hint.contains("LandscapeRight")) {
+-            orientation_landscape = ActivityInfo.SCREEN_ORIENTATION_REVERSE_LANDSCAPE;
+-        }
+-
+-        /* exact match to 'Portrait' to distinguish with PortraitUpsideDown */
+-        boolean contains_Portrait = hint.contains("Portrait ") || hint.endsWith("Portrait");
+-
+-        if (contains_Portrait && hint.contains("PortraitUpsideDown")) {
+-            orientation_portrait = ActivityInfo.SCREEN_ORIENTATION_USER_PORTRAIT;
+-        } else if (contains_Portrait) {
+-            orientation_portrait = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT;
+-        } else if (hint.contains("PortraitUpsideDown")) {
+-            orientation_portrait = ActivityInfo.SCREEN_ORIENTATION_REVERSE_PORTRAIT;
+-        }
+-
+-        boolean is_landscape_allowed = (orientation_landscape != -1);
+-        boolean is_portrait_allowed = (orientation_portrait != -1);
+-        int req; /* Requested orientation */
+-
+-        /* No valid hint, nothing is explicitly allowed */
+-        if (!is_portrait_allowed && !is_landscape_allowed) {
+-            if (resizable) {
+-                /* All orientations are allowed, respecting user orientation lock setting */
+-                req = ActivityInfo.SCREEN_ORIENTATION_USER_LANDSCAPE;
+-            } else {
+-                /* Fixed window and nothing specified. Get orientation from w/h of created window */
+-                req = (w > h ? ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE : ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT);
+-            }
+-        } else {
+-            /* At least one orientation is allowed */
+-            if (resizable) {
+-                if (is_portrait_allowed && is_landscape_allowed) {
+-                    /* hint allows both landscape and portrait, prefer landscape*/
+-                    req = ActivityInfo.SCREEN_ORIENTATION_USER_LANDSCAPE;
+-                } else {
+-                    /* Use the only one allowed "orientation" */
+-                    req = (is_landscape_allowed ? orientation_landscape : orientation_portrait);
+-                }
+-            } else {
+-                /* Fixed window and both orientations are allowed. Choose one. */
+-                if (is_portrait_allowed && is_landscape_allowed) {
+-                    req = (w > h ? orientation_landscape : orientation_portrait);
+-                } else {
+-                    /* Use the only one allowed "orientation" */
+-                    req = (is_landscape_allowed ? orientation_landscape : orientation_portrait);
+-                }
+-            }
+-        }
+-
+-        Log.v(TAG, "setOrientation() requestedOrientation=" + req + " width=" + w +" height="+ h +" resizable=" + resizable + " hint=" + hint);
+-        mSingleton.setRequestedOrientation(req);
++        // The game is always sideways. Minecraft 26.3+ first opens small square windows, for which SDL would turn the phone upright.
++        mSingleton.setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE);
+     }
+ 
+     /**
+diff --git a/app_pojavlauncher/src/main/java/org/libsdl/app/SDLInputConnection.java b/app_pojavlauncher/src/main/java/org/libsdl/app/SDLInputConnection.java
+index c425f22..5c74325 100644
+--- a/app_pojavlauncher/src/main/java/org/libsdl/app/SDLInputConnection.java
++++ b/app_pojavlauncher/src/main/java/org/libsdl/app/SDLInputConnection.java
+@@ -12,7 +12,7 @@ import android.view.*;
+ import android.view.inputmethod.BaseInputConnection;
+ import android.widget.EditText;
+ 
+-class SDLInputConnection extends BaseInputConnection
++public class SDLInputConnection extends BaseInputConnection
+ {
+     protected EditText mEditText;
+     protected String mCommittedText = "";
+diff --git a/app_pojavlauncher/src/main/java/org/lwjgl/glfw/CallbackBridge.java b/app_pojavlauncher/src/main/java/org/lwjgl/glfw/CallbackBridge.java
+index 66da9d0..9e07301 100644
+--- a/app_pojavlauncher/src/main/java/org/lwjgl/glfw/CallbackBridge.java
++++ b/app_pojavlauncher/src/main/java/org/lwjgl/glfw/CallbackBridge.java
+@@ -15,6 +15,7 @@ import androidx.annotation.Keep;
+ import androidx.annotation.Nullable;
+ 
+ import org.libsdl.app.SDLActivity;
++import org.libsdl.app.SDLInputConnection;
+ 
+ import java.lang.ref.WeakReference;
+ import java.nio.ByteBuffer;
+@@ -94,6 +95,7 @@ public class CallbackBridge {
+         if (!MinecraftGLSurface.sdlEnabled) return;
+         if(isDown){
+             SDLActivity.onNativeKeyDown(EfficientAndroidLWJGLKeycode.getAndroidKeycode(keycode));
++            if (!Character.isISOControl(keychar)) sendTextToSdl(keychar);
+         } else SDLActivity.onNativeKeyUp(EfficientAndroidLWJGLKeycode.getAndroidKeycode(keycode));
+         // If not in GUI and pressed a hotbar key, update HotbarView's last index for gesture
+         // detection. This is still faulty but should be less so.
+@@ -113,8 +115,18 @@ public class CallbackBridge {
+         if (!MinecraftGLSurface.sdlEnabled) return;
+         SDLActivity.onNativeKeyDown(EfficientAndroidLWJGLKeycode.getAndroidKeycode(keychar));
+         SDLActivity.onNativeKeyUp(EfficientAndroidLWJGLKeycode.getAndroidKeycode(keychar));
++        sendTextToSdl(keychar);
+     }
+ 
++    /** SDL makes no letters out of key presses. It drops them itself while no text field is open. */
++    private static void sendTextToSdl(char keychar) {
++        // The second half of an emoji only makes sense together with the first one
++        if (Character.isHighSurrogate(keychar)) { sHighSurrogate = keychar; return; }
++        String text = Character.isLowSurrogate(keychar) ? "" + sHighSurrogate + keychar : String.valueOf(keychar);
++        SDLInputConnection.nativeCommitText(text, 1);
++    }
++    private static char sHighSurrogate;
++
+     public static void sendKeyPress(int keyCode, int modifiers, boolean status) {
+         sendKeyPress(keyCode, 0, modifiers, status);
+     }
 diff --git a/app_pojavlauncher/src/main/res/layout/activity_basemain.xml b/app_pojavlauncher/src/main/res/layout/activity_basemain.xml
 index b258b96..7a7db86 100644
 --- a/app_pojavlauncher/src/main/res/layout/activity_basemain.xml
