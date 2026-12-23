@@ -1363,6 +1363,66 @@ index f73aaf6..0b0d9c1 100644
          PREF_BUTTONSIZE = DEFAULT_PREF.getInt("buttonscale", 100);
          PREF_MOUSESCALE = DEFAULT_PREF.getInt("mousescale", 100)/100f;
          PREF_MOUSESPEED = ((float)DEFAULT_PREF.getInt("mousespeed",100))/100f;
+diff --git a/app_pojavlauncher/src/main/java/net/kdt/pojavlaunch/tasks/AsyncAssetManager.java b/app_pojavlauncher/src/main/java/net/kdt/pojavlaunch/tasks/AsyncAssetManager.java
+index 8a24841..2a66bac 100644
+--- a/app_pojavlauncher/src/main/java/net/kdt/pojavlaunch/tasks/AsyncAssetManager.java
++++ b/app_pojavlauncher/src/main/java/net/kdt/pojavlaunch/tasks/AsyncAssetManager.java
+@@ -93,23 +93,44 @@ public class AsyncAssetManager {
+         ProgressLayout.setProgress(ProgressLayout.EXTRACT_COMPONENTS, 0);
+         sExecutorService.execute(() -> {
+             try {
+-                unpackComponent(ctx, "caciocavallo", false);
+-                unpackComponent(ctx, "caciocavallo17", false);
+-                // Since the Java module system doesn't allow multiple JARs to declare the same module,
+-                // we repack them to a single file here
+-                unpackLwjglNatives(ctx);
+-                unpackComponent(ctx, "lwjgl3/3.3.3", false);
+-                unpackComponent(ctx, "lwjgl3/3.4.1", false);
+-                unpackComponent(ctx, "security", true);
+-                unpackComponent(ctx, "arc_dns_injector", true);
+-                unpackComponent(ctx, "MioLibPatcher", true);
+-                unpackComponent(ctx, "forge_installer", true);
++                unpackAll(ctx);
+             } catch (IOException e) {
+                 Log.e("AsyncAssetManager", "Failed to unpack components !",e );
+             }
+             ProgressLayout.clearProgress(ProgressLayout.EXTRACT_COMPONENTS);
+         });
+     }
++    /** One at a time: a start of the game waits here until the unpacking of the app's start is done. */
++    private static synchronized void unpackAll(Context ctx) throws IOException {
++        unpackComponent(ctx, "caciocavallo", false);
++        unpackComponent(ctx, "caciocavallo17", false);
++        // Since the Java module system doesn't allow multiple JARs to declare the same module,
++        // we repack them to a single file here
++        unpackLwjglNatives(ctx);
++        unpackComponent(ctx, "lwjgl3/3.3.3", false);
++        unpackComponent(ctx, "lwjgl3/3.4.1", false);
++        unpackComponent(ctx, "security", true);
++        unpackComponent(ctx, "arc_dns_injector", true);
++        unpackComponent(ctx, "MioLibPatcher", true);
++        unpackComponent(ctx, "forge_installer", true);
++    }
++
++    /**
++     * Waits until everything is unpacked, and unpacks what is missing. The game must not start before that:
++     * the app's own process ends when the game opens, which would stop the unpacking halfway.
++     */
++    public static synchronized void finishComponents(Context ctx) throws IOException {
++        for (String version : new String[]{"3.3.3", "3.4.1"}) {
++            File folder = new File(Tools.DIR_GAME_HOME, "lwjgl3/" + version);
++            for (String name : ctx.getAssets().list("components/lwjgl3/" + version)) {
++                if (new File(folder, name).exists()) continue;
++                if (folder.exists()) FileUtils.deleteDirectory(folder);
++                break;
++            }
++        }
++        unpackAll(ctx);
++    }
++
+     // Piggybacks off of the java modules extracting later to use their version files for update checks
+     // This is indeed prone to breaking.
+     private static void unpackLwjglNatives(Context ctx) throws IOException {
 diff --git a/app_pojavlauncher/src/main/java/net/kdt/pojavlaunch/tasks/MinecraftDownloader.java b/app_pojavlauncher/src/main/java/net/kdt/pojavlaunch/tasks/MinecraftDownloader.java
 index 83471c8..21609b9 100644
 --- a/app_pojavlauncher/src/main/java/net/kdt/pojavlaunch/tasks/MinecraftDownloader.java

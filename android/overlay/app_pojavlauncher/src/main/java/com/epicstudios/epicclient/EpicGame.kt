@@ -24,6 +24,7 @@ import net.kdt.pojavlaunch.modloaders.modpacks.api.ModLoader
 import net.kdt.pojavlaunch.prefs.LauncherPreferences
 import net.kdt.pojavlaunch.progresskeeper.ProgressKeeper
 import net.kdt.pojavlaunch.progresskeeper.ProgressListener
+import net.kdt.pojavlaunch.tasks.AsyncAssetManager
 import net.kdt.pojavlaunch.tasks.AsyncMinecraftDownloader
 import net.kdt.pojavlaunch.tasks.AsyncVersionList
 import net.kdt.pojavlaunch.tasks.MinecraftDownloader
@@ -392,6 +393,7 @@ object EpicGame {
                 status(if (resid > 0) activity.getString(resid, *va) else "", if (progress in 0..100) progress / 100f else null)
         }
         status("Checking the game files", null)
+        AsyncAssetManager.finishComponents(activity)
         ProgressKeeper.addListener(ProgressLayout.DOWNLOAD_MINECRAFT, progress)
         try {
             withContext(Dispatchers.Main) { MinecraftDownloader().start(activity, AsyncMinecraftDownloader.getListedVersion(id), id, listener) }
