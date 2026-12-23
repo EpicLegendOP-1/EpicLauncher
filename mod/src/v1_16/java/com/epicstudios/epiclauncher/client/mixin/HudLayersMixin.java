@@ -2,6 +2,7 @@ package com.epicstudios.epiclauncher.client.mixin;
 
 import com.epicstudios.epiclauncher.client.Modules;
 import com.epicstudios.epiclauncher.client.mods.HudMods;
+import com.epicstudios.epiclauncher.client.mods.Sidebar;
 import com.epicstudios.epiclauncher.client.rewind.Replay;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
@@ -11,11 +12,14 @@ import com.epicstudios.epiclauncher.client.Game;
 import com.epicstudios.epiclauncher.client.Style;
 import com.epicstudios.epiclauncher.client.rewind.Rewind;
 import com.epicstudios.epiclauncher.platform.GfxImpl;
+import com.mojang.blaze3d.platform.Window;
 import com.mojang.blaze3d.systems.RenderSystem;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.screens.ChatScreen;
 import com.llamalad7.mixinextras.sugar.Local;
 import net.minecraft.client.gui.Gui;
+import net.minecraft.client.gui.GuiComponent;
+import net.minecraft.network.chat.Component;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.Minecraft;
 import org.spongepowered.asm.mixin.Mixin;
@@ -55,28 +59,58 @@ public class HudLayersMixin {
 
 	@Inject(method = "displayScoreboardSidebar", at = @At("HEAD"), cancellable = true)
 	private void epic$sidebar(CallbackInfo ci, @Local(argsOnly = true) PoseStack pose) {
-		if (Modules.SCOREBOARD.enabled() && Modules.SCOREBOARD.hide.on()) {
+		if (Sidebar.hidden()) {
 			ci.cancel();
 			return;
 		}
 		pose.pushPose();
-		if (!Modules.SCOREBOARD.enabled()) return;
-		// scales around the middle of the right edge
-		float s = Modules.SCOREBOARD.size.f();
-		pose.translate(Minecraft.getInstance().getWindow().getGuiScaledWidth() * (1 - s), Minecraft.getInstance().getWindow().getGuiScaledHeight() * (1 - s) / 2 + Modules.SCOREBOARD.offset.f(), 0);
-		pose.scale(s, s, 1);
+		if (!Sidebar.on()) return;
+		Sidebar.begin();
+		Window w = Minecraft.getInstance().getWindow();
+		pose.translate(Sidebar.x(w.getGuiScaledWidth()), Sidebar.y(w.getGuiScaledHeight()), 0);
+		pose.scale(Sidebar.scale(), Sidebar.scale(), 1);
 	}
 
 	@Inject(method = "displayScoreboardSidebar", at = @At("RETURN"))
 	private void epic$sidebarEnd(CallbackInfo ci, @Local(argsOnly = true) PoseStack pose) {
-		if (Modules.SCOREBOARD.enabled() && Modules.SCOREBOARD.hide.on()) return;
+		if (Sidebar.hidden()) return;
+		Sidebar.end((a, b, c, d, e) -> GuiComponent.fill(pose, a, b, c, d, e));
 		pose.popPose();
 	}
 
-	/** The first plain text of every line is the red number. */
+	@WrapOperation(method = "displayScoreboardSidebar", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/Gui;fill(Lcom/mojang/blaze3d/vertex/PoseStack;IIIII)V", ordinal = 0))
+	private void epic$sidebarLine(PoseStack pose, int x0, int y0, int x1, int y1, int color, Operation<Void> fill) {
+		Sidebar.fill(false, x0, y0, x1, y1, color, (a, b, c, d, e) -> fill.call(pose, a, b, c, d, e));
+	}
+
+	@WrapOperation(method = "displayScoreboardSidebar", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/Gui;fill(Lcom/mojang/blaze3d/vertex/PoseStack;IIIII)V", ordinal = 1))
+	private void epic$sidebarHead(PoseStack pose, int x0, int y0, int x1, int y1, int color, Operation<Void> fill) {
+		Sidebar.fill(true, x0, y0, x1, y1, color, (a, b, c, d, e) -> fill.call(pose, a, b, c, d, e));
+	}
+
+	/** The gap below the title. */
+	@WrapOperation(method = "displayScoreboardSidebar", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/Gui;fill(Lcom/mojang/blaze3d/vertex/PoseStack;IIIII)V", ordinal = 2))
+	private void epic$sidebarGap(PoseStack pose, int x0, int y0, int x1, int y1, int color, Operation<Void> fill) {
+		if (Sidebar.title()) Sidebar.fill(false, x0, y0, x1, y1, color, (a, b, c, d, e) -> fill.call(pose, a, b, c, d, e));
+	}
+
+	@WrapOperation(method = "displayScoreboardSidebar", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/Font;draw(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/network/chat/Component;FFI)I", ordinal = 0))
+	private int epic$names(Font font, PoseStack pose, Component text, float x, float y, int color, Operation<Integer> draw) {
+		int c = Sidebar.text(color);
+		return Sidebar.shadow() ? font.drawShadow(pose, text, x, y, c) : draw.call(font, pose, text, x, y, c);
+	}
+
+	@WrapOperation(method = "displayScoreboardSidebar", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/Font;draw(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/network/chat/Component;FFI)I", ordinal = 1))
+	private int epic$title(Font font, PoseStack pose, Component text, float x, float y, int color, Operation<Integer> draw) {
+		return Sidebar.title() ? epic$names(font, pose, text, x, y, color, draw) : 0;
+	}
+
+	/** The only plain text of every line is the red number. */
 	@WrapOperation(method = "displayScoreboardSidebar", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/Font;draw(Lcom/mojang/blaze3d/vertex/PoseStack;Ljava/lang/String;FFI)I"))
 	private int epic$numbers(Font font, PoseStack pose, String text, float x, float y, int color, Operation<Integer> draw) {
-		return Modules.SCOREBOARD.enabled() && !Modules.SCOREBOARD.numbers.on() ? 0 : draw.call(font, pose, text, x, y, color);
+		if (!Sidebar.numbers()) return 0;
+		int c = Sidebar.text(color);
+		return Sidebar.shadow() ? font.drawShadow(pose, text, x, y, c) : draw.call(font, pose, text, x, y, c);
 	}
 
 	@Inject(method = "render", at = @At("TAIL"))

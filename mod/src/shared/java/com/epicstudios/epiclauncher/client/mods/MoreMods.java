@@ -9,6 +9,7 @@ import com.epicstudios.epiclauncher.client.Module;
 import com.epicstudios.epiclauncher.client.Modules;
 import com.epicstudios.epiclauncher.client.Setting;
 import com.epicstudios.epiclauncher.client.Stats;
+import com.epicstudios.epiclauncher.client.rewind.Rewind;
 import com.epicstudios.epiclauncher.client.Waypoints;
 import java.util.List;
 import java.util.Locale;
@@ -529,7 +530,7 @@ public final class MoreMods {
 		public MenuFps() { super("menufps", "Menu FPS Limit", "Menus don't need hundreds of FPS. Saves power and heat.", Category.PERFORMANCE, "panels-top-left", true); }
 
 		public int limit(int real) {
-			return enabled() && Game.I.screen() != null && !Game.I.chatOpen() ? Math.min(real, limit.i()) : real;
+			return enabled() && Game.I.screen() != null && !Game.I.chatOpen() && !Rewind.playing() ? Math.min(real, limit.i()) : real;
 		}
 	}
 

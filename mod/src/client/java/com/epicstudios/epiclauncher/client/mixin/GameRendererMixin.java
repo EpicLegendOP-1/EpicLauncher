@@ -2,6 +2,7 @@ package com.epicstudios.epiclauncher.client.mixin;
 
 import com.epicstudios.epiclauncher.client.Modules;
 import com.epicstudios.epiclauncher.client.rewind.Exporter;
+import com.epicstudios.epiclauncher.platform.Blur;
 import net.minecraft.client.renderer.GameRenderer;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -20,5 +21,11 @@ public class GameRendererMixin {
 	@ModifyVariable(method = {"extract(Lnet/minecraft/client/DeltaTracker;Z)V", "render(Lnet/minecraft/client/DeltaTracker;Z)V"}, at = @At("HEAD"), argsOnly = true, ordinal = 0)
 	private boolean epic$skipWorld(boolean world) {
 		return world && !Exporter.skipsWorld();
+	}
+
+	/** The world is finished here and the HUD is not drawn yet, so only the world gets blurred. */
+	@Inject(method = "render", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/render/GuiRenderer;render", ordinal = 0))
+	private void epic$blur(CallbackInfo ci) {
+		Modules.MOTION_BLUR.safely(Blur::draw);
 	}
 }

@@ -537,5 +537,13 @@ public final class Game16 extends Game {
 	@Override public void saveOptions() { mc.options.save(); }
 
 	/** This version doesn't blur menus and has no Warden. */
+	@Override public boolean ground() {
+		int x = mc.player.blockPosition().getX() >> 4, z = mc.player.blockPosition().getZ() >> 4;
+		for (int i = 0; i < 25; i++) if (mc.level.getChunkSource().getChunk(x + i % 5 - 2, z + i / 5 - 2, net.minecraft.world.level.chunk.ChunkStatus.FULL, false) == null) return false;
+		return true;
+	}
+
+	@Override public void glint(com.epicstudios.epiclauncher.client.mods.EnchantGlint m) { Glint.update(m); }
+
 	@Override public boolean supports(String mod) { return !mod.equals("noblur") && !mod.equals("nodarkness"); }
 }

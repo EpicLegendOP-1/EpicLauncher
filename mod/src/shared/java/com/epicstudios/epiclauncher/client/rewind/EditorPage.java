@@ -66,7 +66,7 @@ public class EditorPage extends Canvas {
 	public static void open(Object parent, Recording r, Recording.Clip clip) {
 		EditorPage s = new EditorPage(parent, r, clip);
 		Game.I.show(s);
-		Exception problem;
+		Throwable problem;
 		try {
 			Playback p = Rewind.I.open(r, Project.load(r, clip));
 			p.start(s);
@@ -78,10 +78,25 @@ public class EditorPage extends Canvas {
 			problem = e;
 		} catch (RuntimeException e) {
 			problem = e;
+		} catch (Error e) { // also when there is not enough memory
+			problem = e;
 		}
 		Game.I.warn("Epic Rewind could not open " + r.dir, problem);
-		s.failed = "This recording could not be opened.";
+		s.failed = Playback.reason(problem);
 		Game.I.show(s);
+	}
+
+	/** The empty world at the start was left out; that is no edit of the player. */
+	void trimmed() {
+		now = replay.project.json();
+		fitAll();
+	}
+
+	/** The replay had to stop. */
+	void fail(String why) {
+		replay = null;
+		export = null;
+		failed = why;
 	}
 
 	private Project project() {
@@ -138,7 +153,7 @@ public class EditorPage extends Canvas {
 	protected void paint(Gfx g) {
 		clearHits();
 		if (replay == null) {
-			g.centeredText(failed == null ? "Opening..." : failed, cw / 2, ch / 2 - 10, 0xFFFFFFFF);
+			g.centeredText(g.fit(failed == null ? "Opening..." : failed, cw - 20), cw / 2, ch / 2 - 10, 0xFFFFFFFF);
 			btn(g, "Back", cw / 2 - 30, ch / 2 + 6, 60, 17, true, b -> onClose());
 			return;
 		}
@@ -901,7 +916,10 @@ public class EditorPage extends Canvas {
 	// ---- export ----
 
 	private void startExport() {
-		if (!replay.ready()) return;
+		if (!replay.ready()) {
+			say("The replay is still loading. Try again in a moment.");
+			return;
+		}
 		select(null, null, null);
 		saved();
 		if (!project().keys.isEmpty()) replay.director = true;

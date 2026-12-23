@@ -500,5 +500,11 @@ public final class LegacyGame extends Game {
 
 	@Override public void saveOptions() { options().save(); }
 
+	@Override public boolean ground() {
+		int x = feet().getX() >> 4, z = feet().getZ() >> 4;
+		for (int i = 0; i < 25; i++) if (mc().world.getChunk(x + i % 5 - 2, z + i / 5 - 2).isEmpty()) return false;
+		return true;
+	}
+
 	@Override public boolean supports(String mod) { return !Old.MISSING.contains(mod) && (!mod.equals("rewind") || Rewind.I != null); }
 }

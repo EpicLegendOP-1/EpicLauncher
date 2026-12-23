@@ -59,6 +59,14 @@ public final class GlStateManager {
 
 	public static void enableCull() { set(GL11.GL_CULL_FACE, true); }
 
+	public static void disableFog() { set(GL11.GL_FOG, false); }
+
+	public static void matrixMode(int mode) { GL11.glMatrixMode(mode); }
+
+	public static void loadIdentity() { GL11.glLoadIdentity(); }
+
+	public static void deleteTexture(int id) { GL11.glDeleteTextures(id); }
+
 	public static void disableBlend() { set(GL11.GL_BLEND, false); }
 
 	public static void viewport(int x, int y, int w, int h) { GL11.glViewport(x, y, w, h); }

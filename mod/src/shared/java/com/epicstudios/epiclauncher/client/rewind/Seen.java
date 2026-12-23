@@ -14,6 +14,9 @@ public final class Seen {
 
 	private Seen() {}
 
+	/** True in a replay whose recording has no such numbers: the ones of the replay itself would be wrong. */
+	public static boolean unknown() { return now == null && Playback.active() != null; }
+
 	/** The recorded number in a replay, the real one otherwise. */
 	public static int or(int what, int real) { return now == null ? real : Math.round(now[what]); }
 

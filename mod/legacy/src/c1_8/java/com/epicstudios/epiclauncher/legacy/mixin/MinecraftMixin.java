@@ -3,6 +3,7 @@ package com.epicstudios.epiclauncher.legacy.mixin;
 import com.epicstudios.epiclauncher.client.EpicClient;
 import com.epicstudios.epiclauncher.client.Modules;
 import com.epicstudios.epiclauncher.client.rewind.Exporter;
+import com.epicstudios.epiclauncher.client.rewind.Playback;
 import com.epicstudios.epiclauncher.client.rewind.Rewind;
 import com.epicstudios.epiclauncher.legacy.LegacyReplay;
 import com.epicstudios.epiclauncher.legacy.PageScreen;
@@ -20,6 +21,19 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Mixin(MinecraftClient.class)
 public class MinecraftMixin {
 	@Shadow public Screen currentScreen;
+
+	@Shadow
+	private void runGameLoop() {}
+
+	/** A replay that fails is closed, the game goes on. */
+	@Redirect(method = "run", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/MinecraftClient;runGameLoop()V"))
+	private void epic$survive(MinecraftClient mc) {
+		try {
+			runGameLoop();
+		} catch (Throwable e) {
+			if (!Playback.survive(e)) throw e;
+		}
+	}
 
 	@Inject(method = "runGameLoop", at = @At("HEAD"))
 	private void epic$export(CallbackInfo ci) {

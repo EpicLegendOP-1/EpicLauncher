@@ -617,7 +617,7 @@ const CLIENT_SHOTS = [
 ];
 const CLIENT_MODS = [
   ['monitor', 'HUD', 'FPS, ping, CPS, keystrokes, coordinates, armor, potions, inventory, block and mob info, combo, clock and more'],
-  ['image', 'Visuals', 'Zoom, freelook, fullbright, low fire, low shield, your own crosshair, hit color, hit marker, color filter, TNT timer, time and weather'],
+  ['image', 'Visuals', 'Zoom, freelook, fullbright, low fire, low shield, motion blur, glint colors, your own crosshair, hit color, hit marker, color filter, TNT timer, time and weather'],
   ['sliders', 'Utility', 'Toggle sprint and sneak, waypoints, auto text, streamer mode, death waypoint, and alerts for food, armor and arrows'],
   ['cpu', 'Performance', 'FPS Boost, Dynamic FPS, adaptive distance and memory saver, plus free performance mods added for you'],
 ];
@@ -626,7 +626,7 @@ const CLIENT_OLD = ['1.12.2', '1.8.9', '1.7.10'];
 const isClient = (i) => CLIENT_OLD.includes(i.gameVersion) ? i.loader === 'legacyfabric' : ['fabric', 'quilt'].includes(i.loader) && (['1.21.11', '1.21.1', '1.16.5'].includes(i.gameVersion) || /^26\./.test(i.gameVersion));
 
 /** The version whose news the Home banner shows, until it is hidden or the page is opened. */
-const CLIENT_NEWS = '1.4.2';
+const CLIENT_NEWS = '1.4.5';
 const clientLoader = (ver) => CLIENT_OLD.includes(ver) ? 'legacyfabric' : 'fabric';
 
 async function pageClient() {
@@ -638,7 +638,7 @@ async function pageClient() {
   const mb = (n) => `${(n / 1048576).toFixed(1)} MB`;
   main.innerHTML = `
     <div class="cl-hero">
-      <div class="cl-hero-t"><span class="mega-tag">1.4.2 · Now on 10 Minecraft versions</span>
+      <div class="cl-hero-t"><span class="mega-tag">1.4.5 · On 10 Minecraft versions</span>
         <h1><b>Epic</b> Client</h1>
         <p>More than 120 mods, built into Minecraft. Press <kbd>Right Shift</kbd> in the game to open it.</p>
         <div class="row" style="flex-wrap:wrap"><select id="clVer" title="Minecraft version">${info.versions.map((v) => `<option>${v}</option>`).join('')}</select>
@@ -728,9 +728,9 @@ async function pageHome() {
       <button class="btn primary" id="heroNew">${ic('plus')} New instance</button>
     </div>
     ${S.settings.seenClient === CLIENT_NEWS ? '' : `<div class="mega card" id="mega">
-      <div class="mega-t"><span class="mega-tag">1.4.2 · New update</span>
-        <h2>10 Minecraft versions, and more FPS on the old ones</h2>
-        <p>Epic Client now also runs on 1.21.1, 1.16.5, 1.12.2 and 1.7.10. Epic Rewind shows your HUD, mods and menus, and has shaders.</p>
+      <div class="mega-t"><span class="mega-tag">1.4.5 · New update</span>
+        <h2>FPS Leap is here</h2>
+        <p>Motion Blur, Shield Fix and Enchantment Glint, more scoreboard options, and an easier HUD editor. Epic Rewind shows the FPS you really had.</p>
         <div class="row"><button class="btn primary" id="megaGo">${ic('rocket')} See what's new</button><button class="btn ghost" id="megaX">Hide</button></div></div>
       <img src="img/client-menu.jpg" alt="The Epic Client menu in Minecraft"></div>`}
     ${recent.length ? `<h1>Jump in</h1><div class="jump">${recent.map((i) => `
@@ -1919,12 +1919,12 @@ async function showUpdatedNote() {
 function newsModal() {
   sfx.play('success');
   const { el, close } = modal(`<div class="mm"><img src="img/client-rewind.jpg" alt="">
-    <span class="mega-tag">1.4.2 · New update</span><h3>10 versions, more FPS, shaders in Epic Rewind</h3>
-    <ul><li><b>Epic Client on 10 versions.</b> New: 1.21.1, 1.16.5, 1.12.2 and 1.7.10. Look for Recommended when you make an instance.</li>
-      <li><b>More FPS on 1.7.10, 1.8.9 and 1.12.2.</b> Blocks, clouds and the HUD are drawn in a much faster way. It's part of FPS Boost.</li>
-      <li><b>Epic Rewind shows everything.</b> Your HUD, mods, inventory and menus are in new recordings. Pick which mods show, and add shaders in the editor.</li>
-      <li><b>Easier HUD.</b> Drag a corner to make an item bigger or smaller.</li>
-      <li><b>On Android too.</b> Get the .apk from our website.</li></ul>
+    <span class="mega-tag">1.4.5 · New update</span><h3>FPS Leap</h3>
+    <ul><li><b>Three new mods.</b> Motion Blur, Shield Fix (1.12.2 and newer) and Enchantment Glint.</li>
+      <li><b>Easier HUD.</b> Click an item for its Settings and Delete buttons, or double-click it for its settings.</li>
+      <li><b>More scoreboard options.</b> Size, position, colors, a border and more.</li>
+      <li><b>Epic Rewind shows your real FPS.</b> And a recording that can't be played no longer closes the game.</li>
+      <li><b>Clear a key.</b> Right-click it in the Epic Client menu.</li></ul>
     <div class="muted small">For Minecraft 1.7.10, 1.8.9, 1.12.2, 1.16.5, 1.21.1, 1.21.11 and 26.1 to 26.4.</div>
     <div class="actions"><button class="btn" data-x>Later</button><button class="btn primary" data-go>${ic('rocket')} See the mods</button></div></div>`);
   $('[data-x]', el).onclick = close;

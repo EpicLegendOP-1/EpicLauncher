@@ -109,6 +109,9 @@ public final class Project {
 		return Recording.GSON.toJson(this);
 	}
 
+	/** Never edited; the replay may leave out the empty world at the start. */
+	transient boolean fresh;
+
 	/** Every clip has its own edit; "clip" is null for the whole recording. */
 	static Project load(Recording r, Recording.Clip clip) {
 		Path f = file(r, clip);
@@ -122,6 +125,7 @@ public final class Project {
 		}
 		if (p == null) {
 			p = new Project();
+			p.fresh = clip == null;
 			if (clip != null) {
 				p.parts = new ArrayList<Part>();
 				p.parts.add(new Part(clip.start, clip.end, 1));

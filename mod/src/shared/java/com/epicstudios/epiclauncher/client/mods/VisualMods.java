@@ -221,6 +221,14 @@ public final class VisualMods {
 		public LowShield() { super("lowshield", "Shield Control", "Lowers and shrinks your shield so you can see more.", Category.VISUAL, "shield", true); }
 	}
 
+	/**
+	 * A player's shield drops on your screen although it is still up when the news "is blocking" comes before the news
+	 * "holds a shield", or when the shield gets damaged. The mod trusts what the server says about blocking.
+	 */
+	public static final class ShieldFix extends Module {
+		public ShieldFix() { super("shieldfix", "Shield Fix", "Other players' shields no longer glitch: you see them up exactly when the server says so.", Category.VISUAL, "shield", true); }
+	}
+
 	public static final class HandView extends Module {
 		public final Setting.Num x = num("x", "Left / right", 0, -50, 50, 1, "");
 		public final Setting.Num y = num("y", "Down / up", 0, -50, 50, 1, "");
@@ -283,13 +291,30 @@ public final class VisualMods {
 		public NoHurtCam() { super("hurtcam", "No Hurt Cam", "Removes the camera shake when you take damage.", Category.VISUAL, "video-off", false); }
 	}
 
+	/** The numbers and colours; Sidebar puts them to work. */
 	public static final class ScoreboardMod extends Module {
 		public final Setting.Bool hide = bool("hide", "Hide the scoreboard", false);
 		public final Setting.Bool numbers = bool("numbers", "Show red numbers", false);
-		public final Setting.Num size = num("size", "Size", 1, 0.5, 1.5, 0.05, "x");
-		public final Setting.Num offset = num("offset", "Move up / down", 0, -120, 120, 2, "");
+		public final Setting.Bool title = bool("title", "Show the title", true);
+		public final Setting.Num size = num("size", "Size", 1, 0.5, 2, 0.05, "x");
+		public final Setting.Num left = num("left", "Move left", 0, 0, 100, 1, "%");
+		public final Setting.Num offset = num("offset", "Move up / down", 0, -200, 200, 2, "");
+		public final Setting.Bool background = bool("background", "Background", true);
+		public final Setting.Color fill = color("fill", "Background color", 0x50000000);
+		public final Setting.Color head = color("head", "Title background", 0x60000000);
+		public final Setting.Color text = add(new Setting.Color("text", "Text color", 0xFFFFFFFF, false));
+		public final Setting.Bool shadow = bool("shadow", "Text shadow", false);
+		public final Setting.Bool border = bool("border", "Border", false);
+		public final Setting.Color line = color("line", "Border color", 0xFF8B5CF6);
+		public final Setting.Num width = num("width", "Border width", 1, 1, 4, 1, "");
 
-		public ScoreboardMod() { super("scoreboard", "Scoreboard", "Resize, move or hide the scoreboard and its numbers.", Category.VISUAL, "list-ordered", false); }
+		public ScoreboardMod() {
+			super("scoreboard", "Scoreboard", "Size, place, colors, border, title and numbers of the scoreboard.", Category.VISUAL, "list-ordered", false);
+			fill.when(background::on);
+			head.when(() -> background.on() && title.on());
+			line.when(border::on);
+			width.when(border::on);
+		}
 	}
 
 	public static final class BossBar extends Module {

@@ -3,6 +3,6 @@
 	"package": "com.epicstudios.epiclauncher.client.mixin",
 	"plugin": "com.epicstudios.epiclauncher.lock.LockPlugin",
 	"compatibilityLevel": "JAVA_8",
-	"client": ["AttackMixin", "BossBarMixin", "BreakAccessor", "CameraMixin", "ChatAccessor", "ChatMixin", "ClientLevelMixin", "ConnectionMixin", "EntityCullMixin", "FovMixin", "FramerateLimitMixin", "GameAccessor", "GameRendererMixin", "GlintMixin", "HandMixin", "HudLayersMixin", "KeyAccessor", "KeyMappingMixin", "LevelMixin", "LevelRendererMixin", "LightMixin", "LineWidthMixin", "LocalPlayerMixin", "LookAccessor", "MinecraftMixin", "MouseHandlerMixin", "OptionsMixin", "OverlayTextureMixin", "PacketListenerMixin", "ParticleEngineMixin", "PlayerFovMixin", "ScreenEffectMixin", "TabMixin", "TimeMixin", "TimerMixin", "WindowAccessor"],
+	"client": ["AttackMixin", "BossBarMixin", "BreakAccessor", "CameraMixin", "ChatAccessor", "ChatMixin", "ClientLevelMixin", "ConnectionMixin", "EntityCullMixin", "FovMixin", "FramerateLimitMixin", "GameAccessor", "GameRendererMixin", "GlintSpeedMixin", "ShieldMixin", "GlintMixin", "HandMixin", "HudLayersMixin", "KeyAccessor", "KeyMappingMixin", "LevelMixin", "LevelRendererMixin", "LightMixin", "LineWidthMixin", "LocalPlayerMixin", "LookAccessor", "MinecraftMixin", "MouseHandlerMixin", "OptionsMixin", "OverlayTextureMixin", "PacketListenerMixin", "ParticleEngineMixin", "PlayerFovMixin", "ScreenEffectMixin", "TabMixin", "TimeMixin", "TimerMixin", "WindowAccessor"],
 	"injectors": { "defaultRequire": 1 }
 }
