@@ -7,7 +7,7 @@ base = f'/sdcard/Android/data/{APP}/files/.minecraft'
 sh('settings put global hide_error_dialogs 1; settings put secure immersive_mode_confirmations confirmed')
 START = f'am start -W -n {APP}/com.movtery.zalithlauncher.ui.activities.SplashActivity'
 sh(START); time.sleep(6); shot('start')
-tap('Install'); time.sleep(20); shot('main'); dump()
+tap('Install', 4); time.sleep(20); shot('main'); dump()
 # a Fabric instance, put there by hand: installing one through the screens isn't what this checks
 loader = next(l for l in get('https://meta.fabricmc.net/v2/versions/loader') if l['stable'])['version']
 name = f'fabric-{MC}'

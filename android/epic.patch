@@ -666,7 +666,7 @@ index 929d213..e5e8eb2 100644
                      operation = modpackImportViewModel.importOperation,
                      changeOperation = { modpackImportViewModel.importOperation = it },
 diff --git a/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/ui/activities/SplashActivity.kt b/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/ui/activities/SplashActivity.kt
-index 5ae7d63..21028d9 100644
+index 5ae7d63..d0323ae 100644
 --- a/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/ui/activities/SplashActivity.kt
 +++ b/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/ui/activities/SplashActivity.kt
 @@ -38,7 +38,6 @@ import com.movtery.zalithlauncher.components.InstallableItem
@@ -696,6 +696,23 @@ index 5ae7d63..21028d9 100644
          unpackItems.add(
              InstallableItem(
                  "JNA",
+@@ -347,12 +334,12 @@ class SplashActivity : BaseAppCompatActivity() {
+             return true
+         }
+ 
+-        val screen = if (run()) {
+-            SplashOperation.Loading
++        if (run()) {
++            switchScreen(SplashOperation.Loading)
+         } else {
+-            SplashOperation.Unpacking
++            // Without the Java copies this takes seconds, so it starts by itself. The button is for trying again.
++            startAllTask()
+         }
+-        switchScreen(screen)
+     }
+ 
+     private fun swapToMain() {
 diff --git a/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/ui/activities/VMActivity.kt b/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/ui/activities/VMActivity.kt
 index f97b65f..e4059af 100644
 --- a/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/ui/activities/VMActivity.kt
@@ -1267,6 +1284,20 @@ index 6a51edf..31b82ab 100644
                  entry<NormalNavKey.LogView> { key ->
                      LogViewScreen(
                          key = key,
+diff --git a/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/utils/file/FileUtils.kt b/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/utils/file/FileUtils.kt
+index 8e08f60..151b16e 100644
+--- a/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/utils/file/FileUtils.kt
++++ b/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/utils/file/FileUtils.kt
+@@ -176,7 +176,8 @@ fun File.ensureDirectory(): File {
+     if (exists()) {
+         if (!canWrite()) throw IOException("Target directory is not writable, path = $this")
+     } else {
+-        if (!mkdirs()) throw IOException("Unable to create target directory, path = $this")
++        // mkdirs() also returns false when another thread created the folder a moment earlier
++        if (!mkdirs() && !isDirectory) throw IOException("Unable to create target directory, path = $this")
+     }
+     return this
+ }
 diff --git a/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/viewmodel/EventViewModel.kt b/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/viewmodel/EventViewModel.kt
 index 34a6969..d0207f8 100644
 --- a/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/viewmodel/EventViewModel.kt
