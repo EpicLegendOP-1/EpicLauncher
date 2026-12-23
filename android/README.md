@@ -20,7 +20,7 @@ It needs JDK 21 and the Android SDK with `ndk;27.3.13750724`, `cmake;3.22.1`, `p
 
 To change something: `android/prepare.sh /some/folder`, edit it there, then `android/export.sh /some/folder` saves the changes back here.
 
-Minecraft 26.3 and newer open more than one window, which Android can't, so `overlay/jre_lwjgl3glfw` shares one between them. `android/lwjgl.sh /some/folder` compiles that into Amethyst's finished LWJGL jar.
+Minecraft 26.3 and newer open more than one window, which Android can't, so `overlay/jre_lwjgl3glfw` shares one between them. It also has the other changes to LWJGL that 26.3 and 26.4 need. `android/lwjgl.sh /some/folder` compiles that into Amethyst's finished LWJGL jar.
 
 Debug builds can make and start an instance from a computer: `adb shell am start -n com.epicstudios.epicclient/.EpicActivity -e epic_test 1.8.9` (needs `adb root`).
 
