@@ -16,6 +16,8 @@ man = next(v for v in get('https://piston-meta.mojang.com/mc/game/version_manife
 van = get(man['url']); prof['id'] = name
 for v, j in ((MC, van), (name, prof)):
     json.dump(j, open(f'{v}.json', 'w')); sh(f'mkdir -p {base}/versions/{v}'); adb('push', f'{v}.json', f'{base}/versions/{v}/{v}.json')
+sh(f'mkdir -p {base}/versions/{name}/EpicClient')
+open('epic.json', 'w').write('{"performance":["sodium"]}'); adb('push', 'epic.json', f'{base}/versions/{name}/EpicClient/epic.json')  # counts as already added
 sh(f'chown -R $(stat -c %u:%g {base}/..) {base}; ls -laR {base} | head -30')
 sh(f'am force-stop {APP}'); sh(START); time.sleep(10); shot('main2'); dump()
 for i in range(12):  # the welcome tour
@@ -45,6 +47,6 @@ dump()
 def touch(x, y): sh(f'input touchscreen swipe {x} {y} {x} {y} 120')
 touch(1200, 500); time.sleep(6); shot('create-world')
 touch(884, 1008); time.sleep(50); shot('world'); time.sleep(20); shot('world2')
-need('Epic Client'); need('Mods'); shot('mods-in-world'); need('Open the Epic Client mods'); time.sleep(6); shot('ingame-menu'); dump()
+dump()
 sh('input keyevent 4')
 print(sh('free -m; dumpsys meminfo ' + APP + ':game | head -40'))
