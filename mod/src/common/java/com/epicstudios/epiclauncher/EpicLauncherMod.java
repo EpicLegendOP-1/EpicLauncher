@@ -47,7 +47,9 @@ public class EpicLauncherMod implements ClientModInitializer {
 			Decor.hud(g);
 		});
 		ScreenEvents.AFTER_INIT.register((mc, screen, w, h) -> {
-			if (screen instanceof TitleScreen) {
+			if (screen instanceof TitleScreen && TitleMenu.light()) {
+				TitleMenu.open(mc, screen, w, h);
+			} else if (screen instanceof TitleScreen) {
 				Platform.decorate(screen, Decor::titleBackground, Decor::titleForeground);
 				addAccountButton(mc, screen);
 				Platform.addWidget(screen, Button.builder(Component.literal("Epic Rewind"), b -> Game.I.show(new RewindListPage(screen)))

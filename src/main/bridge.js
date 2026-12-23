@@ -12,6 +12,7 @@ const crypto = require('crypto');
 const { P, writeJson } = require('./paths');
 const auth = require('./auth');
 const video = require('./video');
+const videoFolder = require('./video-folder');
 
 const FILE = path.join(P.root, 'bridge.json');
 
@@ -56,6 +57,18 @@ function start({ onChange = () => {} } = {}) {
     },
   };
 
+  let folderError = null;
+  const folder = {
+    'GET /video/folder': () => videoFolder.info(),
+    // answers right away; the game asks again until the player is done with the window
+    'POST /video/folder/pick': () => {
+      folderError = null;
+      videoFolder.pick(null, true).catch((e) => { folderError = e.message; });
+      return videoFolder.info();
+    },
+    'POST /video/folder/reset': () => { folderError = null; return videoFolder.reset(); },
+  };
+
   video.register();
   const server = http.createServer(async (req, res) => {
     const reply = (status, obj) => { res.writeHead(status, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(obj)); };
@@ -70,6 +83,11 @@ function start({ onChange = () => {} } = {}) {
       } catch (e) {
         return reply(200, { error: e.message || 'Something went wrong' });
       }
+    }
+    const f = folder[`${req.method} ${req.url}`];
+    if (f) {
+      req.resume();
+      try { return reply(200, { data: { ...f(), problem: folderError } }); } catch (e) { return reply(200, { error: e.message || 'Something went wrong' }); }
     }
     const route = routes[`${req.method} ${req.url}`];
     if (!route) return reply(404, { error: 'Unknown request' });

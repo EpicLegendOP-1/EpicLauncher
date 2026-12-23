@@ -106,7 +106,7 @@ public final class Bridge {
 				.timeout(Duration.ofSeconds(60))
 				.header("Authorization", "Bearer " + cfg.get("token").getAsString())
 				.header("Content-Type", type)
-				.POST(HttpRequest.BodyPublishers.ofByteArray(body)).build();
+				.method(body == null ? "GET" : "POST", body == null ? HttpRequest.BodyPublishers.noBody() : HttpRequest.BodyPublishers.ofByteArray(body)).build();
 			JsonObject o = JsonParser.parseString(HTTP.send(r, HttpResponse.BodyHandlers.ofString()).body()).getAsJsonObject();
 			if (o.has("error")) throw new IOException(o.get("error").getAsString());
 			return o.get("data");

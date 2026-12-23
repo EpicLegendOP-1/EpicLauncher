@@ -14,6 +14,9 @@ public abstract class Page {
 		this.title = title;
 	}
 
+	/** True for pages that show the world itself, without Minecraft's blur and shade over it. */
+	public boolean clear() { return false; }
+
 	/** Called when the page opens and whenever the window changes size. */
 	public void init() {}
 

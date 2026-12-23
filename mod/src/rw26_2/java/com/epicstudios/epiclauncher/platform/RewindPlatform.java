@@ -100,6 +100,9 @@ public final class RewindPlatform {
 		net.minecraft.client.Minecraft.getInstance().gui.toastManager().clear();
 	}
 
+	/** Letters always arrive in this version; newer ones have to be asked. */
+	public static void typing(Object owner, boolean on) {}
+
 	/** Hands over the pictures the graphics card has finished. */
 	public static void pump() {
 		RenderSystem.executePendingTasks();

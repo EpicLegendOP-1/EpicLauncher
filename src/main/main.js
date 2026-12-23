@@ -24,6 +24,7 @@ const updaterMod = require('./updater');
 const ingame = require('./ingame');
 const epicClient = require('./client');
 const bridge = require('./bridge');
+const videoFolder = require('./video-folder');
 const activity = require('./activity');
 let accountBridge = null;
 let updater = null;
@@ -261,7 +262,10 @@ handle('shell:open', (url) => { if (/^https:\/\//.test(url)) shell.openExternal(
 handle('shell:openData', () => shell.openPath(P.root));
 
 // ---- Epic Client & Epic Rewind
-handle('client:info', () => ({ versions: epicClient.VERSIONS, pack: epicClient.PACK, videos: epicClient.videos() }));
+handle('client:info', () => ({ versions: epicClient.VERSIONS, pack: epicClient.PACK, videos: epicClient.videos(), folder: videoFolder.info() }));
+handle('client:pickFolder', () => videoFolder.pick(win));
+handle('client:resetFolder', () => videoFolder.reset());
+handle('client:openFolder', () => { const d = videoFolder.current(); videoFolder.writable(d); return shell.openPath(d); });
 
 // ---- worlds & screenshots
 handle('worlds:list', (id) => instances.listWorlds(id));

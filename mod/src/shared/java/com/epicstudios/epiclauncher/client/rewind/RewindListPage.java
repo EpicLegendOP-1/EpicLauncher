@@ -31,7 +31,10 @@ public class RewindListPage extends Canvas {
 	@Override
 	public void init() {
 		super.init();
-		if (list == null) list = Recording.list();
+		if (list == null) {
+			list = Recording.list();
+			VideoFolder.refreshSoon();
+		}
 	}
 
 	@Override

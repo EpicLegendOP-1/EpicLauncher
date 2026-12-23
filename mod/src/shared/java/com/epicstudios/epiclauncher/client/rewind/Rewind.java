@@ -86,5 +86,6 @@ public abstract class Rewind {
 	/** True when the launcher is open and can encode videos. */
 	public abstract boolean launcher();
 
+	/** Asks the launcher something. No body means a plain question. */
 	public abstract JsonObject send(String path, byte[] body, String type) throws IOException;
 }

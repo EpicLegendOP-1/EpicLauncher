@@ -99,6 +99,11 @@ public final class RewindPlatform {
 		net.minecraft.client.Minecraft.getInstance().gui.toastManager().clear();
 	}
 
+	/** Without this the game gets no typed letters. */
+	public static void typing(Object owner, boolean on) {
+		mc.textInputManager().onTextInputFocusChange(owner, on);
+	}
+
 	/** Hands over the pictures the graphics card has finished. */
 	public static void pump() {
 		RenderSystem.executePendingTasks();

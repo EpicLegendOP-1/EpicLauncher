@@ -106,6 +106,11 @@ public class EditorPage extends Canvas {
 	}
 
 	@Override
+	public boolean clear() {
+		return true;
+	}
+
+	@Override
 	public void init() {
 		float gui = windowW / (float) Math.max(1, width);
 		int k = (int) Math.max(1, Math.min(windowW / 480f, windowH / 270f));
@@ -562,13 +567,24 @@ public class EditorPage extends Canvas {
 	}
 
 	private void exportPanel(Gfx g) {
-		int w = 176, y = box(g, w, 112, "Export video"), x = cw - w + 2;
+		int w = 176, y = box(g, w, 154, "Export video"), x = cw - w + 2;
 		final Project p = project();
 		row(g, x, y + 20, w - 16, "Size", Exporter.SIZE_NAMES[p.size], b -> p.size = step(p.size, b, Exporter.SIZES.length));
 		row(g, x, y + 38, w - 16, "Frames per second", String.valueOf(p.fps), b -> p.fps = p.fps == 60 ? 30 : p.fps == 30 ? 120 : 60);
 		row(g, x, y + 56, w - 16, "Quality", Exporter.QUALITY[p.quality], b -> p.quality = step(p.quality, b, 3));
-		g.text(String.format(Locale.ROOT, "%.1f seconds, no sound", p.seconds()), x, y + 78, Theme.MUTED, false);
-		btn(g, "Start export", x, y + 90, w - 16, 16, true, b -> startExport());
+		g.text("Save to", x, y + 77, Theme.TEXT, false);
+		String problem = VideoFolder.problem(), folder = VideoFolder.get().toString();
+		// the end of a long path says the most
+		while (g.textWidth(folder) > w - 16 && folder.length() > 8) folder = "..." + folder.substring(folder.startsWith("...") ? 5 : 2);
+		g.text(problem == null ? folder : g.fit(problem, w - 16), x, y + 88, problem == null ? Theme.MUTED : Theme.RED, false);
+		if (Rewind.I.launcher()) {
+			boolean own = !VideoFolder.standard();
+			int bw = own ? (w - 20) / 2 : w - 16;
+			btn(g, VideoFolder.picking() ? "Pick a folder..." : "Change folder", x, y + 99, bw, 14, false, b -> VideoFolder.pick());
+			if (own) btn(g, "Use Captures", x + bw + 4, y + 99, bw, 14, false, b -> VideoFolder.reset());
+		}
+		g.text(String.format(Locale.ROOT, "%.1f seconds, no sound", p.seconds()), x, y + 120, Theme.MUTED, false);
+		btn(g, "Start export", x, y + 132, w - 16, 16, true, b -> startExport());
 	}
 
 	private void helpPanel(Gfx g) {

@@ -39,6 +39,11 @@ public class HudEditor extends Page {
 	}
 
 	@Override
+	public boolean clear() {
+		return true;
+	}
+
+	@Override
 	public void paintBackground(Gfx g) {
 		g.fill(0, 0, width, height, Game.I.inWorld() ? 0x70000000 : 0xFF14161C);
 		g.fill(width / 2, 0, width / 2 + 1, height, 0x18FFFFFF);

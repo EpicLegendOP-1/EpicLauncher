@@ -3,6 +3,7 @@ package com.epicstudios.epiclauncher.platform;
 import com.epicstudios.epiclauncher.Gfx;
 import com.mojang.authlib.minecraft.UserApiService;
 import com.mojang.blaze3d.platform.InputConstants;
+import java.util.List;
 import java.util.function.Consumer;
 import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
@@ -53,6 +54,15 @@ public final class Platform {
 
 	public static void addWidget(Screen screen, AbstractWidget widget) {
 		Screens.getWidgets(screen).add(widget);
+	}
+
+	public static List<AbstractWidget> widgets(Screen screen) {
+		return List.copyOf(Screens.getWidgets(screen));
+	}
+
+	/** 0 left, 1 right, 2 middle, in every version. */
+	public static int button(int game) {
+		return EpicScreen.plainButton(game);
 	}
 
 	public static UserApiService createUserApiService(Minecraft mc, String token) {

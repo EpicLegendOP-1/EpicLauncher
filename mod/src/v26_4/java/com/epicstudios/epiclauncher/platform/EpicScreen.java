@@ -66,7 +66,7 @@ public abstract class EpicScreen extends Screen {
 	/** 26.3 moved from GLFW to SDL, which numbers mouse buttons 1 left, 2 middle, 3 right. */
 	private static final boolean SDL = InputConstants.MOUSE_BUTTON_LEFT == 1;
 
-	private static int plainButton(int b) {
+	static int plainButton(int b) {
 		return !SDL ? b : b == 1 ? 0 : b == 3 ? 1 : b == 2 ? 2 : b - 1;
 	}
 

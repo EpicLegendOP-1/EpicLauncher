@@ -68,6 +68,7 @@ public final class Exporter {
 		height = SIZES[p.size][1];
 		fps = p.fps;
 		total = Math.max(1, (int) Math.round(p.seconds() * fps));
+		VideoFolder.refresh();
 		Path dir = folder();
 		Files.createDirectories(dir);
 		String name = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd_HH-mm-ss"));
@@ -84,7 +85,7 @@ public final class Exporter {
 	}
 
 	static Path folder() {
-		return Recording.root().resolve("videos");
+		return VideoFolder.get();
 	}
 
 	private static Thread thread(String name, Runnable r) {

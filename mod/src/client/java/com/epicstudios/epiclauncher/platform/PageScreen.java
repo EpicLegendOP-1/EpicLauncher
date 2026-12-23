@@ -23,6 +23,17 @@ public final class PageScreen extends EpicScreen {
 		page.windowW = Minecraft.getInstance().getWindow().getWidth();
 		page.windowH = Minecraft.getInstance().getWindow().getHeight();
 		page.init();
+		RewindPlatform.typing(this, true);
+	}
+
+	@Override
+	public void removed() {
+		RewindPlatform.typing(this, false);
+	}
+
+	@Override
+	protected boolean ownBackground() {
+		return page.clear();
 	}
 
 	@Override

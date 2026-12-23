@@ -586,6 +586,7 @@ async function pageClient() {
       <div class="cl-pack">${info.pack.map((p) => `<div><b>${esc(p.name)}</b><span>${esc(p.what)}</span></div>`).join('')}</div>
     </div>
     <h2>Epic Rewind videos</h2>
+    <div class="card" style="margin-bottom:12px">${row('Where videos are saved', esc(info.folder.folder), `<div class="row"><button class="btn sm" id="vfOpen">${ic('folder')} Open</button><button class="btn sm" id="vfPick">Change folder</button>${info.folder.standard ? '' : '<button class="btn sm" id="vfReset">Use Captures</button>'}</div>`)}</div>
     ${info.videos.length ? `<div class="worlds">${info.videos.map((v, i) => `<div class="card world"><div class="icon-ph">${ic('camera')}</div>
         <div style="flex:1;min-width:0"><div class="t" style="font-weight:700">${esc(v.name)}</div><div class="muted small">${esc(v.instance)} · ${mb(v.size)} · ${ago(v.time)}</div></div>
         <button class="btn sm" data-vplay="${i}">${ic('play')} Watch</button><button class="btn sm" data-vshow="${i}">${ic('folder')} Show file</button></div>`).join('')}</div>`
@@ -621,6 +622,9 @@ async function pageClient() {
     await playToggle(i.id);
   };
   for (const b of $$('[data-set]', main)) b.onclick = () => { const on = !b.classList.contains('on'); b.classList.toggle('on', on); sfx.play(on ? 'toggleOn' : 'toggleOff'); saveSetting({ [b.dataset.set]: on }); };
+  $('#vfOpen').onclick = () => call('client:openFolder');
+  $('#vfPick').onclick = async () => { const f = await call('client:pickFolder'); if (f && f.folder !== info.folder.folder) toast('New videos will be saved there.'); pageClient(); };
+  if ($('#vfReset')) $('#vfReset').onclick = async () => { await call('client:resetFolder'); pageClient(); };
   for (const b of $$('[data-vplay]', main)) b.onclick = () => call('shell:openPath', info.videos[+b.dataset.vplay].path);
   for (const b of $$('[data-vshow]', main)) b.onclick = () => call('shell:showItem', info.videos[+b.dataset.vshow].path);
   for (const f of $$('[data-shot]', main)) f.onclick = () => {
