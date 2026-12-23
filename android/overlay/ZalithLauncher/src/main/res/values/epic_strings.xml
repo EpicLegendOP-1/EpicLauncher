@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="epic_unofficial">Unofficial modified version of Zalith Launcher 2</string>
+    <string name="epic_java_task">Checking Java</string>
+    <string name="epic_java_downloading">Downloading Java %1$d (%2$d of %3$d MB, only the first time)</string>
+    <string name="epic_java_unpacking">Unpacking Java %1$d</string>
+    <string name="epic_java_offline">Minecraft needs Java %1$d. Connect to the internet once so Epic Client can download it.</string>
+    <string name="epic_mods_task">Preparing Epic Client</string>
+    <string name="epic_mods_preparing">Setting up the Epic Client mods</string>
+    <string name="epic_mods_adding">Adding %1$s for better FPS</string>
+    <string name="epic_tab_controls">Controls</string>
+    <string name="epic_tab_mods">Mods</string>
+    <string name="epic_tab_appearance">Appearance</string>
+    <string name="epic_tab_game">Game</string>
+    <string name="epic_edit_buttons">Move and edit the buttons</string>
+    <string name="epic_open_mods_menu">Open the Epic Client mods</string>
+    <string name="epic_mods_menu_hint">Turn mods on, change their settings and move them around the screen.</string>
+    <string name="epic_mods_menu_join">Join a world or server first, then you can open the mods here.</string>
+    <string name="epic_mods_menu_missing">The Epic Client mods need Fabric on Minecraft 1.21.11 or 26.1 and newer.</string>
+    <string name="epic_mods_installed">Mods in this instance</string>
+    <string name="epic_mods_restart">Restart Minecraft to apply your changes</string>
+    <string name="epic_mods_none">No mods installed yet.</string>
+    <string name="epic_accent">Color</string>
+    <string name="epic_dark_menu">Dark menu</string>
+    <string name="epic_icon_opacity">Settings icon opacity</string>
+    <string name="epic_show_fps">Show FPS next to the settings icon</string>
+    <string name="epic_appearance_hint">Themes for the in-game mods and HUD are in Mods, Open the Epic Client mods, Appearance.</string>
+</resources>

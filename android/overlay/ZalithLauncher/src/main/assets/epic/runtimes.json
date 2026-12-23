@@ -1,0 +1,102 @@
+{
+ "source": "https://raw.githubusercontent.com/ZalithLauncher/ZalithLauncher2/8b4ce4466a736f1afb8d5d3b0d28434a0df23f1f/ZalithLauncher/src/main/assets/runtimes",
+ "mirror": "https://github.com/EpicLegendOP-1/EpicLauncher/releases/download/android-runtimes-1",
+ "runtimes": {
+  "8": {
+   "version": "1.8.0_482",
+   "files": {
+    "bin-arm.tar.xz": {
+     "size": 3386520,
+     "sha256": "606c1deddbd13401e1a2da782ee2c0abd579beef74543054067eb1d34b755cdd"
+    },
+    "bin-arm64.tar.xz": {
+     "size": 4385620,
+     "sha256": "49af1a4193d03d0b190e5e1992768046df1d02d5df258224ef02564d901010df"
+    },
+    "bin-x86.tar.xz": {
+     "size": 3912904,
+     "sha256": "c97c82178ea86d487c9398a900742c2249dd81556208c83c2e4663ff4d79329b"
+    },
+    "bin-x86_64.tar.xz": {
+     "size": 5522984,
+     "sha256": "0c63f9523db9b7e03b0fd3e13f9a3c62737b60e2fabf17ec005c199a734bf870"
+    },
+    "universal.tar.xz": {
+     "size": 9561448,
+     "sha256": "514d75a012914d25d153579216d9210f32f91089a30d1fd1af23d33c62e1fe01"
+    }
+   }
+  },
+  "17": {
+   "version": "17.0.21.1",
+   "files": {
+    "bin-arm.tar.xz": {
+     "size": 4058676,
+     "sha256": "77b1c8058b6b7a2b08a8e1d199cc41a864cfcce57be061df5a542d0831e9473d"
+    },
+    "bin-arm64.tar.xz": {
+     "size": 4580344,
+     "sha256": "4e987ad08352e170ec047a19cb32dba959c3de681687ec44d08d5a8f074326dd"
+    },
+    "bin-x86.tar.xz": {
+     "size": 4851276,
+     "sha256": "36808cb750d244b12f572ffb49508e853e23ad143393f9b35c448c771f0c4743"
+    },
+    "bin-x86_64.tar.xz": {
+     "size": 5960876,
+     "sha256": "fa55999abf2aacae10d067c8d0fdcbdb6cdc9c0750b77d3ac58a98a78fe629ba"
+    },
+    "universal.tar.xz": {
+     "size": 17155612,
+     "sha256": "8c82167918ee78e84ea9903245fc7bf3dbd340404b9e0c0fad9a2644666912a5"
+    }
+   }
+  },
+  "21": {
+   "version": "21.0.13.1",
+   "files": {
+    "bin-arm.tar.xz": {
+     "size": 5668244,
+     "sha256": "0ecd1baea0e74aed67df7b7baa6435c5a9688075fa63e9d86873c80027080c41"
+    },
+    "bin-arm64.tar.xz": {
+     "size": 4804640,
+     "sha256": "e303d71affaa3d6fa215588f75928534c5358a2cf3f201143991d06b95cd4d5b"
+    },
+    "bin-x86.tar.xz": {
+     "size": 5011304,
+     "sha256": "02cab015d8fc7d97db63831e538c00859c9a2f9400d6237e381e5332f812f929"
+    },
+    "bin-x86_64.tar.xz": {
+     "size": 6312128,
+     "sha256": "7c20f22f60dc5df59a36b1b16b7947b57f5862ddb614662113399623b967745e"
+    },
+    "universal.tar.xz": {
+     "size": 19122240,
+     "sha256": "7ceefa93f4db3bd3b7019e60cd8bffa8e0a91eef1dedd317d8032682bdbbc1dd"
+    }
+   }
+  },
+  "25": {
+   "version": "25.0.6",
+   "files": {
+    "bin-arm.tar.xz": {
+     "size": 4243796,
+     "sha256": "aa3f03a33b723d716a0759c207f425275e42b7b5dca199e887c944da53bdd690"
+    },
+    "bin-arm64.tar.xz": {
+     "size": 5461920,
+     "sha256": "b2b4355226ce51c9e2328c5e5329bf45765410a1fd8f97fb3ba7b716680cabda"
+    },
+    "bin-x86_64.tar.xz": {
+     "size": 6537244,
+     "sha256": "ca55e166844cd307a390be3d1ba03db2fedc4da43c16a7797d9089f88f807855"
+    },
+    "universal.tar.xz": {
+     "size": 32916952,
+     "sha256": "812ba03f24873b4ca566f6dfda611e3133088188f96efc9d4b49d7f63ede5b0a"
+    }
+   }
+  }
+ }
+}
