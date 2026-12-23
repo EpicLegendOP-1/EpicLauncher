@@ -43,7 +43,9 @@ public final class Project {
 
 	public static final class Title {
 		public double start, end;
-		public String text = "Your text";
+		/** Replaced by the first letter that is typed. */
+		static final String EXAMPLE = "Your text";
+		public String text = EXAMPLE;
 		/** 0 top, 1 middle, 2 bottom. */
 		public int place = 2;
 		public float size = 2;

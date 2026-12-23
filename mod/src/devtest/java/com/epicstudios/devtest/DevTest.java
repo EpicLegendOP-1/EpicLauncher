@@ -100,7 +100,8 @@ public class DevTest implements ClientModInitializer {
 				Object o = Game.I.screen();
 				String[] path = a[1].split("\\.");
 				for (int i = 0; ; i++) {
-					var f = o.getClass().getDeclaredField(path[i]);
+					java.lang.reflect.Field f = null;
+					for (Class<?> c = o.getClass(); f == null && c != null; c = c.getSuperclass()) for (var x : c.getDeclaredFields()) if (x.getName().equals(path[i])) f = x;
 					f.setAccessible(true);
 					if (i < path.length - 1) { o = f.get(o); continue; }
 					if (f.getType() == int.class) f.setInt(o, Integer.parseInt(a[2]));

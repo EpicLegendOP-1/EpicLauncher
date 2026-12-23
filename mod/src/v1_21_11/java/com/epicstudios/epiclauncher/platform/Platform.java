@@ -55,8 +55,9 @@ public final class Platform {
 		Screens.getButtons(screen).add(widget);
 	}
 
+	/** The buttons that can be seen. */
 	public static List<AbstractWidget> widgets(Screen screen) {
-		return List.copyOf(Screens.getButtons(screen));
+		return Screens.getButtons(screen).stream().filter(w -> w.visible).toList();
 	}
 
 	/** 0 left, 1 right, 2 middle, in every version. */

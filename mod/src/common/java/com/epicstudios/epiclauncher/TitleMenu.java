@@ -34,7 +34,7 @@ public final class TitleMenu {
 		Map<String, AbstractWidget> found = new LinkedHashMap<>();
 		int other = 0;
 		for (AbstractWidget w : Platform.widgets(screen)) {
-			if (!(w instanceof AbstractButton) || !w.visible) continue;
+			if (!(w instanceof AbstractButton)) continue;
 			found.put(w.getMessage().getContents() instanceof TranslatableContents t ? t.getKey() : "other" + other++, w);
 		}
 		big(page, found, "menu.singleplayer", "Singleplayer", "user");

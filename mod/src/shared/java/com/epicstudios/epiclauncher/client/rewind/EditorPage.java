@@ -33,6 +33,7 @@ public class EditorPage extends Canvas {
 	private Project.Key key;
 	private Project.Title title;
 	private boolean typing;
+	private long titleMade;
 	/** The open box: nothing, speed, look, export or keys. */
 	private static final int NONE = 0, SPEED = 1, LOOK = 2, EXPORT = 3, HELP = 4;
 	private int box;
@@ -776,6 +777,7 @@ public class EditorPage extends Canvas {
 		select(null, null, t);
 		saved();
 		typing = true;
+		titleMade = System.currentTimeMillis();
 	}
 
 	// ---- export ----
@@ -993,6 +995,8 @@ public class EditorPage extends Canvas {
 	@Override
 	public boolean onType(String text) {
 		if (!typing || title == null || title.text.length() >= 60) return typing;
+		if (System.currentTimeMillis() - titleMade < 60) return true; // the T that made it
+		if (title.text.equals(Project.Title.EXAMPLE)) title.text = "";
 		title.text += text;
 		return true;
 	}
@@ -1003,7 +1007,8 @@ public class EditorPage extends Canvas {
 		if (export != null) return true; // Esc must not leave a half-made video
 		int k = p.code;
 		if (typing && title != null) {
-			if (k == Key.Press.BACKSPACE && !title.text.isEmpty()) title.text = title.text.substring(0, title.text.offsetByCodePoints(title.text.length(), -1));
+			if (k == Key.Press.BACKSPACE && title.text.equals(Project.Title.EXAMPLE)) title.text = "";
+			else if (k == Key.Press.BACKSPACE && !title.text.isEmpty()) title.text = title.text.substring(0, title.text.offsetByCodePoints(title.text.length(), -1));
 			else if (k == Key.Press.ENTER || k == Key.Press.ESCAPE) {
 				typing = false;
 				if (title.text.trim().isEmpty()) delete();
