@@ -1364,7 +1364,7 @@ index f73aaf6..0b0d9c1 100644
          PREF_MOUSESCALE = DEFAULT_PREF.getInt("mousescale", 100)/100f;
          PREF_MOUSESPEED = ((float)DEFAULT_PREF.getInt("mousespeed",100))/100f;
 diff --git a/app_pojavlauncher/src/main/java/net/kdt/pojavlaunch/tasks/MinecraftDownloader.java b/app_pojavlauncher/src/main/java/net/kdt/pojavlaunch/tasks/MinecraftDownloader.java
-index 83471c8..58533fd 100644
+index 83471c8..21609b9 100644
 --- a/app_pojavlauncher/src/main/java/net/kdt/pojavlaunch/tasks/MinecraftDownloader.java
 +++ b/app_pojavlauncher/src/main/java/net/kdt/pojavlaunch/tasks/MinecraftDownloader.java
 @@ -61,7 +61,6 @@ public class MinecraftDownloader {
@@ -1404,7 +1404,7 @@ index 83471c8..58533fd 100644
                          Tools.showErrorRemote(versionMessage + " is not currently installed. "+ tryagain, e);
                      }
                  }else {
-@@ -347,7 +344,8 @@ public class MinecraftDownloader {
+@@ -347,11 +344,12 @@ public class MinecraftDownloader {
       * @throws IOException in case if download scheduling fails.
       */
      private void scheduleNativeLibraryDownload(String baseRepository, DependentLibrary dependentLibrary) throws IOException {
@@ -1414,6 +1414,11 @@ index 83471c8..58533fd 100644
          String downloadUrl = baseRepository + path;
          File targetPath = new File(Tools.DIR_HOME_LIBRARY, path);
          mDeclaredNatives.add(targetPath);
+-        scheduleDownload(targetPath, DownloadMirror.DOWNLOAD_CLASS_LIBRARIES, downloadUrl, null, 0, true);
++        scheduleDownload(targetPath, DownloadMirror.DOWNLOAD_CLASS_LIBRARIES, downloadUrl, null, 0, false);
+     }
+ 
+     private void scheduleLibraryDownloads(DependentLibrary[] dependentLibraries) throws IOException {
 diff --git a/app_pojavlauncher/src/main/java/net/kdt/pojavlaunch/utils/JREUtils.java b/app_pojavlauncher/src/main/java/net/kdt/pojavlaunch/utils/JREUtils.java
 index 5c7e51d..7f836a8 100644
 --- a/app_pojavlauncher/src/main/java/net/kdt/pojavlaunch/utils/JREUtils.java
