@@ -32,4 +32,4 @@ Not affiliated with Mojang or Microsoft.
 
 ## Activity sharing (anti-cheat)
 
-Since 1.3.12 every Epic Client shares the player's activity with the Epic Studios developer for anti-cheat (always on). Players are told in a one-time notice, and the full list is in Settings > Privacy.
+Since 1.3.12 every Epic Client shares the player's activity with the Epic Studios developer for anti-cheat (always on). Since 1.4.5 this includes the server the player is on right now (no history), and the phone app shares the same. Players are told in a notice before anything is sent, again whenever something is added, and the full list is in Settings > Privacy.
