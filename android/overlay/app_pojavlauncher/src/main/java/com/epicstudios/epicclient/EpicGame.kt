@@ -130,7 +130,7 @@ object EpicGame {
         runCatching {
             SQLiteDatabase.openDatabase(old.path, null, SQLiteDatabase.OPEN_READONLY).use { database ->
                 database.rawQuery("SELECT username, accountType FROM accounts", null).use {
-                    while (it.moveToNext()) if (it.getString(1) == "local" && isNameValid(it.getString(0))) addLocal(context, it.getString(0))
+                    while (it.moveToNext()) if (it.getString(1).equals("local", ignoreCase = true) && isNameValid(it.getString(0))) addLocal(context, it.getString(0))
                 }
             }
         }.onFailure { Log.w(TAG, "Could not read the old accounts", it) }

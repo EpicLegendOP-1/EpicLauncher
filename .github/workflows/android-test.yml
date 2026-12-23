@@ -38,6 +38,7 @@ jobs:
           - { mc: "26.2", clicks: "1200,500 920,1009" }
           - { mc: "26.4.1", clicks: "1200,500 920,1009" }
           - { mc: "launcher", test: launcher }
+          - { mc: "import", test: import }
     env:
       MC: ${{ matrix.mc }}
       TEST: ${{ matrix.test || 'game' }}

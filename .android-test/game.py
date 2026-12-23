@@ -19,6 +19,8 @@ for i in range(60):  # until the title screen is on
     if i % 15 == 14: shot('loading')
     if 'Sound engine started' in t or 'Starting up SoundSystem' in t or 'OpenAL initialized' in t: break
     if not sh(f'pidof {APP}:game').strip(): print('game process gone'); break
+print(sh(f"grep -n -i -A30 'Loading [0-9]* mods' {log} | head -45")); print('old mod file:', sh(f'find /sdcard/Android/data/{APP}/files -name "epiclauncher-mod*"'))
+print(sh(f'ls -la /data/data/{APP}/files/epic-mod'))
 time.sleep(40); shot('title')
 def touch(x, y, t=120): sh(f'input touchscreen swipe {x} {y} {x} {y} {t}'); time.sleep(5)
 for step in os.environ['CLICKS'].split():
