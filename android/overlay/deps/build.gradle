@@ -1,0 +1,23 @@
+// The libraries upstream takes from jitpack.io, built from the same sources (see android/upstream.env).
+subprojects {
+    apply plugin: 'com.android.library'
+    dependencies { compileOnly 'androidx.annotation:annotation:1.9.1' }
+    android {
+        namespace = [checkerboard: 'top.defaults.checkerboarddrawable', sdp: 'com.intuit.sdp', ssp: 'com.intuit.ssp',
+                     extendedview: 'fr.spse.extended_view', gamepad: 'fr.spse.gamepad_remapper',
+                     joystick: 'io.github.controlwear.virtual.joystick.android', dalvik: 'dalvik.annotation.stub'][project.name]
+        compileSdk = 37
+        defaultConfig { minSdk = 26 }
+        sourceSets.main {
+            manifest.srcFile rootProject.file('deps/AndroidManifest.xml')
+            java.directories.add('java')
+            res.directories.add('res')
+        }
+        compileOptions {
+            // dalvik.annotation belongs to Android itself, only Java 8 mode lets us declare it
+            def level = project.name == 'dalvik' ? JavaVersion.VERSION_1_8 : JavaVersion.VERSION_17
+            sourceCompatibility = level
+            targetCompatibility = level
+        }
+    }
+}

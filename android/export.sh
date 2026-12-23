@@ -7,7 +7,7 @@ src="$(cd "${1:?usage: export.sh <folder>}" && pwd)"
 source "$here/upstream.env"
 cd "$src"
 
-git add -A -- . ':!ZalithLauncher/src/main/assets/epic/mods'
+git add -A -- . ':!app_pojavlauncher/src/main/assets/epic/mods'
 rm -rf "$here/overlay" "$here/epic.patch" "$here/removed.txt"
 git diff --cached --no-renames --diff-filter=D --name-only "$COMMIT" > "$here/removed.txt"
 

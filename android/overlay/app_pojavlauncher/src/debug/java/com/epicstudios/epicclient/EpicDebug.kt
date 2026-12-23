@@ -1,0 +1,25 @@
+package com.epicstudios.epicclient
+
+import android.content.Intent
+import android.util.Log
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.launch
+
+/** Debug builds can create and start an instance from adb: am start ... -e epic_test 1.8.9 [-e renderer opengles_mobileglues] */
+internal object EpicDebug {
+    fun run(activity: EpicActivity, intent: Intent?) {
+        val minecraft = intent?.getStringExtra("epic_test") ?: return
+        val renderer = intent.getStringExtra("renderer")
+        activity.lifecycleScope.launch {
+            try {
+                if (EpicGame.account.value == null) EpicGame.addLocal(activity, "EpicTester")
+                val loader = if (intent.getBooleanExtra("vanilla", false)) EpicLoader.Vanilla else EpicLoader.fabricFor(minecraft)!!
+                val instance = EpicGame.create("Test $minecraft", minecraft, loader)
+                if (renderer != null) EpicGame.configure(instance) { it.pojavRendererName = renderer }
+                EpicGame.launch(activity, instance) { text, _ -> Log.i("EpicTest", text) }
+            } catch (e: Exception) {
+                Log.e("EpicTest", "FAILED", e)
+            }
+        }
+    }
+}
