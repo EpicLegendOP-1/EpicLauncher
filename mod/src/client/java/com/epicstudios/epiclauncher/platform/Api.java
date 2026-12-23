@@ -1,5 +1,6 @@
 package com.epicstudios.epiclauncher.platform;
 
+import com.epicstudios.epiclauncher.client.mixin.look.LookInvoker;
 import net.minecraft.client.gui.screens.ChatScreen;
 import com.epicstudios.epiclauncher.Bridge;
 import com.mojang.authlib.minecraft.UserApiService;
@@ -95,6 +96,14 @@ public final class Api {
 			to.at(e.x(), e.y(), Platform.button(e.button()));
 			return false;
 		});
+	}
+
+	/** Shows the world through one of our post effects, or none when "name" is empty. */
+	public static void look(String name) {
+		LookInvoker r = (LookInvoker) mc.gameRenderer;
+		Identifier id = Identifier.fromNamespaceAndPath("epiclauncher", name);
+		if (name.isEmpty()) r.epic$clear();
+		else if (!id.equals(r.epic$look())) r.epic$look(id);
 	}
 
 	public static Screen chat(String text) { return new ChatScreen(text, false); }

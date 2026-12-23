@@ -1,5 +1,7 @@
 package com.epicstudios.epiclauncher.platform;
 
+import com.epicstudios.epiclauncher.client.mixin.look.LookInvoker;
+import net.minecraft.client.renderer.PostChain;
 import net.minecraft.client.gui.screens.ChatScreen;
 import com.epicstudios.epiclauncher.Bridge;
 import java.util.Optional;
@@ -116,6 +118,14 @@ public final class Api {
 			to.at(x, y, button);
 			return false;
 		});
+	}
+
+	/** Shows the world through one of our post effects, or none when "name" is empty. */
+	public static void look(String name) {
+		ResourceLocation file = ResourceLocation.fromNamespaceAndPath("epiclauncher", "shaders/post/" + name + ".json");
+		PostChain now = mc.gameRenderer.currentEffect();
+		if (name.isEmpty()) mc.gameRenderer.shutdownEffect();
+		else if (now == null || !now.getName().equals(file.toString())) ((LookInvoker) mc.gameRenderer).epic$look(file);
 	}
 
 	public static Screen chat(String text) { return new ChatScreen(text); }

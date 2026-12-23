@@ -166,6 +166,15 @@ public final class Replay extends Playback {
 		if (channel != null) channel.close();
 	}
 
+	private static String look = "";
+
+	@Override
+	protected void look(String name) {
+		if (name.isEmpty() && look.isEmpty()) return;
+		look = name;
+		Api.look(name);
+	}
+
 	@Override
 	protected void restore() {
 		mc.options.setCameraType(oldCamera);

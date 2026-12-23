@@ -125,7 +125,10 @@ public abstract class HudModule extends Module {
 		g.push(x(g.width()), y(g.height()), scale.f());
 		draw(g, sample);
 		g.pop();
-		if (settle) settle(g.width(), g.height());
+		if (settle) {
+			settle(g.width(), g.height());
+			ClientConfig.changed();
+		}
 	}
 
 	protected void box(Gfx g, int bw, int bh) {

@@ -133,6 +133,7 @@ public class DevTest implements ClientModInitializer {
 					if (i < path.length - 1) { o = f.get(o); continue; }
 					if (f.getType() == int.class) f.setInt(o, Integer.parseInt(a[2]));
 					else if (f.getType() == boolean.class) f.setBoolean(o, a[2].equals("true"));
+					else if (f.getType() == String.class) f.set(o, a.length > 2 ? String.join(" ", java.util.Arrays.copyOfRange(a, 2, a.length)) : "");
 					else if (f.getType() == float.class) f.setFloat(o, Float.parseFloat(a[2]));
 					else if (f.getType() == double.class) f.setDouble(o, Double.parseDouble(a[2]));
 					else f.set(o, a[2]);

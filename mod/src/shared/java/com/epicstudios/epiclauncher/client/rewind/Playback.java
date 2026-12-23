@@ -127,6 +127,19 @@ public abstract class Playback {
 	/** Draws the screen opened by showScreen. Returns false when it could not be made. */
 	protected abstract boolean drawScreen(Gfx g, int mouseX, int mouseY);
 
+	/** Lets Minecraft's own post effect "epiclauncher:(name)" change the picture of the world, or none when it is empty. Called every frame. */
+	protected abstract void look(String name);
+
+	private String pack;
+
+	/** Loading a pack takes a moment and must not happen while the world is being drawn. */
+	private void shaderPack() {
+		String want = project.shader.startsWith("pack:") ? project.shader.substring(5) : "";
+		if (want.equals(pack)) return;
+		pack = want;
+		ShaderPacks.use(want);
+	}
+
 	/** Puts back what the replay changed. */
 	protected abstract void restore();
 
@@ -158,6 +171,8 @@ public abstract class Playback {
 		if (closing) return;
 		closing = true;
 		closeStream();
+		look("");
+		ShaderPacks.restore();
 		disconnect();
 		restore();
 		active = null;
@@ -272,6 +287,7 @@ public abstract class Playback {
 		float dt = Math.min(0.25f, (now - lastFrame) / 1e9f);
 		lastFrame = now;
 		if (Game.I.screen() != editor) Game.I.show(editor);
+		if (inWorld()) shaderPack();
 		if (seeking()) {
 			long until = now + 60_000_000;
 			while (tick < seekTo && System.nanoTime() < until) if (!readTick()) break;
@@ -326,6 +342,7 @@ public abstract class Playback {
 			pitch = l[1];
 		}
 		view(own ? Seen.or(Seen.PERSPECTIVE, 0) : 1, yaw, pitch);
+		look(project.shader.startsWith("pack:") ? "" : project.shader);
 	}
 
 	/** Where the camera looked at this moment between two ticks: the frames of the recording say more than the ticks. */

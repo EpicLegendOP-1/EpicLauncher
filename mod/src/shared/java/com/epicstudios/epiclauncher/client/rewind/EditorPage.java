@@ -38,7 +38,7 @@ public class EditorPage extends Canvas {
 	private boolean typing;
 	private long titleMade;
 	/** The open box: nothing, speed, look, export or keys. */
-	private static final int NONE = 0, SPEED = 1, LOOK = 2, EXPORT = 3, HELP = 4, MODS = 5;
+	private static final int NONE = 0, SPEED = 1, LOOK = 2, EXPORT = 3, HELP = 4, MODS = 5, SHADERS = 6;
 	private int box;
 	private double scrub = -1;
 	private static final int PLAYHEAD = 1, PART_START = 2, PART_END = 3, KEYFRAME = 4, TITLE_START = 5, TITLE_END = 6, TITLE = 7, CAMERA = 8;
@@ -173,6 +173,7 @@ public class EditorPage extends Canvas {
 			else if (box == EXPORT) exportPanel(g);
 			else if (box == HELP) helpPanel(g);
 			else if (box == MODS) modsPanel(g);
+			else if (box == SHADERS) shaderPanel(g);
 		}
 		if (message != null && System.currentTimeMillis() < messageUntil) {
 			int w = g.textWidth(message) + 14, x = (cw - w) / 2;
@@ -321,6 +322,8 @@ public class EditorPage extends Canvas {
 		btn(g, "Keys", r - 124, 6, 35, 15, box == HELP, b -> open(HELP));
 		btn(g, "Mods", r - 162, 6, 35, 15, box == MODS, b -> open(MODS));
 		if (over(r - 162, 6, r - 127, 21)) tooltip = "Choose which Epic Client mods the video shows, like FPS or armor.";
+		btn(g, "Shaders", r - 218, 6, 53, 15, box == SHADERS, b -> open(SHADERS));
+		if (over(r - 218, 6, r - 165, 21)) tooltip = "Change how the video looks. Your game stays as fast as it is, they are only on in here.";
 		g.layer();
 		g.fill(0, y, cw + 1, ch + 1, Theme.alpha(Style.bg(), 0xF4));
 		g.fill(0, y, cw + 1, y + 1, Style.accent());
@@ -448,6 +451,10 @@ public class EditorPage extends Canvas {
 		}
 		box = was == which ? NONE : which;
 		if (box == MODS) listMods();
+		if (box == SHADERS) {
+			packs = ShaderPacks.list();
+			packsPage = 0;
+		}
 	}
 
 	private void select(Project.Part p, Project.Key k, Project.Title t) {
@@ -614,6 +621,50 @@ public class EditorPage extends Canvas {
 			if (m.keys.isEmpty()) m.tick();
 		}
 		if (!p.hud) p.hud = true;
+		saved();
+	}
+
+	private List<String> packs = new ArrayList<String>();
+	private int packsPage;
+	private static final int PACK_ROWS = 4;
+
+	private void shaderPanel(Gfx g) {
+		int rows = Project.SHADERS.length / 2 + 1, w = 218, col = (w - 22) / 2;
+		// Iris exists since 1.16.5
+		boolean hint = !ShaderPacks.available(), can = !Game.I.version().matches("1\\.(7|8|12).*");
+		int y = box(g, w, 28 + rows * 18 + (!can ? 0 : hint ? 38 : 20 + PACK_ROWS * 15 + (packs.size() > PACK_ROWS ? 18 : 0)), "Shaders"), x = cw - w + 2;
+		for (int i = 0; i <= Project.SHADERS.length; i++) {
+			String name = i == 0 ? "None" : Project.SHADERS[i - 1];
+			final String id = i == 0 ? "" : name.toLowerCase(java.util.Locale.ROOT).replace(' ', '_');
+			btn(g, name, x + i % 2 * (col + 6), y + 22 + i / 2 * 18, col, 15, project().shader.equals(id), b -> shader(id));
+		}
+		if (!can) return;
+		int py = y + 28 + rows * 18;
+		if (hint) {
+			g.text("Want a full shader pack in the video?", x, py, Theme.TEXT, false);
+			g.text("Add the mod Iris to this version from", x, py + 11, Theme.MUTED, false);
+			g.text("Discover and pick your pack here.", x, py + 21, Theme.MUTED, false);
+			return;
+		}
+		g.text(packs.isEmpty() ? "Your shaderpacks folder is empty" : "Your shader packs", x, py, Theme.MUTED, false);
+		for (int i = 0; i < PACK_ROWS && packsPage * PACK_ROWS + i < packs.size(); i++) {
+			String file = packs.get(packsPage * PACK_ROWS + i);
+			final String id = "pack:" + file;
+			int ry = py + 12 + i * 15;
+			boolean on = project().shader.equals(id);
+			g.text(g.fit(file.replaceAll("\\.zip$", ""), w - 40), x, ry + 3, on ? 0xFFFFFFFF : Theme.MUTED, false);
+			toggle(g, x + w - 36, ry + 1, on ? 1 : 0);
+			hit(x, ry, x + w - 16, ry + 14, b -> shader(on ? "" : id));
+		}
+		if (packs.size() <= PACK_ROWS) return;
+		int by = py + 14 + PACK_ROWS * 15, pages = (packs.size() + PACK_ROWS - 1) / PACK_ROWS;
+		small(g, "step-back", x, by, "Previous page", b -> packsPage = (packsPage + pages - 1) % pages);
+		g.text(packsPage + 1 + " / " + pages, x + 20, by + 4, Theme.MUTED, false);
+		small(g, "step-forward", x + 52, by, "Next page", b -> packsPage = (packsPage + 1) % pages);
+	}
+
+	private void shader(String id) {
+		project().shader = id;
 		saved();
 	}
 
