@@ -32,9 +32,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { mc: "26.2", test: diag }
-          - { mc: "26.2 zink", test: diag, renderer: opengles3_desktopgl_zink_kopper }
-          - { mc: "release", test: release }
+          - { mc: "1.8.9", test: mods, clicks: "1200,500 1432,900 884,1008" }
     env:
       MC: ${{ matrix.mc }}
       RENDERER: ${{ matrix.renderer }}

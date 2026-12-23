@@ -28,6 +28,6 @@ for step in os.environ['CLICKS'].split():
 touch(*map(int, step.split(','))); time.sleep(60); shot('world')
 for k in range(2): sh('input touchscreen swipe 1500 300 1300 520 400'); time.sleep(6)
 shot('world2')
-touch(1265, 30); shot('menu'); dump()
+touch(1232, 30); shot('menu'); dump()
 if tap('Mods', 8) and tap('Open', 8): time.sleep(6); shot('mods-menu')
 print(sh('free -m'))

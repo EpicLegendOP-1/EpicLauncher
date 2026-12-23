@@ -154,7 +154,7 @@ class EpicMenu(private val view: ComposeView, private val host: EpicMenuHost) {
                 else -> "Turn mods on, change them and move them around the screen."
             }
         ) { EpicButton("Open", icon = Icons.Rounded.RocketLaunch, enabled = ready == true && inWorld, onClick = ::openMods) }
-        Text(
+        if (changed || mods.isNotEmpty()) Text(
             if (changed) "Restart Minecraft to apply your changes" else "Mods in this instance", Modifier.padding(top = 4.dp),
             color = if (changed) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.titleSmall
         )
