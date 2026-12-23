@@ -104,10 +104,10 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v${{ steps.v.outputs.version }}
-          name: Epic Client ${{ steps.v.outputs.version }}
+          name: "Epic Client ${{ steps.v.outputs.version }}: FPS Leap"
           make_latest: true
           body: |
-            **Motion Blur, Shield Fix, Enchantment Glint, and a better Epic Rewind.**
+            **FPS Leap: Motion Blur, Shield Fix, Enchantment Glint, and a better Epic Rewind.**
 
             - **Motion Blur**: smooth movement when you turn, in the game and in your Epic Rewind videos. Made to cost very little FPS
             - **Shield Fix**: other players' shields no longer glitch (Minecraft 1.12.2 and newer)

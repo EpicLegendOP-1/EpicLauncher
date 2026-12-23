@@ -729,8 +729,8 @@ async function pageHome() {
     </div>
     ${S.settings.seenClient === CLIENT_NEWS ? '' : `<div class="mega card" id="mega">
       <div class="mega-t"><span class="mega-tag">1.4.5 · New update</span>
-        <h2>Motion Blur, Shield Fix and Enchantment Glint</h2>
-        <p>Three new mods, more scoreboard options, and a double click on a HUD item opens its settings. Epic Rewind shows the FPS you really had.</p>
+        <h2>FPS Leap is here</h2>
+        <p>Motion Blur, Shield Fix and Enchantment Glint, more scoreboard options, and an easier HUD editor. Epic Rewind shows the FPS you really had.</p>
         <div class="row"><button class="btn primary" id="megaGo">${ic('rocket')} See what's new</button><button class="btn ghost" id="megaX">Hide</button></div></div>
       <img src="img/client-menu.jpg" alt="The Epic Client menu in Minecraft"></div>`}
     ${recent.length ? `<h1>Jump in</h1><div class="jump">${recent.map((i) => `
@@ -1919,12 +1919,12 @@ async function showUpdatedNote() {
 function newsModal() {
   sfx.play('success');
   const { el, close } = modal(`<div class="mm"><img src="img/client-rewind.jpg" alt="">
-    <span class="mega-tag">1.4.2 · New update</span><h3>10 versions, more FPS, shaders in Epic Rewind</h3>
-    <ul><li><b>Epic Client on 10 versions.</b> New: 1.21.1, 1.16.5, 1.12.2 and 1.7.10. Look for Recommended when you make an instance.</li>
-      <li><b>More FPS on 1.7.10, 1.8.9 and 1.12.2.</b> Blocks, clouds and the HUD are drawn in a much faster way. It's part of FPS Boost.</li>
-      <li><b>Epic Rewind shows everything.</b> Your HUD, mods, inventory and menus are in new recordings. Pick which mods show, and add shaders in the editor.</li>
-      <li><b>Easier HUD.</b> Drag a corner to make an item bigger or smaller.</li>
-      <li><b>On Android too.</b> Get the .apk from our website.</li></ul>
+    <span class="mega-tag">1.4.5 · New update</span><h3>FPS Leap</h3>
+    <ul><li><b>Three new mods.</b> Motion Blur, Shield Fix (1.12.2 and newer) and Enchantment Glint.</li>
+      <li><b>Easier HUD.</b> Click an item for its Settings and Delete buttons, or double-click it for its settings.</li>
+      <li><b>More scoreboard options.</b> Size, position, colors, a border and more.</li>
+      <li><b>Epic Rewind shows your real FPS.</b> And a recording that can't be played no longer closes the game.</li>
+      <li><b>Clear a key.</b> Right-click it in the Epic Client menu.</li></ul>
     <div class="muted small">For Minecraft 1.7.10, 1.8.9, 1.12.2, 1.16.5, 1.21.1, 1.21.11 and 26.1 to 26.4.</div>
     <div class="actions"><button class="btn" data-x>Later</button><button class="btn primary" data-go>${ic('rocket')} See the mods</button></div></div>`);
   $('[data-x]', el).onclick = close;
