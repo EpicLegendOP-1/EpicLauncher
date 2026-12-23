@@ -24,6 +24,9 @@ public final class Blur {
 	private static GpuTexture kept;
 	private static GpuTextureView view;
 
+	/** Where the HUD starts to be drawn. Older versions have renamed code, so a mixin needs the parameters too. */
+	public static final String HUD = "Lnet/minecraft/client/gui/render/GuiRenderer;render(Lcom/mojang/blaze3d/buffers/GpuBufferSlice;)V";
+
 	private Blur() {}
 
 	public static void draw() {
