@@ -261,6 +261,9 @@ handle('game:launch', async (id) => {
       await epicClient.ensurePerformance(inst, modrinth, (l) => setupLog.push(l), (n) => prog(`Adding ${n} for better FPS`, 0, 1));
     }
   }
+  try {
+    if (await modrinth.fitSodium(inst.id)) setupLog.push('[Epic Client] Changed Sodium to the version that works with Iris');
+  } catch (e) { setupLog.push(`[Epic Client] Could not match Sodium to Iris: ${e.message}`); }
   let prepared;
   try { prepared = await prepareLaunch(inst, account, settings, prog); } catch (e) { ingame.release(mod); throw e; }
   prepared.args = ingame.javaArgs(prepared.args, mod);

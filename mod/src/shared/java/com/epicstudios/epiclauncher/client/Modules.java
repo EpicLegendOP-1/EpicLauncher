@@ -1,6 +1,8 @@
 package com.epicstudios.epiclauncher.client;
 
 import com.epicstudios.epiclauncher.client.mods.EnchantGlint;
+import com.epicstudios.epiclauncher.client.mods.EpicLogo;
+import com.epicstudios.epiclauncher.client.mods.FpsUpscaler;
 import com.epicstudios.epiclauncher.client.mods.HudMods;
 import com.epicstudios.epiclauncher.client.mods.MoreHud;
 import com.epicstudios.epiclauncher.client.mods.MoreMods;
@@ -47,11 +49,13 @@ public final class Modules {
 	public static final VisualMods.ScoreboardMod SCOREBOARD = add(new VisualMods.ScoreboardMod());
 	public static final VisualMods.BossBar BOSS_BAR = add(new VisualMods.BossBar());
 	public static final VisualMods.TabEditor TAB = add(new VisualMods.TabEditor());
+	public static final EpicLogo LOGO = add(new EpicLogo());
 	public static final VisualMods.CleanView CLEAN_VIEW = add(new VisualMods.CleanView());
 	public static final VisualMods.WaypointsMod WAYPOINTS = add(new VisualMods.WaypointsMod());
 	public static final UtilityMods.ToggleSprint SPRINT = add(new UtilityMods.ToggleSprint());
 	public static final UtilityMods.Chat CHAT = add(new UtilityMods.Chat());
 	public static final UtilityMods.FpsBoost BOOST = add(new UtilityMods.FpsBoost());
+	public static final FpsUpscaler UPSCALER = add(new FpsUpscaler());
 	public static final UtilityMods.DynamicFps DYNAMIC_FPS = add(new UtilityMods.DynamicFps());
 
 	public static final MoreMods.Streamer STREAMER = add(new MoreMods.Streamer());
@@ -87,7 +91,8 @@ public final class Modules {
 		LIST.add(new MoreMods.LagNotifier());
 		LIST.add(new MoreMods.DistanceKeys());
 		MoreMods.addOptions(LIST);
-		MOTION_BLUR.fresh = SHIELD_FIX.fresh = GLINT.fresh = true;
+		MOTION_BLUR.fresh = SHIELD_FIX.fresh = GLINT.fresh = UPSCALER.fresh = true;
+		LOGO.fresh = true;
 		// some mods make no sense in some Minecraft versions, for example elytras in 1.8.9
 		for (int i = LIST.size() - 1; i >= 0; i--) if (!Game.I.supports(LIST.get(i).id)) LIST.remove(i);
 	}

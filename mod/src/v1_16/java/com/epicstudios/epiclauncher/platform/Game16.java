@@ -14,10 +14,13 @@ import com.epicstudios.epiclauncher.client.mods.HudMods;
 import com.mojang.blaze3d.platform.GlUtil;
 import com.mojang.blaze3d.platform.InputConstants;
 import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Collections;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.UUID;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Camera;
 import net.minecraft.client.CameraType;
@@ -195,6 +198,12 @@ public final class Game16 extends Game {
 
 	@Override public int players() {
 		return Seen.now != null ? Seen.or(Seen.PLAYERS, 0) : mc.getConnection() == null ? 0 : mc.getConnection().getOnlinePlayers().size();
+	}
+
+	@Override public UUID playerId() { return mc.player == null ? null : mc.player.getUUID(); }
+
+	@Override public Collection<UUID> playerIds() {
+		return mc.getConnection() == null ? Collections.emptySet() : mc.getConnection().getOnlinePlayerIds();
 	}
 
 	@Override public boolean singleplayer() {
@@ -545,5 +554,5 @@ public final class Game16 extends Game {
 
 	@Override public void glint(com.epicstudios.epiclauncher.client.mods.EnchantGlint m) { Glint.update(m); }
 
-	@Override public boolean supports(String mod) { return !mod.equals("noblur") && !mod.equals("nodarkness"); }
+	@Override public boolean supports(String mod) { return !mod.equals("noblur") && !mod.equals("nodarkness") && !mod.equals("upscaler"); }
 }

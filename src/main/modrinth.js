@@ -4,6 +4,7 @@ const AdmZip = require('adm-zip');
 const { P } = require('./paths');
 const { getJson, fetchRetry, download, downloadMany, sha1File } = require('./net');
 const inst = require('./instances');
+const iris = require('./iris');
 
 const API = 'https://api.modrinth.com/v2';
 
@@ -107,7 +108,32 @@ async function install(instanceId, { projectId, versionId }, onProgress, _visite
       installed.push(...(await install(instanceId, { projectId: depProject, versionId: dep.version_id || undefined }, onProgress, _visited)));
     } catch (e) { console.warn('dependency install failed', depProject, e.message); }
   }
+  if (project.id === iris.IRIS || project.id === iris.SODIUM) {
+    try { await fitSodium(instanceId, onProgress); } catch (e) { console.warn('could not match Sodium to Iris', e.message); }
+  }
   return installed;
+}
+
+/** The Sodium version that the installed Iris names on Modrinth, or null. */
+async function irisSodium(i, irisFile) {
+  const known = (i.content || {})[`${inst.FOLDERS.mod}/${irisFile}`];
+  const version = known && known.versionId ? await getVersion(known.versionId)
+    : await getJson(`${API}/version_file/${await sha1File(inst.contentPath(i.id, 'mod', irisFile))}?algorithm=sha1`);
+  const dep = (version.dependencies || []).find((d) => d.project_id === iris.SODIUM && d.version_id);
+  return dep ? dep.version_id : null;
+}
+
+/** Swaps Sodium for the version Iris wants, only when the two would stop the game. Returns true when it did. */
+async function fitSodium(instanceId, onProgress) {
+  const i = inst.get(instanceId);
+  const have = iris.find(path.join(i.dir, inst.FOLDERS.mod));
+  if (!have.iris || !have.sodium || iris.fits(have.iris, have.sodium)) return false;
+  const versionId = await irisSodium(i, have.iris.file);
+  const known = (i.content || {})[`${inst.FOLDERS.mod}/${have.sodium.file}`];
+  if (!known || !versionId || known.versionId === versionId) return false; // a Sodium the player added by hand is theirs
+  if (!(await getVersion(versionId)).game_versions.includes(i.gameVersion)) return false;
+  await install(instanceId, { projectId: iris.SODIUM, versionId }, onProgress);
+  return true;
 }
 
 /** Check updates for Modrinth-tracked content. */
@@ -130,8 +156,12 @@ async function checkUpdates(instanceId, kind = 'mod') {
   if (!res.ok) throw new Error(`Update check failed (${res.status})`);
   const data = await res.json();
   const updates = [];
+  // a newer Sodium than Iris asks for may not start with it, so that update waits for Iris
+  const on = kind === 'mod' ? iris.find(path.join(i.dir, inst.FOLDERS.mod)) : {};
+  const wanted = on.iris && on.sodium ? await irisSodium(i, on.iris.file).catch(() => null) : null;
   for (const [hash, v] of Object.entries(data)) {
     const it = hashes[hash];
+    if (it && it.projectId === iris.SODIUM && wanted && it.versionId === wanted) continue;
     if (it && v.id !== it.versionId) updates.push({ file: it.file, title: it.title, projectId: it.projectId, versionId: v.id, versionNumber: v.version_number });
   }
   return updates;
@@ -193,6 +223,6 @@ async function categories() {
 }
 
 module.exports = {
-  search, getProject, getVersions, install, installedProjects, checkUpdates,
+  search, getProject, getVersions, install, installedProjects, checkUpdates, fitSodium,
   installMrpack, installModpackFromModrinth, categories,
 };

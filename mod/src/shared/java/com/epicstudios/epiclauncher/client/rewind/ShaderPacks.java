@@ -16,6 +16,8 @@ public final class ShaderPacks {
 
 	private static Class<?> iris;
 	private static boolean looked;
+	private static Object api;
+	private static java.lang.reflect.Method inUse;
 	/** What was set before the replay was opened. */
 	private static String oldPack;
 	private static boolean oldOn, changed;
@@ -35,6 +37,30 @@ public final class ShaderPacks {
 	}
 
 	public static boolean available() { return iris() != null; }
+
+	/** True while a shader pack is drawing the world. */
+	public static boolean inUse() {
+		if (!available()) return false;
+		try {
+			if (api == null) {
+				Class<?> c = Class.forName("net.irisshaders.iris.api.v0.IrisApi");
+				api = c.getMethod("getInstance").invoke(null);
+				inUse = c.getMethod("isShaderPackInUse");
+			}
+			return (Boolean) inUse.invoke(api);
+		} catch (ReflectiveOperationException | LinkageError e) {
+			return true; // unknown Iris: leave its picture alone
+		}
+	}
+
+	/** False when Iris converts the finished picture for another kind of screen, which needs its full size. */
+	public static boolean plainColors() {
+		try {
+			return String.valueOf(Class.forName("net.irisshaders.iris.gui.option.IrisVideoSettings").getField("colorSpace").get(null)).equals("SRGB");
+		} catch (ReflectiveOperationException | LinkageError e) {
+			return false;
+		}
+	}
 
 	private static Object call(Object on, String method, Object... args) throws ReflectiveOperationException {
 		Class<?> c = on instanceof Class ? (Class<?>) on : on.getClass();

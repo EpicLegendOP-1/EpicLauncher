@@ -1,6 +1,8 @@
 package com.epicstudios.epiclauncher.client;
 
+import java.util.Collection;
 import java.util.List;
+import java.util.UUID;
 
 /**
  * Everything the mods ask of Minecraft. One implementation per family of versions, so the mods
@@ -86,6 +88,12 @@ public abstract class Game {
 	public abstract int ping();
 
 	public abstract int players();
+
+	/** The player's ID on this server, or null. */
+	public abstract UUID playerId();
+
+	/** The IDs of everyone on this server that the game knows of. */
+	public abstract Collection<UUID> playerIds();
 
 	public abstract boolean singleplayer();
 
