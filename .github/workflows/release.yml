@@ -123,3 +123,8 @@ jobs:
             Anti-cheat: Epic Client shares your Minecraft name, online status, what you play, your instances and their mods with the Epic Studios developer. No passwords, files or worlds. Full list in the launcher under Settings, Privacy.
           files: |
             out/*
+      - name: Hide the versions from before player bans
+        run: scripts/hide-old-releases.sh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          OLDEST_PUBLIC: 1.4.4

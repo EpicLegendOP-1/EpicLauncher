@@ -264,14 +264,14 @@ function renderRight() {
     <div>
       
       <div class="card acct" id="acctBox">
-        ${a ? `<img src="${avatar(a)}" alt=""><div style="flex:1"><div class="n">${esc(a.name)}</div><div class="muted small">${a.type === 'msa' ? 'Microsoft account' : 'Offline account'}</div></div>`
+        ${a ? `<img src="${avatar(a)}" alt=""><div style="flex:1"><div class="n">${esc(a.name)}</div><div class="muted small">${a.type === 'msa' ? 'Microsoft account' : 'Local account'}</div></div>`
           : `<div class="icon-ph" style="width:36px;height:36px">${ic('user')}</div><div style="flex:1"><div class="n">Sign in</div><div class="muted small">Add a Minecraft account</div></div>`}
         ${ic('chevron')}
       </div>
       ${S.acctOpen ? `<div class="card acct-menu">
-        ${S.accounts.accounts.map((x) => `<button data-sel="${x.id}"><img src="${avatar(x)}" alt=""><span style="flex:1">${esc(x.name)} <span class="muted small">${x.type === 'msa' ? '' : '(offline)'}</span></span>${x.id === S.accounts.selected ? ic('check') : ''}<span class="iconbtn" data-rm="${x.id}" title="Remove">${ic('trash')}</span></button>`).join('')}
+        ${S.accounts.accounts.map((x) => `<button data-sel="${x.id}"><img src="${avatar(x)}" alt=""><span style="flex:1">${esc(x.name)} <span class="muted small">${x.type === 'msa' ? '' : '(local)'}</span></span>${x.id === S.accounts.selected ? ic('check') : ''}<span class="iconbtn" data-rm="${x.id}" title="Remove">${ic('trash')}</span></button>`).join('')}
         <button id="addMs">${ic('plus')} Add Microsoft account</button>
-        <button id="addOff">${ic('user')} Add offline account</button>
+        <button id="addOff">${ic('user')} Add local account</button>
       </div>` : ''}
     </div>
   `;
@@ -303,13 +303,21 @@ function renderRight() {
 // ---------- activity sharing (Epic Studios control panel) ----------
 const SHARE_LIST = `<div class="small"><b>What Epic Client sends</b>
   <ul style="margin:6px 0 10px;padding-left:18px;line-height:1.7">
-    <li>Your selected Minecraft name and UUID, and whether it is a Microsoft or offline account</li>
+    <li>The Minecraft name and UUID of the account you have selected, and whether it is a Microsoft or local account. Accounts you used before stay on the list</li>
     <li>Whether the launcher is open, and which instance you are playing right now</li>
     <li>Your instances: name, Minecraft version, mod loader and play time</li>
     <li>The mods in each instance (name and version)</li>
     <li>Your Epic Client version and operating system</li></ul>
+  <div style="margin-bottom:10px">Epic Studios can ban players who break the rules. A banned player can't start Minecraft from Epic Client.</div>
   <b>Never sent:</b> passwords or sign-in tokens, your files, worlds, screenshots, chat or anything else on your PC.
   Only the Epic Studios developer can see it. This is required to use Epic Client. If you don't agree, please uninstall Epic Client.</div>`;
+function banNotice(ban) {
+  if (!ban) return toast('Your Epic Client ban was lifted. You can play again.', 'ok');
+  modal(`<h3><span style="display:flex;align-items:center;gap:10px">${ic('shield')} You are banned from Epic Client</span></h3>
+    ${ban.reason ? `<div class="card" style="padding:14px"><b>Reason:</b> ${esc(ban.reason)}</div>` : ''}
+    <div style="margin-top:10px">You can't start Minecraft from Epic Client while you are banned. If you think this is a mistake, contact Epic Studios.</div>
+    <div class="actions"><button class="btn primary" data-close>OK</button></div>`);
+}
 function privacyNotice() {
   const m = modal(`<h3><span style="display:flex;align-items:center;gap:10px">${ic('shield')} Epic Client anti-cheat</span></h3>
     <div>To help catch players who use hacked clients, Epic Client shares your activity with the Epic Studios developer.</div>
@@ -337,9 +345,9 @@ function confirmBox(text, okLabel = 'Delete') {
   });
 }
 function offlineModal() {
-  const m = modal(`<h3>Add offline account <button class="iconbtn" data-close>${ic('x')}</button></h3>
+  const m = modal(`<h3>Add local account <button class="iconbtn" data-close>${ic('x')}</button></h3>
     <div class="form"><label>Player name <input id="offName" maxlength="16" placeholder="Steve"></label>
-    <div class="muted small">Offline accounts work in singleplayer and on offline-mode servers. No Microsoft account needed.</div></div>
+    <div class="muted small">Local accounts work in singleplayer and on offline-mode servers. No Microsoft account needed.</div></div>
     <div class="actions"><button class="btn" data-close>Cancel</button><button class="btn primary" id="offOk">Add</button></div>`);
   $('#offOk', m.el).onclick = async () => {
     try { S.accounts = await call('accounts:addOffline', $('#offName', m.el).value); m.close(); S.acctOpen = false; renderRight(); } catch {}
@@ -1489,7 +1497,7 @@ async function pageSkins() {
 
   async function loadProfile() {
     if (!acct || acct.type !== 'msa') {
-      $('#skCurrent').innerHTML = `<div class="card tipbox">${acct ? 'This is an offline account.' : 'No account yet.'} You can preview skins here, but changing your real Minecraft skin needs a Microsoft account. Pick one at the top right.</div>`;
+      $('#skCurrent').innerHTML = `<div class="card tipbox">${acct ? 'This is a local account.' : 'No account yet.'} You can preview skins here, but changing your real Minecraft skin needs a Microsoft account. Pick one at the top right.</div>`;
       return;
     }
     $('#skCurrent').innerHTML = `<div class="muted">Loading your current skin…</div>`;
@@ -1554,9 +1562,9 @@ async function pageSkins() {
     showSkin(defData[k], v);
     const a2 = $('#skActions');
     const msa = acct && acct.type === 'msa';
-    a2.innerHTML = `<button class="btn sm play" id="defUse">${ic('check')} ${msa ? 'Use this skin' : 'Use as offline skin'}</button>`;
+    a2.innerHTML = `<button class="btn sm play" id="defUse">${ic('check')} ${msa ? 'Use this skin' : 'Use as local skin'}</button>`;
     $('#defUse').onclick = async () => {
-      if (!msa) { await saveSetting({ offlineSkin: k }); return toast(`${n} is now your offline skin in the launcher.`, 'ok'); }
+      if (!msa) { await saveSetting({ offlineSkin: k }); return toast(`${n} is now your local skin in the launcher.`, 'ok'); }
       $('#defUse').disabled = true;
       try { await api.call('skins:applyData', defData[k], v); toast(`Skin changed to ${n}! Rejoin worlds to see it.`, 'ok'); }
       catch (e) { toast(e.message, 'err'); }
@@ -1951,5 +1959,7 @@ function splash(pct, text) {
     setTimeout(() => sp.remove(), 700);
     showUpdatedNote();
     if (!S.settings.activityNoticeSeen) setTimeout(privacyNotice, 900);
+    api.onBan(banNotice);
+    api.call('ban:get').then((b) => { if (b) banNotice(b); });
   }, Math.max(350, 1400 - (Date.now() - t0)));
 })();

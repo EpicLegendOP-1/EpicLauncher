@@ -86,7 +86,7 @@ app.whenReady().then(() => {
   accountBridge = bridge.start({ onChange: () => { send('accounts:changed'); activity.nudge(); } });
   updater = updaterMod.init((e) => { if (e.error) updating = false; send('update', e); });
   // Epic Studios control panel: only if the player said yes in the privacy notice
-  activity.init(getSettings().activityNoticeSeen === true, () => [...running].map(([id, r]) => ({ id, started: r.started })));
+  activity.init(getSettings().activityNoticeSeen === true, () => [...running].map(([id, r]) => ({ id, started: r.started })), (b) => send('ban', b));
 });
 app.on('window-all-closed', () => app.quit());
 
@@ -241,6 +241,7 @@ handle('game:launch', async (id) => {
   const settings = getSettings();
   const prog = progress('launch:' + id);
   prog('Signing in', 0, 1);
+  await activity.checkBan();
   const account = await auth.getLaunchAccount();
   const setupLog = [];
   if (settings.ingameMod !== false) {
@@ -265,6 +266,7 @@ handle('game:launch', async (id) => {
   if (win && settings.onLaunch === 'minimize') win.minimize();
   return true;
 });
+handle('ban:get', () => activity.banned());
 handle('game:stop', (id) => { const r = running.get(id); if (r) killProcess(r.proc.pid); return true; });
 handle('game:logs', (id) => logs.get(id) || []);
 handle('game:running', () => [...running.keys()]);

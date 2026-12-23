@@ -1,7 +1,7 @@
 // Activity sharing for the Epic Studios control panel.
 // Always on since 1.3.12 (anti-cheat, Amir's decision). It starts once the player has seen the one-time notice
 // (settings.activityNoticeSeen); the same list is in Settings > Privacy.
-// Sends: the selected account's name/UUID/type, launcher version, OS, which instances are running,
+// Sends: the selected account's name/UUID/type (the server keeps the ones used before), launcher version, OS, which instances are running,
 // and each instance's name, game version, loader, play time and mod list. Nothing else
 // (no tokens, files, worlds, chat, IP-based tracking or hardware info).
 const crypto = require('crypto');
@@ -22,6 +22,7 @@ let timer = null;
 let getRunning = () => [];
 let lastFingerprint = null;
 let lastFull = 0;
+let onBan = () => {};
 
 function identity() {
   let id = readJson(FILE, null);
@@ -68,8 +69,8 @@ async function post(body) {
 }
 
 async function report({ offline = false, forceFull = false } = {}) {
-  const id = identity();
-  const body = { ...id, launcherVersion: app.getVersion(), os: osLabel(), account: account(), offline };
+  const { installId, secret } = identity();
+  const body = { installId, secret, launcherVersion: app.getVersion(), os: osLabel(), account: account(), offline };
   if (!offline) {
     let list = [];
     try { list = instances.list(); } catch {}
@@ -86,8 +87,26 @@ async function report({ offline = false, forceFull = false } = {}) {
     }
   }
   const r = await post(body);
+  if (r && r.ok) setBan(r.banned || null);
   if (r && r.wantInstances && !body.instances && !offline) { lastFingerprint = null; }
   return r;
+}
+
+// ---- bans (set by the owner in the admin panel). Kept on disk, so they also hold without internet.
+function banned() { return identity().ban || null; }
+function setBan(ban) {
+  const id = identity();
+  const next = ban ? { reason: String(ban.reason || '').slice(0, 200) } : null;
+  if (JSON.stringify(id.ban || null) === JSON.stringify(next)) return;
+  if (next) id.ban = next; else delete id.ban;
+  writeJson(FILE, id);
+  onBan(next);
+}
+/** Before a game starts: ask the server once more (waits at most 4 seconds), then stop a banned player. */
+async function checkBan() {
+  if (timer) await Promise.race([safeReport(), new Promise((r) => setTimeout(r, 4000))]);
+  const b = banned();
+  if (b) throw new Error(`You are banned from Epic Client.${b.reason ? ` Reason: ${b.reason}` : ''}`);
 }
 
 function safeReport(opts) { return report(opts).catch(() => {}); }
@@ -104,7 +123,8 @@ function configure(enabled) {
   }
 }
 
-function init(enabled, runningGetter) {
+function init(enabled, runningGetter, banListener) {
+  onBan = banListener;
   getRunning = runningGetter;
   configure(enabled);
 }
@@ -115,4 +135,4 @@ function nudge() { if (timer) safeReport(); }
 /** Launcher is closing: mark the player offline (best effort, short timeout). */
 function goingOffline() { if (timer) { clearInterval(timer); timer = null; return report({ offline: true }).catch(() => {}); } return Promise.resolve(); }
 
-module.exports = { init, configure, nudge, goingOffline };
+module.exports = { init, configure, nudge, goingOffline, banned, checkBan };

@@ -7,7 +7,7 @@ import java.util.concurrent.CompletableFuture;
 /**
  * The in-game account switcher for older Minecraft versions, drawn and handled without any
  * Minecraft widgets so the same code runs on 1.8.9 through 1.19. A tiny per-version screen
- * forwards drawing, clicks and keys here. Offline accounts can be added on their own.
+ * forwards drawing, clicks and keys here. Local accounts can be added on their own.
  */
 public final class AccountUi {
 	public interface Host {
@@ -95,7 +95,7 @@ public final class AccountUi {
 		for (int i = scroll; i < Math.min(list.size(), scroll + MAX_ROWS); i++) {
 			final Link.Account a = list.get(i);
 			boolean cur = isCurrent(a);
-			String label = (cur ? "\u2714 " : "") + a.name + "  " + (a.microsoft() ? "Microsoft" : "Offline");
+			String label = (cur ? "\u2714 " : "") + a.name + "  " + (a.microsoft() ? "Microsoft" : "Local");
 			buttons.add(new Btn(left, y, inner - 24, 20, label, !busy && !cur, () -> switchTo(a)));
 			buttons.add(new Btn(left + inner - 20, y, 20, 20, "x", !busy && !cur, () -> remove(a)));
 			y += ROW_H;
@@ -114,7 +114,7 @@ public final class AccountUi {
 		int half = (inner - 4) / 2;
 		buttons.add(new Btn(left, y, half, 20, "+ Microsoft account", bridge && !busy, this::addMicrosoft));
 		final boolean canOffline = accounts != null;
-		buttons.add(new Btn(left + half + 4, y, half, 20, "+ Offline account", bridge && !busy && canOffline, () -> addingOffline = !addingOffline));
+		buttons.add(new Btn(left + half + 4, y, half, 20, "+ Local account", bridge && !busy && canOffline, () -> addingOffline = !addingOffline));
 		y += 22;
 		if (addingOffline && canOffline) {
 			int fw = inner - 64;
@@ -179,7 +179,7 @@ public final class AccountUi {
 		if (!n.matches("[A-Za-z0-9_]{3,16}")) { setStatus("Names are 3 to 16 letters, numbers or underscores.", Colors.RED); return; }
 		run(Link.addOffline(n), l -> {
 			accounts = l; addingOffline = false; offlineName = "";
-			setStatus("Offline account " + n + " added. Click it to play as it.", Colors.GREEN);
+			setStatus("Local account " + n + " added. Click it to play as it.", Colors.GREEN);
 		});
 	}
 

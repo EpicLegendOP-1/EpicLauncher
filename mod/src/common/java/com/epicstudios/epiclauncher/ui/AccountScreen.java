@@ -19,7 +19,7 @@ import net.minecraft.network.chat.Component;
 /**
  * In-game account switcher. Accounts live in Epic Client; this screen lists them,
  * switches the running game to one, and asks the launcher to add or remove accounts.
- * Offline accounts can be added on their own, without a Microsoft account.
+ * Local accounts can be added on their own, without a Microsoft account.
  */
 public class AccountScreen extends EpicScreen {
 	private static final int PANEL_W = 300;
@@ -91,7 +91,7 @@ public class AccountScreen extends EpicScreen {
 			boolean cur = isCurrent(a);
 			Component label = Component.literal(cur ? "\u2714 " : "")
 				.append(Component.literal(a.name()).withStyle(cur ? ChatFormatting.GREEN : ChatFormatting.WHITE))
-				.append(Component.literal(a.microsoft() ? "  Microsoft" : "  Offline").withStyle(ChatFormatting.GRAY));
+				.append(Component.literal(a.microsoft() ? "  Microsoft" : "  Local").withStyle(ChatFormatting.GRAY));
 			Button use = Button.builder(label, b -> switchTo(a))
 				.bounds(left, y, inner - 24, 20)
 				.tooltip(Tooltip.create(Component.literal(cur ? "You are playing as " + a.name() : "Play as " + a.name())))
@@ -124,18 +124,18 @@ public class AccountScreen extends EpicScreen {
 		ms.active = bridge && !busy;
 		add(ms);
 		boolean canOffline = list != null;
-		Button off = Button.builder(Component.literal("+ Offline account"), b -> {
+		Button off = Button.builder(Component.literal("+ Local account"), b -> {
 			addingOffline = !addingOffline;
 			rebuildWidgets();
 		}).bounds(left + half + 4, y, half, 20)
-			.tooltip(Tooltip.create(Component.literal("Add a name to play offline with.")))
+			.tooltip(Tooltip.create(Component.literal("Add a name to play with, no Microsoft account needed.")))
 			.build();
 		off.active = bridge && !busy && canOffline;
 		add(off);
 		y += 22;
 
 		if (addingOffline && canOffline) {
-			EditBox name = new EditBox(font, left, y + 2, inner - 64, 20, Component.literal("Offline name"));
+			EditBox name = new EditBox(font, left, y + 2, inner - 64, 20, Component.literal("Local account name"));
 			name.setMaxLength(16);
 			name.setHint(Component.literal("Player name").withStyle(ChatFormatting.DARK_GRAY));
 			name.setValue(offlineName);
@@ -183,7 +183,7 @@ public class AccountScreen extends EpicScreen {
 			list = l;
 			addingOffline = false;
 			offlineName = "";
-			setStatus("Offline account " + n + " added. Click it to play as it.", Theme.GREEN);
+			setStatus("Local account " + n + " added. Click it to play as it.", Theme.GREEN);
 		});
 	}
 
