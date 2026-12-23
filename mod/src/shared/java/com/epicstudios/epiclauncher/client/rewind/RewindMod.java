@@ -25,14 +25,14 @@ public final class RewindMod extends Module {
 
 	@Override
 	public void onDisable() {
-		Rewind.Take r = Rewind.I == null ? null : Rewind.I.recorder();
+		Rewind.Take r = Rewind.I.recorder();
 		if (r != null) r.close();
 	}
 
 	@Override
 	public void tick() {
 		Rewind.I.tick();
-		Rewind.Take r = Rewind.I == null ? null : Rewind.I.recorder();
+		Rewind.Take r = Rewind.I.recorder();
 		while (recordKey.clicked()) {
 			if (r == null) notReady();
 			else if (r.clipping()) {
@@ -62,7 +62,7 @@ public final class RewindMod extends Module {
 	}
 
 	public void drawDot(Gfx g) {
-		Rewind.Take r = Rewind.I == null ? null : Rewind.I.recorder();
+		Rewind.Take r = Rewind.I.recorder();
 		if (r == null || !r.clipping() || !dot.on()) return;
 		String t = "REC " + Recording.time(r.clipTicks());
 		int w = g.textWidth(t) + 17, x = g.width() / 2 + 95, y = g.height() - 16;

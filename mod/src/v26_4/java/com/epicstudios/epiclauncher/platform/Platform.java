@@ -19,8 +19,10 @@ import net.minecraft.client.gui.components.debug.DebugScreenEntries;
 import net.minecraft.client.gui.components.debug.DebugScreenEntryStatus;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
+import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.level.Level;
 
@@ -82,6 +84,10 @@ public final class Platform {
 		Minecraft.getInstance().debugEntries.setStatus(DebugScreenEntries.ENTITY_HITBOXES, on ? DebugScreenEntryStatus.ALWAYS_ON : DebugScreenEntryStatus.NEVER);
 	}
 
+	public static void chunkBorders(boolean on) {
+		Minecraft.getInstance().debugEntries.setStatus(DebugScreenEntries.CHUNK_BORDERS, on ? DebugScreenEntryStatus.ALWAYS_ON : DebugScreenEntryStatus.NEVER);
+	}
+
 	public static void actionBar(String text) {
 		Minecraft mc = Minecraft.getInstance();
 		mc.gui.hud.setOverlayMessage(Component.literal(text), false);
@@ -91,6 +97,10 @@ public final class Platform {
 		Options o = Minecraft.getInstance().options;
 		o.applyGraphicsPreset(GraphicsPreset.FAST);
 		o.cloudStatus().set(CloudStatus.OFF);
+	}
+
+	public static void sound(SoundEvent s, float pitch, float volume) {
+		Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(BuiltInRegistries.SOUND_EVENT.wrapAsHolder(s), pitch, volume));
 	}
 
 	public static void clickSound() {

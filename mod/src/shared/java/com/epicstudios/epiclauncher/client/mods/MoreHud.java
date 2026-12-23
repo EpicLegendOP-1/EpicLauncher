@@ -197,7 +197,7 @@ public final class MoreHud {
 	static final class Mount extends HudModule {
 		private Game.Target t;
 
-		Mount() { super("mount", "Horse Stats", "Health, speed and jump height of what you ride.", "horse", false, 1, 2, 0, -90); }
+		Mount() { super("mount", "Horse Stats", "Health, speed and jump height of what you ride.", "paw-print", false, 1, 2, 0, -90); }
 
 		@Override public void tick() { t = Game.I.mount(); }
 

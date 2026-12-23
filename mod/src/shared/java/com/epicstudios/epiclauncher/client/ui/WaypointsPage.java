@@ -3,96 +3,87 @@ package com.epicstudios.epiclauncher.client.ui;
 import com.epicstudios.epiclauncher.Gfx;
 import com.epicstudios.epiclauncher.Theme;
 import com.epicstudios.epiclauncher.client.ClientConfig;
+import com.epicstudios.epiclauncher.client.Game;
+import com.epicstudios.epiclauncher.client.Key;
 import com.epicstudios.epiclauncher.client.Style;
 import com.epicstudios.epiclauncher.client.Waypoints;
 import com.epicstudios.epiclauncher.client.mods.VisualMods;
-import com.epicstudios.epiclauncher.platform.Platform;
-import com.mojang.blaze3d.platform.InputConstants;
+import java.util.ArrayList;
 import java.util.List;
-import net.minecraft.client.gui.screens.Screen;
 
 /** Lists the waypoints of the current world: rename, recolour or delete them. */
-public class WaypointsScreen extends Canvas {
+public class WaypointsPage extends Canvas {
 	private static final int[] COLOURS = {0xFF8B5CF6, 0xFFEC4899, 0xFFF59E0B, 0xFFFACC15, 0xFF22C55E, 0xFF06B6D4, 0xFF3B82F6, 0xFFEF4444, 0xFFFFFFFF};
-	private static final int ROWS = 9;
-	private final Screen parent;
+	private final Object parent;
 	private Waypoints.Point editing;
-	private int scroll;
 
-	public WaypointsScreen(Screen parent) {
+	public WaypointsPage(Object parent) {
 		super("Waypoints", 360, 260);
 		this.parent = parent;
 	}
 
 	private List<Waypoints.Point> list() {
-		if (mc.level == null) return List.of();
-		String w = VisualMods.WaypointsMod.world();
-		return Waypoints.ALL.stream().filter(p -> p.world.equals(w)).toList();
+		List<Waypoints.Point> l = new ArrayList<Waypoints.Point>();
+		if (!Game.I.inWorld()) return l;
+		String w = Game.I.world();
+		for (Waypoints.Point p : Waypoints.ALL) if (p.world.equals(w)) l.add(p);
+		return l;
 	}
 
 	@Override
 	protected void paint(Gfx g) {
+		clearHits();
 		g.round(0, 0, cw, ch, Style.bg());
 		g.text("Waypoints", 12, 13, 0xFFFFFFFF, false);
 		List<Waypoints.Point> l = list();
-		if (mc.level == null) {
+		if (!Game.I.inWorld()) {
 			g.centeredText("Join a world first to see its waypoints.", cw / 2, 110, Theme.MUTED);
 		} else {
 			button(g, "+ Add here", cw - 82, 8, 70, 17, true);
+			hit(cw - 82, 8, cw - 12, 25, b -> VisualMods.WaypointsMod.addHere());
 			if (l.isEmpty()) g.centeredText("No waypoints here yet.", cw / 2, 110, Theme.MUTED);
 		}
-		scroll = Math.max(0, Math.min(scroll, l.size() - ROWS));
-		for (int i = scroll; i < Math.min(l.size(), scroll + ROWS); i++) {
-			Waypoints.Point p = l.get(i);
-			int y = 32 + (i - scroll) * 22;
-			g.round(12, y, cw - 12, y + 19, over(12, y, cw - 12, y + 19) ? Style.cardHover() : Style.card());
+		contentH = l.size() * 22;
+		scrollArea(32, ch - 28, cw - 12);
+		g.clip(0, viewTop, cw, viewBottom);
+		for (int i = 0; i < l.size(); i++) {
+			final Waypoints.Point p = l.get(i);
+			int y = 32 + i * 22 - Math.round(scroll), right = cw - 18;
+			if (y > viewBottom || y + 19 < viewTop) continue;
+			g.round(12, y, right, y + 19, inView() && over(12, y, right, y + 19) ? Style.cardHover() : Style.card());
 			g.fill(17, y + 5, 26, y + 14, p.color);
 			boolean ed = editing == p;
 			g.text(g.fit(p.name, 130) + (ed && System.currentTimeMillis() / 500 % 2 == 0 ? "_" : ""), 32, y + 6, ed ? Style.accent() : Theme.TEXT, false);
 			String at = (int) Math.floor(p.x) + ", " + (int) Math.floor(p.y) + ", " + (int) Math.floor(p.z);
-			g.text(at, cw - 36 - g.textWidth(at), y + 6, Theme.MUTED, false);
-			g.text("x", cw - 25, y + 5, over(cw - 31, y, cw - 14, y + 19) ? Theme.RED : Theme.MUTED, false);
+			g.text(at, right - 24 - g.textWidth(at), y + 6, Theme.MUTED, false);
+			iconButton(g, "trash-2", right - 18, y + 2, 15, 15, Theme.MUTED);
+			hitIn(12, y, right, y + 19, b -> editing = p);
+			hitIn(12, y, 30, y + 19, b -> {
+				int c = 0;
+				while (c < COLOURS.length && COLOURS[c] != p.color) c++;
+				p.color = COLOURS[(c + 1) % COLOURS.length];
+				ClientConfig.changed();
+			});
+			hitIn(right - 20, y, right, y + 19, b -> {
+				Waypoints.ALL.remove(p);
+				ClientConfig.changed();
+			});
 		}
+		g.endClip();
+		scrollBar(g);
 		g.text("Click a name to rename it, or its color to change it.", 12, ch - 16, Theme.MUTED, false);
 		button(g, "Done", cw - 62, ch - 22, 50, 16, false);
+		hit(cw - 62, ch - 22, cw - 12, ch - 6, b -> onClose());
 	}
 
 	@Override
-	protected boolean onClick(double x, double y, int button) {
-		double cx = canvasX(x), cy = canvasY(y);
+	public boolean onClick(double x, double y, int button) {
 		editing = null;
-		if (cy > ch - 22 && cx > cw - 62) {
-			onClose();
-			return true;
-		}
-		if (mc.level != null && cy >= 8 && cy < 25 && cx > cw - 82) {
-			click();
-			VisualMods.WaypointsMod.addHere();
-			return true;
-		}
-		int row = (int) Math.floor((cy - 32) / 22) + scroll;
-		List<Waypoints.Point> l = list();
-		if (cy < 32 || row < scroll || row >= Math.min(l.size(), scroll + ROWS) || cx < 12 || cx > cw - 12) return false;
-		Waypoints.Point p = l.get(row);
-		click();
-		if (cx > cw - 31) Waypoints.ALL.remove(p);
-		else if (cx < 29) {
-			int i = 0;
-			while (i < COLOURS.length && COLOURS[i] != p.color) i++;
-			p.color = COLOURS[(i + 1) % COLOURS.length];
-		} else editing = p;
-		ClientConfig.changed();
-		return true;
+		return clickAt(canvasX(x), canvasY(y), button);
 	}
 
 	@Override
-	protected boolean onScroll(double x, double y, double amount) {
-		scroll -= (int) Math.signum(amount);
-		return true;
-	}
-
-	@Override
-	protected boolean onType(String text) {
+	public boolean onType(String text) {
 		if (editing == null || editing.name.length() > 24) return false;
 		editing.name += text;
 		ClientConfig.changed();
@@ -100,15 +91,15 @@ public class WaypointsScreen extends Canvas {
 	}
 
 	@Override
-	protected boolean onKey(int key, InputConstants.Key full) {
+	public boolean onKey(Key.Press p) {
 		if (editing == null) return false;
-		if (key == InputConstants.KEY_BACKSPACE && !editing.name.isEmpty()) {
+		if (p.code == Key.Press.BACKSPACE && !editing.name.isEmpty()) {
 			editing.name = editing.name.substring(0, editing.name.length() - 1);
 			ClientConfig.changed();
 			return true;
 		}
-		if (key == InputConstants.KEY_RETURN || key == InputConstants.KEY_ESCAPE) {
-			if (editing.name.isBlank()) editing.name = "Waypoint";
+		if (p.code == Key.Press.ENTER || p.code == Key.Press.ESCAPE) {
+			if (editing.name.trim().isEmpty()) editing.name = "Waypoint";
 			editing = null;
 			return true;
 		}
@@ -117,6 +108,6 @@ public class WaypointsScreen extends Canvas {
 
 	@Override
 	public void onClose() {
-		Platform.setScreen(parent);
+		Game.I.show(parent);
 	}
 }

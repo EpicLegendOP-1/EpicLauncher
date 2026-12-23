@@ -36,9 +36,7 @@ import net.minecraft.world.item.ItemStack;
  * per tick. No picture is captured while playing, so the frame rate is not touched: the network
  * thread copies bytes, and a background thread compresses and saves them.
  */
-public final class Recorder {
-	/** Entry types in data.bin.gz. */
-	static final int PACKET = 0, TICK = 1, ITEM = 2, EVENT = 3;
+public final class Recorder implements Rewind.Take {
 	/** Slots of the player inventory that can be seen: hotbar, armor and offhand. */
 	static final int[] SLOTS = {0, 1, 2, 3, 4, 5, 6, 7, 8, 36, 37, 38, 39, 40};
 	private static final long MAX_BYTES = 1_500_000_000L;
@@ -91,7 +89,7 @@ public final class Recorder {
 				if (r != null && !r.closed) {
 					int n = buf.readableBytes();
 					byte[] e = new byte[n + 5];
-					e[0] = PACKET;
+					e[0] = Playback.PACKET;
 					e[1] = (byte) (n >>> 24);
 					e[2] = (byte) (n >>> 16);
 					e[3] = (byte) (n >>> 8);
@@ -173,7 +171,7 @@ public final class Recorder {
 			ItemStack.OPTIONAL_STREAM_CODEC.encode(buf, now);
 			byte[] b = new byte[buf.readableBytes()];
 			buf.readBytes(b);
-			DataOutputStream o = entry(ITEM);
+			DataOutputStream o = entry(Playback.ITEM);
 			o.writeByte(SLOTS[i]);
 			o.writeInt(b.length);
 			o.write(b);
@@ -212,7 +210,7 @@ public final class Recorder {
 			s.vpitch = v.getXRot();
 		}
 		s.flags = f;
-		s.write(entry(TICK));
+		s.write(entry(Playback.TICK));
 		queue.add(scratch.toByteArray());
 		recording.meta.ticks = ++ticks;
 	}
@@ -228,7 +226,7 @@ public final class Recorder {
 		Recorder r = active();
 		if (r == null) return;
 		try {
-			DataOutputStream o = r.entry(EVENT);
+			DataOutputStream o = r.entry(Playback.EVENT);
 			o.writeInt(type);
 			o.writeLong(pos.asLong());
 			o.writeInt(data);
@@ -238,25 +236,29 @@ public final class Recorder {
 		}
 	}
 
-	boolean clipping() {
+	@Override
+	public boolean clipping() {
 		return clipStart >= 0;
 	}
 
-	int clipTicks() {
+	@Override
+	public int clipTicks() {
 		return ticks - clipStart;
 	}
 
-	void startClip() {
+	@Override
+	public void startClip() {
 		clipStart = ticks;
 	}
 
-	void stopClip() {
+	@Override
+	public void stopClip() {
 		addClip("Recording", clipStart, ticks);
 		clipStart = -1;
 	}
 
-	/** Saves the last few seconds. Returns how many ticks were kept. */
-	int clipLast(int length) {
+	@Override
+	public int clipLast(int length) {
 		int from = Math.max(0, ticks - length);
 		addClip("Clip", from, ticks);
 		return ticks - from;
@@ -271,12 +273,14 @@ public final class Recorder {
 		queue.add(new byte[] {-1}); // the writer saves meta.json
 	}
 
-	void mark() {
+	@Override
+	public void mark() {
 		recording.meta.markers.add(ticks);
 		queue.add(new byte[] {-1});
 	}
 
-	void close() {
+	@Override
+	public void close() {
 		if (closed) return;
 		closed = true;
 		if (current == this) current = null;

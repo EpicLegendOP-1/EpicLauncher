@@ -1,6 +1,7 @@
 package com.epicstudios.epiclauncher.client.mixin;
 
 import com.epicstudios.epiclauncher.client.Modules;
+import com.epicstudios.epiclauncher.client.rewind.Exporter;
 import net.minecraft.client.renderer.GameRenderer;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -12,5 +13,11 @@ public class GameRendererMixin {
 	@Inject(method = "bobHurt", at = @At("HEAD"), cancellable = true)
 	private void epic$hurtCam(CallbackInfo ci) {
 		if (Modules.HURT_CAM.enabled()) ci.cancel();
+	}
+
+	/** While a video is exported the window only shows the progress; leaving out the world makes it faster. */
+	@Inject(method = "renderLevel", at = @At("HEAD"), cancellable = true)
+	private void epic$skipWorld(CallbackInfo ci) {
+		if (Exporter.skipsWorld()) ci.cancel();
 	}
 }

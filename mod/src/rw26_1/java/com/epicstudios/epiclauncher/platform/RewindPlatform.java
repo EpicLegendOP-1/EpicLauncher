@@ -1,18 +1,16 @@
 package com.epicstudios.epiclauncher.platform;
 
+import com.epicstudios.epiclauncher.client.rewind.Rewind;
 import com.mojang.authlib.GameProfile;
 import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.blaze3d.platform.InputConstants;
-import com.mojang.blaze3d.platform.NativeImage;
 import com.mojang.blaze3d.systems.RenderSystem;
 import java.nio.file.Path;
 import java.util.HashMap;
 import java.util.Map;
-import java.util.function.Consumer;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.Screenshot;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.multiplayer.ClientRegistryLayer;
 import net.minecraft.client.multiplayer.CommonListenerCookie;
@@ -21,6 +19,7 @@ import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.telemetry.TelemetryEventSender;
 import net.minecraft.client.telemetry.WorldSessionTelemetryManager;
 import net.minecraft.gizmos.Gizmos;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.ServerLinks;
 import net.minecraft.util.Util;
 import net.minecraft.world.InteractionHand;
@@ -65,7 +64,7 @@ public final class RewindPlatform {
 	}
 
 	/** Draws one frame without showing it on the window and hands over the picture, unless "done" is null. */
-	public static void renderFrame(DeltaTracker time, Consumer<NativeImage> done) {
+	public static void renderFrame(DeltaTracker time, Rewind.Done done) {
 		try (Gizmos.TemporaryCollection g = mc.levelRenderer.collectPerFrameGizmos()) {
 			mc.level.update();
 			mc.gameRenderer.update(time, true);
@@ -73,7 +72,7 @@ public final class RewindPlatform {
 			RenderSystem.executePendingTasks();
 			mc.gameRenderer.render(time, true);
 		}
-		if (done != null) Screenshot.takeScreenshot(target(), done);
+		if (done != null) Readback.start(target().getColorTexture(), done);
 		RenderSystem.getDynamicUniforms().reset();
 		mc.levelRenderer.endFrame();
 	}
@@ -83,9 +82,32 @@ public final class RewindPlatform {
 		net.minecraft.client.Minecraft.getInstance().gui.getChat().clearMessages(false);
 	}
 
+	/** A message only this player sees. */
+	public static void tell(String text) {
+		mc.gui.getChat().addClientSystemMessage(Component.literal(text));
+	}
+
+	public static String graphicsCard() {
+		return RenderSystem.getDevice().getRenderer();
+	}
+
 	/** Pop-ups are part of playing, not of the replay. */
 	public static void clearToasts() {
 		net.minecraft.client.Minecraft.getInstance().getToastManager().clear();
+	}
+
+	/** Hands over the pictures the graphics card has finished. */
+	public static void pump() {
+		RenderSystem.executePendingTasks();
+		Readback.recycle();
+	}
+
+	public static void exportEnded() {
+		Readback.end();
+	}
+
+	public static void preview(int[] argb, int width, int height) {
+		Preview.upload(argb, width, height);
 	}
 
 	/** False while parts of the visible world are still being built. */
