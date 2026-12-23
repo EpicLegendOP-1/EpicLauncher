@@ -23,13 +23,9 @@ public final class Modules {
 		HudMods.addAll(LIST);
 	}
 
-	private static final int NEW_HUD = LIST.size();
-
 	static {
 		MoreHud.addAll(LIST);
 	}
-
-	private static final int NEW_HUD_END = LIST.size();
 
 	public static final VisualMods.Zoom ZOOM = add(new VisualMods.Zoom());
 	public static final VisualMods.Freelook FREELOOK = add(new VisualMods.Freelook());
@@ -57,8 +53,6 @@ public final class Modules {
 	public static final UtilityMods.Chat CHAT = add(new UtilityMods.Chat());
 	public static final UtilityMods.FpsBoost BOOST = add(new UtilityMods.FpsBoost());
 	public static final UtilityMods.DynamicFps DYNAMIC_FPS = add(new UtilityMods.DynamicFps());
-
-	private static final int NEW = LIST.size();
 
 	public static final MoreMods.Streamer STREAMER = add(new MoreMods.Streamer());
 	public static final MoreMods.DeathPoint DEATH_POINT = add(new MoreMods.DeathPoint());
@@ -94,8 +88,6 @@ public final class Modules {
 		LIST.add(new MoreMods.DistanceKeys());
 		MoreMods.addOptions(LIST);
 		MOTION_BLUR.fresh = SHIELD_FIX.fresh = GLINT.fresh = true;
-		for (int i = NEW_HUD; i < NEW_HUD_END; i++) LIST.get(i).fresh = true;
-		for (int i = NEW; i < LIST.size(); i++) LIST.get(i).fresh = true;
 		// some mods make no sense in some Minecraft versions, for example elytras in 1.8.9
 		for (int i = LIST.size() - 1; i >= 0; i--) if (!Game.I.supports(LIST.get(i).id)) LIST.remove(i);
 	}
