@@ -1579,6 +1579,58 @@ index cf4402f..64add75 100644
      }
  
      /**
+diff --git a/app_pojavlauncher/src/main/java/org/libsdl/app/SDLInputConnection.java b/app_pojavlauncher/src/main/java/org/libsdl/app/SDLInputConnection.java
+index c425f22..5c74325 100644
+--- a/app_pojavlauncher/src/main/java/org/libsdl/app/SDLInputConnection.java
++++ b/app_pojavlauncher/src/main/java/org/libsdl/app/SDLInputConnection.java
+@@ -12,7 +12,7 @@ import android.view.*;
+ import android.view.inputmethod.BaseInputConnection;
+ import android.widget.EditText;
+ 
+-class SDLInputConnection extends BaseInputConnection
++public class SDLInputConnection extends BaseInputConnection
+ {
+     protected EditText mEditText;
+     protected String mCommittedText = "";
+diff --git a/app_pojavlauncher/src/main/java/org/lwjgl/glfw/CallbackBridge.java b/app_pojavlauncher/src/main/java/org/lwjgl/glfw/CallbackBridge.java
+index 66da9d0..9e07301 100644
+--- a/app_pojavlauncher/src/main/java/org/lwjgl/glfw/CallbackBridge.java
++++ b/app_pojavlauncher/src/main/java/org/lwjgl/glfw/CallbackBridge.java
+@@ -15,6 +15,7 @@ import androidx.annotation.Keep;
+ import androidx.annotation.Nullable;
+ 
+ import org.libsdl.app.SDLActivity;
++import org.libsdl.app.SDLInputConnection;
+ 
+ import java.lang.ref.WeakReference;
+ import java.nio.ByteBuffer;
+@@ -94,6 +95,7 @@ public class CallbackBridge {
+         if (!MinecraftGLSurface.sdlEnabled) return;
+         if(isDown){
+             SDLActivity.onNativeKeyDown(EfficientAndroidLWJGLKeycode.getAndroidKeycode(keycode));
++            if (!Character.isISOControl(keychar)) sendTextToSdl(keychar);
+         } else SDLActivity.onNativeKeyUp(EfficientAndroidLWJGLKeycode.getAndroidKeycode(keycode));
+         // If not in GUI and pressed a hotbar key, update HotbarView's last index for gesture
+         // detection. This is still faulty but should be less so.
+@@ -113,8 +115,18 @@ public class CallbackBridge {
+         if (!MinecraftGLSurface.sdlEnabled) return;
+         SDLActivity.onNativeKeyDown(EfficientAndroidLWJGLKeycode.getAndroidKeycode(keychar));
+         SDLActivity.onNativeKeyUp(EfficientAndroidLWJGLKeycode.getAndroidKeycode(keychar));
++        sendTextToSdl(keychar);
+     }
+ 
++    /** SDL makes no letters out of key presses. It drops them itself while no text field is open. */
++    private static void sendTextToSdl(char keychar) {
++        // The second half of an emoji only makes sense together with the first one
++        if (Character.isHighSurrogate(keychar)) { sHighSurrogate = keychar; return; }
++        String text = Character.isLowSurrogate(keychar) ? "" + sHighSurrogate + keychar : String.valueOf(keychar);
++        SDLInputConnection.nativeCommitText(text, 1);
++    }
++    private static char sHighSurrogate;
++
+     public static void sendKeyPress(int keyCode, int modifiers, boolean status) {
+         sendKeyPress(keyCode, 0, modifiers, status);
+     }
 diff --git a/app_pojavlauncher/src/main/res/layout/activity_basemain.xml b/app_pojavlauncher/src/main/res/layout/activity_basemain.xml
 index b258b96..7a7db86 100644
 --- a/app_pojavlauncher/src/main/res/layout/activity_basemain.xml
