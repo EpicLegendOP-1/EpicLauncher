@@ -118,6 +118,7 @@ jobs:
             - **Two new free performance mods** on Fabric: Better Block Entities (many chests, signs and beds) and BadOptimizations. The launcher adds them, and turns them off by itself when they don't fit your other mods
             - **FPS Upscaler** (26.2, 26.3 and 26.4.1): it checks itself while you play and uses the full resolution when upscaling isn't faster. Choose by resolution, quality, percentage or the FPS you want. New method Epic Flow uses earlier frames for a clearer picture at low resolutions
             - **Fixed**: videos exported on 26.1.2 were garbled when the video size was different from the window size
+            - **Fixed on Android**: Minecraft couldn't start when one download server was missing a file. The app now also tries a second server
 
             Download one of these:
             - **Epic-Client-Setup-${{ steps.v.outputs.version }}.exe**: Windows installer with Start Menu and desktop shortcuts (recommended)
