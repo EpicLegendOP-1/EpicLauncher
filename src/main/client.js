@@ -68,6 +68,11 @@ function misfit(mod, inst, mods) {
   if ((mod.info.depends || {}).sodium && (!sodium || !sodium.on)) return 'it needs Sodium';
   if (sodium && refuses('sodium', sodium.info.version)) return `it needs a newer Sodium than ${sodium.info.version}`;
   if (inst.loaderVersion && refuses('fabricloader', inst.loaderVersion)) return `it needs a newer Fabric Loader than ${inst.loaderVersion}`;
+  // "breaks" can stand in either mod; the newest Sodium names old versions of Better Block Entities there
+  const breaks = (a, b) => [].concat((a.info.breaks || {})[b.info.id] || []).some((r) => meets(b.info.version, r) === true);
+  for (const other of mods.values()) {
+    if (other !== mod && other.on && (breaks(other, mod) || breaks(mod, other))) return `it doesn't work with ${other.info.name || other.info.id} ${other.info.version}`;
+  }
   return null;
 }
 
