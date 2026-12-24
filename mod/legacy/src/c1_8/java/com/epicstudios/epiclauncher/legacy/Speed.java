@@ -66,7 +66,7 @@ public final class Speed {
 	/** rest: brings the settings of the graphics driver to the same point before and after. */
 	private static void hud(int part, Runnable draw, Runnable rest) {
 		MinecraftClient mc = MinecraftClient.getInstance();
-		if (!on() || mc.currentScreen != null || Rewind.playing()) {
+		if (!on() || !Modules.BOOST.hud.on() || mc.currentScreen != null || Rewind.playing()) {
 			draw.run();
 			return;
 		}

@@ -112,6 +112,23 @@ public final class RewindPlatform {
 		Preview.upload(argb, width, height);
 	}
 
+	// ---- sounds, see GameSounds ----
+
+	public static String soundId(net.minecraft.client.resources.sounds.SoundInstance s) {
+		return s.getIdentifier().toString();
+	}
+
+	/** Picks one of the files of a sound. False when it has none. */
+	public static boolean resolve(net.minecraft.client.resources.sounds.SoundInstance s) {
+		if (s.resolve(mc.getSoundManager()) == null) return false;
+		return s.getSound() != net.minecraft.client.sounds.SoundManager.EMPTY_SOUND && s.getSound() != net.minecraft.client.sounds.SoundManager.INTENTIONALLY_EMPTY_SOUND;
+	}
+
+	public static void playSound(String event, net.minecraft.sounds.SoundSource category, float volume, float pitch, double x, double y, double z) {
+		mc.getSoundManager().play(new net.minecraft.client.resources.sounds.SimpleSoundInstance(net.minecraft.resources.Identifier.parse(event), category, volume, pitch,
+			net.minecraft.client.resources.sounds.SoundInstance.createUnseededRandom(), false, 0, net.minecraft.client.resources.sounds.SoundInstance.Attenuation.LINEAR, x, y, z, false));
+	}
+
 	/** False while parts of the visible world are still being built. */
 	public static boolean worldReady() {
 		return mc.levelRenderer.hasRenderedAllSections();

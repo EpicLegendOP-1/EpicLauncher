@@ -69,18 +69,32 @@ public final class ShaderPacks {
 		return c.getMethod(method, types).invoke(on instanceof Class ? null : on, args);
 	}
 
+	/** Where Iris looks for packs, also before Iris is there. */
+	static Path folder() {
+		if (available()) try {
+			return (Path) call(iris(), "getShaderpacksDirectory");
+		} catch (ReflectiveOperationException e) {
+			Game.I.warn("Could not find the shaderpacks folder", e);
+		}
+		return Rewind.I.gameDir().resolve("shaderpacks");
+	}
+
 	/** The packs in the shaderpacks folder. */
 	public static List<String> list() {
 		List<String> out = new ArrayList<String>();
-		if (!available()) return out;
-		try {
-			File[] all = ((Path) call(iris(), "getShaderpacksDirectory")).toFile().listFiles();
-			if (all != null) for (File f : all) if (f.getName().endsWith(".zip") || f.isDirectory() && new File(f, "shaders").isDirectory()) out.add(f.getName());
-		} catch (ReflectiveOperationException e) {
-			Game.I.warn("Could not list the shader packs", e);
-		}
+		File[] all = folder().toFile().listFiles();
+		if (all != null) for (File f : all) if (f.getName().endsWith(".zip") || f.isDirectory() && new File(f, "shaders").isDirectory()) out.add(f.getName());
 		Collections.sort(out, String.CASE_INSENSITIVE_ORDER);
 		return out;
+	}
+
+	/** False when Iris could not read the pack that should be on. */
+	static boolean loaded() {
+		try {
+			return !available() || ((java.util.Optional<?>) call(iris(), "getCurrentPack")).isPresent();
+		} catch (ReflectiveOperationException e) {
+			return true; // unknown Iris
+		}
 	}
 
 	/** Turns on this pack, or none when it is empty. */
@@ -94,7 +108,14 @@ public final class ShaderPacks {
 			}
 			if (!changed && (pack.isEmpty() ? !oldOn : oldOn && pack.equals(oldPack))) return;
 			changed = true;
-			set(config, pack.isEmpty() ? oldPack : pack, !pack.isEmpty());
+			String name = pack.isEmpty() ? oldPack : pack;
+			set(config, name, !pack.isEmpty());
+			call(config, "save"); // Iris reads its file when it reloads
+			call(iris(), "reload");
+			// the file gets the player's choice back right away, in case the game is closed in the editor
+			set(config, oldPack, oldOn);
+			call(config, "save");
+			set(config, name, !pack.isEmpty());
 		} catch (ReflectiveOperationException e) {
 			Game.I.warn("Could not change the shader pack", e);
 		}
@@ -103,8 +124,6 @@ public final class ShaderPacks {
 	private static void set(Object config, String pack, boolean on) throws ReflectiveOperationException {
 		call(config, "setShaderPackName", (Object) pack); // null: none was ever picked
 		call(config, "setShadersEnabled", on);
-		call(config, "save");
-		call(iris(), "reload");
 	}
 
 	/** Back to how the player had it. */
@@ -112,7 +131,10 @@ public final class ShaderPacks {
 		if (!changed) return;
 		changed = false;
 		try {
-			set(call(iris(), "getIrisConfig"), oldPack, oldOn);
+			Object config = call(iris(), "getIrisConfig");
+			set(config, oldPack, oldOn);
+			call(config, "save");
+			call(iris(), "reload");
 		} catch (ReflectiveOperationException e) {
 			Game.I.warn("Could not put the shader pack back", e);
 		}

@@ -516,5 +516,8 @@ public final class ModernGame extends Game {
 	/** Only the versions that have src/up26. */
 	private static final boolean UPSCALER = ModernGame.class.getResource("/epicclient.upscale.mixins.json") != null;
 
-	@Override public boolean supports(String mod) { return !mod.equals("upscaler") || UPSCALER; }
+	/** Only the versions that have src/fast26. */
+	private static final boolean FAST_HUD = ModernGame.class.getResource("/epicclient.fast.mixins.json") != null;
+
+	@Override public boolean supports(String mod) { return mod.equals("upscaler") ? UPSCALER : !mod.equals("fasthud") || FAST_HUD; }
 }

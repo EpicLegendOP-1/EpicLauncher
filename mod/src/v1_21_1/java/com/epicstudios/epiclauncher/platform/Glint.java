@@ -12,6 +12,8 @@ import net.minecraft.resources.ResourceLocation;
 final class Glint {
 	private static final ResourceLocation[] IDS = {ResourceLocation.withDefaultNamespace("textures/misc/enchanted_glint_entity.png"), ResourceLocation.withDefaultNamespace("textures/misc/enchanted_glint_item.png")};
 	private static final Object[] seen = new Object[IDS.length];
+	/** The pictures as they come with the game or a resource pack, kept while the color changes all the time (RGB). */
+	private static final NativeImage[] plain = new NativeImage[IDS.length];
 	private static int last;
 
 	private Glint() {}
@@ -20,6 +22,7 @@ final class Glint {
 		Minecraft mc = Minecraft.getInstance();
 		if (mc.getOverlay() != null) { // the game is loading its pictures again
 			last = 0;
+			for (int i = 0; i < IDS.length; i++) forget(i);
 			return;
 		}
 		int key = m.key();
@@ -28,18 +31,33 @@ final class Glint {
 			for (int i = 0; i < IDS.length; i++) {
 				AbstractTexture texture = mc.getTextureManager().getTexture(IDS[i]);
 				if (texture == null || key == last && texture == seen[i]) continue;
+				NativeImage from = plain(mc, i, texture != seen[i]);
 				seen[i] = texture;
-				try (InputStream in = mc.getResourceManager().open(IDS[i]); NativeImage image = NativeImage.read(in)) {
-					int w = image.getWidth(), h = image.getHeight();
-					if (key != 0) for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) image.setPixelRGBA(x, y, swap(m.tint(swap(image.getPixelRGBA(x, y)))));
+				int w = from.getWidth(), h = from.getHeight();
+				try (NativeImage image = new NativeImage(w, h, false)) {
+					for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) image.setPixelRGBA(x, y, key == 0 ? from.getPixelRGBA(x, y) : swap(m.tint(swap(from.getPixelRGBA(x, y)))));
 					texture.bind();
 					image.upload(0, 0, 0, 0, 0, w, h, true, false, false, false);
 				}
+				if (key == 0) forget(i);
 			}
 		} catch (IOException | RuntimeException e) {
 			System.err.println("[Epic Client] Enchantment Glint: " + e);
 		}
 		last = key;
+	}
+
+	private static NativeImage plain(Minecraft mc, int i, boolean fresh) throws IOException {
+		if (plain[i] != null && !fresh) return plain[i];
+		forget(i);
+		try (InputStream in = mc.getResourceManager().open(IDS[i])) {
+			return plain[i] = NativeImage.read(in);
+		}
+	}
+
+	private static void forget(int i) {
+		if (plain[i] != null) plain[i].close();
+		plain[i] = null;
 	}
 
 	/** This version keeps red and blue the other way round. */

@@ -104,21 +104,19 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v${{ steps.v.outputs.version }}
-          name: "Epic Client ${{ steps.v.outputs.version }}: FPS Leap"
+          name: "Epic Client ${{ steps.v.outputs.version }}: RGB and Rewind sound"
           make_latest: true
           body: |
-            **FPS Leap: our own FPS Upscaler, Motion Blur, Shield Fix, Enchantment Glint, and a better Epic Rewind.**
+            **RGB colors for your HUD and more, game sound in Epic Rewind videos, and your own shader packs and resource packs in the editor.**
 
-            - **FPS Upscaler** (Minecraft 26.2, 26.3 and 26.4.1): draws the world smaller and makes it sharp again, so your graphics card has less to do. The HUD stays at full resolution. Choose Epic Leap (our own), AMD FSR 1 or Simple, plus quality, sharpness and more. It helps most with shader packs; it can't help when your processor is the slow part, and in very simple views it can cost a little. It is off until you turn it on, and Epic Rewind videos keep the full resolution
-            - **Motion Blur**: smooth movement when you turn, in the game and in your Epic Rewind videos. Made to cost very little FPS
-            - **Shield Fix**: other players' shields no longer glitch (Minecraft 1.12.2 and newer)
-            - **Enchantment Glint**: pick the color, strength and speed of the shimmer, or turn it off
-            - **Epic Logo**: everyone who plays with Epic Client gets the Epic Client logo next to their name, above their head and in the player list. Only players with Epic Client see it. On 1.7.10 the player list shows it for players near you
-            - **Scoreboard**: nine new options, such as size, position, colors and a border
-            - **HUD editor**: click an item for its Settings and Delete buttons, or double-click it to open its settings
-            - **Keys**: right-click a key in the Epic Client menu to remove it
-            - **Epic Rewind**: the FPS counter in replays and videos shows what you had while playing. Recordings from before 1.4.2 don't have that number, so the counter is hidden there. Replays start where the world has loaded, and a recording that can't be played shows a message instead of closing the game
-            - **Shader packs**: adding Iris no longer stops the game with "Incompatible mods" on 26.2 and 26.1.2. The launcher picks the Sodium version that works with Iris
+            - **RGB colors**: every color in the Epic Client menu has an RGB button with a speed setting: HUD, crosshair, block outline, hit color, glint, scoreboard and more. HUD text can fade or run as a wave
+            - **Sound in Epic Rewind videos**: exported videos have the sound of the game, also from recordings you already have. Turn it off with the Game sound switch. Music, voice chat and Discord are not in the video, and recordings made before 1.4.6 have no sound for hits and placed blocks. The export window also shows how big the video can get
+            - **Packs in Epic Rewind**: drop shader packs and resource packs (.zip or folder) onto the editor. They turn on right away, show in your video, and don't change your normal game. For Minecraft 1.16.5 and newer; on 1.7.10, 1.8.9 and 1.12.2 you add resource packs with the Open folder button. Shader packs need Iris, which the editor can add for you (restart Minecraft after that)
+            - **Full speed sooner**: the game reaches its best FPS faster after it starts (Minecraft 1.18 and newer, on PC)
+            - **Less processor work** on 26.2, 26.3 and 26.4.1: the HUD is worked out 60 times a second instead of every frame. You can turn this off in FPS Boost
+            - **Two new free performance mods** on Fabric: Better Block Entities (many chests, signs and beds) and BadOptimizations. The launcher adds them, and turns them off by itself when they don't fit your other mods
+            - **FPS Upscaler** (26.2, 26.3 and 26.4.1): it checks itself while you play and uses the full resolution when upscaling isn't faster. Choose by resolution, quality, percentage or the FPS you want. New method Epic Flow uses earlier frames for a clearer picture at low resolutions
+            - **Fixed**: videos exported on 26.1.2 were garbled when the video size was different from the window size
 
             Download one of these:
             - **Epic-Client-Setup-${{ steps.v.outputs.version }}.exe**: Windows installer with Start Menu and desktop shortcuts (recommended)

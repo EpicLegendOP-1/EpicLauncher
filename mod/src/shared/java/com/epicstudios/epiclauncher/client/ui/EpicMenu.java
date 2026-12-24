@@ -330,7 +330,8 @@ public class EpicMenu extends Canvas {
 				continue;
 			}
 			boolean pick = picking == s;
-			rowBack(g, y, pick ? 88 : 21, s.name);
+			boolean moving = s instanceof Setting.Color && ((Setting.Color) s).rgb() != Setting.Color.OFF;
+			rowBack(g, y, !pick ? 21 : moving ? 109 : 88, s.name);
 			if (s instanceof Setting.Bool) {
 				final Setting.Bool v = (Setting.Bool) s;
 				toggle(g, X1 - 26, y + 5, ease(s, v.on()));
@@ -339,20 +340,7 @@ public class EpicMenu extends Canvas {
 					ClientConfig.changed();
 				});
 			} else if (s instanceof Setting.Num) {
-				final Setting.Num n = (Setting.Num) s;
-				final int bx = X1 - 186, bw = 120;
-				float f = (float) ((n.get() - n.min) / (n.max - n.min));
-				g.round(bx, y + 8, bx + bw, y + 13, 0xFF3A404C);
-				g.fill(bx, y + 9, bx + Math.round(bw * f), y + 12, Style.accent());
-				int kx = bx + Math.round((bw - 5) * f);
-				g.fill(kx, y + 6, kx + 5, y + 15, 0xFFFFFFFF);
-				String l = n.label();
-				g.text(l, X1 - 5 - g.textWidth(l), y + 7, Theme.MUTED, false);
-				if (dragging == n) slide(n, bx, bw);
-				hitIn(bx - 4, y, bx + bw + 4, y + 21, k -> {
-					dragging = n;
-					slide(n, bx, bw);
-				});
+				slider(g, (Setting.Num) s, y);
 			} else if (s instanceof Setting.Choice) {
 				final Setting.Choice c = (Setting.Choice) s;
 				button(g, c.label(), X1 - 116, y + 3, 112, 15, false);
@@ -375,16 +363,56 @@ public class EpicMenu extends Canvas {
 				g.fill(X1 - 34, y + 5, X1 - 6, y + 16, c.get());
 				hitIn(X0, y, X1, y + 21, k -> {
 					picking = pick ? null : c;
-					if (picking != null) readHsv(c.get());
+					if (picking != null) readHsv(c.picked());
+				});
+				button(g, "RGB", X1 - 72, y + 3, 34, 15, moving);
+				hitIn(X1 - 72, y + 3, X1 - 38, y + 18, k -> {
+					c.rgb(moving ? Setting.Color.OFF : Setting.Color.WAVE);
+					picking = c;
+					readHsv(c.picked());
+					ClientConfig.changed();
 				});
 				if (pick) {
 					picker(g, c, y + 24);
 					y += 67;
+					if (moving) {
+						rgbRow(g, c, y + 21);
+						y += 21;
+					}
 				}
 			}
 			y += 24;
 		}
 		return y;
+	}
+
+	private void slider(Gfx g, final Setting.Num n, int y) {
+		final int bx = X1 - 186, bw = 120;
+		float f = (float) ((n.get() - n.min) / (n.max - n.min));
+		g.round(bx, y + 8, bx + bw, y + 13, 0xFF3A404C);
+		g.fill(bx, y + 9, bx + Math.round(bw * f), y + 12, Style.accent());
+		int kx = bx + Math.round((bw - 5) * f);
+		g.fill(kx, y + 6, kx + 5, y + 15, 0xFFFFFFFF);
+		String l = n.label();
+		g.text(l, X1 - 5 - g.textWidth(l), y + 7, Theme.MUTED, false);
+		if (dragging == n) slide(n, bx, bw);
+		hitIn(bx - 4, y, bx + bw + 4, y + 21, k -> {
+			dragging = n;
+			slide(n, bx, bw);
+		});
+	}
+
+	/** How the RGB colors move, under the color picker. */
+	private void rgbRow(Gfx g, final Setting.Color c, int y) {
+		if (c.waves) {
+			button(g, c.rgb() == Setting.Color.WAVE ? "Wave" : "Fade", X0 + 8, y + 3, 120, 15, false);
+			hitIn(X0 + 8, y + 3, X0 + 128, y + 18, b -> {
+				c.rgb(c.rgb() == Setting.Color.WAVE ? Setting.Color.FADE : Setting.Color.WAVE);
+				ClientConfig.changed();
+			});
+		}
+		g.text("RGB speed", X1 - 194 - g.textWidth("RGB speed"), y + 7, Theme.TEXT, false);
+		slider(g, c.speed, y);
 	}
 
 	private void slide(Setting.Num n, int bx, int bw) {
@@ -408,31 +436,33 @@ public class EpicMenu extends Canvas {
 		int hk = hx + Math.round(hue * (bw - 2));
 		g.fill(hk - 1, y - 1, hk + 2, y + 11, 0xFFFFFFFF);
 		checker(g, hx, y + 16, bw, 10);
-		int rgb = c.get() & 0xFFFFFF;
+		int rgb = c.picked() & 0xFFFFFF;
 		for (int i = 0; i < 26; i++) g.fill(hx + i * 5, y + 16, hx + i * 5 + 5, y + 26, Theme.alpha(rgb, i * 255 / 25));
-		int ak = hx + Math.round((c.get() >>> 24) / 255f * (bw - 2));
+		int ak = hx + Math.round((c.picked() >>> 24) / 255f * (bw - 2));
 		g.fill(ak - 1, y + 15, ak + 2, y + 27, 0xFFFFFFFF);
 		int[] quick = {0xFFFFFF, 0x8B5CF6, 0xEC4899, 0xEF4444, 0xF59E0B, 0xFACC15, 0x22C55E, 0x06B6D4, 0x3B82F6, 0x111827};
 		for (int i = 0; i < quick.length; i++) {
 			final int qx = hx + i * 13, q = quick[i];
 			g.fill(qx, y + 33, qx + 10, y + 43, 0xFF000000 | q);
 			hitIn(qx, y + 33, qx + 11, y + 44, b -> {
-				c.set(c.get() & 0xFF000000 | q);
-				readHsv(c.get());
+				c.set(c.picked() & 0xFF000000 | q);
+				c.rgb(Setting.Color.OFF);
+				readHsv(c.picked());
 				ClientConfig.changed();
 			});
 		}
-		g.text(String.format("#%06X  %d%%", rgb, (c.get() >>> 24) * 100 / 255), hx, y + 48, Theme.MUTED, false);
+		g.text(String.format("#%06X  %d%%", rgb, (c.picked() >>> 24) * 100 / 255), hx, y + 48, Theme.MUTED, false);
 		hitIn(sx, y, sx + sw, y + sh, b -> pickPart = 1);
 		hitIn(hx, y - 2, hx + bw, y + 12, b -> pickPart = 2);
 		hitIn(hx, y + 14, hx + bw, y + 28, b -> pickPart = 3);
 		if (pickPart == 0) return;
-		int a = c.get() >>> 24;
+		int a = c.picked() >>> 24;
 		if (pickPart == 1) {
 			sat = (float) Math.max(0, Math.min(1, (mx - sx) / sw));
 			val = (float) Math.max(0, Math.min(1, 1 - (my - y) / sh));
 		} else if (pickPart == 2) hue = (float) Math.max(0, Math.min(1, (mx - hx) / bw));
 		else a = (int) Math.round(Math.max(0, Math.min(1, (mx - hx) / bw)) * 255);
+		if (pickPart != 3) c.rgb(Setting.Color.OFF); // a picked color replaces RGB; the opacity counts for both
 		c.set(a << 24 | Style.rgb(hue, sat, val) & 0xFFFFFF);
 		ClientConfig.changed();
 	}

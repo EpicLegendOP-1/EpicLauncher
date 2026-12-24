@@ -617,7 +617,7 @@ async function playToggle(id) {
 const CLIENT_SHOTS = [
   ['client-menu', 'The mods menu', 'Every mod on a card. Search, switch mods on and open their settings.'],
   ['client-hud', 'Your HUD, your way', 'Right Shift opens the HUD editor: drag, resize and color everything. The button in the middle opens the mods.'],
-  ['client-rewind', 'Epic Rewind', 'Split, trim, delete, speed up, add text and move the camera anywhere. Add shaders, then export an MP4.'],
+  ['client-rewind', 'Epic Rewind', 'Split, trim, delete, speed up, add text and move the camera anywhere. Add shader packs and resource packs, then export an MP4 with sound.'],
   ['client-title', 'A light main menu', 'Fast to load, with nothing to sell you. Epic Rewind is one click away.'],
 ];
 const CLIENT_MODS = [
@@ -631,7 +631,7 @@ const CLIENT_OLD = ['1.12.2', '1.8.9', '1.7.10'];
 const isClient = (i) => CLIENT_OLD.includes(i.gameVersion) ? i.loader === 'legacyfabric' : ['fabric', 'quilt'].includes(i.loader) && (['1.21.11', '1.21.1', '1.16.5'].includes(i.gameVersion) || /^26\./.test(i.gameVersion));
 
 /** The version whose news the Home banner shows, until it is hidden or the page is opened. */
-const CLIENT_NEWS = '1.4.5';
+const CLIENT_NEWS = '1.4.6';
 const clientLoader = (ver) => CLIENT_OLD.includes(ver) ? 'legacyfabric' : 'fabric';
 
 async function pageClient() {
@@ -643,7 +643,7 @@ async function pageClient() {
   const mb = (n) => `${(n / 1048576).toFixed(1)} MB`;
   main.innerHTML = `
     <div class="cl-hero">
-      <div class="cl-hero-t"><span class="mega-tag">1.4.5 · On 10 Minecraft versions</span>
+      <div class="cl-hero-t"><span class="mega-tag">1.4.6 · On 10 Minecraft versions</span>
         <h1><b>Epic</b> Client</h1>
         <p>More than 120 mods, built into Minecraft. Press <kbd>Right Shift</kbd> in the game to open it.</p>
         <div class="row" style="flex-wrap:wrap"><select id="clVer" title="Minecraft version">${info.versions.map((v) => `<option>${v}</option>`).join('')}</select>
@@ -733,9 +733,9 @@ async function pageHome() {
       <button class="btn primary" id="heroNew">${ic('plus')} New instance</button>
     </div>
     ${S.settings.seenClient === CLIENT_NEWS ? '' : `<div class="mega card" id="mega">
-      <div class="mega-t"><span class="mega-tag">1.4.5 · New update</span>
-        <h2>FPS Leap is here</h2>
-        <p>Our own FPS Upscaler for Minecraft 26.2 to 26.4.1. Also Motion Blur, Shield Fix and Enchantment Glint, more scoreboard options, and an easier HUD editor. Epic Rewind shows the FPS you really had.</p>
+      <div class="mega-t"><span class="mega-tag">1.4.6 · New update</span>
+        <h2>RGB colors and Rewind sound</h2>
+        <p>Make your HUD, crosshair and more change color all the time. Epic Rewind videos now have game sound, and you can drop shader packs and resource packs into the editor. Full speed comes sooner after the game starts.</p>
         <div class="row"><button class="btn primary" id="megaGo">${ic('rocket')} See what's new</button><button class="btn ghost" id="megaX">Hide</button></div></div>
       <img src="img/client-menu.jpg" alt="The Epic Client menu in Minecraft"></div>`}
     ${recent.length ? `<h1>Jump in</h1><div class="jump">${recent.map((i) => `
@@ -1288,7 +1288,7 @@ async function pageSettings() {
     ${row('When the game starts', 'What the launcher window does while you play.', `<select id="onLaunch"><option value="keep">Keep it open</option><option value="minimize">Minimize it</option><option value="hide">Hide it</option></select>`)}
     ${row('Launch control panel', 'Shows each launch step, downloads and live logs. Click the status pill at the top to reopen it.', tog('launchPanel', s.launchPanel !== false))}
     ${row('Open logs when the game crashes', '', tog('openLogsOnCrash', s.openLogsOnCrash !== false))}
-    ${row('Add performance mods for me', 'Installs Sodium, Lithium, FerriteCore, ImmediatelyFast and EntityCulling once in every Epic Client instance (Fabric 1.21.11 and 26.1 or newer).', tog('perfMods', s.perfMods !== false))}`;
+    ${row('Add performance mods for me', 'Installs Sodium, Lithium, FerriteCore, ImmediatelyFast, EntityCulling, Better Block Entities and BadOptimizations once in every Epic Client instance (Fabric 1.21.11 and 26.1 or newer).', tog('perfMods', s.perfMods !== false))}`;
   if (sec === 'updates') body = `
     ${row(`Epic Client ${esc(info.version)}`, S.update && S.update.state !== 'none' ? `Version ${esc(S.update.version)} is available.` : 'Updates are checked when the launcher starts.',
       `<button class="btn sm" id="chkUpd">${ic('refresh')} Check now</button>`)}
@@ -1924,12 +1924,12 @@ async function showUpdatedNote() {
 function newsModal() {
   sfx.play('success');
   const { el, close } = modal(`<div class="mm"><img src="img/client-rewind.jpg" alt="" style="height:225px;object-fit:cover">
-    <span class="mega-tag">1.4.5 · New update</span><h3>FPS Leap</h3>
-    <ul><li><b>FPS Upscaler.</b> Draws the world smaller and makes it sharp again. Helps most with shader packs. For 26.2 and newer.</li>
-      <li><b>Three more new mods.</b> Motion Blur, Shield Fix (1.12.2 and newer) and Enchantment Glint.</li>
-      <li><b>Epic Logo.</b> See who else uses Epic Client: the logo is next to their name, and next to yours for them.</li>
-      <li><b>Easier HUD.</b> Click an item for its Settings and Delete buttons. The scoreboard has more options too.</li>
-      <li><b>Epic Rewind shows your real FPS.</b> And a recording that can't be played no longer closes the game.</li></ul>
+    <span class="mega-tag">1.4.6 · New update</span><h3>RGB and Rewind sound</h3>
+    <ul><li><b>RGB colors.</b> Every color in the mods menu has an RGB button. HUD text can also change as a wave.</li>
+      <li><b>Sound in Epic Rewind.</b> Exported videos have the sound of the game, also from your older recordings.</li>
+      <li><b>Drop your packs.</b> Drop shader packs and resource packs onto the Epic Rewind editor (1.16.5 and newer).</li>
+      <li><b>Full speed sooner.</b> The game reaches its best FPS faster after it starts (1.18 and newer).</li>
+      <li><b>Smarter FPS Upscaler.</b> It uses the full resolution when upscaling isn't faster. For 26.2 and newer.</li></ul>
     <div class="muted small">For Minecraft 1.7.10, 1.8.9, 1.12.2, 1.16.5, 1.21.1, 1.21.11 and 26.1 to 26.4.</div>
     <div class="actions"><button class="btn" data-x>Later</button><button class="btn primary" data-go>${ic('rocket')} See the mods</button></div></div>`);
   $('[data-x]', el).onclick = close;

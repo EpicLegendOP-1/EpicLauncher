@@ -117,6 +117,7 @@ public class DevTest implements ClientModInitializer {
 					break;
 				}
 			}
+			case "packs" -> { return com.epicstudios.epiclauncher.client.rewind.Rewind.I.packs() + " loading=" + com.epicstudios.epiclauncher.client.rewind.Rewind.I.loading() + " shaders=" + com.epicstudios.epiclauncher.client.rewind.ShaderPacks.inUse(); }
 			case "quit" -> mc.stop();
 			default -> { return "unknown"; }
 		}

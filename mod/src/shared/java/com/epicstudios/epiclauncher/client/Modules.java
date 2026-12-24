@@ -97,6 +97,9 @@ public final class Modules {
 		for (int i = LIST.size() - 1; i >= 0; i--) if (!Game.I.supports(LIST.get(i).id)) LIST.remove(i);
 	}
 
+	/** Mods that draw at places in the world, so their part of the HUD moves with the camera in every frame. */
+	public static final Module[] PINNED = {WAYPOINTS, find("tnt"), find("itemlabels")};
+
 	private Modules() {}
 
 	public static Module find(String id) {

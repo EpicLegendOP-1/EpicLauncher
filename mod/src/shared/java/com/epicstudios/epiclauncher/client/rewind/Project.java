@@ -86,10 +86,14 @@ public final class Project {
 	public boolean menus = true;
 	/** One of SHADERS in lower case, "pack:" and the name of a shader pack, or empty. */
 	public String shader = "";
+	/** File names of the resource packs in this video, the strongest last; null for the ones the player uses anyway. */
+	public List<String> packs;
 	/** Built in; mod/tools/looks.py makes their files. */
 	public static final String[] SHADERS = {"Vivid", "Cinematic", "Golden Hour", "Dreamy", "Moonlight", "Neon", "Vintage", "Noir", "Cartoon"};
 	public boolean hud = true, bars, fadeIn, fadeOut, fadeCuts;
 	public int tint;
+	/** The game's sounds, not music or voices. */
+	public boolean sound = true;
 	public int size = 1, fps = 60, quality = 1;
 	/** From before a video could have more than one part. Only read. */
 	private Integer in, out;

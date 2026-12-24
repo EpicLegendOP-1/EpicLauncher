@@ -246,7 +246,7 @@ public final class VisualMods {
 		/** Colour for the hurt overlay; the texture's alpha is how much of the skin stays. */
 		public int overlay() {
 			if (!enabled()) return 0xB2FF0000;
-			int c = colour.get();
+			int c = colour.steady();
 			return (255 - (c >>> 24)) << 24 | c & 0xFFFFFF;
 		}
 	}

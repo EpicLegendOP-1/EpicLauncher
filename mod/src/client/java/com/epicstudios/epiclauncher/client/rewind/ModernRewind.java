@@ -15,7 +15,10 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import java.io.IOException;
 import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
 import net.minecraft.client.Minecraft;
+import net.minecraft.server.packs.repository.PackRepository;
 
 /** Epic Rewind for Minecraft 1.21 and newer. */
 public final class ModernRewind extends Rewind {
@@ -103,6 +106,11 @@ public final class ModernRewind extends Rewind {
 	}
 
 	@Override
+	public void quiet() {
+		mc.getSoundManager().stop();
+	}
+
+	@Override
 	public void preview(int[] argb, int width, int height) {
 		RewindPlatform.preview(argb, width, height);
 	}
@@ -116,5 +124,56 @@ public final class ModernRewind extends Rewind {
 	public JsonObject send(String path, byte[] body, String type) throws IOException {
 		JsonElement e = Bridge.send(path, body, type);
 		return e != null && e.isJsonObject() ? e.getAsJsonObject() : new JsonObject();
+	}
+
+	// ---- resource packs ----
+
+	/** How everything was before the first change; null while nothing is changed. */
+	private List<String> packsBefore, optionsBefore, oldPacksBefore;
+
+	@Override
+	public List<String> packs() {
+		List<String> out = new ArrayList<>();
+		for (String id : mc.getResourcePackRepository().getSelectedIds()) if (id.startsWith("file/")) out.add(id.substring(5));
+		return out;
+	}
+
+	@Override
+	public void packs(List<String> files) {
+		if (files == null && packsBefore == null) return;
+		PackRepository all = mc.getResourcePackRepository();
+		List<String> was = new ArrayList<>(all.getSelectedIds()), want;
+		if (files == null) {
+			want = packsBefore;
+			packsBefore = null;
+			// Minecraft turns every pack off, for good, when one of them can't be loaded
+			if (!mc.options.resourcePacks.equals(optionsBefore)) {
+				mc.options.resourcePacks = optionsBefore;
+				mc.options.incompatibleResourcePacks = oldPacksBefore;
+				mc.options.save();
+			}
+		} else {
+			if (packsBefore == null) {
+				packsBefore = was;
+				optionsBefore = new ArrayList<>(mc.options.resourcePacks);
+				oldPacksBefore = new ArrayList<>(mc.options.incompatibleResourcePacks);
+			}
+			want = new ArrayList<>();
+			for (String id : packsBefore) if (!id.startsWith("file/")) want.add(id);
+			for (String f : files) want.add("file/" + f);
+		}
+		all.reload(); // finds new files
+		all.setSelected(want);
+		if (!was.equals(new ArrayList<>(all.getSelectedIds()))) mc.reloadResourcePacks();
+	}
+
+	@Override
+	public boolean loading() {
+		return Platform.loading();
+	}
+
+	@Override
+	public void tickLoading() {
+		Platform.tickLoading();
 	}
 }

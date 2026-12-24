@@ -35,6 +35,9 @@ public abstract class Page {
 
 	public boolean onType(String text) { return false; }
 
+	/** Files were dropped on the window. Minecraft before 1.13 never hears of it. */
+	public void onDrop(java.util.List<java.nio.file.Path> files) {}
+
 	/** Escape was pressed, or the page closes itself. */
 	public abstract void onClose();
 }
