@@ -144,7 +144,7 @@ public class DevTest implements ClientModInitializer {
 			case "option": Game.I.option(a[1], Integer.parseInt(a[2])); break;
 			case "mod": { // mod <id> [setting value]: changes a setting, or resets the mod
 				Module m = Modules.find(a[1]); if (a.length == 2) m.reset();
-				else for (com.epicstudios.epiclauncher.client.Setting<?> s : m.settings) if (s.id.equals(a[2])) s.load(new com.google.gson.JsonPrimitive(a[3]));
+				else for (com.epicstudios.epiclauncher.client.Setting<?> s : m.settings) if (s.id.equals(a[2])) s.load(new com.google.gson.JsonPrimitive(String.join(" ", java.util.Arrays.copyOfRange(a, 3, a.length))));
 				break; }
 			case "boom": mc.world.loadedEntities.add(null); break; // a crash of the game itself, in its next tick
 			case "quit": mc.scheduleStop(); break;
