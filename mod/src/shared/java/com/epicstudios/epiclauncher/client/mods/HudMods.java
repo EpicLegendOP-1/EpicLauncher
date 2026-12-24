@@ -123,7 +123,7 @@ public final class HudMods {
 		private void key(Gfx g, int i, Key k, String label, int x, int y, int kw, int kh, float step) {
 			glow[i] = Math.max(0, Math.min(1, glow[i] + (Stats.held(BITS[i], k) ? step : -step)));
 			g.round(x, y, x + kw, y + kh, background.on() ? Theme.mix(Style.hudBackground(), pressed.get(), glow[i]) : Theme.alpha(pressed.get(), Math.round((pressed.get() >>> 24) * glow[i])));
-			g.text(label, x + (kw - g.textWidth(label)) / 2 + 1, y + (kh - 8) / 2 + 1, color(), shadow.on());
+			say(g, label, x + (kw - g.textWidth(label)) / 2 + 1, y + (kh - 8) / 2 + 1);
 		}
 
 		private static String name(Key k) {
@@ -194,7 +194,7 @@ public final class HudMods {
 			if (sample) build();
 			if (width == 0) for (String s : lines) width = Math.max(width, g.textWidth(s));
 			box(g, width + 10, lines.size() * 10 + 5);
-			for (int i = 0; i < lines.size(); i++) g.text(lines.get(i), 5, 4 + i * 10, i == 0 ? color() : Theme.MUTED, shadow.on());
+			for (int i = 0; i < lines.size(); i++) line(g, lines.get(i), 5, 4 + i * 10, i == 0);
 		}
 	}
 
@@ -216,13 +216,13 @@ public final class HudMods {
 				int a = Math.max(20, 255 - Math.round(Math.abs(d) * 3));
 				if (i % 3 == 0) {
 					String n = NAMES[i / 3];
-					g.text(n, px - g.textWidth(n) / 2, 4, Theme.alpha(i % 6 == 0 ? color() : Theme.MUTED, a), shadow.on());
+					g.text(n, px - g.textWidth(n) / 2, 4, Theme.alpha(i % 6 == 0 ? text.at(px) : Theme.MUTED, a), shadow.on());
 				} else {
 					g.fill(px, 6, px + 1, 10, Theme.alpha(Theme.MUTED, a));
 				}
 			}
-			g.fill(mid, 13, mid + 1, 16, Style.accent());
-			if (degrees.on()) g.centeredText(Math.floorMod(Math.round(yaw), 360) + "\u00b0", mid, 16, Style.accent());
+			g.fill(mid, 13, mid + 1, 16, tint(Style.accent()));
+			if (degrees.on()) g.centeredText(Math.floorMod(Math.round(yaw), 360) + "\u00b0", mid, 16, tint(Style.accent()));
 		}
 	}
 
@@ -266,7 +266,7 @@ public final class HudMods {
 				if (text && max > 0) {
 					int left = max - Game.I.damage(s);
 					float f = left / (float) max;
-					g.text(format.is(0) ? Math.round(f * 100) + "%" : String.valueOf(left), x + 19, y + 5, health(f), shadow.on());
+					say(g, format.is(0) ? Math.round(f * 100) + "%" : String.valueOf(left), x + 19, y + 5, health(f));
 				}
 			}
 		}
@@ -283,7 +283,7 @@ public final class HudMods {
 			if (list.isEmpty()) {
 				if (sample) {
 					box(g, 84, 22);
-					g.text("Potion effects", 6, 7, color(), shadow.on());
+					say(g, "Potion effects", 6, 7);
 				}
 				return;
 			}
@@ -296,10 +296,11 @@ public final class HudMods {
 				String t = e.infinite ? "\u221e" : time(e.ticks * 50L);
 				boolean ending = !e.infinite && e.ticks < 200;
 				if (names.on()) {
-					g.text(e.name, 24, y + 1, color(), shadow.on());
+					say(g, e.name, 24, y + 1);
 					g.text(t, 24, y + 11, ending ? Theme.RED : Theme.MUTED, shadow.on());
 				} else {
-					g.text(t, 24, y + 6, ending ? Theme.RED : color(), shadow.on());
+					if (ending) g.text(t, 24, y + 6, Theme.RED, shadow.on());
+					else say(g, t, 24, y + 6);
 				}
 				y += 22;
 			}
@@ -395,7 +396,7 @@ public final class HudMods {
 			box(g, 42, stacks.size() * 18 + 2);
 			for (int i = 0; i < stacks.size(); i++) {
 				g.item(stacks.get(i), 2, 2 + i * 18);
-				g.text(counts.get(i), 21, 7 + i * 18, color(), shadow.on());
+				say(g, counts.get(i), 21, 7 + i * 18);
 			}
 		}
 	}
@@ -415,7 +416,7 @@ public final class HudMods {
 			int tw = Math.max(g.textWidth(n), d == null ? 0 : g.textWidth(d));
 			box(g, tw + 28, 22);
 			g.item(s, 3, 3);
-			g.text(n, 23, d == null ? 7 : 2, color(), shadow.on());
+			say(g, n, 23, d == null ? 7 : 2);
 			if (d != null) g.text(d, 23, 12, Theme.MUTED, shadow.on());
 		}
 	}
@@ -462,7 +463,7 @@ public final class HudMods {
 			String n = last != null ? last.name : "Grass Block", src = last != null ? last.detail : "Minecraft";
 			box(g, Math.max(g.textWidth(n), g.textWidth(src)) + 30, 24);
 			g.item(last != null ? last.item : Game.I.item("grass_block"), 4, 4);
-			g.text(n, 24, 3, color(), shadow.on());
+			say(g, n, 24, 3);
 			g.text(src, 24, 13, Style.accent(), shadow.on());
 		}
 	}
@@ -475,7 +476,7 @@ public final class HudMods {
 		@Override protected void draw(Gfx g, boolean sample) {
 			float f = sample || !Game.I.inWorld() ? 0.6f : Game.I.attackStrength();
 			box(g, 44, 6);
-			g.fill(2, 2, 2 + Math.round(40 * f), 4, Style.accent());
+			g.fill(2, 2, 2 + Math.round(40 * f), 4, tint(Style.accent()));
 		}
 	}
 }

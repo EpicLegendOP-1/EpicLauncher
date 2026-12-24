@@ -31,6 +31,7 @@ public final class EpicClient {
 
 	/** 20 times a second, also in menus. */
 	public static void tick() {
+		Style.nextTick();
 		if (++saveTimer >= 20) {
 			saveTimer = 0;
 			AppMods.update();
@@ -84,6 +85,7 @@ public final class EpicClient {
 
 	public static void drawHud(Gfx g) {
 		if (!Game.I.inWorld()) return;
+		Style.frame();
 		if (Rewind.playing()) {
 			drawReplay(g, Playback.active());
 			return;

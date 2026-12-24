@@ -84,6 +84,6 @@ public final class RewindMod extends HudModule {
 		String t = "REC " + Recording.time(r != null && r.clipping() ? r.clipTicks() : 240);
 		box(g, g.textWidth(t) + 17, 13);
 		if (System.currentTimeMillis() / 600 % 2 == 0) g.fill(5, 4, 10, 9, Theme.RED);
-		g.text(t, 13, 3, color(), shadow.on());
+		say(g, t, 13, 3);
 	}
 }

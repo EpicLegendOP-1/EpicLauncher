@@ -149,7 +149,7 @@ public final class MoreHud {
 				float bad = ping ? v / 250 : (v - 10) / 30;
 				g.fill(x, 12 + h - bh, x + 1, 12 + h, HudMods.health(1 - Math.max(0, Math.min(1, bad))));
 			}
-			g.text(ping ? Math.round(sample ? 24 : pings[59]) + " ms" : f1(sum / 60) + " ms", 4, 3, color(), shadow.on());
+			say(g, ping ? Math.round(sample ? 24 : pings[59]) + " ms" : f1(sum / 60) + " ms", 4, 3);
 		}
 	}
 
@@ -166,7 +166,7 @@ public final class MoreHud {
 				for (int i = 0; i < 4; i++) width = Math.max(width, g.textWidth(lines[i] = g.fit(lines[i], 180)));
 			}
 			box(g, width + 10, 45);
-			for (int i = 0; i < 4; i++) g.text(lines[i], 5, 4 + i * 10, i == 0 ? color() : Theme.MUTED, shadow.on());
+			for (int i = 0; i < 4; i++) line(g, lines[i], 5, 4 + i * 10, i == 0);
 		}
 	}
 
@@ -191,8 +191,8 @@ public final class MoreHud {
 
 		@Override protected void draw(Gfx g, boolean sample) {
 			box(g, Math.max(90, g.textWidth(c) + 10), 35);
-			g.text(a, 5, 4, color(), shadow.on());
-			g.text(b, 5, 14, color(), shadow.on());
+			say(g, a, 5, 4);
+			say(g, b, 5, 14);
 			g.text(c, 5, 24, Theme.MUTED, shadow.on());
 		}
 	}
@@ -210,7 +210,7 @@ public final class MoreHud {
 			String n = t == null ? "Horse" : t.name;
 			String l = t == null ? "30 HP   11.2 b/s   jump 3.4" : Math.round(t.health) + " HP" + (t.speed > 0 ? "   " + f1(t.speed) + " b/s" : "") + (t.jump > 0 ? "   jump " + f1(t.jump) : "");
 			box(g, Math.max(g.textWidth(n), g.textWidth(l)) + 10, 25);
-			g.text(n, 5, 4, color(), shadow.on());
+			say(g, n, 5, 4);
 			g.text(l, 5, 14, Theme.MUTED, shadow.on());
 		}
 	}
@@ -230,7 +230,7 @@ public final class MoreHud {
 			boolean bar = hp >= 0 && max > 0;
 			String l = bar ? f1(hp) + " / " + Math.round(max) : "";
 			box(g, Math.max(90, g.textWidth(n) + g.textWidth(l) + 20), bar ? 20 : 15);
-			g.text(n, 5, 4, color(), shadow.on());
+			say(g, n, 5, 4);
 			if (!bar) return;
 			g.text(l, w - 5 - g.textWidth(l), 4, Theme.MUTED, shadow.on());
 			g.fill(5, 14, w - 5, 16, 0x50FFFFFF);
@@ -281,7 +281,7 @@ public final class MoreHud {
 			box(g, n * 20 + 2, 24);
 			for (int i = 0; i < n; i++) {
 				g.item(items.isEmpty() ? Game.I.item("ender_pearl") : items.get(i), 3 + i * 20, 2);
-				g.fill(3 + i * 20, 20, 3 + i * 20 + Math.round(16 * (items.isEmpty() ? 0.5f : left.get(i))), 22, Style.accent());
+				g.fill(3 + i * 20, 20, 3 + i * 20 + Math.round(16 * (items.isEmpty() ? 0.5f : left.get(i))), 22, tint(Style.accent()));
 			}
 		}
 	}
@@ -294,7 +294,7 @@ public final class MoreHud {
 		@Override protected void draw(Gfx g, boolean sample) {
 			float t = (sample && !Game.I.inWorld() ? 12 : Game.I.using()) / 20f, f = Math.min(1, (t * t + t * 2) / 3);
 			box(g, 44, 6);
-			g.fill(2, 2, 2 + Math.round(40 * f), 4, f >= 1 ? Theme.GREEN : Style.accent());
+			g.fill(2, 2, 2 + Math.round(40 * f), 4, f >= 1 ? Theme.GREEN : tint(Style.accent()));
 		}
 	}
 
@@ -345,7 +345,7 @@ public final class MoreHud {
 			box(g, width + 10, n * 10 + 5);
 			int y = 4;
 			for (Setting.Text t : lines) if (!t.get().isEmpty()) {
-				g.text(t.get(), 5, y, y == 4 ? color() : Theme.MUTED, shadow.on());
+				line(g, t.get(), 5, y, y == 4);
 				y += 10;
 			}
 		}

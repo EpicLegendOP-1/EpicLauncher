@@ -48,6 +48,8 @@ The key is in the source, so this stops copying the jar, not changing the code.
 - `src/shared` – everything that is the same in every version: the mods (`client/mods`, listed in `Modules`), the menu,
   the HUD editor, the light title page and most of Epic Rewind. It never touches Minecraft classes and must stay
   Java 8, because 1.8.9 uses it too. It draws through `Gfx` and asks the game through `Game` and `Key`.
+  Every `Setting.Color` can be RGB: `get()` then returns a color that moves with `Style.now()`, HUD text goes through
+  `HudModule.say` (one draw per letter in a wave), and colors that end up in a texture use `steady()` (20 changes a second).
   Settings are saved in `epic-client.json` next to `bridge.json`, so every instance shares them.
 - `src/client` (`platform/ModernGame`, mixins) and `legacy/src/c1_8` (`LegacyGame`, mixins) implement `Game` for their
   versions. `Game.supports` hides mods about things a version doesn't have.

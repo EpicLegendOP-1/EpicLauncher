@@ -97,18 +97,64 @@ public abstract class Setting<T> {
 		@Override public void load(JsonElement e) { set(e.getAsDouble()); }
 	}
 
-	/** ARGB colour. */
+	/** ARGB colour, or RGB: a colour that keeps changing and only takes its opacity from the chosen one. */
 	public static final class Color extends Setting<Integer> {
+		public static final int OFF = 0, FADE = 1, WAVE = 2;
+		/** So many HUD pixels fit between two spots of the same colour in a wave. */
+		private static final float WAVE_LENGTH = 150;
 		public final boolean alpha;
+		/** True when it can also run through the letters of a text; see at(). */
+		public final boolean waves;
+		public final Num speed = new Num("speed", "Speed", 1, 0.2, 4, 0.1, "x");
+		private int rgb = OFF;
 
 		public Color(String id, String name, int def, boolean alpha) {
-			super(id, name, def);
-			this.alpha = alpha;
+			this(id, name, def, alpha, false);
 		}
 
-		@Override public JsonElement save() { return new JsonPrimitive(String.format("%08X", value)); }
+		public Color(String id, String name, int def, boolean alpha, boolean waves) {
+			super(id, name, def);
+			this.alpha = alpha;
+			this.waves = waves;
+		}
 
-		@Override public void load(JsonElement e) { value = (int) Long.parseLong(e.getAsString(), 16); }
+		/** The colour to draw with right now. */
+		@Override public Integer get() { return rgb == OFF ? value : at(0, Style.now()); }
+
+		/** The colour the player picked, also while RGB is on. */
+		public int picked() { return value; }
+
+		/** Changes only 20 times a second, for colours that have to be painted into a texture first. */
+		public int steady() { return rgb == OFF ? value : at(0, Style.tick()); }
+
+		/** The colour this many HUD pixels along a wave. */
+		public int at(float px) { return rgb == OFF ? value : at(rgb == WAVE ? px : 0, Style.now()); }
+
+		private int at(float px, long ms) {
+			double h = ms / 6000.0 * speed.get() - px / WAVE_LENGTH;
+			return value & 0xFF000000 | Style.rgb((float) (h - Math.floor(h)), 0.75f, 1) & 0xFFFFFF;
+		}
+
+		public int rgb() { return rgb; }
+
+		public void rgb(int mode) { rgb = mode == WAVE && !waves ? FADE : mode; }
+
+		@Override public void reset() {
+			super.reset();
+			rgb = OFF;
+			speed.reset();
+		}
+
+		@Override public JsonElement save() {
+			return new JsonPrimitive(String.format(Locale.ROOT, "%08X", value) + (rgb == OFF ? "" : String.format(Locale.ROOT, rgb == WAVE ? " wave %.1f" : " fade %.1f", speed.get())));
+		}
+
+		@Override public void load(JsonElement e) {
+			String[] p = e.getAsString().split(" ");
+			value = (int) Long.parseLong(p[0], 16);
+			rgb(p.length < 2 ? OFF : p[1].equals("wave") ? WAVE : FADE);
+			if (p.length > 2) speed.set(Double.parseDouble(p[2]));
+		}
 	}
 
 	public static final class Choice extends Setting<Integer> {
