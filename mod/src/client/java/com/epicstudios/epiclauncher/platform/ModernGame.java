@@ -10,10 +10,13 @@ import com.epicstudios.epiclauncher.client.Page;
 import com.epicstudios.epiclauncher.client.mods.HudMods;
 import com.mojang.blaze3d.platform.InputConstants;
 import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Collections;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.UUID;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Camera;
 import net.minecraft.client.CameraType;
@@ -157,6 +160,12 @@ public final class ModernGame extends Game {
 
 	@Override public int players() {
 		return Seen.now != null ? Seen.or(Seen.PLAYERS, 0) : mc.getConnection() == null ? 0 : mc.getConnection().getOnlinePlayers().size();
+	}
+
+	@Override public UUID playerId() { return mc.player == null ? null : mc.player.getUUID(); }
+
+	@Override public Collection<UUID> playerIds() {
+		return mc.getConnection() == null ? Collections.emptySet() : mc.getConnection().getOnlinePlayerIds();
 	}
 
 	@Override public boolean singleplayer() {
@@ -496,5 +505,16 @@ public final class ModernGame extends Game {
 
 	@Override public void saveOptions() { mc.options.save(); }
 
-	@Override public boolean supports(String mod) { return true; }
+	@Override public boolean ground() {
+		int x = mc.player.blockPosition().getX() >> 4, z = mc.player.blockPosition().getZ() >> 4;
+		for (int i = 0; i < 25; i++) if (mc.level.getChunkSource().getChunk(x + i % 5 - 2, z + i / 5 - 2, net.minecraft.world.level.chunk.status.ChunkStatus.FULL, false) == null) return false;
+		return true;
+	}
+
+	@Override public void glint(com.epicstudios.epiclauncher.client.mods.EnchantGlint m) { Glint.update(m); }
+
+	/** Only the versions that have src/up26. */
+	private static final boolean UPSCALER = ModernGame.class.getResource("/epicclient.upscale.mixins.json") != null;
+
+	@Override public boolean supports(String mod) { return !mod.equals("upscaler") || UPSCALER; }
 }

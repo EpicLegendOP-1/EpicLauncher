@@ -13,17 +13,27 @@ import com.epicstudios.epiclauncher.client.Page;
 import com.epicstudios.epiclauncher.client.Style;
 import com.epicstudios.epiclauncher.client.rewind.Rewind;
 import com.epicstudios.epiclauncher.client.rewind.RewindListPage;
+import com.epicstudios.epiclauncher.client.rewind.RewindMod;
 
-/** Opened with Right Shift: the button in the middle leads to all mods. Drag HUD boxes around, pull a corner (or scroll) to resize them, right-click for their settings. */
+/** Opened with Right Shift: the button in the middle leads to all mods. Drag HUD boxes around, pull a corner (or scroll) to resize them, click them for Delete and Settings. */
 public class HudEditor extends Page {
 	private static final int SNAP = 4;
 	private final Object parent;
 	private HudModule drag, hovered;
 	private float grabX, grabY;
+	/** True for one frame after a click: with a finger, the mouse can still be where it was before. */
+	private boolean grabbed;
 	private int lineX = -1, lineY = -1;
 	/** The box whose corner is being pulled, and that corner: bit 0 = right, bit 1 = bottom. */
 	private HudModule sizing;
 	private int corner;
+	private HudModule clicked;
+	private long clickedAt;
+	private double clickX, clickY;
+	/** The box that was clicked last; it has the Settings and Delete buttons. */
+	private HudModule picked;
+	/** What Delete took away, for the line at the bottom. */
+	private String deleted;
 	/** The opposite corner, which stays where it is. */
 	private float fixedX, fixedY;
 
@@ -74,9 +84,10 @@ public class HudEditor extends Page {
 
 	@Override
 	public void paintForeground(Gfx g) {
-		if (drag != null) move();
-		if (sizing != null) resize();
-		boolean free = drag == null && sizing == null && buttonAt(mouseX, mouseY) == 0;
+		if (grabbed) grabbed = false;
+		else if (drag != null) move();
+		else if (sizing != null) resize();
+		boolean free = drag == null && sizing == null && toolAt(mouseX, mouseY) == 0 && buttonAt(mouseX, mouseY) == 0;
 		HudModule onCorner = sizing != null ? sizing : free ? cornerAt(mouseX, mouseY) : null;
 		hovered = drag != null ? drag : onCorner != null ? onCorner : free ? at(mouseX, mouseY) : null;
 		for (Module m : Modules.ALL) {
@@ -85,16 +96,20 @@ public class HudEditor extends Page {
 			h.render(g, true);
 			int x = Math.round(h.x(width)), y = Math.round(h.y(height));
 			int x1 = Math.round(x + h.w * h.scale.f()), y1 = Math.round(y + h.h * h.scale.f());
-			g.roundLine(x - 1, y - 1, x1 + 1, y1 + 1, h == hovered ? Style.accent() : 0x50FFFFFF);
-			for (int c = 0; c < 4; c++) handle(g, (c & 1) == 0 ? x : x1, (c & 2) == 0 ? y : y1, h == hovered, h == onCorner && c == corner);
+			boolean lit = h == hovered || h == picked;
+			g.roundLine(x - 1, y - 1, x1 + 1, y1 + 1, lit ? Style.accent() : 0x50FFFFFF);
+			for (int c = 0; c < 4; c++) handle(g, (c & 1) == 0 ? x : x1, (c & 2) == 0 ? y : y1, lit, h == onCorner && c == corner);
 		}
 		if (drag != null) {
 			if (lineX >= 0) g.fill(lineX, 0, lineX + 1, height, Style.accent2());
 			if (lineY >= 0) g.fill(0, lineY, width, lineY + 1, Style.accent2());
 		}
 		g.layer();
-		if (drag == null && sizing == null) menuButtons(g);
-		String help = hovered == null ? "Drag to move, pull a corner to resize, right-click for settings." : hovered.name + "  " + hovered.scale.label();
+		if (drag == null && sizing == null) {
+			menuButtons(g);
+			tools(g);
+		}
+		String help = hovered == null ? deleted != null ? deleted : "Drag to move, pull a corner to resize, click for options." : hovered.name + "  " + hovered.scale.label();
 		int tw = g.textWidth(help), cx = width / 2, cy = height / 2 + 34;
 		g.round(cx - tw / 2 - 7, cy, cx + tw / 2 + 7, cy + 15, 0xB00B0C10);
 		g.text(help, cx - tw / 2, cy + 4, hovered == null ? Theme.MUTED : Theme.TEXT, false);
@@ -117,6 +132,53 @@ public class HudEditor extends Page {
 		return Rewind.I != null && x < bx + BIG_W / 2 + 1 ? 2 : 3;
 	}
 
+	private static final int TOOL_H = 15, SETTINGS_W = 50, DELETE_W = 42, TOOLS_W = SETTINGS_W + 3 + DELETE_W;
+	private int toolX, toolY;
+
+	/** Finds a place next to the picked box: above, below, right or left of it, on the screen and clear of the buttons in the middle. */
+	private boolean placeTools() {
+		if (picked == null || !picked.boxed()) return false;
+		int x = Math.round(picked.x(width)), y = Math.round(picked.y(height));
+		int x1 = Math.round(x + picked.w * picked.scale.f()), y1 = Math.round(y + picked.h * picked.scale.f());
+		int cx = clamp((x + x1 - TOOLS_W) / 2, width - TOOLS_W - 2), cy = clamp((y + y1 - TOOL_H) / 2, height - TOOL_H - 2);
+		int[][] spots = {{cx, y - TOOL_H - 6}, {cx, y1 + 6}, {x1 + 6, cy}, {x - TOOLS_W - 6, cy}};
+		for (int[] s : spots) {
+			toolX = s[0];
+			toolY = s[1];
+			if (toolX < 2 || toolY < 2 || toolX + TOOLS_W > width - 2 || toolY + TOOL_H > height - 2) continue;
+			if (toolX < (width + BIG_W) / 2 + 2 && toolX + TOOLS_W > (width - BIG_W) / 2 - 2 && toolY < height / 2 + 30 && toolY + TOOL_H > height / 2 - 22) continue;
+			return true;
+		}
+		// the box fills the screen: put them inside it, at the top
+		toolX = cx;
+		toolY = clamp(y + 6, height - TOOL_H - 2);
+		return true;
+	}
+
+	private static int clamp(int v, int max) {
+		return Math.max(2, Math.min(max, v));
+	}
+
+	/** 1 settings, 2 delete, 0 nothing. */
+	private int toolAt(double x, double y) {
+		if (!placeTools() || x < toolX || y < toolY || x >= toolX + TOOLS_W || y >= toolY + TOOL_H) return 0;
+		return x < toolX + SETTINGS_W + 1 ? 1 : 2;
+	}
+
+	private void tools(Gfx g) {
+		if (!placeTools()) return;
+		int over = toolAt(mouseX, mouseY);
+		small(g, "Settings", toolX, toolY, SETTINGS_W, TOOL_H, over == 1 ? Style.accent() : 0x50FFFFFF, over == 1);
+		small(g, "Delete", toolX + SETTINGS_W + 3, toolY, DELETE_W, TOOL_H, over == 2 ? Theme.RED : 0x50FFFFFF, over == 2);
+	}
+
+	private void delete() {
+		picked.hide();
+		deleted = picked instanceof RewindMod ? "REC sign deleted, recording still works. Turn it on again in Epic Rewind's settings." : picked.name + " deleted. You can turn it on again in Epic Client.";
+		picked = clicked = null;
+		ClientConfig.changed();
+	}
+
 	private void menuButtons(Gfx g) {
 		int over = buttonAt(mouseX, mouseY), x = (width - BIG_W) / 2, y = height / 2 - 20;
 		g.round(x - 1, y - 1, x + BIG_W + 1, y + BIG_H + 1, over == 1 ? 0xFFFFFFFF : Style.accent());
@@ -131,9 +193,13 @@ public class HudEditor extends Page {
 	}
 
 	private static void small(Gfx g, String label, int x, int y, int w, boolean over) {
-		g.round(x, y, x + w, y + SMALL_H, over ? 0xF02C313A : 0xE0101218);
-		g.roundLine(x, y, x + w, y + SMALL_H, over ? Style.accent() : 0x50FFFFFF);
-		g.text(label, x + (w - g.textWidth(label)) / 2, y + 5, 0xFFFFFFFF, false);
+		small(g, label, x, y, w, SMALL_H, over ? Style.accent() : 0x50FFFFFF, over);
+	}
+
+	private static void small(Gfx g, String label, int x, int y, int w, int h, int line, boolean over) {
+		g.round(x, y, x + w, y + h, over ? 0xF02C313A : 0xE0101218);
+		g.roundLine(x, y, x + w, y + h, line);
+		g.text(label, x + (w - g.textWidth(label)) / 2, y + (h - 7) / 2, 0xFFFFFFFF, false);
 	}
 
 	private void move() {
@@ -178,6 +244,13 @@ public class HudEditor extends Page {
 
 	@Override
 	public boolean onClick(double x, double y, int button) {
+		int tool = toolAt(x, y);
+		if (tool != 0) {
+			if (Style.SOUNDS.on()) Game.I.sound("click");
+			if (tool == 1) Game.I.show(new EpicMenu(parent, picked));
+			else delete();
+			return true;
+		}
 		int b = buttonAt(x, y);
 		if (b != 0) {
 			if (Style.SOUNDS.on()) Game.I.sound("click");
@@ -186,7 +259,22 @@ public class HudEditor extends Page {
 			else onClose();
 			return true;
 		}
-		HudModule h = button == 0 ? cornerAt(x, y) : null;
+		HudModule h = cornerAt(x, y);
+		if (h == null) h = at(x, y);
+		long now = System.currentTimeMillis();
+		boolean twice = h != null && h == clicked && now - clickedAt < 400 && Math.abs(x - clickX) + Math.abs(y - clickY) < 5;
+		clicked = button == 0 ? h : null;
+		picked = h;
+		deleted = null;
+		clickedAt = now;
+		clickX = x;
+		clickY = y;
+		if (h != null && (button == 1 || button == 0 && twice)) {
+			drag = sizing = null;
+			Game.I.show(new EpicMenu(parent, h));
+			return true;
+		}
+		h = button == 0 ? cornerAt(x, y) : null;
 		if (h != null) {
 			float x0 = h.x(width), y0 = h.y(height), x1 = x0 + h.w * h.scale.f(), y1 = y0 + h.h * h.scale.f();
 			boolean right = (corner & 1) != 0, bottom = (corner & 2) != 0;
@@ -195,15 +283,13 @@ public class HudEditor extends Page {
 			grabX = (float) x - (right ? x1 : x0);
 			grabY = (float) y - (bottom ? y1 : y0);
 			sizing = h;
+			grabbed = true;
 			return true;
 		}
 		h = at(x, y);
 		if (h == null) return false;
-		if (button == 1) {
-			Game.I.show(new EpicMenu(parent, h));
-			return true;
-		}
 		drag = h;
+		grabbed = true;
 		grabX = (float) x - h.x(width);
 		grabY = (float) y - h.y(height);
 		return true;
@@ -228,6 +314,11 @@ public class HudEditor extends Page {
 
 	@Override
 	public boolean onKey(Key.Press p) {
+		if (p.code == Key.Press.DELETE && picked != null && picked.boxed()) {
+			drag = sizing = null;
+			delete();
+			return true;
+		}
 		if (!EpicClient.MENU_KEY.matches(p)) return false;
 		onClose();
 		return true;

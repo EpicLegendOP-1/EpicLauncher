@@ -11,6 +11,7 @@ import com.epicstudios.epiclauncher.client.Setting;
 import com.epicstudios.epiclauncher.client.Stats;
 import com.epicstudios.epiclauncher.client.Style;
 import com.epicstudios.epiclauncher.client.TextHud;
+import com.epicstudios.epiclauncher.client.rewind.Seen;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
@@ -34,12 +35,13 @@ public final class MoreHud {
 	public static void addAll(List<Module> out) {
 		// performance numbers
 		line(out, "frametime", "Frame Time", "How long one frame takes. Lower is smoother.", "timer-reset", "~ms", 0, 0, 160, 4, 10, "6.9", () -> {
+			if (Seen.unknown()) return "";
 			float sum = 0;
 			for (int i = 0; i < 20; i++) sum += Stats.frameMs(i);
 			return f1(sum / 20);
 		});
 		line(out, "lows", "1% Low FPS", "FPS in your slowest moments. Shows stutter that normal FPS hides.", "trending-down", "1% low", 0, 0, 160, 22, 20, "96",
-			() -> String.valueOf(Stats.onePercentLow()));
+			() -> Seen.unknown() ? "" : String.valueOf(Stats.onePercentLow()));
 		out.add(new Graph("fpsgraph", "FPS Graph", "Draws your frame times, so you can see every stutter.", "chart-line", 0, 0, 4, 218, false));
 		out.add(new Graph("pinggraph", "Ping Graph", "Your ping over the last minute.", "chart-spline", 0, 0, 4, 262, true));
 		out.add(new SystemInfo());
@@ -133,6 +135,7 @@ public final class MoreHud {
 		}
 
 		@Override protected void draw(Gfx g, boolean sample) {
+			if (!sample && Seen.unknown()) return;
 			int h = height.i();
 			box(g, 104, h + 14);
 			float top = ping ? 50 : 34, sum = 0;

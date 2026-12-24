@@ -37,6 +37,9 @@ public abstract class Playback {
 	protected Sample prev, cur;
 	private int seekTo = -1;
 	private float seekPartial;
+	/** So many ticks from the start the ground may be missing. */
+	private static final int GROUND = 400;
+
 	private long seekStart;
 	private int settle;
 	private float partial;
@@ -62,6 +65,35 @@ public abstract class Playback {
 		return active;
 	}
 
+	/**
+	 * Called when the game would crash. A replay that can't go on is closed and its editor says why; true means
+	 * that the game can go on.
+	 */
+	public static boolean survive(Throwable e) {
+		Playback p = active;
+		if (p == null || p.closing) return false;
+		Game.I.warn("Epic Rewind had to stop the replay of " + p.recording.dir, e);
+		Page editor = p.editor;
+		try {
+			Exporter.drop();
+			p.close();
+		} catch (RuntimeException again) {
+			Game.I.warn("Epic Rewind could not tidy up", again);
+		} finally {
+			active = null;
+			Seen.now = null;
+		}
+		if (editor instanceof EditorPage) ((EditorPage) editor).fail(reason(e));
+		Game.I.show(editor);
+		return true;
+	}
+
+	/** What to tell the player. */
+	static String reason(Throwable e) {
+		for (Throwable t = e; t != null; t = t.getCause()) if (t instanceof OutOfMemoryError) return "Not enough memory for this replay. Give Minecraft more memory in Epic Client.";
+		return "This recording can't be played. The reason is in the game's log.";
+	}
+
 	/** Must be called once, right after making it. */
 	void start(Page editor) throws IOException {
 		this.editor = editor;
@@ -72,6 +104,9 @@ public abstract class Playback {
 			close();
 			throw e;
 		} catch (RuntimeException e) {
+			close();
+			throw e;
+		} catch (Error e) {
 			close();
 			throw e;
 		}
@@ -186,7 +221,9 @@ public abstract class Playback {
 	}
 
 	private byte[] bytes() throws IOException {
-		byte[] b = new byte[in.readInt()];
+		int n = in.readInt();
+		if (n < 0 || n > 64 << 20) throw new IOException("The recording is damaged"); // packets are at most 8 MB
+		byte[] b = new byte[n];
 		in.readFully(b);
 		return b;
 	}
@@ -264,6 +301,29 @@ public abstract class Playback {
 		}
 	}
 
+	/**
+	 * A recording that begins with joining a world has no ground for the first moments, which looks like a replay
+	 * that doesn't load. A new edit starts where the ground is there. False while it is still looking.
+	 */
+	private boolean startAtGround() {
+		if (!ended && tick < Math.min(GROUND, recording.meta.ticks / 2)) {
+			if (!inWorld() || !Game.I.ground()) {
+				seekTo = tick + 1;
+				return false;
+			}
+		} else if (tick > 0) { // it never came, so nothing is left out
+			project.fresh = false;
+			seek(0);
+			return false;
+		}
+		project.fresh = false;
+		if (tick > 0) {
+			project.parts.get(0).start = tick;
+			if (editor instanceof EditorPage) ((EditorPage) editor).trimmed();
+		}
+		return true;
+	}
+
 	private boolean end() {
 		ended = true;
 		if (tick + 1 < recording.meta.ticks) {
@@ -292,6 +352,10 @@ public abstract class Playback {
 			long until = now + 60_000_000;
 			while (tick < seekTo && System.nanoTime() < until) if (!readTick()) break;
 			if (tick >= seekTo || ended) {
+				if (project.fresh && !startAtGround()) {
+					timer.epic$partial(0);
+					return 0;
+				}
 				partial = ended ? 0 : seekPartial;
 				seekTo = -1;
 				settle = 8;
@@ -459,6 +523,11 @@ public abstract class Playback {
 
 	public final boolean seeking() {
 		return seekTo >= 0;
+	}
+
+	/** True while the picture changes. */
+	public final boolean moving() {
+		return !paused && !ended && !seeking();
 	}
 
 	/** 0 to 1 while jumping. */

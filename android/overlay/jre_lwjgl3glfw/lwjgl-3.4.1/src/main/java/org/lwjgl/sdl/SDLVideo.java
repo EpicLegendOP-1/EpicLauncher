@@ -1752,6 +1752,13 @@ public class SDLVideo {
     /** {@code SDL_FunctionPointer SDL_GL_GetProcAddress(char const * proc)} */
     @NativeType("SDL_FunctionPointer")
     public static long SDL_GL_GetProcAddress(@NativeType("char const *") CharSequence proc) {
+        // Minecraft 26.3 only starts if SDL and LWJGL find the same functions, but SDL skips the renderer's own library.
+        // Newer versions let LWJGL ask SDL, then the provider isn't a library.
+        FunctionProvider provider = org.lwjgl.opengl.GL.getFunctionProvider();
+        if (provider instanceof SharedLibrary) {
+            long address = provider.getFunctionAddress(proc);
+            if (address != NULL) return address;
+        }
         MemoryStack stack = stackGet(); int stackPointer = stack.getPointer();
         try {
             stack.nASCII(proc, true);

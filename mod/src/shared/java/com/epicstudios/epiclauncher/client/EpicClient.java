@@ -34,8 +34,10 @@ public final class EpicClient {
 		if (++saveTimer >= 20) {
 			saveTimer = 0;
 			AppMods.update();
+			ServerFile.update();
 			ClientConfig.saveIfChanged();
 		}
+		if (Game.I.inWorld()) Game.I.glint(Modules.GLINT); // also when it is off, and in replays with their own mods
 		if (Rewind.playing()) {
 			// only what the HUD needs; nothing may chat, beep or press keys in a replay
 			if (Game.I.inWorld()) for (Module m : Modules.ALL) if (m instanceof HudModule && m.keys.isEmpty() && m.enabled()) m.tick();

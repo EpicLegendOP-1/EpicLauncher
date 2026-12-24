@@ -1,7 +1,10 @@
 package com.epicstudios.epiclauncher.client.mixin;
 
 import com.epicstudios.epiclauncher.client.rewind.Exporter;
+import com.epicstudios.epiclauncher.client.rewind.Playback;
 import com.epicstudios.epiclauncher.client.rewind.Replay;
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import org.spongepowered.asm.mixin.Mixin;
@@ -11,6 +14,16 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(Minecraft.class)
 public class MinecraftMixin {
+	/** A replay that fails is closed, the game goes on. */
+	@WrapOperation(method = "run", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/Minecraft;runTick(Z)V"))
+	private void epic$survive(Minecraft mc, boolean advance, Operation<Void> run) {
+		try {
+			run.call(mc, advance);
+		} catch (Throwable e) {
+			if (!Playback.survive(e)) throw e;
+		}
+	}
+
 	@Inject(method = "runTick", at = @At("HEAD"))
 	private void epic$export(boolean advance, CallbackInfo ci) {
 		Exporter e = Exporter.running();

@@ -4,7 +4,7 @@
 	"plugin": "com.epicstudios.epiclauncher.lock.LockPlugin",
 	"compatibilityLevel": "JAVA_21",
 	"client": [
-		"CameraMixin", "ChatAccessor", "GuiMixin", "ClientLevelMixin", "ConnectionMixin", "LocalPlayerMixin", "MinecraftMixin", "TimerMixin", "EntityCullMixin", "FramerateLimitMixin", "GameRendererMixin", "KeyMappingMixin",
+		"CameraMixin", "NameTagMixin", "ListNameMixin", "ChatAccessor", "GuiMixin", "ClientLevelMixin", "ConnectionMixin", "LocalPlayerMixin", "MinecraftMixin", "TimerMixin", "EntityCullMixin", "FramerateLimitMixin", "GameRendererMixin", "GlintSpeedMixin", "ShieldMixin", "KeyMappingMixin",
 		"LevelMixin", "LevelRendererMixin", "MouseHandlerMixin", "PacketListenerMixin", "ParticleEngineMixin",
 		"PlayerFovMixin", "ScreenEffectMixin", "TitleScreenMixin"
 	],

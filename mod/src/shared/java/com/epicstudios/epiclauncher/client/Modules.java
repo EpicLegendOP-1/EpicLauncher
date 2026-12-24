@@ -1,8 +1,12 @@
 package com.epicstudios.epiclauncher.client;
 
+import com.epicstudios.epiclauncher.client.mods.EnchantGlint;
+import com.epicstudios.epiclauncher.client.mods.EpicLogo;
+import com.epicstudios.epiclauncher.client.mods.FpsUpscaler;
 import com.epicstudios.epiclauncher.client.mods.HudMods;
 import com.epicstudios.epiclauncher.client.mods.MoreHud;
 import com.epicstudios.epiclauncher.client.mods.MoreMods;
+import com.epicstudios.epiclauncher.client.mods.MotionBlur;
 import com.epicstudios.epiclauncher.client.mods.UtilityMods;
 import com.epicstudios.epiclauncher.client.mods.VisualMods;
 import com.epicstudios.epiclauncher.client.rewind.RewindMod;
@@ -21,13 +25,9 @@ public final class Modules {
 		HudMods.addAll(LIST);
 	}
 
-	private static final int NEW_HUD = LIST.size();
-
 	static {
 		MoreHud.addAll(LIST);
 	}
-
-	private static final int NEW_HUD_END = LIST.size();
 
 	public static final VisualMods.Zoom ZOOM = add(new VisualMods.Zoom());
 	public static final VisualMods.Freelook FREELOOK = add(new VisualMods.Freelook());
@@ -35,6 +35,8 @@ public final class Modules {
 	public static final VisualMods.Crosshair CROSSHAIR = add(new VisualMods.Crosshair());
 	public static final VisualMods.LowFire LOW_FIRE = add(new VisualMods.LowFire());
 	public static final VisualMods.LowShield LOW_SHIELD = add(new VisualMods.LowShield());
+	public static final VisualMods.ShieldFix SHIELD_FIX = add(new VisualMods.ShieldFix());
+	public static final EnchantGlint GLINT = add(new EnchantGlint());
 	public static final VisualMods.HandView HAND_VIEW = add(new VisualMods.HandView());
 	public static final VisualMods.BlockOutline OUTLINE = add(new VisualMods.BlockOutline());
 	public static final VisualMods.Hitboxes HITBOXES = add(new VisualMods.Hitboxes());
@@ -43,17 +45,18 @@ public final class Modules {
 	public static final VisualMods.TimeChanger TIME = add(new VisualMods.TimeChanger());
 	public static final VisualMods.WeatherChanger WEATHER = add(new VisualMods.WeatherChanger());
 	public static final VisualMods.FovChanger FOV = add(new VisualMods.FovChanger());
+	public static final MotionBlur MOTION_BLUR = add(new MotionBlur());
 	public static final VisualMods.ScoreboardMod SCOREBOARD = add(new VisualMods.ScoreboardMod());
 	public static final VisualMods.BossBar BOSS_BAR = add(new VisualMods.BossBar());
 	public static final VisualMods.TabEditor TAB = add(new VisualMods.TabEditor());
+	public static final EpicLogo LOGO = add(new EpicLogo());
 	public static final VisualMods.CleanView CLEAN_VIEW = add(new VisualMods.CleanView());
 	public static final VisualMods.WaypointsMod WAYPOINTS = add(new VisualMods.WaypointsMod());
 	public static final UtilityMods.ToggleSprint SPRINT = add(new UtilityMods.ToggleSprint());
 	public static final UtilityMods.Chat CHAT = add(new UtilityMods.Chat());
 	public static final UtilityMods.FpsBoost BOOST = add(new UtilityMods.FpsBoost());
+	public static final FpsUpscaler UPSCALER = add(new FpsUpscaler());
 	public static final UtilityMods.DynamicFps DYNAMIC_FPS = add(new UtilityMods.DynamicFps());
-
-	private static final int NEW = LIST.size();
 
 	public static final MoreMods.Streamer STREAMER = add(new MoreMods.Streamer());
 	public static final MoreMods.DeathPoint DEATH_POINT = add(new MoreMods.DeathPoint());
@@ -88,8 +91,8 @@ public final class Modules {
 		LIST.add(new MoreMods.LagNotifier());
 		LIST.add(new MoreMods.DistanceKeys());
 		MoreMods.addOptions(LIST);
-		for (int i = NEW_HUD; i < NEW_HUD_END; i++) LIST.get(i).fresh = true;
-		for (int i = NEW; i < LIST.size(); i++) LIST.get(i).fresh = true;
+		MOTION_BLUR.fresh = SHIELD_FIX.fresh = GLINT.fresh = UPSCALER.fresh = true;
+		LOGO.fresh = true;
 		// some mods make no sense in some Minecraft versions, for example elytras in 1.8.9
 		for (int i = LIST.size() - 1; i >= 0; i--) if (!Game.I.supports(LIST.get(i).id)) LIST.remove(i);
 	}

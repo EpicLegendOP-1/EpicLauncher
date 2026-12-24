@@ -90,6 +90,12 @@ public class DevTest implements ClientModInitializer {
 			case "cheats" -> { // allows commands on the create world screen
 				if (Platform.screen() instanceof net.minecraft.client.gui.screens.worldselection.CreateWorldScreen c) { var f = c.getClass().getDeclaredField("uiState"); f.setAccessible(true); ((net.minecraft.client.gui.screens.worldselection.WorldCreationUiState) f.get(c)).setAllowCommands(true); }
 			}
+			case "normal" -> { // normal <seed>: the usual world type with this seed, on the create world screen
+				var c = Platform.screen(); var f = c.getClass().getDeclaredField("uiState"); f.setAccessible(true);
+				var ui = (net.minecraft.client.gui.screens.worldselection.WorldCreationUiState) f.get(c);
+				for (var t : ui.getNormalPresetList()) if (t.preset() != null && t.preset().is(net.minecraft.world.level.levelgen.presets.WorldPresets.NORMAL)) ui.setWorldType(t);
+				ui.setSeed(a[1]);
+			}
 			case "yes" -> { // answers yes on a confirm screen
 				if (Platform.screen() instanceof net.minecraft.client.gui.screens.ConfirmScreen c) for (var f : net.minecraft.client.gui.screens.ConfirmScreen.class.getDeclaredFields())
 					if (f.getType() == it.unimi.dsi.fastutil.booleans.BooleanConsumer.class) { f.setAccessible(true); ((it.unimi.dsi.fastutil.booleans.BooleanConsumer) f.get(c)).accept(true); return "ok"; }
@@ -123,6 +129,42 @@ public class DevTest implements ClientModInitializer {
 					else f.set(o, a[2]);
 					break;
 				}
+			}
+			case "mod" -> { // mod <id> [setting value]: changes a setting, or resets the mod
+				Module m = Modules.find(a[1]); if (a.length == 2) m.reset();
+				else for (com.epicstudios.epiclauncher.client.Setting<?> s : m.settings) if (s.id.equals(a[2])) s.load(new com.google.gson.JsonPrimitive(String.join(" ", java.util.Arrays.copyOfRange(a, 3, a.length)))); }
+			case "shield" -> { // another player: "is blocking" arrives before the shield, then the shield is damaged
+				var p = new net.minecraft.client.player.RemotePlayer(mc.level, new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(), "Other"));
+				p.setPos(mc.player.getX(), mc.player.getY(), mc.player.getZ() + 3);
+				var f = net.minecraft.world.entity.LivingEntity.class.getDeclaredField("DATA_LIVING_ENTITY_FLAGS");
+				f.setAccessible(true);
+				p.setItemInHand(net.minecraft.world.InteractionHand.OFF_HAND, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.STICK));
+				p.getEntityData().set((net.minecraft.network.syncher.EntityDataAccessor<Byte>) f.get(null), (byte) 3);
+				p.tick();
+				p.setItemInHand(net.minecraft.world.InteractionHand.OFF_HAND, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.SHIELD));
+				StringBuilder s = new StringBuilder();
+				for (int i = 0; i < 3; i++) { p.tick(); s.append(p.isUsingItem()).append(' ').append(p.getUseItem()).append(' ').append(p.getUseItemRemainingTicks()).append("; "); }
+				p.getEntityData().set((net.minecraft.network.syncher.EntityDataAccessor<Byte>) f.get(null), (byte) 0);
+				p.tick();
+				return s + "down: " + p.getUseItem() + " " + p.getUseItemRemainingTicks();
+			}
+			case "boom" -> { // a crash of the game itself, in its next tick
+				boolean[] once = {true};
+				net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.END_CLIENT_TICK.register(c -> { if (once[0]) { once[0] = false; throw new IllegalStateException("boom"); } });
+			}
+			case "shot" -> { // shot <file> [width height]: the finished picture, also at another size than the window's
+				if (a.length > 2) com.epicstudios.epiclauncher.platform.RewindPlatform.renderSize(Integer.parseInt(a[2]), Integer.parseInt(a[3]));
+				com.epicstudios.epiclauncher.platform.RewindPlatform.renderFrame(com.epicstudios.epiclauncher.platform.Api.timer(), null);
+				net.minecraft.client.Screenshot.takeScreenshot(com.epicstudios.epiclauncher.platform.RewindPlatform.target(), i -> { try (i) { i.writeToFile(Path.of(DIR, a[1])); } catch (java.io.IOException e) { e.printStackTrace(); } });
+			}
+			case "small" -> { // small <file>: the world as the FPS Upscaler drew it for the last picture, before enlarging
+				var f = Class.forName("com.epicstudios.epiclauncher.platform.Upscale").getDeclaredField("small"); f.setAccessible(true);
+				net.minecraft.client.Screenshot.takeScreenshot((com.mojang.blaze3d.pipeline.RenderTarget) f.get(null), i -> { try (i) { i.writeToFile(Path.of(DIR, a[1])); } catch (java.io.IOException e) { e.printStackTrace(); } });
+			}
+			case "time" -> { // time <frames>: milliseconds for each frame, waiting for the graphics card
+				long t = System.nanoTime();
+				for (int i = 0; i < Integer.parseInt(a[1]); i++) { com.epicstudios.epiclauncher.platform.RewindPlatform.renderFrame(com.epicstudios.epiclauncher.platform.Api.timer(), null); org.lwjgl.opengl.GL11.glFinish(); }
+				return (System.nanoTime() - t) / 1e6 / Integer.parseInt(a[1]) + " ms";
 			}
 			case "quit" -> mc.stop();
 			default -> { return "unknown"; }

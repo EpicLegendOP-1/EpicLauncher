@@ -1,6 +1,8 @@
 package com.epicstudios.epiclauncher.client;
 
+import java.util.Collection;
 import java.util.List;
+import java.util.UUID;
 
 /**
  * Everything the mods ask of Minecraft. One implementation per family of versions, so the mods
@@ -86,6 +88,12 @@ public abstract class Game {
 	public abstract int ping();
 
 	public abstract int players();
+
+	/** The player's ID on this server, or null. */
+	public abstract UUID playerId();
+
+	/** The IDs of everyone on this server that the game knows of. */
+	public abstract Collection<UUID> playerIds();
 
 	public abstract boolean singleplayer();
 
@@ -276,6 +284,12 @@ public abstract class Game {
 	public abstract void option(String name, int value);
 
 	public abstract void saveOptions();
+
+	/** True when the chunks around the player are there. */
+	public abstract boolean ground();
+
+	/** Recolors the enchantment glint when needed; versions that get the color while drawing have nothing to do. */
+	public void glint(com.epicstudios.epiclauncher.client.mods.EnchantGlint m) {}
 
 	/** False for mods this Minecraft version has no use for. */
 	public abstract boolean supports(String mod);

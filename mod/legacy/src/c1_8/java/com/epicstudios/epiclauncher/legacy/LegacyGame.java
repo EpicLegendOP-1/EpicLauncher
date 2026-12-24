@@ -13,10 +13,14 @@ import com.epicstudios.epiclauncher.legacy.mixin.InteractionAccessor;
 import com.epicstudios.epiclauncher.legacy.mixin.ClientTickAccessor;
 import java.nio.FloatBuffer;
 import java.util.ArrayList;
+import java.util.Collection;
+import java.util.HashSet;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockState;
@@ -148,6 +152,14 @@ public final class LegacyGame extends Game {
 	}
 
 	@Override public int players() { return Seen.now != null ? Seen.or(Seen.PLAYERS, 0) : mc().getNetworkHandler() == null ? 0 : mc().getNetworkHandler().getPlayerList().size(); }
+
+	@Override public UUID playerId() { return mc().player == null ? null : mc().player.getUuid(); }
+
+	@Override public Collection<UUID> playerIds() {
+		Set<UUID> ids = new HashSet<UUID>();
+		if (mc().getNetworkHandler() != null) for (PlayerListEntry p : mc().getNetworkHandler().getPlayerList()) ids.add(p.getProfile().getId());
+		return ids;
+	}
 
 	@Override public boolean singleplayer() { return Playback.active() != null ? Playback.active().recording.meta.server == null : mc().getServer() != null; }
 
@@ -499,6 +511,12 @@ public final class LegacyGame extends Game {
 	}
 
 	@Override public void saveOptions() { options().save(); }
+
+	@Override public boolean ground() {
+		int x = feet().getX() >> 4, z = feet().getZ() >> 4;
+		for (int i = 0; i < 25; i++) if (mc().world.getChunk(x + i % 5 - 2, z + i / 5 - 2).isEmpty()) return false;
+		return true;
+	}
 
 	@Override public boolean supports(String mod) { return !Old.MISSING.contains(mod) && (!mod.equals("rewind") || Rewind.I != null); }
 }

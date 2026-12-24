@@ -32,6 +32,7 @@ private enum class Section(val title: String, val icon: ImageVector) {
     Controls("Controls", Icons.Rounded.TouchApp),
     Java("Java", Icons.Rounded.Coffee),
     Updates("Updates", Icons.Rounded.SystemUpdate),
+    Privacy("Privacy", Icons.Rounded.Shield),
     GitHub("GitHub", Icons.Rounded.Code), // always the last one
 }
 
@@ -50,6 +51,7 @@ fun EpicSettingsScreen() {
                     Section.Controls -> Controls()
                     Section.Java -> Java()
                     Section.Updates -> Updates()
+                    Section.Privacy -> Privacy()
                     Section.GitHub -> GitHub()
                 }
             }
@@ -209,6 +211,12 @@ private fun Updates() {
         if (new != null) EpicButton("Update", icon = Icons.Rounded.SystemUpdate) { EpicWork.run(activity.scope, "Downloading Epic Client ${new.version}") { EpicUpdates.install(activity, new) } }
         else EpicButton("Check again", icon = Icons.Rounded.Refresh, quiet = true) { round++ }
     }
+}
+
+@Composable
+private fun Privacy() {
+    EpicRow("Anti-cheat activity sharing", "Helps to catch cheaters. It is always on.") { Text("Always on", color = epicMuted(), style = MaterialTheme.typography.labelLarge) }
+    EpicCard(Modifier.fillMaxWidth()) { Box(Modifier.padding(14.dp)) { EpicSharing.NoticeList() } }
 }
 
 internal fun openWeb(context: Context, url: String) {
