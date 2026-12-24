@@ -114,6 +114,7 @@ jobs:
             - **Packs in Epic Rewind**: drop shader packs and resource packs (.zip or folder) onto the editor. They turn on right away, show in your video, and don't change your normal game. For Minecraft 1.16.5 and newer; on 1.7.10, 1.8.9 and 1.12.2 you add resource packs with the Open folder button. Shader packs need Iris, which the editor can add for you (restart Minecraft after that)
             - **Full speed sooner**: the game reaches its best FPS faster after it starts (Minecraft 1.18 and newer, on PC)
             - **Less processor work** on 26.2, 26.3 and 26.4.1: the HUD is worked out 60 times a second instead of every frame. You can turn this off in FPS Boost
+            - **Faster Minecraft 1.8.9**: less processor work when you turn around, and in places with many players, mobs, texts and items. Works while FPS Boost is on
             - **Two new free performance mods** on Fabric: Better Block Entities (many chests, signs and beds) and BadOptimizations. The launcher adds them, and turns them off by itself when they don't fit your other mods
             - **FPS Upscaler** (26.2, 26.3 and 26.4.1): it checks itself while you play and uses the full resolution when upscaling isn't faster. Choose by resolution, quality, percentage or the FPS you want. New method Epic Flow uses earlier frames for a clearer picture at low resolutions
             - **Fixed**: videos exported on 26.1.2 were garbled when the video size was different from the window size

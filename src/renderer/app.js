@@ -1928,7 +1928,7 @@ function newsModal() {
     <ul><li><b>RGB colors.</b> Every color in the mods menu has an RGB button. HUD text can also change as a wave.</li>
       <li><b>Sound in Epic Rewind.</b> Exported videos have the sound of the game, also from your older recordings.</li>
       <li><b>Drop your packs.</b> Drop shader packs and resource packs onto the Epic Rewind editor (1.16.5 and newer).</li>
-      <li><b>Full speed sooner.</b> The game reaches its best FPS faster after it starts (1.18 and newer).</li>
+      <li><b>More speed.</b> The game reaches its best FPS sooner after it starts (1.18 and newer), and 1.8.9 needs less processor work.</li>
       <li><b>Smarter FPS Upscaler.</b> It uses the full resolution when upscaling isn't faster. For 26.2 and newer.</li></ul>
     <div class="muted small">For Minecraft 1.7.10, 1.8.9, 1.12.2, 1.16.5, 1.21.1, 1.21.11 and 26.1 to 26.4.</div>
     <div class="actions"><button class="btn" data-x>Later</button><button class="btn primary" data-go>${ic('rocket')} See the mods</button></div></div>`);
