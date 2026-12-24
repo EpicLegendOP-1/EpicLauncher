@@ -19,6 +19,8 @@ import com.google.gson.JsonObject;
 import com.mojang.blaze3d.platform.GlStateManager;
 import java.io.IOException;
 import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gl.Framebuffer;
 import net.minecraft.client.gui.screen.ChatScreen;
@@ -27,6 +29,7 @@ import net.minecraft.client.gui.screen.TitleScreen;
 import net.minecraft.client.gui.screen.ingame.CreativeInventoryScreen;
 import net.minecraft.client.gui.screen.ingame.HandledScreen;
 import net.minecraft.client.gui.screen.ingame.InventoryScreen;
+import net.minecraft.client.resource.ResourcePackLoader;
 import net.minecraft.util.Util;
 import org.lwjgl.input.Mouse;
 
@@ -151,4 +154,48 @@ public final class LegacyRewind extends Rewind {
 		JsonElement e = Link.send(path, body, type);
 		return e != null && e.isJsonObject() ? e.getAsJsonObject() : new JsonObject();
 	}
+
+	// ---- resource packs ----
+
+	/** The packs that were on before the first change; null while nothing is changed. */
+	private List<String> packsBefore, optionsBefore;
+
+	@Override
+	public List<String> packs() {
+		List<String> out = new ArrayList<String>();
+		for (ResourcePackLoader.Entry e : mc().getResourcePackLoader().getSelectedResourcePacks()) out.add(e.getName());
+		return out;
+	}
+
+	@Override
+	@SuppressWarnings("unchecked")
+	public void packs(List<String> files) {
+		if (files == null && packsBefore == null) return;
+		MinecraftClient mc = mc();
+		ResourcePackLoader all = mc.getResourcePackLoader();
+		List<String> was = packs(), want = files == null ? packsBefore : files;
+		if (files != null && packsBefore == null) {
+			packsBefore = was;
+			optionsBefore = new ArrayList<String>(mc.options.resourcePacks);
+		}
+		if (files == null) {
+			packsBefore = null;
+			// Minecraft turns every pack off, for good, when one of them can't be loaded
+			if (!mc.options.resourcePacks.equals(optionsBefore)) {
+				mc.options.resourcePacks.clear();
+				mc.options.resourcePacks.addAll(optionsBefore);
+				mc.options.save();
+			}
+		}
+		all.initResourcePacks(); // finds new files
+		List<ResourcePackLoader.Entry> on = new ArrayList<ResourcePackLoader.Entry>();
+		for (String f : want) for (ResourcePackLoader.Entry e : all.getAvailableResourcePacks()) if (e.getName().equals(f)) on.add(e);
+		all.setSelectedResourcePacks(on);
+		if (!was.equals(packs())) mc.reloadResources();
+	}
+
+	/** These versions stand still while they load. */
+	@Override public boolean loading() { return false; }
+
+	@Override public void tickLoading() {}
 }

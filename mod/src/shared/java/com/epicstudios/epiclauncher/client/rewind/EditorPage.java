@@ -48,6 +48,8 @@ public class EditorPage extends Canvas {
 	private Exporter export;
 	private String message;
 	private long messageUntil;
+	/** Minecraft's loading screen hid the message, so it is shown again. */
+	private boolean covered;
 	/** True while the tools are hidden, to watch the video in full. */
 	private boolean watching;
 	private long lastMove;
@@ -189,6 +191,17 @@ public class EditorPage extends Canvas {
 			else if (box == HELP) helpPanel(g);
 			else if (box == MODS) modsPanel(g);
 			else if (box == SHADERS) shaderPanel(g);
+		}
+		finishDrop();
+		if (adding) say("Adding your files...");
+		if (replay.notice != null) {
+			say(replay.notice);
+			replay.notice = null;
+		}
+		if (Rewind.I.loading()) covered = true;
+		else if (covered) {
+			covered = false;
+			if (System.currentTimeMillis() < messageUntil + 60000) messageUntil = System.currentTimeMillis() + 3500;
 		}
 		if (message != null && System.currentTimeMillis() < messageUntil) {
 			int w = g.textWidth(message) + 14, x = (cw - w) / 2;
@@ -338,7 +351,7 @@ public class EditorPage extends Canvas {
 		btn(g, "Mods", r - 162, 6, 35, 15, box == MODS, b -> open(MODS));
 		if (over(r - 162, 6, r - 127, 21)) tooltip = "Choose which Epic Client mods the video shows, like FPS or armor.";
 		btn(g, "Shaders", r - 218, 6, 53, 15, box == SHADERS, b -> open(SHADERS));
-		if (over(r - 218, 6, r - 165, 21)) tooltip = "Change how the video looks. Your game stays as fast as it is, they are only on in here.";
+		if (over(r - 218, 6, r - 165, 21)) tooltip = "Looks, shader packs and resource packs. They are only on in here, so your game stays as fast as it is.";
 		g.layer();
 		g.fill(0, y, cw + 1, ch + 1, Theme.alpha(Style.bg(), 0xF4));
 		g.fill(0, y, cw + 1, y + 1, Style.accent());
@@ -466,10 +479,7 @@ public class EditorPage extends Canvas {
 		}
 		box = was == which ? NONE : which;
 		if (box == MODS) listMods();
-		if (box == SHADERS) {
-			packs = ShaderPacks.list();
-			packsPage = 0;
-		}
+		if (box == SHADERS) tab(tab);
 	}
 
 	private void select(Project.Part p, Project.Key k, Project.Title t) {
@@ -639,43 +649,211 @@ public class EditorPage extends Canvas {
 		saved();
 	}
 
-	private List<String> packs = new ArrayList<String>();
-	private int packsPage;
-	private static final int PACK_ROWS = 4;
+	/** The tabs of the Shaders box. */
+	private static final String[] TABS = {"Looks", "Shader packs", "Resource packs"};
+	private static final int LOOKS = 0, SHADER_PACKS = 1, RESOURCE_PACKS = 2;
+	private static final int PACK_ROWS = 5, PACK_BOX = 270;
+	private int tab, packsPage;
+	/** The packs in the folder of the open tab, and the resource packs that are on without a choice for this video. */
+	private List<String> packs = new ArrayList<String>(), own = new ArrayList<String>();
+	private long listed;
+
+	/** Shader packs exist since 1.16.5. */
+	private static boolean modern() {
+		return !Game.I.version().matches("1\\.(7|8|12).*");
+	}
+
+	private void tab(int t) {
+		tab = t;
+		packsPage = 0;
+		listed = 0;
+	}
+
+	/** Looks again every second, so files the player puts into the folder show up. */
+	private void listPacks() {
+		if (System.currentTimeMillis() - listed < 1000) return;
+		listed = System.currentTimeMillis();
+		packs = tab == RESOURCE_PACKS ? PackFiles.list() : ShaderPacks.list();
+		own = Rewind.I.packs();
+		packsPage = Math.max(0, Math.min(packsPage, pages() - 1));
+	}
+
+	private int pages() {
+		return Math.max(1, (packs.size() + PACK_ROWS - 1) / PACK_ROWS);
+	}
 
 	private void shaderPanel(Gfx g) {
-		int rows = Project.SHADERS.length / 2 + 1, w = 218, col = (w - 22) / 2;
-		// Iris exists since 1.16.5
-		boolean hint = !ShaderPacks.available(), can = !Game.I.version().matches("1\\.(7|8|12).*");
-		int y = box(g, w, 28 + rows * 18 + (!can ? 0 : hint ? 38 : 20 + PACK_ROWS * 15 + (packs.size() > PACK_ROWS ? 18 : 0)), "Shaders"), x = cw - w + 2;
+		int w = PACK_BOX, y = box(g, w, 134, ""), x = cw - w + 2;
+		boolean modern = modern();
+		for (int i = 0, tx = x; i < TABS.length; i++) {
+			if (i == SHADER_PACKS && !modern) continue;
+			final int t = i, tw = g.textWidth(TABS[i]) + 14;
+			btn(g, TABS[i], tx, y + 5, tw, 15, tab == i, b -> tab(t));
+			tx += tw + 4;
+		}
+		if (tab == LOOKS) looks(g, x, y + 27, w - 16);
+		else if (tab == SHADER_PACKS && !ShaderPacks.available()) needsIris(g, x, y + 30, w - 16);
+		else packList(g, x, y + 25, w - 16);
+	}
+
+	private void looks(Gfx g, int x, int y, int w) {
+		int col = (w - 6) / 2;
 		for (int i = 0; i <= Project.SHADERS.length; i++) {
 			String name = i == 0 ? "None" : Project.SHADERS[i - 1];
-			final String id = i == 0 ? "" : name.toLowerCase(java.util.Locale.ROOT).replace(' ', '_');
-			btn(g, name, x + i % 2 * (col + 6), y + 22 + i / 2 * 18, col, 15, project().shader.equals(id), b -> shader(id));
+			final String id = i == 0 ? "" : name.toLowerCase(Locale.ROOT).replace(' ', '_');
+			btn(g, name, x + i % 2 * (col + 6), y + i / 2 * 18, col, 15, project().shader.equals(id), b -> shader(id));
 		}
-		if (!can) return;
-		int py = y + 28 + rows * 18;
-		if (hint) {
-			g.text("Want a full shader pack in the video?", x, py, Theme.TEXT, false);
-			g.text("Add the mod Iris to this version from", x, py + 11, Theme.MUTED, false);
-			g.text("Discover and pick your pack here.", x, py + 21, Theme.MUTED, false);
+	}
+
+	private void packList(Gfx g, int x, int y, int w) {
+		listPacks();
+		boolean shaders = tab == SHADER_PACKS;
+		if (packs.isEmpty()) {
+			g.roundLine(x, y + 2, x + w, y + 72, Theme.alpha(Style.accent(), 0x80));
+			g.centeredText(modern() ? "Drop your " + (shaders ? "shader" : "resource") + " packs here" : "Put your resource packs in the folder", x + w / 2, y + 26, Theme.TEXT);
+			g.centeredText(modern() ? "A .zip file or a folder, from your desktop or downloads" : "They show up here right away", x + w / 2, y + 39, Theme.MUTED);
+		} else {
+			for (int i = 0; i < PACK_ROWS && packsPage * PACK_ROWS + i < packs.size(); i++) {
+				final String file = packs.get(packsPage * PACK_ROWS + i);
+				int ry = y + i * 15;
+				boolean on = shaders ? project().shader.equals("pack:" + file) : packsOn().contains(file);
+				g.text(g.fit(file.replaceAll("\\.zip$", ""), w - 26), x, ry + 3, on ? 0xFFFFFFFF : Theme.MUTED, false);
+				toggle(g, x + w - 20, ry + 1, on ? 1 : 0);
+				hit(x, ry, x + w, ry + 14, b -> {
+					if (shaders) shader(on ? "" : "pack:" + file);
+					else resourcePack(file, !on);
+				});
+			}
+			if (modern()) g.text("Drop a .zip on the game to add it. " + (shaders ? "" : "The last one wins."), x, y + 77, Theme.MUTED, false);
+			else g.text("The pack you turn on last wins.", x, y + 77, Theme.MUTED, false);
+		}
+		int by = y + 90;
+		if (packs.size() > PACK_ROWS) {
+			small(g, "step-back", x, by, "Previous page", b -> packsPage = (packsPage + pages() - 1) % pages());
+			g.text(packsPage + 1 + " / " + pages(), x + 20, by + 4, Theme.MUTED, false);
+			small(g, "step-forward", x + 52, by, "Next page", b -> packsPage = (packsPage + 1) % pages());
+		}
+		if (!shaders) {
+			btn(g, "Same as my game", x + w - 176, by, 98, 15, project().packs == null, b -> {
+				project().packs = null;
+				saved();
+			});
+			if (over(x + w - 176, by, x + w - 78, by + 15)) tooltip = "Use the resource packs that are on in Minecraft.";
+		}
+		btn(g, "Open folder", x + w - 74, by, 74, 15, false, b -> openPacks());
+	}
+
+	private void openPacks() {
+		java.nio.file.Path f = tab == SHADER_PACKS ? PackFiles.shaderFolder() : PackFiles.packFolder();
+		try {
+			java.nio.file.Files.createDirectories(f);
+			Rewind.I.openFolder(f);
+		} catch (IOException e) {
+			say("The folder could not be opened.");
+		}
+	}
+
+	private List<String> packsOn() {
+		return project().packs == null ? own : project().packs;
+	}
+
+	private void resourcePack(String file, boolean on) {
+		List<String> l = new ArrayList<String>(packsOn());
+		l.remove(file);
+		if (on) l.add(file);
+		project().packs = l;
+		saved();
+	}
+
+	// ---- Iris ----
+
+	private static final int IDLE = 0, WORKING = 1, READY = 2;
+	/** Kept while the game runs: a new mod is only there after a restart. */
+	private static volatile int irisState;
+	private static volatile String irisProblem;
+
+	private void needsIris(Gfx g, int x, int y, int w) {
+		boolean picked = project().shader.startsWith("pack:");
+		if (irisState == READY) {
+			g.text("Iris is added.", x, y, 0xFFFFFFFF, false);
+			g.text("Restart Minecraft and open this recording again.", x, y + 12, Theme.MUTED, false);
+			if (picked) g.text("Your shader pack is on then.", x, y + 23, Theme.MUTED, false);
 			return;
 		}
-		g.text(packs.isEmpty() ? "Your shaderpacks folder is empty" : "Your shader packs", x, py, Theme.MUTED, false);
-		for (int i = 0; i < PACK_ROWS && packsPage * PACK_ROWS + i < packs.size(); i++) {
-			String file = packs.get(packsPage * PACK_ROWS + i);
-			final String id = "pack:" + file;
-			int ry = py + 12 + i * 15;
-			boolean on = project().shader.equals(id);
-			g.text(g.fit(file.replaceAll("\\.zip$", ""), w - 40), x, ry + 3, on ? 0xFFFFFFFF : Theme.MUTED, false);
-			toggle(g, x + w - 36, ry + 1, on ? 1 : 0);
-			hit(x, ry, x + w - 16, ry + 14, b -> shader(on ? "" : id));
+		g.text(picked ? "Your shader pack is saved. It needs the mod Iris." : "Shader packs need the mod Iris.", x, y, 0xFFFFFFFF, false);
+		if (!Rewind.I.launcher()) {
+			g.text("Add it to this version from Discover.", x, y + 12, Theme.MUTED, false);
+			return;
 		}
-		if (packs.size() <= PACK_ROWS) return;
-		int by = py + 14 + PACK_ROWS * 15, pages = (packs.size() + PACK_ROWS - 1) / PACK_ROWS;
-		small(g, "step-back", x, by, "Previous page", b -> packsPage = (packsPage + pages - 1) % pages);
-		g.text(packsPage + 1 + " / " + pages, x + 20, by + 4, Theme.MUTED, false);
-		small(g, "step-forward", x + 52, by, "Next page", b -> packsPage = (packsPage + 1) % pages);
+		g.text("Epic Client can add it to this version for you.", x, y + 12, Theme.MUTED, false);
+		btn(g, irisState == WORKING ? "Adding Iris..." : "Add Iris", x, y + 28, 90, 16, true, b -> addIris());
+		if (irisProblem != null) g.text(g.fit(irisProblem, w), x, y + 52, Theme.RED, false);
+	}
+
+	private static void addIris() {
+		if (irisState != IDLE) return;
+		irisState = WORKING;
+		irisProblem = null;
+		final com.google.gson.JsonObject o = new com.google.gson.JsonObject();
+		o.addProperty("dir", Rewind.I.gameDir().toAbsolutePath().normalize().toString());
+		background(() -> {
+			try {
+				Rewind.I.send("/iris", o.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8), "application/json");
+				irisState = READY;
+			} catch (IOException e) {
+				irisProblem = e.getMessage();
+				irisState = IDLE;
+			}
+		});
+	}
+
+	private static void background(Runnable run) {
+		Thread t = new Thread(run, "Epic Rewind packs");
+		t.setDaemon(true);
+		t.start();
+	}
+
+	// ---- packs dropped on the window ----
+
+	private boolean adding;
+	private volatile PackFiles.Added added;
+
+	@Override
+	public void onDrop(final List<java.nio.file.Path> files) {
+		if (replay == null || export != null || files.isEmpty()) return;
+		if (adding) {
+			say("Still adding the last files. Try again in a moment.");
+			return;
+		}
+		if (watching) watch(false);
+		adding = true;
+		final boolean modern = modern();
+		background(() -> added = PackFiles.add(files, modern));
+	}
+
+	/** Turns on what was dropped, once it is in Minecraft's folder. */
+	private void finishDrop() {
+		PackFiles.Added a = added;
+		if (a == null) return;
+		added = null;
+		adding = false;
+		int n = a.shaders.size() + a.packs.size();
+		if (n > 0) {
+			select(null, null, null);
+			box = SHADERS;
+			tab(a.shaders.isEmpty() ? RESOURCE_PACKS : SHADER_PACKS);
+			listPacks();
+			if (!a.shaders.isEmpty()) project().shader = "pack:" + a.shaders.get(a.shaders.size() - 1);
+			if (!a.packs.isEmpty()) {
+				List<String> l = new ArrayList<String>(packsOn());
+				l.removeAll(a.packs);
+				l.addAll(a.packs);
+				project().packs = l;
+			}
+			saved();
+		}
+		if (a.problem != null) say(a.problem);
+		else if (a.shaders.isEmpty() || ShaderPacks.available()) say(n == 1 ? (a.shaders.isEmpty() ? a.packs : a.shaders).get(0).replaceAll("\\.zip$", "") + " is on." : n + " packs added.");
 	}
 
 	private void shader(String id) {
@@ -920,6 +1098,10 @@ public class EditorPage extends Canvas {
 			say("The replay is still loading. Try again in a moment.");
 			return;
 		}
+		if (Rewind.I.loading()) {
+			say("The resource packs are still loading. Try again in a moment.");
+			return;
+		}
 		select(null, null, null);
 		saved();
 		if (!project().keys.isEmpty()) replay.director = true;
@@ -1119,6 +1301,10 @@ public class EditorPage extends Canvas {
 		if (box == MODS && canvasX(sx) > cw - 272 && canvasY(sy) < ch - PANEL) {
 			int pages = (mods.size() + MOD_ROWS * 2 - 1) / (MOD_ROWS * 2);
 			modsPage = Math.max(0, Math.min(pages - 1, modsPage + (amount > 0 ? -1 : 1)));
+			return true;
+		}
+		if (box == SHADERS && tab != LOOKS && canvasX(sx) > cw - PACK_BOX - 6 && canvasY(sy) < ch - PANEL) {
+			packsPage = Math.max(0, Math.min(pages() - 1, packsPage + (amount > 0 ? -1 : 1)));
 			return true;
 		}
 		if (!watching && canvasY(sy) >= ch - PANEL) {

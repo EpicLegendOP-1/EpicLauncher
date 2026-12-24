@@ -148,6 +148,7 @@ public class DevTest implements ClientModInitializer {
 				p.tick();
 				return s + "down: " + p.getUseItem() + " " + p.getUseItemRemainingTicks();
 			}
+			case "packs" -> { return com.epicstudios.epiclauncher.client.rewind.Rewind.I.packs() + " loading=" + com.epicstudios.epiclauncher.client.rewind.Rewind.I.loading() + " shaders=" + com.epicstudios.epiclauncher.client.rewind.ShaderPacks.inUse(); }
 			case "boom" -> { // a crash of the game itself, in its next tick
 				boolean[] once = {true};
 				net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.END_CLIENT_TICK.register(c -> { if (once[0]) { once[0] = false; throw new IllegalStateException("boom"); } });

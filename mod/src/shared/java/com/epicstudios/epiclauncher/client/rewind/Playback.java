@@ -9,7 +9,9 @@ import java.io.BufferedInputStream;
 import java.io.DataInputStream;
 import java.io.IOException;
 import java.nio.file.Files;
+import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 import java.util.zip.GZIPInputStream;
 
@@ -173,6 +175,26 @@ public abstract class Playback {
 		if (want.equals(pack)) return;
 		pack = want;
 		ShaderPacks.use(want);
+		if (!want.isEmpty() && !ShaderPacks.loaded()) notice = "Iris could not load this shader pack.";
+	}
+
+	/** Something the editor should tell the player, or null. */
+	String notice;
+	private List<String> packs;
+	private boolean packsLoading;
+
+	/** The resource packs of the edit. Minecraft shows its loading screen for a few seconds after a change. */
+	private void resourcePacks() {
+		List<String> want = project.packs;
+		if (want == null ? packs != null : !want.equals(packs)) {
+			packs = want == null ? null : new ArrayList<String>(want);
+			Rewind.I.packs(packs);
+			packsLoading = packs != null;
+		} else if (packsLoading && !Rewind.I.loading()) {
+			packsLoading = false;
+			List<String> on = Rewind.I.packs();
+			for (String p : packs) if (!on.contains(p)) notice = "Minecraft could not load " + p + ".";
+		}
 	}
 
 	/** Puts back what the replay changed. */
@@ -209,6 +231,7 @@ public abstract class Playback {
 		look("");
 		ShaderPacks.restore();
 		disconnect();
+		if (packs != null) Rewind.I.packs(null);
 		restore();
 		active = null;
 		Seen.now = null;
@@ -347,7 +370,10 @@ public abstract class Playback {
 		float dt = Math.min(0.25f, (now - lastFrame) / 1e9f);
 		lastFrame = now;
 		if (Game.I.screen() != editor) Game.I.show(editor);
-		if (inWorld()) shaderPack();
+		if (inWorld()) {
+			shaderPack();
+			resourcePacks();
+		}
 		if (seeking()) {
 			long until = now + 60_000_000;
 			while (tick < seekTo && System.nanoTime() < until) if (!readTick()) break;
@@ -369,6 +395,10 @@ public abstract class Playback {
 			clearChat();
 			chaseTime = Double.NaN;
 			timer.epic$partial(partial);
+		}
+		if (Rewind.I.loading()) {
+			Rewind.I.tickLoading();
+			return 0;
 		}
 		if (Exporter.running() != null || paused || ended) return 0; // the exporter moves the clock itself
 		Project.Part part = project.partAt(position());

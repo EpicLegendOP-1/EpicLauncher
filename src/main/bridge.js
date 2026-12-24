@@ -5,6 +5,7 @@
  * keeps working after an update restart. Accounts and their rules stay in auth.js
  * (local accounts can be added on their own, no Microsoft account needed).
  * The Epic Logo mod asks through here who else uses Epic Client (see logo.js).
+ * Its editor can ask for the mod Iris, which shader packs need.
  * Epic Rewind also sends the frames of a video export through here (see video.js).
  */
 const http = require('http');
@@ -14,6 +15,9 @@ const { P, writeJson } = require('./paths');
 const auth = require('./auth');
 const logo = require('./logo');
 const video = require('./video');
+const instances = require('./instances');
+const modrinth = require('./modrinth');
+const iris = require('./iris');
 const videoFolder = require('./video-folder');
 
 const FILE = path.join(P.root, 'bridge.json');
@@ -25,6 +29,15 @@ function readBody(req) {
     req.on('end', () => { try { resolve(chunks.length ? JSON.parse(Buffer.concat(chunks).toString('utf8')) : {}); } catch { resolve({}); } });
     req.on('error', reject);
   });
+}
+
+/** Adds Iris to the instance the game was started from. It works after the next start. */
+async function addIris(dir) {
+  const same = (a, b) => path.relative(a, b) === '';
+  const i = instances.list().find((x) => same(x.dir, String(dir || '')));
+  if (!i) throw new Error('Epic Client does not know this version. Add Iris from Discover.');
+  if (!iris.find(path.join(i.dir, instances.FOLDERS.mod)).iris) await modrinth.install(i.id, { projectId: iris.IRIS });
+  return { added: true };
 }
 
 function readBytes(req, max) {
@@ -90,6 +103,9 @@ function start({ onChange = () => {} } = {}) {
     if (f) {
       req.resume();
       try { return reply(200, { data: { ...f(), problem: folderError } }); } catch (e) { return reply(200, { error: e.message || 'Something went wrong' }); }
+    }
+    if (req.method === 'POST' && req.url === '/iris') {
+      try { return reply(200, { data: await addIris((await readBody(req)).dir) }); } catch (e) { return reply(200, { error: e.message || 'Something went wrong' }); }
     }
     if (req.method === 'POST' && req.url === '/logo') {
       try { return reply(200, { data: await logo.ask(await readBody(req)) }); } catch (e) { return reply(200, { error: e.message || 'Something went wrong' }); }

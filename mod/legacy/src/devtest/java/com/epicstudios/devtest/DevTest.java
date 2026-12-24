@@ -146,6 +146,7 @@ public class DevTest implements ClientModInitializer {
 				Module m = Modules.find(a[1]); if (a.length == 2) m.reset();
 				else for (com.epicstudios.epiclauncher.client.Setting<?> s : m.settings) if (s.id.equals(a[2])) s.load(new com.google.gson.JsonPrimitive(a[3]));
 				break; }
+			case "packs": return com.epicstudios.epiclauncher.client.rewind.Rewind.I.packs().toString();
 			case "boom": mc.world.loadedEntities.add(null); break; // a crash of the game itself, in its next tick
 			case "quit": mc.scheduleStop(); break;
 			default: return "unknown";
