@@ -161,6 +161,11 @@ public class DevTest implements ClientModInitializer {
 				var f = Class.forName("com.epicstudios.epiclauncher.platform.Upscale").getDeclaredField("small"); f.setAccessible(true);
 				net.minecraft.client.Screenshot.takeScreenshot((com.mojang.blaze3d.pipeline.RenderTarget) f.get(null), i -> { try (i) { i.writeToFile(Path.of(DIR, a[1])); } catch (java.io.IOException e) { e.printStackTrace(); } });
 			}
+			case "faster" -> { // what the FPS Upscaler's last check found
+				Object o = Modules.UPSCALER;
+				for (String n : new String[] {"check", "faster"}) { var f = o.getClass().getDeclaredField(n); f.setAccessible(true); o = f.get(o); }
+				return String.valueOf(o);
+			}
 			case "time" -> { // time <frames>: milliseconds for each frame, waiting for the graphics card
 				long t = System.nanoTime();
 				for (int i = 0; i < Integer.parseInt(a[1]); i++) { com.epicstudios.epiclauncher.platform.RewindPlatform.renderFrame(com.epicstudios.epiclauncher.platform.Api.timer(), null); org.lwjgl.opengl.GL11.glFinish(); }

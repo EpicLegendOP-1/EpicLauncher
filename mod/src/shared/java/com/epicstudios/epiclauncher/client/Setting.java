@@ -114,9 +114,17 @@ public abstract class Setting<T> {
 	public static final class Choice extends Setting<Integer> {
 		public final List<String> options;
 
+		private java.util.function.UnaryOperator<String> shown = o -> o;
+
 		public Choice(String id, String name, int def, String... options) {
 			super(id, name, def);
 			this.options = java.util.Arrays.asList(options);
+		}
+
+		/** What the menu writes for an option. The config keeps the option itself. */
+		public Choice shownAs(java.util.function.UnaryOperator<String> text) {
+			shown = text;
+			return this;
 		}
 
 		public void cycle(int by) {
@@ -128,7 +136,7 @@ public abstract class Setting<T> {
 		}
 
 		public String label() {
-			return options.get(value);
+			return shown.apply(options.get(value));
 		}
 
 		@Override public JsonElement save() { return new JsonPrimitive(options.get(value)); }

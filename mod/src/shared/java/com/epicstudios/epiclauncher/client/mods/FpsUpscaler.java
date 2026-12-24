@@ -16,43 +16,103 @@ import com.epicstudios.epiclauncher.client.rewind.ShaderPacks;
 public final class FpsUpscaler extends Module {
 	/** The steps of the sharpness; the drawing code has a prepared shader for each. */
 	public static final int STEPS = 10;
-	public static final int LEAP = 0, FSR1 = 1, SIMPLE = 2;
+	public static final int LEAP = 0, FSR1 = 1, SIMPLE = 2, FLOW = 3;
 	/** The same steps AMD uses for FSR. */
 	private static final double[] SCALES = {0.77, 0.67, 0.59, 0.5, 0.33};
+	private static final int LEVEL = 0, RESOLUTION = 1, PERCENT = 2;
 
-	private final Setting.Choice method = choice("method", "Method", LEAP, "Epic Leap", "AMD FSR 1", "Simple");
-	private final Setting.Choice quality = choice("quality", "Quality", 1, "Ultra Quality", "Quality", "Balanced", "Performance", "Ultra Performance", "Custom");
+	private final Setting.Choice method = choice("method", "Method", LEAP, "Epic Leap", "AMD FSR 1", "Simple", "Epic Flow");
+	private final Setting.Choice by = choice("by", "Choose by", LEVEL, "Quality level", "Resolution", "Percentage", "FPS to aim for");
+	private final Setting.Choice quality = choice("quality", "Quality", 1, "Ultra Quality", "Quality", "Balanced", "Performance", "Ultra Performance");
+	private final Setting.Choice from = choice("from", "Upscale from", 4, "360p", "480p", "540p", "600p", "720p", "900p", "1080p", "1440p").shownAs(this::fromTo);
 	private final Setting.Num scale = num("scale", "World resolution", 67, 25, 100, 1, "%");
+	private final Setting.Num aim = num("aim", "FPS to aim for", 120, 30, 360, 10, " FPS");
 	private final Setting.Num sharpness = num("sharpness", "Sharpness", 50, 0, 100, 10, "%");
-	private final Setting.Bool textures = bool("textures", "Keep far blocks detailed", true);
+	private final Setting.Num steady = num("steady", "Steadiness (less makes moving things clearer)", 50, 0, 100, 10, "%");
+	private final Setting.Num detail = num("detail", "Detail of far blocks", 100, 0, 150, 10, "%");
+	private final Setting.Bool auto = bool("auto", "Only when it gives more FPS", true);
 	private final Setting.Bool shaders = bool("shaders", "Use with Iris shader packs", true);
 	private final Key compare = key("upscaler", "Hold to see the game without it", Game.NONE);
-	private boolean broken;
+	private final SpeedCheck check = new SpeedCheck();
+	private final FpsAim aiming = new FpsAim();
+	/** What the last check was about. */
+	private int checked;
+	/** The height of the window in pixels, once a world was drawn. */
+	private int window;
+	private boolean broken, pack;
 
 	public FpsUpscaler() {
 		super("upscaler", "FPS Upscaler", "Draws the world smaller and makes it big and sharp again. Helps when the graphics card is the slow part.", Category.PERFORMANCE, "maximize", false);
-		scale.when(() -> quality.is(SCALES.length));
+		quality.when(() -> by.is(LEVEL));
+		from.when(() -> by.is(RESOLUTION));
+		scale.when(() -> by.is(PERCENT));
+		aim.when(this::aims);
 		sharpness.when(() -> !method.is(SIMPLE));
+		steady.when(() -> method.is(FLOW));
 		shaders.when(ShaderPacks::available);
 	}
 
-	/** Replays and videos keep the full resolution. */
-	public boolean wanted() {
-		return !broken && enabled() && Playback.active() == null && Exporter.running() == null && Game.I.inWorld() && !compare.down()
-			&& (!ShaderPacks.inUse() || shaders.on() && ShaderPacks.plainColors());
+	private boolean aims() { return by.get() > PERCENT; }
+
+	/** "720p to 1080p", with the player's own window. */
+	private String fromTo(String option) {
+		if (window == 0) return option;
+		return lines(option) >= window ? "Full resolution" : option + " to " + window + "p";
 	}
 
-	private double scale() { return quality.is(SCALES.length) ? scale.get() / 100 : SCALES[quality.get()]; }
+	private static int lines(String option) { return Integer.parseInt(option.substring(0, option.length() - 1)); }
+
+	/** Replays and videos keep the full resolution. Asked once for each frame. */
+	public boolean wanted() {
+		if (broken || !enabled() || Playback.active() != null || Exporter.running() != null || !Game.I.inWorld() || compare.down()) return false;
+		pack = ShaderPacks.inUse();
+		return !pack || shaders.on() && ShaderPacks.plainColors();
+	}
+
+	/**
+	 * Asked once for each frame that could be drawn smaller: false while full resolution is as fast. Shader packs always
+	 * gain, and would have to start over with every change of the size.
+	 */
+	public boolean helps(int width, int height) {
+		window = height;
+		boolean usual = Game.I.screen() == null && Game.I.windowActive();
+		long time = System.nanoTime();
+		if (aims()) aiming.frame(time, aim.get(), usual && !check.checking(), check.faster());
+		if (scale() >= 1) return false;
+		if (!auto.on() || pack) {
+			checked = 0;
+			return true;
+		}
+		int now = ((width * 31 + height) * 31 + method()) * 31 + size(1000);
+		if (now != checked) {
+			checked = now;
+			check.reset();
+		}
+		return usual ? check.frame(time) : check.pause();
+	}
+
+	private double scale() {
+		switch (by.get()) {
+			case LEVEL: return SCALES[quality.get()];
+			case RESOLUTION: return window == 0 ? 1 : Math.min(1, (double) lines(from.options.get(from.get())) / window);
+			case PERCENT: return scale.get() / 100;
+			default: return aiming.scale();
+		}
+	}
 
 	/** The width or height the world is drawn at. */
 	public int size(int full) { return Math.max(1, (int) Math.round(full * scale())); }
 
-	public int method() { return method.get(); }
+	/** Shader packs move the picture themselves, which Epic Flow can't follow. */
+	public int method() { return method.is(FLOW) && pack ? LEAP : method.get(); }
 
 	public int sharp() { return (int) Math.round(sharpness.get() / 100 * STEPS); }
 
+	/** How many earlier frames Epic Flow mixes in. */
+	public float steady() { return (float) (4 * Math.pow(8, steady.get() / 100)); }
+
 	/** A smaller picture makes the game pick blurrier block textures; this picks the ones of the full size. */
-	public float textureBias() { return textures.on() ? (float) (Math.log(scale()) / Math.log(2)) : 0; }
+	public float textureBias() { return (float) (Math.log(scale()) / Math.log(2) * detail.get() / 100); }
 
 	/** A graphics card that can't do it loses the upscaler, not the game. */
 	public void safely(Runnable draw) {

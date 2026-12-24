@@ -61,7 +61,10 @@ The key is in the source, so this stops copying the jar, not changing the code.
 - `up26`, `up_a`/`up_b`, `up_sky` – the FPS Upscaler (26.2 and newer). `GameRenderer.mainRenderTarget` is swapped for a small picture
   while the level is drawn, then `Upscale` (one per `rw26_*`) enlarges it before the hand, Motion Blur and the HUD. `up_sky` is for
   26.2 and 26.3, whose sky keeps its own reference to the picture. A pipeline needs `withColorTargetState`, or Vulkan draws nothing.
-  `fsr1_*.fsh` are AMD's FSR 1 (MIT, `licenses/fsr1.txt`). FSR 2 and newer need motion vectors, which Minecraft doesn't make.
+  `fsr1_*.fsh` are AMD's FSR 1 (MIT, `licenses/fsr1.txt`). `Flow` and `upscale_flow.fsh` are our own method that adds up earlier
+  frames: a tiny shift of the projection per frame, and the depth picture to find where a pixel of the still world was. It follows
+  the camera, not things that move, so it isn't FSR 2. With an Iris pack Epic Leap takes its place. `SpeedCheck` leaves the
+  upscaler out for a moment now and then and keeps it off while it isn't faster; `FpsAim` picks the resolution for a wanted FPS.
   Extra mixin configs of a target go in `mixins=`. Don't start a second target while one runs: the build clears the first one's classes.
 - `src/devtest` – a driver for testing with `runClient`; it reads commands from `$EPIC_TEST_DIR/cmd` and is not in the jar. `legacy/src/devtest` does the same for 1.8.9 (LWJGL 2 needs `xrandr` on Linux).
 
