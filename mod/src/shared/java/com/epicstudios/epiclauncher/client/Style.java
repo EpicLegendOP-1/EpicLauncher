@@ -1,6 +1,7 @@
 package com.epicstudios.epiclauncher.client;
 
 import com.epicstudios.epiclauncher.Theme;
+import com.epicstudios.epiclauncher.client.rewind.Exporter;
 
 /** Client-wide look: accent colours and HUD background, chosen on the Appearance page. */
 public final class Style {
@@ -40,6 +41,25 @@ public final class Style {
 	public static final Setting<?>[] SETTINGS = {THEME, BASE, MENU_OPACITY, HUD_OPACITY, ANIMATIONS, SOUNDS, WATERMARK, LIGHT_TITLE};
 
 	private Style() {}
+
+	/** The clock of the RGB colors. It stands still while a frame is drawn, so everything in it matches. */
+	private static long now = System.currentTimeMillis(), tick = now;
+
+	/** Moves the RGB colors on. Called for every frame. */
+	public static void frame() {
+		Exporter e = Exporter.running();
+		now = e != null ? e.time() / 1_000_000 : System.currentTimeMillis();
+	}
+
+	/** The same for every tick, because without a HUD (F1) nothing calls frame(). */
+	static void nextTick() {
+		frame();
+		tick = now;
+	}
+
+	static long now() { return now; }
+
+	static long tick() { return tick; }
 
 	private static int hue(float offset) {
 		float h = (System.currentTimeMillis() % 6000L) / 6000f + offset;
