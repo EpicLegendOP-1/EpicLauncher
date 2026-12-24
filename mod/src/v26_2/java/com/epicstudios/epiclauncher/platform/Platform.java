@@ -39,6 +39,15 @@ public final class Platform {
 		ScreenEvents.afterExtract(screen).register((s, g, mx, my, d) -> foreground.accept(new GfxImpl(g)));
 	}
 
+	/** True while Minecraft's loading screen covers everything. */
+	public static boolean loading() {
+		return Minecraft.getInstance().gui.overlay() != null;
+	}
+
+	public static void tickLoading() {
+		if (loading()) Minecraft.getInstance().gui.overlay().tick();
+	}
+
 	public static Screen screen() {
 		return Minecraft.getInstance().gui.screen();
 	}

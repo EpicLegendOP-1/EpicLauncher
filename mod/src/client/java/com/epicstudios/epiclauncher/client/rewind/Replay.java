@@ -8,6 +8,7 @@ import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.gui.screens.PauseScreen;
 import net.minecraft.client.gui.screens.Screen;
 import com.epicstudios.epiclauncher.platform.Api;
+import com.epicstudios.epiclauncher.platform.GameSounds;
 import com.epicstudios.epiclauncher.platform.PageScreen;
 import com.epicstudios.epiclauncher.platform.RewindPlatform;
 import com.mojang.authlib.GameProfile;
@@ -157,6 +158,11 @@ public final class Replay extends Playback {
 	@Override
 	protected void event(int type, long pos, int data) {
 		mc.level.levelEvent(null, type, BlockPos.of(pos), data);
+	}
+
+	@Override
+	protected void sound(String event, String category, float volume, float pitch, double x, double y, double z) {
+		GameSounds.play(event, category, volume, pitch, x, y, z);
 	}
 
 	@Override

@@ -6,6 +6,7 @@ import com.epicstudios.epiclauncher.client.rewind.Playback;
 import com.epicstudios.epiclauncher.client.rewind.Replay;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+import com.epicstudios.epiclauncher.client.rewind.Session;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import org.spongepowered.asm.mixin.Mixin;
@@ -23,6 +24,17 @@ public class MinecraftMixin {
 		} catch (Throwable e) {
 			if (!Playback.survive(e)) throw e;
 		}
+	}
+
+	/** See Session.clicking. */
+	@Inject(method = "handleKeybinds", at = @At("HEAD"))
+	private void epic$clicks(CallbackInfo ci) {
+		Session.clicking(true);
+	}
+
+	@Inject(method = "handleKeybinds", at = @At("RETURN"))
+	private void epic$clicksDone(CallbackInfo ci) {
+		Session.clicking(false);
 	}
 
 	@Inject(method = "runTick", at = @At("HEAD"))

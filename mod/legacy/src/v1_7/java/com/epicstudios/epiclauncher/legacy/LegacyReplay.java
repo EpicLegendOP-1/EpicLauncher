@@ -117,6 +117,9 @@ public final class LegacyReplay extends Playback {
 	}
 
 	@Override
+	protected void sound(String event, String category, float volume, float pitch, double x, double y, double z) { LegacySounds.play(event, category, volume, pitch, x, y, z); }
+
+	@Override
 	protected void disconnect() {
 		if (mc.world != null) mc.connect(null);
 		eye = null;

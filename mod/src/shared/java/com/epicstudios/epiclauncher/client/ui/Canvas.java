@@ -97,6 +97,7 @@ public abstract class Canvas extends Page {
 
 	@Override
 	public void paintForeground(Gfx g) {
+		Style.frame();
 		long now = System.nanoTime();
 		dt = Math.min(0.1f, (now - lastFrame) / 1e9f);
 		lastFrame = now;

@@ -18,6 +18,8 @@ import com.google.gson.JsonObject;
 import com.mojang.blaze3d.platform.GlStateManager;
 import java.io.IOException;
 import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gl.Framebuffer;
 import net.minecraft.client.gui.screen.ChatScreen;
@@ -29,6 +31,8 @@ import net.minecraft.client.gui.screen.ingame.InventoryScreen;
 import net.minecraft.client.render.BufferBuilder;
 import net.minecraft.client.util.OperatingSystem;
 import net.minecraft.util.Util;
+import net.minecraft.client.class_1659;
+import net.minecraft.client.resource.ResourcePackLoader;
 import org.lwjgl.input.Mouse;
 
 /** Epic Rewind for Minecraft 1.7.10. */
@@ -151,6 +155,8 @@ public final class LegacyRewind extends Rewind {
 		video = null;
 	}
 
+	@Override public void quiet() { mc().getSoundManager().stopAll(); }
+
 	@Override public void preview(int[] argb, int width, int height) { Tex.preview(argb, width, height); }
 
 	// ---- the launcher ----
@@ -162,4 +168,48 @@ public final class LegacyRewind extends Rewind {
 		JsonElement e = Link.send(path, body, type);
 		return e != null && e.isJsonObject() ? e.getAsJsonObject() : new JsonObject();
 	}
+
+	// ---- resource packs ----
+
+	/** The packs that were on before the first change; null while nothing is changed. */
+	private List<String> packsBefore, optionsBefore;
+
+	@Override
+	public List<String> packs() {
+		List<String> out = new ArrayList<String>();
+		for (Object o : mc().getResourcePackLoader().getSelectedResourcePacks()) out.add(((class_1659) o).method_5914());
+		return out;
+	}
+
+	@Override
+	@SuppressWarnings("unchecked")
+	public void packs(List<String> files) {
+		if (files == null && packsBefore == null) return;
+		MinecraftClient mc = mc();
+		ResourcePackLoader all = mc.getResourcePackLoader();
+		List<String> was = packs(), want = files == null ? packsBefore : files;
+		if (files != null && packsBefore == null) {
+			packsBefore = was;
+			optionsBefore = new ArrayList<String>(mc.options.resourcePacks);
+		}
+		if (files == null) {
+			packsBefore = null;
+			// Minecraft turns every pack off, for good, when one of them can't be loaded
+			if (!mc.options.resourcePacks.equals(optionsBefore)) {
+				mc.options.resourcePacks.clear();
+				mc.options.resourcePacks.addAll(optionsBefore);
+				mc.options.save();
+			}
+		}
+		all.initResourcePacks(); // finds new files
+		List<Object> on = new ArrayList<Object>();
+		for (String f : want) for (Object o : all.getAvailableResourcePacks()) if (((class_1659) o).method_5914().equals(f)) on.add(o);
+		all.setSelectedResourcePacks(on);
+		if (!was.equals(packs())) mc.reloadResources();
+	}
+
+	/** These versions stand still while they load. */
+	@Override public boolean loading() { return false; }
+
+	@Override public void tickLoading() {}
 }

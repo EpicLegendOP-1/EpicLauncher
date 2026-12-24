@@ -189,6 +189,7 @@ public class DevTest implements ClientModInitializer {
 				p.tick();
 				return s + "down: " + p.getUseItem() + " " + p.getUseItemRemainingTicks();
 			}
+			case "packs" -> { return com.epicstudios.epiclauncher.client.rewind.Rewind.I.packs() + " loading=" + com.epicstudios.epiclauncher.client.rewind.Rewind.I.loading() + " shaders=" + com.epicstudios.epiclauncher.client.rewind.ShaderPacks.inUse(); }
 			case "boom" -> { // a crash of the game itself, in its next tick
 				boolean[] once = {true};
 				net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.END_CLIENT_TICK.register(c -> { if (once[0]) { once[0] = false; throw new IllegalStateException("boom"); } });
@@ -201,6 +202,11 @@ public class DevTest implements ClientModInitializer {
 			case "small" -> { // small <file>: the world as the FPS Upscaler drew it for the last picture, before enlarging
 				var f = Class.forName("com.epicstudios.epiclauncher.platform.Upscale").getDeclaredField("small"); f.setAccessible(true);
 				net.minecraft.client.Screenshot.takeScreenshot((com.mojang.blaze3d.pipeline.RenderTarget) f.get(null), i -> { try (i) { i.writeToFile(Path.of(DIR, a[1])); } catch (java.io.IOException e) { e.printStackTrace(); } });
+			}
+			case "faster" -> { // what the FPS Upscaler's last check found
+				Object o = Modules.UPSCALER;
+				for (String n : new String[] {"check", "faster"}) { var f = o.getClass().getDeclaredField(n); f.setAccessible(true); o = f.get(o); }
+				return String.valueOf(o);
 			}
 			case "time" -> { // time <frames>: milliseconds for each frame, waiting for the graphics card
 				long t = System.nanoTime();

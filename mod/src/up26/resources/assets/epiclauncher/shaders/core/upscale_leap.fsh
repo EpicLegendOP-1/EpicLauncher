@@ -25,21 +25,32 @@ vec2 near(vec2 x) {
 void main() {
     ivec2 last = textureSize(InSampler, 0) - 1;
     vec2 size = vec2(last + 1);
-    vec2 pos = texCoord * size - 0.5, base = floor(pos), t = pos - base, u = 1.0 - t;
-    vec2 before = A * t * u * u, after = A * u * t * t, second = near(u), both = near(t) + second;
-    vec2 mid = (base + 0.5 + second / both) / size, lo = (base - 0.5) / size, hi = (base + 2.5) / size;
-    vec3 sum = texture(InSampler, mid).rgb * (both.x * both.y)
-        + texture(InSampler, vec2(mid.x, lo.y)).rgb * (both.x * before.y)
-        + texture(InSampler, vec2(mid.x, hi.y)).rgb * (both.x * after.y)
-        + texture(InSampler, vec2(lo.x, mid.y)).rgb * (before.x * both.y)
-        + texture(InSampler, vec2(hi.x, mid.y)).rgb * (after.x * both.y);
-    sum /= both.x * both.y + both.x * (before.y + after.y) + both.y * (before.x + after.x);
+    vec2 pos = texCoord * size - 0.5, base = floor(pos), t = pos - base;
 
-    // never brighter or darker than the four pixels around, so edges get no glow
+    // the four pixels around
     ivec2 p = ivec2(base);
     vec3 a = texelFetch(InSampler, clamp(p, ivec2(0), last), 0).rgb;
     vec3 b = texelFetch(InSampler, clamp(p + ivec2(1, 0), ivec2(0), last), 0).rgb;
     vec3 c = texelFetch(InSampler, clamp(p + ivec2(0, 1), ivec2(0), last), 0).rgb;
     vec3 d = texelFetch(InSampler, clamp(p + 1, ivec2(0), last), 0).rgb;
-    fragColor = vec4(clamp(sum, min(min(a, b), min(c, d)), max(max(a, b), max(c, d))), 1.0);
+    vec3 dark = min(min(a, b), min(c, d)), bright = max(max(a, b), max(c, d));
+
+    // nothing to sharpen in the sky and on plain colors, so the other five reads can be saved there
+    if (all(lessThan(bright - dark, vec3(0.012)))) {
+        fragColor = vec4(mix(mix(a, b, t.x), mix(c, d, t.x), t.y), 1.0);
+        return;
+    }
+
+    vec2 u = 1.0 - t;
+    vec2 before = A * t * u * u, after = A * u * t * t, second = near(u), both = near(t) + second;
+    vec2 mid = (base + 0.5 + second / both) / size, lo = (base - 0.5) / size, hi = (base + 2.5) / size;
+    vec3 sum = textureLod(InSampler, mid, 0.0).rgb * (both.x * both.y)
+        + textureLod(InSampler, vec2(mid.x, lo.y), 0.0).rgb * (both.x * before.y)
+        + textureLod(InSampler, vec2(mid.x, hi.y), 0.0).rgb * (both.x * after.y)
+        + textureLod(InSampler, vec2(lo.x, mid.y), 0.0).rgb * (before.x * both.y)
+        + textureLod(InSampler, vec2(hi.x, mid.y), 0.0).rgb * (after.x * both.y);
+    sum /= both.x * both.y + both.x * (before.y + after.y) + both.y * (before.x + after.x);
+
+    // never brighter or darker than the pixels around, so edges get no glow
+    fragColor = vec4(clamp(sum, dark, bright), 1.0);
 }

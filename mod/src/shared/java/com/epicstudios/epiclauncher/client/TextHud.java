@@ -104,6 +104,6 @@ public abstract class TextHud extends HudModule {
 		}
 		if (shownWidth == 0) shownWidth = g.textWidth(shown);
 		box(g, shownWidth + 9, 15);
-		g.text(shown, 5, 4, color(), shadow.on());
+		say(g, shown, 5, 4);
 	}
 }

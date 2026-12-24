@@ -5,9 +5,13 @@ import com.epicstudios.epiclauncher.client.mixin.upscale.MainTargetAccessor;
 import com.epicstudios.epiclauncher.client.mods.FpsUpscaler;
 import com.mojang.blaze3d.GpuFormat;
 import com.mojang.blaze3d.PrimitiveTopology;
+import com.mojang.blaze3d.buffers.GpuBuffer;
+import com.mojang.blaze3d.pipeline.BindGroupLayout;
+import com.mojang.blaze3d.pipeline.ColorTargetState;
 import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.blaze3d.pipeline.TextureTarget;
+import com.mojang.blaze3d.shaders.UniformType;
 import com.mojang.blaze3d.systems.RenderPass;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.textures.FilterMode;
@@ -18,6 +22,8 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.BindGroupLayouts;
 import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.resources.Identifier;
+import org.joml.Matrix4f;
+import org.lwjgl.system.MemoryStack;
 
 /** Draws the world of the FPS Upscaler mod into a smaller picture and enlarges it before the hand and the HUD are drawn. */
 public final class Upscale {
@@ -30,17 +36,44 @@ public final class Upscale {
 	private static RenderTarget between;
 	/** How much sharper block textures are picked, as wanted now and while their sampler is created. */
 	private static float bias, creating;
+	/** Whether this frame is drawn smaller, and whether by the Epic Flow method. */
+	private static boolean wanted, flowing;
+	private static final Flow FLOW = new Flow();
+	/** The frames before this one added up, and room for the next sum. */
+	private static RenderTarget sum, next;
+	private static GpuBuffer flowData;
+	private static RenderPipeline flowPipeline;
 
 	private Upscale() {}
 
-	public static void begin() {
+	/** Before the level is drawn: decides about this frame. Epic Flow also needs its projection a little different. */
+	public static Matrix4f project(Matrix4f projection) {
 		FpsUpscaler m = Modules.UPSCALER;
+		GameRenderer game = Minecraft.getInstance().gameRenderer;
+		RenderTarget target = game.mainRenderTarget();
+		wanted = flowing = false;
 		// effects like the creeper view read the depth of the world later, at full resolution
 		if (!m.wanted() || Minecraft.getInstance().gameRenderer.currentPostEffect() != null) {
 			bias(0);
 			free();
-			return;
+			return projection;
 		}
+		wanted = m.helps(target.width, target.height);
+		if (!wanted) { // the small picture stays, for the next check
+			bias(0);
+			FLOW.forget();
+			return projection;
+		}
+		flowing = m.method() == FpsUpscaler.FLOW;
+		if (flowing) return FLOW.project(projection, game.gameRenderState().levelRenderState.cameraRenderState, m.size(target.width), m.size(target.height), target.height);
+		FLOW.forget();
+		return projection;
+	}
+
+	public static void begin() {
+		if (!wanted) return;
+		wanted = false;
+		FpsUpscaler m = Modules.UPSCALER;
 		m.safely(() -> {
 			GameRenderer game = Minecraft.getInstance().gameRenderer;
 			RenderTarget target = game.mainRenderTarget();
@@ -60,6 +93,12 @@ public final class Upscale {
 		((MainTargetAccessor) Minecraft.getInstance().gameRenderer).epic$target(target);
 		FpsUpscaler m = Modules.UPSCALER;
 		m.safely(() -> {
+			if (flowing) {
+				freeBetween();
+				flow(m, target);
+				return;
+			}
+			freeFlow();
 			if (m.method() != FpsUpscaler.FSR1) {
 				freeBetween();
 				if (m.method() == FpsUpscaler.LEAP) draw("upscale_leap", m.sharp(), small, target);
@@ -79,6 +118,32 @@ public final class Upscale {
 			pass.bindTexture("InSampler", from.getColorTextureView(), RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR));
 			pass.draw(3, 1, 0, 0);
 		}
+	}
+
+	private static void flow(FpsUpscaler m, RenderTarget target) {
+		if (sum == null || sum.width != target.width || sum.height != target.height) {
+			freeFlow();
+			sum = new TextureTarget("Epic Client earlier frames", target.width, target.height, false, GpuFormat.RGBA16_FLOAT);
+			next = new TextureTarget("Epic Client newer frames", target.width, target.height, false, GpuFormat.RGBA16_FLOAT);
+			FLOW.forget();
+		}
+		if (flowData == null) flowData = RenderSystem.getDevice().createBuffer(() -> "Epic Client flow", GpuBuffer.USAGE_UNIFORM | GpuBuffer.USAGE_COPY_DST, Flow.SIZE);
+		try (MemoryStack stack = MemoryStack.stackPush()) {
+			RenderSystem.getDevice().createCommandEncoder().writeToBuffer(flowData.slice(), FLOW.block(stack, m.steady(), RenderSystem.getDevice().getDeviceInfo().isZZeroToOne()));
+		}
+		try (RenderPass pass = RenderSystem.getDevice().createCommandEncoder().createRenderPass(() -> "Epic Client FPS Upscaler", next.getColorTextureView(), Optional.empty())) {
+			pass.setPipeline(flowPipeline());
+			pass.bindTexture("InSampler", small.getColorTextureView(), RenderSystem.getSamplerCache().getClampToEdge(FilterMode.NEAREST));
+			pass.bindTexture("InDepth", small.getDepthTextureView(), RenderSystem.getSamplerCache().getClampToEdge(FilterMode.NEAREST));
+			pass.bindTexture("History", sum.getColorTextureView(), RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR));
+			pass.setUniform("Flow", flowData);
+			pass.draw(3, 1, 0, 0);
+		}
+		RenderTarget old = sum;
+		sum = next;
+		next = old;
+		if (m.sharp() == 0) draw("upscale_simple", 0, sum, target);
+		else draw("fsr1_rcas", m.sharp(), sum, target);
 	}
 
 	public static int fullWidth(int w) {
@@ -110,11 +175,32 @@ public final class Upscale {
 		between = null;
 	}
 
+	private static void freeFlow() {
+		if (sum == null) return;
+		sum.destroyBuffers();
+		next.destroyBuffers();
+		sum = next = null;
+		FLOW.forget();
+	}
+
 	private static void free() {
 		freeBetween();
+		freeFlow();
 		if (small == null) return;
 		small.destroyBuffers();
 		small = null;
+	}
+
+	private static RenderPipeline flowPipeline() {
+		if (flowPipeline == null) flowPipeline = RenderPipeline.builder()
+			.withLocation(Identifier.fromNamespaceAndPath("epiclauncher", "pipeline/upscale_flow"))
+			.withVertexShader("core/screenquad")
+			.withFragmentShader(Identifier.fromNamespaceAndPath("epiclauncher", "core/upscale_flow"))
+			.withBindGroupLayout(BindGroupLayout.builder().withSampler("InSampler").withSampler("InDepth").withSampler("History").withUniform("Flow", UniformType.UNIFORM_BUFFER).build())
+			.withColorTargetState(new ColorTargetState(Optional.empty(), GpuFormat.RGBA16_FLOAT, 15))
+			.withPrimitiveTopology(PrimitiveTopology.TRIANGLES)
+			.build();
+		return flowPipeline;
 	}
 
 	private static RenderPipeline pipeline(String shader, int steps) {

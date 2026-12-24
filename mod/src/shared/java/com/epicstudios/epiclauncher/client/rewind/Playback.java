@@ -9,7 +9,9 @@ import java.io.BufferedInputStream;
 import java.io.DataInputStream;
 import java.io.IOException;
 import java.nio.file.Files;
+import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 import java.util.zip.GZIPInputStream;
 
@@ -19,7 +21,7 @@ import java.util.zip.GZIPInputStream;
  */
 public abstract class Playback {
 	/** Entry types in data.bin.gz. */
-	public static final int PACKET = 0, TICK = 1, ITEM = 2, EVENT = 3, NUMBERS = 4, MODS = 5, LOOKS = 6, SCREEN = 7, MOUSE = 8, TAPE = 9, MENU_ITEM = 10;
+	public static final int PACKET = 0, TICK = 1, ITEM = 2, EVENT = 3, NUMBERS = 4, MODS = 5, LOOKS = 6, SCREEN = 7, MOUSE = 8, TAPE = 9, MENU_ITEM = 10, SOUND = 11;
 
 	private static Playback active;
 
@@ -131,6 +133,9 @@ public abstract class Playback {
 
 	protected abstract void event(int type, long pos, int data);
 
+	/** Plays a sound of the game at a place in the world. */
+	protected abstract void sound(String event, String category, float volume, float pitch, double x, double y, double z);
+
 	/** Puts the newest sample into the world. */
 	protected abstract void applySample();
 
@@ -173,6 +178,33 @@ public abstract class Playback {
 		if (want.equals(pack)) return;
 		pack = want;
 		ShaderPacks.use(want);
+		if (!want.isEmpty() && !ShaderPacks.loaded()) notice = "Iris could not load this shader pack.";
+	}
+
+	/** Something the editor should tell the player, or null. */
+	String notice;
+	private List<String> packs;
+	private boolean packsLoading, newFiles;
+
+	/** A pack of the edit that was missing may be there now. */
+	void newFiles(boolean shaders) {
+		if (shaders) pack = null;
+		else newFiles = true;
+	}
+
+	/** The resource packs of the edit. Minecraft shows its loading screen for a few seconds after a change. */
+	private void resourcePacks() {
+		List<String> want = project.packs;
+		if (want == null ? packs != null : newFiles || !want.equals(packs)) {
+			newFiles = false;
+			packs = want == null ? null : new ArrayList<String>(want);
+			Rewind.I.packs(packs);
+			packsLoading = packs != null;
+		} else if (packsLoading && !Rewind.I.loading()) {
+			packsLoading = false;
+			List<String> on = Rewind.I.packs();
+			for (String p : packs) if (!on.contains(p)) notice = "Minecraft could not load " + p + ".";
+		}
 	}
 
 	/** Puts back what the replay changed. */
@@ -209,6 +241,7 @@ public abstract class Playback {
 		look("");
 		ShaderPacks.restore();
 		disconnect();
+		if (packs != null) Rewind.I.packs(null);
 		restore();
 		active = null;
 		Seen.now = null;
@@ -258,6 +291,11 @@ public abstract class Playback {
 					long pos = in.readLong();
 					int data = in.readInt();
 					if (!seeking() && inWorld()) event(event, pos, data);
+				} else if (type == SOUND) {
+					String event = in.readUTF(), category = in.readUTF();
+					float volume = in.readFloat(), pitch = in.readFloat();
+					double x = in.readDouble(), y = in.readDouble(), z = in.readDouble();
+					if (!seeking() && inWorld()) sound(event, category, volume, pitch, x, y, z);
 				} else if (type == NUMBERS) {
 					if (numbers == null) numbers = new float[Seen.COUNT];
 					for (int n = in.readUnsignedByte(); n > 0; n--) {
@@ -347,7 +385,10 @@ public abstract class Playback {
 		float dt = Math.min(0.25f, (now - lastFrame) / 1e9f);
 		lastFrame = now;
 		if (Game.I.screen() != editor) Game.I.show(editor);
-		if (inWorld()) shaderPack();
+		if (inWorld()) {
+			shaderPack();
+			resourcePacks();
+		}
 		if (seeking()) {
 			long until = now + 60_000_000;
 			while (tick < seekTo && System.nanoTime() < until) if (!readTick()) break;
@@ -369,6 +410,10 @@ public abstract class Playback {
 			clearChat();
 			chaseTime = Double.NaN;
 			timer.epic$partial(partial);
+		}
+		if (Rewind.I.loading()) {
+			Rewind.I.tickLoading();
+			return 0;
 		}
 		if (Exporter.running() != null || paused || ended) return 0; // the exporter moves the clock itself
 		Project.Part part = project.partAt(position());
@@ -611,6 +656,15 @@ public abstract class Playback {
 		double[] at = {eye[0] - d[0] * p.dist, eye[1] - d[1] * p.dist, eye[2] - d[2] * p.dist};
 		double room = room(eye, at, p.dist);
 		return new double[] {eye[0] - d[0] * p.dist * room, eye[1] - d[1] * p.dist * room, eye[2] - d[2] * p.dist * room, yaw, pitch};
+	}
+
+	/** Where sounds are heard: the camera's place and its direction. */
+	final double[] ear() {
+		double[] c = camera(partial);
+		if (c != null) return c;
+		double[] e = eye(partial);
+		// seen from the front, left and right change places
+		return new double[] {e[0], e[1], e[2], turn(partial, prev.yaw, cur.yaw) + (Seen.or(Seen.PERSPECTIVE, 0) == 2 ? 180 : 0)};
 	}
 
 	/** The direction something with these angles looks in. */
