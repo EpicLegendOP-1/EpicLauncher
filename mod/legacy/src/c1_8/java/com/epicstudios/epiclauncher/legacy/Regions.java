@@ -57,6 +57,8 @@ public final class Regions {
 		private final TreeMap<Integer, Integer> free = new TreeMap<Integer, Integer>();
 		private IntBuffer firsts = BufferUtils.createIntBuffer(64), counts = BufferUtils.createIntBuffer(64);
 		private int end = -1;
+		/** Drawn, and ready to be drawn the same way again. */
+		private boolean kept;
 
 		private Page(long key, int x, int y, int z, int size) {
 			this.key = key;
@@ -112,17 +114,24 @@ public final class Regions {
 		}
 
 		private void draw() {
-			firsts.flip();
-			counts.flip();
+			if (!kept) {
+				firsts.flip();
+				counts.flip();
+			}
 			GL11.glPushMatrix();
 			GL11.glTranslatef((float) (x - viewX), (float) (y - viewY), (float) (z - viewZ));
 			GL15.glBindBuffer(GL15.GL_ARRAY_BUFFER, id);
 			LegacyLayout.pointers();
 			GL14.glMultiDrawArrays(GL11.GL_QUADS, firsts, counts);
 			GL11.glPopMatrix();
+			kept = true;
+		}
+
+		private void clear() {
 			firsts.clear();
 			counts.clear();
 			end = -1;
+			kept = false;
 		}
 	}
 
@@ -138,6 +147,7 @@ public final class Regions {
 
 	/** Moves the faces of the section at these block coordinates to the graphics card. */
 	public static void upload(Owner o, int layer, int x, int y, int z, ByteBuffer data, int count) {
+		changed();
 		Slice old = o.epic$slice();
 		o.epic$slice(count == 0 ? null : put(layer, x, y, z, data, count));
 		if (old != null) free(old);
@@ -176,6 +186,7 @@ public final class Regions {
 	public static void free(Owner o) {
 		Slice s = o.epic$slice();
 		if (s == null) return;
+		changed();
 		o.epic$slice(null);
 		free(s);
 	}
@@ -203,7 +214,49 @@ public final class Regions {
 
 	/** Draws everything that was added. */
 	public static void flush() {
-		for (int i = 0; i < USED.size(); i++) USED.get(i).draw();
+		for (int i = 0; i < USED.size(); i++) {
+			USED.get(i).draw();
+			USED.get(i).clear();
+		}
 		USED.clear();
+	}
+
+	// ---- the same picture again ----
+
+	/** Goes up when faces change, so that what was kept isn't used any more. */
+	private static volatile int version;
+	private static final Object[] FROM = new Object[4];
+	private static final int[] MADE = new int[4];
+	@SuppressWarnings("unchecked")
+	private static final List<Page>[] KEPT = new List[4];
+	/** The next layer is drawn exactly like in the last frame. */
+	public static boolean again;
+
+	/** Called when a section gets other faces or loses them. */
+	public static void changed() { version++; }
+
+	/** Before a layer is drawn: `visible` is the list of sections, a new one after every search. */
+	public static void choose(int layer, Object visible, boolean may) {
+		again = may && FROM[layer] == visible && MADE[layer] == version;
+		if (again) return;
+		if (KEPT[layer] == null) KEPT[layer] = new ArrayList<Page>();
+		for (Page p : KEPT[layer]) p.clear();
+		KEPT[layer].clear();
+		FROM[layer] = may ? visible : null;
+		MADE[layer] = version;
+	}
+
+	/** Like flush, for a layer that may be drawn the same way in the next frame. */
+	public static void keep(int layer) {
+		if (FROM[layer] == null) {
+			flush();
+			return;
+		}
+		if (!again) {
+			KEPT[layer].addAll(USED);
+			USED.clear();
+		}
+		for (int i = 0; i < KEPT[layer].size(); i++) KEPT[layer].get(i).draw();
+		again = false;
 	}
 }

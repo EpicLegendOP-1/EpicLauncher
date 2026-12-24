@@ -31,6 +31,7 @@ public final class EpicClient {
 
 	/** 20 times a second, also in menus. */
 	public static void tick() {
+		Style.nextTick();
 		if (++saveTimer >= 20) {
 			saveTimer = 0;
 			AppMods.update();
@@ -82,17 +83,23 @@ public final class EpicClient {
 		Modules.CHAT_PING.chat(text);
 	}
 
+	/** Once per frame in a world, also in frames that repeat the HUD of an earlier one. */
+	public static void frame() {
+		Session s = Session.active();
+		if (s != null) s.frame();
+		if (!Game.I.hudHidden() && !(Game.I.screen() instanceof HudEditor)) Stats.frame();
+	}
+
 	public static void drawHud(Gfx g) {
 		if (!Game.I.inWorld()) return;
+		Style.frame();
 		if (Rewind.playing()) {
 			drawReplay(g, Playback.active());
 			return;
 		}
-		Session s = Session.active();
-		if (s != null) s.frame();
+		frame();
 		if (Game.I.hudHidden()) return;
 		if (Game.I.screen() instanceof HudEditor) return;
-		Stats.frame();
 		if (Modules.WAYPOINTS.enabled()) Modules.WAYPOINTS.draw(g);
 		if (Modules.CROSSHAIR.enabled()) Modules.CROSSHAIR.draw(g);
 		Game.I.drawHud(() -> {

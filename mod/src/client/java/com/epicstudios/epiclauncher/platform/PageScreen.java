@@ -95,6 +95,11 @@ public final class PageScreen extends EpicScreen {
 	}
 
 	@Override
+	public void onFilesDrop(java.util.List<java.nio.file.Path> files) {
+		page.onDrop(files);
+	}
+
+	@Override
 	public void onClose() {
 		page.onClose();
 	}

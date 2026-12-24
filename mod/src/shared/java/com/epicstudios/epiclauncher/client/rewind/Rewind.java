@@ -3,6 +3,7 @@ package com.epicstudios.epiclauncher.client.rewind;
 import com.google.gson.JsonObject;
 import java.io.IOException;
 import java.nio.file.Path;
+import java.util.List;
 
 /** What Epic Rewind needs from Minecraft. Implemented once per family of versions. */
 public abstract class Rewind {
@@ -86,6 +87,9 @@ public abstract class Rewind {
 	/** The world goes back to the window's size. */
 	public abstract void exportEnded();
 
+	/** Ends every sound the game is playing. */
+	public abstract void quiet();
+
 	/** Shows a small picture (0xAARRGGBB) with Gfx.preview(). */
 	public abstract void preview(int[] argb, int width, int height);
 
@@ -94,4 +98,21 @@ public abstract class Rewind {
 
 	/** Asks the launcher something. No body means a plain question. */
 	public abstract JsonObject send(String path, byte[] body, String type) throws IOException;
+
+	// ---- resource packs ----
+
+	/** File names of the resource packs from the player's folder that are on, the strongest last. */
+	public abstract List<String> packs();
+
+	/**
+	 * Turns on these packs instead, or the player's own ones again for null. The player's choice in Minecraft's
+	 * options stays as it is.
+	 */
+	public abstract void packs(List<String> files);
+
+	/** True while Minecraft loads resource packs, with its loading screen over everything. */
+	public abstract boolean loading();
+
+	/** The loading screen only goes on and closes in game ticks, which a paused replay doesn't have. */
+	public abstract void tickLoading();
 }

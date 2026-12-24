@@ -49,7 +49,7 @@ function create({ name, gameVersion, loader, loaderVersion, icon }) {
 function update(id, patch) {
   const m = readJson(metaFile(id), null);
   if (!m) throw new Error('Instance not found');
-  const allowed = ['name', 'icon', 'memory', 'jvmArgs', 'width', 'height', 'javaPath', 'gameVersion', 'loader', 'loaderVersion', 'lastPlayed', 'playTime', 'content', 'group', 'iconCustom', 'perfPack', 'epicMod'];
+  const allowed = ['name', 'icon', 'memory', 'jvmArgs', 'width', 'height', 'javaPath', 'gameVersion', 'loader', 'loaderVersion', 'lastPlayed', 'playTime', 'content', 'group', 'iconCustom', 'perfPack', 'perfHeld', 'epicMod'];
   for (const k of allowed) if (k in patch) m[k] = patch[k];
   writeJson(metaFile(id), m);
   return get(id);

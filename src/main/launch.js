@@ -251,6 +251,10 @@ async function prepareLaunch(inst, account, settings, onProgress) {
 
   const memory = inst.memory || settings.memory || 4096;
   const jvm = [`-Xmx${memory}M`, `-Xms${Math.min(1024, memory)}M`];
+  // Java first runs the game slowly and prepares the fast code of a method after it was used some thousand times. On
+  // PCs with few cores that kept FPS low for minutes after a start; at 0.2 it happens after a fifth of the uses.
+  // Java 8 doesn't know this option and wouldn't start with it.
+  if (((profile.javaVersion || {}).majorVersion || 8) >= 17) jvm.push('-XX:CompileThresholdScaling=0.2');
   const extraJvm = (inst.jvmArgs || settings.jvmArgs || '').trim();
   if (extraJvm) jvm.push(...extraJvm.split(/\s+/));
   if (loggingArg) jvm.push(loggingArg);

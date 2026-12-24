@@ -5,7 +5,7 @@ import com.epicstudios.epiclauncher.client.Setting;
 
 /**
  * The shimmer on enchanted items and armor. Minecraft's newer versions have a purple picture for it, which gets
- * recolored once when a setting changes; the older ones have a gray picture and a fixed color, see red() to blue().
+ * recolored when a setting changes and all the time with RGB; the older ones have a gray picture and a fixed color, see red() to blue().
  */
 public final class EnchantGlint extends Module {
 	private final Setting.Color color = color("color", "Color", 0xFF9D4BFF);
@@ -15,12 +15,12 @@ public final class EnchantGlint extends Module {
 	public EnchantGlint() { super("glint", "Enchantment Glint", "Pick the color, strength and speed of the shimmer on enchanted items.", Category.VISUAL, "sparkles", false); }
 
 	/** Changes whenever the pictures have to be made again; 0 stands for the normal ones. */
-	public int key() { return enabled() ? (color.get() | 0xFF000000) * 31 + strength.i() + 1 | 1 : 0; }
+	public int key() { return enabled() ? (color.steady() | 0xFF000000) * 31 + strength.i() + 1 | 1 : 0; }
 
 	/** One pixel of the glint picture in the chosen color; both are 0xAARRGGBB. */
 	public int tint(int pixel) {
 		float light = Math.max(pixel >> 16 & 255, Math.max(pixel >> 8 & 255, pixel & 255)) / 255f * strength.f() / 100;
-		int c = color.get();
+		int c = color.steady();
 		return pixel & 0xFF000000 | part(c >> 16, light) << 16 | part(c >> 8, light) << 8 | part(c, light);
 	}
 
@@ -41,7 +41,7 @@ public final class EnchantGlint extends Module {
 	public float speed(float normal) { return enabled() ? normal * speed.f() / 100 : normal; }
 
 	private float old(float normal, int shift, float blue) {
-		return enabled() ? Math.min(1, (color.get() >> shift & 255) / 255f * blue * strength.f() / 100) : normal;
+		return enabled() ? Math.min(1, (color.steady() >> shift & 255) / 255f * blue * strength.f() / 100) : normal;
 	}
 
 	private static int part(int c, float light) { return Math.min(255, Math.round((c & 255) * light)); }

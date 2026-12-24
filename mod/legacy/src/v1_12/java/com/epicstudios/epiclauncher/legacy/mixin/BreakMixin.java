@@ -13,8 +13,8 @@ import org.spongepowered.asm.mixin.injection.Redirect;
 public class BreakMixin {
 	@Redirect(method = "method_12233", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/World;syncGlobalEvent(ILnet/minecraft/util/math/BlockPos;I)V"))
 	private void epic$record(World world, int type, BlockPos pos, int data) {
-		world.syncGlobalEvent(type, pos, data);
 		Session s = Session.active();
 		if (s != null) s.event(type, pos.asLong(), data);
+		world.syncGlobalEvent(type, pos, data);
 	}
 }

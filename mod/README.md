@@ -48,6 +48,8 @@ The key is in the source, so this stops copying the jar, not changing the code.
 - `src/shared` – everything that is the same in every version: the mods (`client/mods`, listed in `Modules`), the menu,
   the HUD editor, the light title page and most of Epic Rewind. It never touches Minecraft classes and must stay
   Java 8, because 1.8.9 uses it too. It draws through `Gfx` and asks the game through `Game` and `Key`.
+  Every `Setting.Color` can be RGB: `get()` then returns a color that moves with `Style.now()`, HUD text goes through
+  `HudModule.say` (one draw per letter in a wave), and colors that end up in a texture use `steady()` (20 changes a second).
   Settings are saved in `epic-client.json` next to `bridge.json`, so every instance shares them.
 - `src/client` (`platform/ModernGame`, mixins) and `legacy/src/c1_8` (`LegacyGame`, mixins) implement `Game` for their
   versions. `Game.supports` hides mods about things a version doesn't have.
@@ -56,14 +58,27 @@ The key is in the source, so this stops copying the jar, not changing the code.
   packets to the game. `EditorPage` is the editor; `Exporter` draws frames off screen and sends them to the launcher
   (`src/main/video.js`), which encodes the MP4. `Rewind` is what a version has to provide. Recordings only play in the
   version they were made in.
+- Packs in the editor: `PackFiles` recognizes files dropped on the window (`Page.onDrop`) by what is in them and copies them to
+  `shaderpacks` or `resourcepacks`; `ShaderPacks` (Iris) and `Rewind.packs` turn them on while the replay is open and never change
+  the player's saved options. Minecraft's loading screen closes in game ticks, which a paused replay lacks, hence `Rewind.tickLoading`.
+  1.7.10 to 1.12.2 can't receive dropped files (LWJGL 2), so there the box has a folder button only. `POST /iris {dir}` on the bridge adds Iris.
 - 1.8.9 draws the world around an entity, so the free camera is an entity that only exists while the world is drawn.
 - Version folders: `x21`/`x26` (common mixins), `hud_*`, `hand_*`, `overlay_*`, `clock_*` and `rw*` (rendering calls Rewind needs).
 - `up26`, `up_a`/`up_b`, `up_sky` – the FPS Upscaler (26.2 and newer). `GameRenderer.mainRenderTarget` is swapped for a small picture
   while the level is drawn, then `Upscale` (one per `rw26_*`) enlarges it before the hand, Motion Blur and the HUD. `up_sky` is for
   26.2 and 26.3, whose sky keeps its own reference to the picture. A pipeline needs `withColorTargetState`, or Vulkan draws nothing.
-  `fsr1_*.fsh` are AMD's FSR 1 (MIT, `licenses/fsr1.txt`). FSR 2 and newer need motion vectors, which Minecraft doesn't make.
+  `fsr1_*.fsh` are AMD's FSR 1 (MIT, `licenses/fsr1.txt`). `Flow` and `upscale_flow.fsh` are our own method that adds up earlier
+  frames: a tiny shift of the projection per frame, and the depth picture to find where a pixel of the still world was. It follows
+  the camera, not things that move, so it isn't FSR 2. With an Iris pack Epic Leap takes its place. `SpeedCheck` leaves the
+  upscaler out for a moment now and then and keeps it off while it isn't faster; `FpsAim` picks the resolution for a wanted FPS.
   Extra mixin configs of a target go in `mixins=`. Don't start a second target while one runs: the build clears the first one's classes.
+- `fast26` – the kept HUD (26.2 and newer, setting "Update the HUD 60 times a second" of FPS Boost). `FastHud` decides, `GuiMixin`
+  leaves out working out the HUD, and `GuiRendererMixin` keeps the draws and their buffers and draws them again. It rests while
+  a screen, a replay or an export is open, with map mods, and with the mods in `Modules.PINNED`, whose drawings are tied to places
+  in the world. A new mod like that must be added there. Start the game with a long `REFRESH` to see mistakes.
 - `src/devtest` – a driver for testing with `runClient`; it reads commands from `$EPIC_TEST_DIR/cmd` and is not in the jar. `legacy/src/devtest` does the same for 1.8.9 (LWJGL 2 needs `xrandr` on Linux).
+  `EPIC_FPS_LOG=<seconds>` (26.1 and newer) writes `fps` there: seconds, FPS, processor ms per frame of the render thread, ms of the Java compiler.
+  `EPIC_GPU_MS` waits that long in every frame. `GALLIUM_NOOP=1` (Mesa) leaves out the drawing, so only the processor counts.
 
 ## Epic Logo
 
@@ -104,3 +119,19 @@ every frame, so they are slow even on fast PCs. With FPS Boost on, `Speed` and i
 - `Clouds` keeps the clouds in a display list that only moves.
 - `Speed.hud` repeats the HUD from a display list and redraws it 60 times a second.
 - `Speed.direct` skips the off-screen framebuffer while no shader or replay needs it.
+
+1.8.9 also has these, which are left out of 1.7.10 and 1.12.2 with `skip=`:
+
+- `Sight` searches for the visible chunk sections with plain number arrays and finds exactly the sections
+  Minecraft finds. `SightMixin` also repeats the last chunk draw while nothing changed, and prepares changed
+  blocks near the player on another thread.
+- `Shapes` draws all parts of a player, armor or mob model at once.
+- `Letters` draws a whole text at once.
+- `Items` keeps item models in display lists. Items with a color of their own stay as they were.
+- `BoardMixin` repeats the scoreboard, `ChunkCacheMixin` finds loaded chunks without Minecraft's map.
+
+The test driver has `search own|game` with `visible` to compare the two searches, and `players <n>` for a busy
+lobby. Wait until the chunks are loaded before comparing.
+
+A mixin that works with `runClient` can still fail in the finished jar (a field target with `ordinal` did), so
+start the built jar once from the launcher before a release.

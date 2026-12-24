@@ -3,8 +3,10 @@ package com.epicstudios.epiclauncher.legacy;
 import com.epicstudios.epiclauncher.client.Modules;
 import com.epicstudios.epiclauncher.client.rewind.Exporter;
 import com.epicstudios.epiclauncher.client.rewind.Rewind;
+import com.mojang.blaze3d.platform.GlStateManager;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.MinecraftClient;
+import net.minecraft.world.World;
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GLContext;
 
@@ -19,6 +21,14 @@ public final class Speed {
 	/** The world is drawn into the window itself, without a copy of the whole screen per frame. */
 	public static boolean direct;
 
+	/** A part of the HUD is being put into a display list, which can't hold a second one that is still being made. */
+	static boolean recording;
+
+	/** A chunk section that knows what is in it: 1 = mobs, players or items, 2 = chests, signs and the like. */
+	public interface Holder {
+		int epic$holds(World world, int tick);
+	}
+
 	private Speed() {}
 
 	public static boolean on() {
@@ -30,6 +40,7 @@ public final class Speed {
 
 	/** Before each frame. */
 	public static void frame() {
+		Letters.reset();
 		MinecraftClient mc = MinecraftClient.getInstance();
 		direct = on() && mc.world != null && !Rewind.playing() && Exporter.running() == null && mc.gameRenderer.getShader() == null;
 	}
@@ -37,28 +48,42 @@ public final class Speed {
 	// ---- parts of the HUD ----
 
 	private static final long REFRESH = 1000000000L / 60;
-	private static final int[] LISTS = new int[2];
-	private static final long[] DRAWN = new long[2], SIZE = new long[2];
+	private static final int[] LISTS = new int[3];
+	private static final long[] DRAWN = new long[3], SIZE = new long[3];
 
 	/** Repeats what `draw` drew a moment ago instead of doing all of it again; it is redone 60 times a second. */
-	public static void hud(int part, Runnable draw) {
+	public static void hud(int part, Runnable draw) { hud(part, draw, GfxImpl::rest); }
+
+	/** The scoreboard at the side. */
+	public static void board(Runnable draw) {
+		hud(2, draw, () -> {
+			GfxImpl.rest();
+			GlStateManager.disableBlend(); // its text is almost transparent, but drawn without blending
+			GlStateManager.enableDepthTest();
+		});
+	}
+
+	/** rest: brings the settings of the graphics driver to the same point before and after. */
+	private static void hud(int part, Runnable draw, Runnable rest) {
 		MinecraftClient mc = MinecraftClient.getInstance();
-		if (!on() || mc.currentScreen != null || Rewind.playing()) {
+		if (!on() || !Modules.BOOST.hud.on() || mc.currentScreen != null || Rewind.playing()) {
 			draw.run();
 			return;
 		}
 		if (LISTS[part] == 0) LISTS[part] = GL11.glGenLists(1);
 		long now = System.nanoTime(), size = (long) mc.width << 32 | mc.height << 4 | mc.options.guiScale;
-		GfxImpl.rest();
+		rest.run();
 		if (now - DRAWN[part] >= REFRESH || SIZE[part] != size) {
 			DRAWN[part] = now;
 			SIZE[part] = size;
+			recording = true;
 			GL11.glNewList(LISTS[part], GL11.GL_COMPILE);
 			try {
 				draw.run();
-				GfxImpl.rest();
+				rest.run();
 			} finally {
 				GL11.glEndList();
+				recording = false;
 			}
 		}
 		GL11.glCallList(LISTS[part]);

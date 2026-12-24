@@ -16,15 +16,21 @@ interface VideoSink {
 	/** One picture in I420. */
 	void frame(byte[] yuv) throws IOException;
 
+	/** True when the video gets a sound track. */
+	boolean sound();
+
+	/** One second of sound, made by SoundTrack. */
+	void sound(byte[] second) throws IOException;
+
 	/** Writes the end of the file. */
 	void finish() throws IOException;
 
 	void abort();
 
-	static VideoSink open(Path file, int width, int height, int fps, int quality) throws IOException {
+	static VideoSink open(Path file, int width, int height, int fps, int quality, boolean sound) throws IOException {
 		if (Rewind.I.launcher()) {
 			try {
-				return new Launcher(file, width, height, fps, quality);
+				return new Launcher(file, width, height, fps, quality, sound);
 			} catch (IOException e) {
 				if (Ffmpeg.find() == null) throw e;
 				Game.I.warn("Epic Rewind uses FFmpeg, because the launcher can't encode", e);
@@ -37,15 +43,29 @@ interface VideoSink {
 	/** Uses the video encoder of the launcher's built-in browser, on the graphics card where possible. */
 	final class Launcher implements VideoSink {
 		private final String id;
+		private final boolean sound;
 
-		Launcher(Path file, int width, int height, int fps, int quality) throws IOException {
+		Launcher(Path file, int width, int height, int fps, int quality, boolean sound) throws IOException {
 			JsonObject o = new JsonObject();
 			o.addProperty("file", file.toAbsolutePath().toString());
 			o.addProperty("width", width);
 			o.addProperty("height", height);
 			o.addProperty("fps", fps);
 			o.addProperty("quality", quality);
-			id = Rewind.I.send("/video/start", o.toString().getBytes(StandardCharsets.UTF_8), "application/json").get("id").getAsString();
+			o.addProperty("sound", sound);
+			JsonObject r = Rewind.I.send("/video/start", o.toString().getBytes(StandardCharsets.UTF_8), "application/json");
+			id = r.get("id").getAsString();
+			this.sound = r.has("sound") && r.get("sound").getAsBoolean();
+		}
+
+		@Override
+		public boolean sound() {
+			return sound;
+		}
+
+		@Override
+		public void sound(byte[] second) throws IOException {
+			Rewind.I.send("/video/sound/" + id, second, "application/octet-stream");
 		}
 
 		@Override
@@ -73,6 +93,15 @@ interface VideoSink {
 		private final Process process;
 		private final OutputStream out;
 		private final StringBuffer log = new StringBuffer();
+
+		/** The sound is mixed in the launcher. */
+		@Override
+		public boolean sound() {
+			return false;
+		}
+
+		@Override
+		public void sound(byte[] second) {}
 
 		static Path find() {
 			String path = System.getenv("PATH");

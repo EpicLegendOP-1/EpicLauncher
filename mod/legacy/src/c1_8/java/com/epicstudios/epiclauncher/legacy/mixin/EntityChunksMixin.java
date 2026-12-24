@@ -5,16 +5,14 @@ import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
 import net.minecraft.client.render.WorldRenderer;
-import net.minecraft.client.world.BuiltChunk;
 import net.minecraft.client.world.ClientWorld;
-import net.minecraft.util.math.BlockPos;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Redirect;
 
-/** Every frame the game searches all visible sections for mobs, chests and signs; once per tick is enough. */
+/** Every frame the game searches all visible sections for mobs, chests and signs; each section is asked once per tick. */
 @Mixin(WorldRenderer.class)
 public class EntityChunksMixin {
 	@Shadow private ClientWorld world;
@@ -32,11 +30,11 @@ public class EntityChunksMixin {
 			epic$at = ticks;
 			epic$mobs.clear();
 			epic$blocks.clear();
-			for (Object o : visible) {
-				BuiltChunk c = ((ChunkInfoAccessor) o).epic$chunk();
-				BlockPos p = c.getPos();
-				if (!world.getChunk(p).getEntities()[p.getY() / 16].isEmpty()) epic$mobs.add(o);
-				if (!c.method_10170().getBlockEntities().isEmpty()) epic$blocks.add(o);
+			for (int i = 0, n = visible.size(); i < n; i++) {
+				Object o = visible.get(i);
+				int holds = ((Speed.Holder) ((ChunkInfoAccessor) o).epic$chunk()).epic$holds(world, ticks);
+				if ((holds & 1) != 0) epic$mobs.add(o);
+				if ((holds & 2) != 0) epic$blocks.add(o);
 			}
 		}
 		return epic$mobs.iterator();

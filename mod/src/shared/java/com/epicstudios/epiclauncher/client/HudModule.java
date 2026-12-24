@@ -1,6 +1,9 @@
 package com.epicstudios.epiclauncher.client;
 
 import com.epicstudios.epiclauncher.Gfx;
+import com.epicstudios.epiclauncher.Theme;
+import java.util.LinkedHashMap;
+import java.util.Map;
 
 /**
  * A mod that draws a movable box on the HUD. The box remembers which side of the screen it
@@ -31,7 +34,7 @@ public abstract class HudModule extends Module {
 		this.dx = defDx = dx;
 		this.dy = defDy = dy;
 		this.background = bool("background", "Background", true);
-		this.text = color("text", "Text color", 0xFFFFFFFF);
+		this.text = add(new Setting.Color("text", "Text color", 0xFFFFFFFF, true, true));
 	}
 
 	/** Set when the player turns the box on: it then looks for a free spot near its usual place. */
@@ -142,7 +145,58 @@ public abstract class HudModule extends Module {
 		if (background.on()) g.round(0, 0, bw, bh, Style.hudBackground());
 	}
 
-	protected int color() {
-		return text.get();
+	/** Text in the chosen color. */
+	protected void say(Gfx g, String s, int x, int y) {
+		say(g, s, x, y, text.picked());
+	}
+
+	/** Text in this color, or in the RGB colors when those are on. */
+	protected void say(Gfx g, String s, int x, int y, int normal) {
+		if (text.rgb() != Setting.Color.WAVE || !splits(s)) {
+			g.text(s, x, y, tint(normal), shadow.on());
+			return;
+		}
+		int[] at = letters(g, s);
+		for (int i = 0; i < s.length(); i++) if (s.charAt(i) != ' ') g.text(LETTERS[s.charAt(i)], x + at[i], y, text.at(x + at[i] + y), shadow.on());
+	}
+
+	/** One of several lines; only the first one has the chosen color. */
+	protected void line(Gfx g, String s, int x, int y, boolean first) {
+		if (first) say(g, s, x, y);
+		else g.text(s, x, y, Theme.MUTED, shadow.on());
+	}
+
+	/** This color, or the RGB one when that is on. */
+	protected int tint(int normal) {
+		return text.rgb() == Setting.Color.OFF ? normal : text.get();
+	}
+
+	/** Every letter as a text of its own, made when it is first needed. */
+	private static final String[] LETTERS = new String[0x2700];
+
+	/** Where the letters of a text start; the last number is the width of all of it. */
+	private static final Map<String, int[]> PLACES = new LinkedHashMap<String, int[]>(64, 0.75f, true) {
+		@Override protected boolean removeEldestEntry(Map.Entry<String, int[]> e) { return size() > 200; }
+	};
+
+	/** False for texts that only look right in one piece: with color codes, joined letters or emoji. */
+	private static boolean splits(String s) {
+		for (int i = 0; i < s.length(); i++) {
+			char c = s.charAt(i);
+			if (c == '\u00a7' || c >= 0x300 && c < 0x370 || c >= 0x590 && c < 0x2000 || c >= LETTERS.length) return false;
+			if (LETTERS[c] == null) LETTERS[c] = String.valueOf(c);
+		}
+		return true;
+	}
+
+	private static int[] letters(Gfx g, String s) {
+		int n = s.length(), all = g.textWidth(s);
+		int[] at = PLACES.get(s);
+		if (at != null && at[n] == all) return at; // another font has other widths
+		at = new int[n + 1];
+		for (int i = 1; i < n; i++) at[i] = g.textWidth(s.substring(0, i));
+		at[n] = all;
+		PLACES.put(s, at);
+		return at;
 	}
 }
