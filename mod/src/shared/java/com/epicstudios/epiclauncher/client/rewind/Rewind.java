@@ -86,6 +86,9 @@ public abstract class Rewind {
 	/** The world goes back to the window's size. */
 	public abstract void exportEnded();
 
+	/** Ends every sound the game is playing. */
+	public abstract void quiet();
+
 	/** Shows a small picture (0xAARRGGBB) with Gfx.preview(). */
 	public abstract void preview(int[] argb, int width, int height);
 

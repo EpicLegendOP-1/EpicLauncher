@@ -133,6 +133,11 @@ public final class Rewind16 extends Rewind {
 	}
 
 	@Override
+	public void quiet() {
+		mc.getSoundManager().stop();
+	}
+
+	@Override
 	public void preview(int[] argb, int width, int height) {
 		VideoFrames.preview(argb, width, height);
 	}

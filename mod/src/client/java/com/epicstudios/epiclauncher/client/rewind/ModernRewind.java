@@ -103,6 +103,11 @@ public final class ModernRewind extends Rewind {
 	}
 
 	@Override
+	public void quiet() {
+		mc.getSoundManager().stop();
+	}
+
+	@Override
 	public void preview(int[] argb, int width, int height) {
 		RewindPlatform.preview(argb, width, height);
 	}

@@ -110,11 +110,41 @@ public abstract class Session implements Rewind.Take {
 
 	/** Effects the player causes (like breaking a block) are only known on this side. */
 	public final void event(int type, long pos, int data) {
+		clicking = false; // the event makes its own sound
 		try {
 			DataOutputStream o = entry(Playback.EVENT);
 			o.writeInt(type);
 			o.writeLong(pos);
 			o.writeInt(data);
+			queue.add(scratch.toByteArray());
+		} catch (IOException e) {
+			// writing to memory can't fail
+		}
+	}
+
+	/** True while the game handles the player's clicks. */
+	private static boolean clicking;
+
+	/** Sounds of clicks, like hitting or placing a block, are only made on this side. The replay makes all others again. */
+	public static void clicking(boolean on) {
+		clicking = on;
+	}
+
+	/** The session that needs to know about a sound that starts now, or null. */
+	public static Session listening() {
+		return clicking ? active() : null;
+	}
+
+	public final void sound(String event, String category, float volume, float pitch, double x, double y, double z) {
+		try {
+			DataOutputStream o = entry(Playback.SOUND);
+			o.writeUTF(event);
+			o.writeUTF(category);
+			o.writeFloat(volume);
+			o.writeFloat(pitch);
+			o.writeDouble(x);
+			o.writeDouble(y);
+			o.writeDouble(z);
 			queue.add(scratch.toByteArray());
 		} catch (IOException e) {
 			// writing to memory can't fail

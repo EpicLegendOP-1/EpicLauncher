@@ -1,7 +1,7 @@
 /* Hidden page that turns the frames of an Epic Rewind export into an MP4. See src/main/video.js. */
-/* global job, Mp4Muxer */
+/* global job, Mp4Muxer, SoundMixer */
 const COLOR = { primaries: 'bt709', transfer: 'bt709', matrix: 'bt709', fullRange: false };
-let cfg, encoder, muxer, failed = null, count = 0;
+let cfg, encoder, muxer, mixer = null, failed = null, count = 0;
 
 const picture = (data, width, height, fps, n) => new VideoFrame(data, {
   format: 'I420', codedWidth: width, codedHeight: height,
@@ -28,7 +28,7 @@ async function works(config) {
   } catch { return false; }
 }
 
-async function start({ width, height, fps, quality }) {
+async function start({ width, height, fps, quality, sound: wanted }) {
   const base = {
     width, height, framerate: fps,
     bitrate: Math.round(width * height * fps * [0.08, 0.15, 0.28][quality]),
@@ -43,13 +43,17 @@ async function start({ width, height, fps, quality }) {
     if (cfg) break;
   }
   if (!cfg) throw new Error('This PC can\'t encode video at that size. Try a smaller one.');
+  const audio = wanted ? await SoundMixer.config() : null;
   muxer = new Mp4Muxer.Muxer({
     target: new Mp4Muxer.StreamTarget({ onData: (data, position) => job.write(data, position), chunked: true, chunkSize: 4 * 1024 * 1024 }),
     video: { codec: 'avc', width, height, frameRate: fps },
+    ...(audio ? { audio: { codec: audio.codec === 'opus' ? 'opus' : 'aac', numberOfChannels: audio.numberOfChannels, sampleRate: audio.sampleRate } } : {}),
     fastStart: false,
   });
   encoder = new VideoEncoder({ output: (chunk, meta) => muxer.addVideoChunk(chunk, meta), error: (e) => { failed = e; } });
   encoder.configure(cfg);
+  mixer = audio && new SoundMixer(audio, fps, (chunk, meta) => muxer.addAudioChunk(chunk, meta), (e) => { failed = e; });
+  return { sound: !!mixer };
 }
 
 const check = () => { if (failed) throw new Error(`The video encoder stopped (${failed.message}).`); };
@@ -64,12 +68,19 @@ async function frame(data) {
   while (encoder.encodeQueueSize > 3) { await new Promise((r) => encoder.addEventListener('dequeue', r, { once: true })); check(); }
 }
 
+async function sound(data) {
+  check();
+  await mixer.second(data);
+  check();
+}
+
 async function end() {
+  if (mixer) await mixer.end();
   await encoder.flush();
   check();
   encoder.close();
   muxer.finalize();
 }
 
-const actions = { start, frame, end };
-job.on((n, what, data) => actions[what](data).then(() => job.answer(n, null), (e) => job.answer(n, e.message || String(e))));
+const actions = { start, frame, sound, end };
+job.on((n, what, data) => actions[what](data).then((value) => job.answer(n, null, value), (e) => job.answer(n, e.message || String(e))));

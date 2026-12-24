@@ -151,6 +151,8 @@ public final class LegacyRewind extends Rewind {
 		video = null;
 	}
 
+	@Override public void quiet() { mc().getSoundManager().stopAll(); }
+
 	@Override public void preview(int[] argb, int width, int height) { Tex.preview(argb, width, height); }
 
 	// ---- the launcher ----

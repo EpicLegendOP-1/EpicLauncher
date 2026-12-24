@@ -37,6 +37,7 @@ public final class Exporter {
 	final Path file;
 	final int total;
 	private final VideoSink sink;
+	private final SoundTrack sounds;
 	private final LinkedBlockingQueue<Rewind.Pixels> frames = new LinkedBlockingQueue<Rewind.Pixels>();
 	private final LinkedBlockingQueue<byte[]> ready = new LinkedBlockingQueue<byte[]>(), free = new LinkedBlockingQueue<byte[]>();
 	private final ExecutorService workers;
@@ -75,11 +76,12 @@ public final class Exporter {
 		Path out = dir.resolve("Epic Rewind " + name + ".mp4");
 		for (int i = 2; Files.exists(out); i++) out = dir.resolve("Epic Rewind " + name + " (" + i + ").mp4");
 		file = out;
-		sink = VideoSink.open(file, width, height, fps, p.quality);
+		sink = VideoSink.open(file, width, height, fps, p.quality, p.sound);
 		for (int i = 0; i < 5; i++) free.add(new byte[width * height * 3 / 2]);
 		workers = Executors.newFixedThreadPool(threads, new ThreadFactory() {
 			@Override public Thread newThread(Runnable r) { return thread("Epic Rewind converter", r); }
 		});
+		sounds = SoundTrack.start(fps, p.sound && sink.sound());
 		thread("Epic Rewind frames", this::convertLoop).start();
 		thread("Epic Rewind encoder", this::sendLoop).start();
 	}
@@ -162,11 +164,17 @@ public final class Exporter {
 		part = now;
 		moved = true;
 		if (jump) {
+			sounds.cut();
 			replay.seek(to);
 			return !replay.seeking() && !replay.settling();
 		}
 		int ticks = replay.advance(timer(), (float) Math.max(0, to - replay.position()));
-		for (int i = 0; i < ticks; i++) replay.gameTick();
+		sounds.open(true);
+		try {
+			for (int i = 0; i < ticks; i++) replay.gameTick();
+		} finally {
+			sounds.open(false);
+		}
 		return true;
 	}
 
@@ -199,6 +207,7 @@ public final class Exporter {
 			if (!moved && !move()) return;
 			drawing = true;
 			if (!settled(until)) return;
+			sounds.frame(replay.ear(), drawn + 1 == total);
 			waiting.incrementAndGet();
 			Rewind.I.renderFrame(frames::add);
 			sized = true;
@@ -363,6 +372,10 @@ public final class Exporter {
 				if (b == END) break;
 				if (error == null) {
 					sink.frame(b);
+					if ((saved + 1) % fps == 0 || saved + 1 == total) {
+						byte[] s = sounds.next();
+						if (s != null) sink.sound(s);
+					}
 					if (saved + 1 == total) {
 						sink.finish();
 						endTime = System.nanoTime();
@@ -405,6 +418,7 @@ public final class Exporter {
 	private void stop() {
 		boolean ok = error == null;
 		running = null;
+		sounds.end();
 		if (started) Rewind.I.exportEnded();
 		frames.add(last);
 		if (endTime == 0) endTime = System.nanoTime();
@@ -423,6 +437,11 @@ public final class Exporter {
 
 	boolean finished() {
 		return finished;
+	}
+
+	/** True when the video should have sound but this PC can't save it. */
+	boolean silent() {
+		return replay.project.sound && !sink.sound();
 	}
 
 	String error() {

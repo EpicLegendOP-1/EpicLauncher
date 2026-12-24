@@ -112,6 +112,9 @@ public final class LegacyReplay extends Playback {
 	protected void event(int type, long pos, int data) { mc.world.syncGlobalEvent(type, BlockPos.fromLong(pos), data); }
 
 	@Override
+	protected void sound(String event, String category, float volume, float pitch, double x, double y, double z) { LegacySounds.play(event, category, volume, pitch, x, y, z); }
+
+	@Override
 	protected void disconnect() {
 		if (mc.world != null) mc.connect(null);
 		eye = null;
