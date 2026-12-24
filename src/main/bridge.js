@@ -89,12 +89,12 @@ function start({ onChange = () => {} } = {}) {
     const reply = (status, obj) => { res.writeHead(status, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(obj)); };
     const given = String(req.headers.authorization || '').replace(/^Bearer /, '');
     if (given.length !== token.length || !crypto.timingSafeEqual(Buffer.from(given), Buffer.from(token))) return reply(403, { error: 'Not allowed' });
-    const v = req.method === 'POST' && req.url.match(/^\/video\/(start|frame|end|cancel)(?:\/(\d+))?$/);
+    const v = req.method === 'POST' && req.url.match(/^\/video\/(start|frame|sound|end|cancel)(?:\/(\d+))?$/);
     if (v) {
       try {
         if (v[1] === 'start') return reply(200, { data: await video.start(await readBody(req)) });
         const bytes = await readBytes(req, video.MAX_FRAME);
-        return reply(200, { data: await (v[1] === 'frame' ? video.frame(v[2], bytes) : video[v[1]](v[2])) });
+        return reply(200, { data: await video[v[1]](v[2], bytes) });
       } catch (e) {
         return reply(200, { error: e.message || 'Something went wrong' });
       }

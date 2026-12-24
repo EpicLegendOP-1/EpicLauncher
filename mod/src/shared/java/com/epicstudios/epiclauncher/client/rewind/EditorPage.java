@@ -881,11 +881,17 @@ public class EditorPage extends Canvas {
 	}
 
 	private void exportPanel(Gfx g) {
-		int w = 176, y = box(g, w, 154, "Export video"), x = cw - w + 2;
+		int w = 176, y = box(g, w, 172, "Export video"), x = cw - w + 2;
 		final Project p = project();
 		row(g, x, y + 20, w - 16, "Size", Exporter.SIZE_NAMES[p.size], b -> p.size = step(p.size, b, Exporter.SIZES.length));
 		row(g, x, y + 38, w - 16, "Frames per second", String.valueOf(p.fps), b -> p.fps = p.fps == 60 ? 30 : p.fps == 30 ? 120 : 60);
 		row(g, x, y + 56, w - 16, "Quality", Exporter.QUALITY[p.quality], b -> p.quality = step(p.quality, b, 3));
+		final boolean can = Rewind.I.launcher();
+		row(g, x, y + 74, w - 16, "Game sound", can && p.sound ? "On" : "Off", b -> {
+			if (can) p.sound = !p.sound;
+			else say("Open Epic Client to save videos with sound.");
+		});
+		y += 18;
 		g.text("Save to", x, y + 77, Theme.TEXT, false);
 		String problem = VideoFolder.problem(), folder = VideoFolder.get().toString();
 		// the end of a long path says the most
@@ -897,7 +903,11 @@ public class EditorPage extends Canvas {
 			btn(g, VideoFolder.picking() ? "Pick a folder..." : "Change folder", x, y + 99, bw, 14, false, b -> VideoFolder.pick());
 			if (own) btn(g, "Use Captures", x + bw + 4, y + 99, bw, 14, false, b -> VideoFolder.reset());
 		}
-		g.text(String.format(Locale.ROOT, "%.1f seconds, no sound", p.seconds()), x, y + 120, Theme.MUTED, false);
+		g.text(String.format(Locale.ROOT, "%.1f seconds", p.seconds()), x, y + 120, Theme.MUTED, false);
+		if (can) { // FFmpeg picks the size on its own
+			String size = "Up to " + megabytes(Exporter.size(p));
+			g.text(size, x + w - 16 - g.textWidth(size), y + 120, Theme.TEXT, false);
+		}
 		btn(g, "Start export", x, y + 132, w - 16, 16, true, b -> startExport());
 	}
 
@@ -906,6 +916,11 @@ public class EditorPage extends Canvas {
 			"T  add text", "K  add a camera keyframe", "H  hide the tools and watch", "WASD, Space, Shift  fly (Free)", "Drag the view  look around", "Scroll the timeline  zoom"};
 		int w = 200, h = 22 + lines.length * 10, y = box(g, w, h, "Keys"), x = cw - w + 2;
 		for (int i = 0; i < lines.length; i++) g.text(lines[i], x, y + 20 + i * 10, Theme.MUTED, false);
+	}
+
+	private static String megabytes(long bytes) {
+		double mb = bytes / 1048576.0;
+		return mb >= 1000 ? String.format(Locale.ROOT, "%.1f GB", mb / 1024) : Math.max(1, Math.round(mb)) + " MB";
 	}
 
 	private static int step(int v, int button, int n) {
@@ -1155,6 +1170,7 @@ public class EditorPage extends Canvas {
 		}
 		if (error == null) {
 			g.centeredText(g.fit(export.file.getFileName().toString(), bw), cw / 2, by + 36, Theme.MUTED);
+			if (export.silent()) g.centeredText("This PC could not save the sound.", cw / 2, by + 70, Theme.MUTED);
 			btn(g, "Open folder", cw / 2 - 100, by + 50, 95, 17, true, b -> Rewind.I.openFolder(Exporter.folder()));
 		}
 		btn(g, "Back to editor", error == null ? cw / 2 + 5 : cw / 2 - 48, by + 50, 95, 17, error != null, b -> {

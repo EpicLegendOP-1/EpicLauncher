@@ -21,7 +21,7 @@ import java.util.zip.GZIPInputStream;
  */
 public abstract class Playback {
 	/** Entry types in data.bin.gz. */
-	public static final int PACKET = 0, TICK = 1, ITEM = 2, EVENT = 3, NUMBERS = 4, MODS = 5, LOOKS = 6, SCREEN = 7, MOUSE = 8, TAPE = 9, MENU_ITEM = 10;
+	public static final int PACKET = 0, TICK = 1, ITEM = 2, EVENT = 3, NUMBERS = 4, MODS = 5, LOOKS = 6, SCREEN = 7, MOUSE = 8, TAPE = 9, MENU_ITEM = 10, SOUND = 11;
 
 	private static Playback active;
 
@@ -132,6 +132,9 @@ public abstract class Playback {
 	protected abstract void item(int slot, byte[] data) throws IOException;
 
 	protected abstract void event(int type, long pos, int data);
+
+	/** Plays a sound of the game at a place in the world. */
+	protected abstract void sound(String event, String category, float volume, float pitch, double x, double y, double z);
 
 	/** Puts the newest sample into the world. */
 	protected abstract void applySample();
@@ -288,6 +291,11 @@ public abstract class Playback {
 					long pos = in.readLong();
 					int data = in.readInt();
 					if (!seeking() && inWorld()) event(event, pos, data);
+				} else if (type == SOUND) {
+					String event = in.readUTF(), category = in.readUTF();
+					float volume = in.readFloat(), pitch = in.readFloat();
+					double x = in.readDouble(), y = in.readDouble(), z = in.readDouble();
+					if (!seeking() && inWorld()) sound(event, category, volume, pitch, x, y, z);
 				} else if (type == NUMBERS) {
 					if (numbers == null) numbers = new float[Seen.COUNT];
 					for (int n = in.readUnsignedByte(); n > 0; n--) {
@@ -648,6 +656,15 @@ public abstract class Playback {
 		double[] at = {eye[0] - d[0] * p.dist, eye[1] - d[1] * p.dist, eye[2] - d[2] * p.dist};
 		double room = room(eye, at, p.dist);
 		return new double[] {eye[0] - d[0] * p.dist * room, eye[1] - d[1] * p.dist * room, eye[2] - d[2] * p.dist * room, yaw, pitch};
+	}
+
+	/** Where sounds are heard: the camera's place and its direction. */
+	final double[] ear() {
+		double[] c = camera(partial);
+		if (c != null) return c;
+		double[] e = eye(partial);
+		// seen from the front, left and right change places
+		return new double[] {e[0], e[1], e[2], turn(partial, prev.yaw, cur.yaw) + (Seen.or(Seen.PERSPECTIVE, 0) == 2 ? 180 : 0)};
 	}
 
 	/** The direction something with these angles looks in. */

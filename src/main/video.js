@@ -34,6 +34,7 @@ class Job {
     this.height = int(o.height, 16, 4096, 'height') & ~1;
     this.fps = int(o.fps, 1, 240, 'frame rate');
     this.quality = int(o.quality, 0, 2, 'quality');
+    this.wantsSound = o.sound === true;
     this.id = String(nextId++);
     this.frames = 0;
     this.waiting = new Map();
@@ -48,8 +49,8 @@ class Job {
     });
     this.win.webContents.on('render-process-gone', () => this.fail(new Error('The video encoder stopped.')));
     await this.win.loadFile(path.join(__dirname, '..', 'renderer', 'video.html'));
-    const { width, height, fps, quality } = this;
-    await this.call('start', { width, height, fps, quality });
+    const { width, height, fps, quality, wantsSound } = this;
+    this.sound = (await this.call('start', { width, height, fps, quality, sound: wantsSound })).sound;
     this.touch();
   }
 
@@ -119,7 +120,7 @@ async function start(o) {
   const j = new Job(o);
   jobs.set(j.id, j);
   try { await j.open(); } catch (e) { j.close(true); throw e; }
-  return { id: j.id };
+  return { id: j.id, sound: j.sound };
 }
 
 async function frame(id, data) {
@@ -127,6 +128,13 @@ async function frame(id, data) {
   if (data.length !== j.width * j.height * 3 / 2) throw new Error('Wrong picture size');
   await j.call('frame', data);
   j.frames++;
+  return {};
+}
+
+/** One second of sound, see SoundTrack.java. */
+async function sound(id, data) {
+  const j = get(id);
+  if (j.sound) await j.call('sound', data);
   return {};
 }
 
@@ -145,4 +153,4 @@ function cancel(id) {
 
 const MAX_FRAME = 4096 * 4096 * 3 / 2;
 
-module.exports = { register, start, frame, end, cancel, MAX_FRAME };
+module.exports = { register, start, frame, sound, end, cancel, MAX_FRAME };

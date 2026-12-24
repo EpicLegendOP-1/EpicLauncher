@@ -92,6 +92,8 @@ public final class Project {
 	public static final String[] SHADERS = {"Vivid", "Cinematic", "Golden Hour", "Dreamy", "Moonlight", "Neon", "Vintage", "Noir", "Cartoon"};
 	public boolean hud = true, bars, fadeIn, fadeOut, fadeCuts;
 	public int tint;
+	/** The game's sounds, not music or voices. */
+	public boolean sound = true;
 	public int size = 1, fps = 60, quality = 1;
 	/** From before a video could have more than one part. Only read. */
 	private Integer in, out;
