@@ -181,12 +181,19 @@ public abstract class Playback {
 	/** Something the editor should tell the player, or null. */
 	String notice;
 	private List<String> packs;
-	private boolean packsLoading;
+	private boolean packsLoading, newFiles;
+
+	/** A pack of the edit that was missing may be there now. */
+	void newFiles(boolean shaders) {
+		if (shaders) pack = null;
+		else newFiles = true;
+	}
 
 	/** The resource packs of the edit. Minecraft shows its loading screen for a few seconds after a change. */
 	private void resourcePacks() {
 		List<String> want = project.packs;
-		if (want == null ? packs != null : !want.equals(packs)) {
+		if (want == null ? packs != null : newFiles || !want.equals(packs)) {
+			newFiles = false;
 			packs = want == null ? null : new ArrayList<String>(want);
 			Rewind.I.packs(packs);
 			packsLoading = packs != null;

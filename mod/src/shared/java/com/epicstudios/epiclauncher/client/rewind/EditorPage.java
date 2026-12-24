@@ -843,12 +843,16 @@ public class EditorPage extends Canvas {
 			box = SHADERS;
 			tab(a.shaders.isEmpty() ? RESOURCE_PACKS : SHADER_PACKS);
 			listPacks();
-			if (!a.shaders.isEmpty()) project().shader = "pack:" + a.shaders.get(a.shaders.size() - 1);
+			if (!a.shaders.isEmpty()) {
+				project().shader = "pack:" + a.shaders.get(a.shaders.size() - 1);
+				replay.newFiles(true);
+			}
 			if (!a.packs.isEmpty()) {
 				List<String> l = new ArrayList<String>(packsOn());
 				l.removeAll(a.packs);
 				l.addAll(a.packs);
 				project().packs = l;
+				replay.newFiles(false);
 			}
 			saved();
 		}
