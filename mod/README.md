@@ -104,3 +104,19 @@ every frame, so they are slow even on fast PCs. With FPS Boost on, `Speed` and i
 - `Clouds` keeps the clouds in a display list that only moves.
 - `Speed.hud` repeats the HUD from a display list and redraws it 60 times a second.
 - `Speed.direct` skips the off-screen framebuffer while no shader or replay needs it.
+
+1.8.9 also has these, which are left out of 1.7.10 and 1.12.2 with `skip=`:
+
+- `Sight` searches for the visible chunk sections with plain number arrays and finds exactly the sections
+  Minecraft finds. `SightMixin` also repeats the last chunk draw while nothing changed, and prepares changed
+  blocks near the player on another thread.
+- `Shapes` draws all parts of a player, armor or mob model at once.
+- `Letters` draws a whole text at once.
+- `Items` keeps item models in display lists. Items with a color of their own stay as they were.
+- `BoardMixin` repeats the scoreboard, `ChunkCacheMixin` finds loaded chunks without Minecraft's map.
+
+The test driver has `search own|game` with `visible` to compare the two searches, and `players <n>` for a busy
+lobby. Wait until the chunks are loaded before comparing.
+
+A mixin that works with `runClient` can still fail in the finished jar (a field target with `ordinal` did), so
+start the built jar once from the launcher before a release.

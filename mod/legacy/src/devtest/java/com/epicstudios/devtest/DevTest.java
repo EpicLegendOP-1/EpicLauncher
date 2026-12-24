@@ -74,6 +74,32 @@ public class DevTest implements ClientModInitializer {
 		throw new IllegalStateException();
 	}
 
+	private static java.lang.reflect.Field field(Class<?> c, String name) throws Exception {
+		java.lang.reflect.Field f = c.getDeclaredField(name);
+		f.setAccessible(true);
+		return f;
+	}
+
+	private static volatile float spin;
+	private static Thread spinner;
+
+	/** Turns the player all the time, like someone looking around. */
+	private static void spin(MinecraftClient mc, float degreesPerSecond) {
+		spin = degreesPerSecond;
+		if (spinner != null) return;
+		spinner = new Thread(() -> {
+			long last = System.nanoTime();
+			while (true) {
+				try { Thread.sleep(1); } catch (InterruptedException e) { return; }
+				long now = System.nanoTime();
+				if (spin != 0 && mc.player != null) mc.player.prevYaw = mc.player.yaw += spin * (now - last) / 1e9f;
+				last = now;
+			}
+		}, "Epic test spinner");
+		spinner.setDaemon(true);
+		spinner.start();
+	}
+
 	private String run(MinecraftClient mc, String[] a) throws Exception {
 		switch (a[0]) {
 			case "menu": Game.I.show(new EpicMenu(null)); break;
@@ -85,6 +111,11 @@ public class DevTest implements ClientModInitializer {
 			case "on": for (Module m : Modules.ALL) if (a[1].equals("all") || m.id.equals(a[1])) m.setEnabled(true); break;
 			case "off": for (Module m : Modules.ALL) if (a[1].equals("all") && !m.id.equals("rewind") || m.id.equals(a[1])) m.setEnabled(false); break;
 			case "chat": mc.player.sendChatMessage("/" + String.join(" ", java.util.Arrays.copyOfRange(a, 1, a.length))); break;
+			case "server": { // like chat, but may contain colour codes
+				String line = String.join(" ", java.util.Arrays.copyOfRange(a, 1, a.length));
+				mc.getServer().submit(() -> { mc.getServer().getCommandManager().execute(mc.getServer().getPlayerManager().getPlayers().get(0), line); });
+				break;
+			}
 			case "key": // key <title with _ for spaces> click|down|up
 				for (KeyBinding k : mc.options.allKeys) {
 					if (!k.getTranslationKey().equals(a[1].replace('_', ' '))) continue;
@@ -92,11 +123,12 @@ public class DevTest implements ClientModInitializer {
 					else KeyBinding.setKeyPressed(k.getCode(), a[2].equals("down"));
 				}
 				break;
-			case "look": mc.player.yaw = Float.parseFloat(a[1]); mc.player.pitch = Float.parseFloat(a[2]); break;
+			case "look": mc.player.prevYaw = mc.player.yaw = Float.parseFloat(a[1]); mc.player.prevPitch = mc.player.pitch = Float.parseFloat(a[2]); break;
 			case "state": return "level=" + (mc.world != null) + " screen=" + Game.I.screen() + " fps=" + MinecraftClient.getCurrentFps() + (mc.player == null ? "" : " pos=" + mc.player.getPos());
 			case "newworld":
 				mc.startIntegratedServer("test" + System.currentTimeMillis(), "Test", info(a.length > 1 ? LevelGeneratorType.FLAT : LevelGeneratorType.DEFAULT));
 				break;
+			case "world": mc.startIntegratedServer(a[1], "Test", null); break; // world <folder>: opens a saved world
 			case "lan": // lan: lets a second test game join, prints the port
 				mc.getServer().setOnlineMode(false);
 				for (java.lang.reflect.Method m : mc.getServer().getClass().getMethods()) if (m.getReturnType() == String.class && m.getParameterCount() == 2 && m.getParameterTypes()[0].isEnum() && m.getParameterTypes()[1] == boolean.class) return String.valueOf(m.invoke(mc.getServer(), creative(m.getParameterTypes()[0]), true));
@@ -146,6 +178,42 @@ public class DevTest implements ClientModInitializer {
 				Module m = Modules.find(a[1]); if (a.length == 2) m.reset();
 				else for (com.epicstudios.epiclauncher.client.Setting<?> s : m.settings) if (s.id.equals(a[2])) s.load(new com.google.gson.JsonPrimitive(a[3]));
 				break; }
+			case "visible": { // the chunk sections in view, in order, as one number: must not depend on FPS Boost
+				java.lang.reflect.Field f = mc.worldRenderer.getClass().getDeclaredField("visibleChunks");
+				f.setAccessible(true);
+				List<?> all = (List<?>) f.get(mc.worldRenderer);
+				int hash = 0;
+				for (Object o : all) {
+					java.lang.reflect.Field c = o.getClass().getDeclaredField("chunk");
+					c.setAccessible(true);
+					hash = hash * 31 + ((net.minecraft.client.world.BuiltChunk) c.get(o)).getPos().hashCode();
+				}
+				return all.size() + " sections, " + hash;
+			}
+			case "search": { // search own|game: looks for the visible sections again in the next frame, with our search or Minecraft's
+				Object w = mc.worldRenderer;
+				if (a[1].equals("game")) {
+					field(Class.forName("com.epicstudios.epiclauncher.legacy.Sight"), "maker").set(null, null);
+					field(w.getClass(), "epic$sight").set(w, null);
+					field(w.getClass(), "visibleChunks").set(w, new java.util.ArrayList<Object>());
+				}
+				field(w.getClass(), "needsTerrainUpdate").setBoolean(w, true);
+				break;
+			}
+			case "reload": mc.reloadResources(); break;
+			case "fly": mc.player.abilities.flying = true; break;
+			case "spin": spin(mc, Float.parseFloat(a[1])); break; // spin <degrees per second>, 0 stops
+			case "players": { // players <n>: other players around, standing in rows in front
+				for (int i = 0; i < Integer.parseInt(a[1]); i++) {
+					net.minecraft.entity.player.OtherClientPlayerEntity p = new net.minecraft.entity.player.OtherClientPlayerEntity(mc.world, new com.mojang.authlib.GameProfile(new java.util.UUID(1, i), "Player" + i));
+					p.refreshPositionAndAngles(mc.player.x - 5 + i % 10, mc.player.y, mc.player.z + 4 + i / 10 * 2, 180, 0);
+					p.headYaw = p.prevHeadYaw = 180;
+					for (int s = 0; s < 4; s++) p.inventory.setInvStack(36 + s, new net.minecraft.item.ItemStack(net.minecraft.item.Item.byRawId(313 - s)));
+					p.inventory.setInvStack(0, new net.minecraft.item.ItemStack(net.minecraft.item.Item.byRawId(276)));
+					mc.world.addEntity(-1000 - i, p);
+				}
+				break;
+			}
 			case "boom": mc.world.loadedEntities.add(null); break; // a crash of the game itself, in its next tick
 			case "quit": mc.scheduleStop(); break;
 			default: return "unknown";

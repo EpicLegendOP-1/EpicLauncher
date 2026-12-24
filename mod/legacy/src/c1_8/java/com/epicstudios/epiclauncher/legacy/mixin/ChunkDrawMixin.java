@@ -20,9 +20,11 @@ public abstract class ChunkDrawMixin extends AbstractChunkRenderManager {
 	private void epic$together(RenderLayer layer, CallbackInfo ci) {
 		if (!Speed.regions || !field_10667) return;
 		List<BuiltChunk> chunks = helpers;
+		if (Regions.again) chunks.clear();
 		boolean ordered = layer == RenderLayer.TRANSLUCENT;
 		for (int i = 0, n = chunks.size(); i < n; i++) Regions.add((Regions.Owner) chunks.get(i).method_10165(layer.ordinal()), ordered);
-		Regions.flush();
+		if (ordered) Regions.flush();
+		else Regions.keep(layer.ordinal());
 		GLX.gl15BindBuffer(GLX.arrayBuffer, 0);
 		GlStateManager.clearColor();
 		chunks.clear();

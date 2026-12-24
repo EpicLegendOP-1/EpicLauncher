@@ -1,6 +1,7 @@
 package com.epicstudios.epiclauncher.legacy.mixin;
 
 import com.epicstudios.epiclauncher.client.mods.EpicLogo;
+import com.epicstudios.epiclauncher.legacy.Letters;
 import com.epicstudios.epiclauncher.legacy.Logo;
 import net.minecraft.client.font.TextRenderer;
 import org.spongepowered.asm.mixin.Mixin;
@@ -23,7 +24,11 @@ public class LogoFontMixin {
 	@Inject(method = "drawLayer(CZ)F", at = @At("HEAD"), cancellable = true)
 	private void epic$draw(char c, boolean italic, CallbackInfoReturnable<Float> ci) {
 		if (c != EpicLogo.SIGN) return;
-		if (!epic$shadow) Logo.draw(x, y, alpha, red, green, blue);
+		if (!epic$shadow) {
+			Letters.flush();
+			Logo.draw(x, y, alpha, red, green, blue);
+			Letters.forget();
+		}
 		ci.setReturnValue((float) EpicLogo.ADVANCE);
 	}
 
