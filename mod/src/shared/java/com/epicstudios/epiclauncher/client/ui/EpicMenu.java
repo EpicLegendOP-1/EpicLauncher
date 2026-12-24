@@ -234,6 +234,15 @@ public class EpicMenu extends Canvas {
 
 		g.clip(0, viewTop, W, viewBottom);
 		int y = viewTop + 2 - Math.round(scroll), start = y;
+		String now = m.status();
+		if (now != null) {
+			String[] lines = now.split("\n");
+			int h = 10 + 11 * lines.length;
+			g.round(X0, y, X1, y + h, Style.card());
+			g.fill(X0, y + 2, X0 + 2, y + h - 2, Style.accent());
+			for (int i = 0; i < lines.length; i++) g.text(g.fit(lines[i], X1 - X0 - 14), X0 + 8, y + 6 + 11 * i, i == 0 ? Theme.TEXT : Theme.MUTED, false);
+			y += h + 3;
+		}
 		for (Key k : m.keys) y = keyRow(g, k, y);
 		y = settings(g, m.settings, y);
 		if (m instanceof HudModule) {
