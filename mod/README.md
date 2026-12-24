@@ -56,6 +56,10 @@ The key is in the source, so this stops copying the jar, not changing the code.
   packets to the game. `EditorPage` is the editor; `Exporter` draws frames off screen and sends them to the launcher
   (`src/main/video.js`), which encodes the MP4. `Rewind` is what a version has to provide. Recordings only play in the
   version they were made in.
+- Packs in the editor: `PackFiles` recognizes files dropped on the window (`Page.onDrop`) by what is in them and copies them to
+  `shaderpacks` or `resourcepacks`; `ShaderPacks` (Iris) and `Rewind.packs` turn them on while the replay is open and never change
+  the player's saved options. Minecraft's loading screen closes in game ticks, which a paused replay lacks, hence `Rewind.tickLoading`.
+  1.7.10 to 1.12.2 can't receive dropped files (LWJGL 2), so there the box has a folder button only. `POST /iris {dir}` on the bridge adds Iris.
 - 1.8.9 draws the world around an entity, so the free camera is an entity that only exists while the world is drawn.
 - Version folders: `x21`/`x26` (common mixins), `hud_*`, `hand_*`, `overlay_*`, `clock_*` and `rw*` (rendering calls Rewind needs).
 - `up26`, `up_a`/`up_b`, `up_sky` – the FPS Upscaler (26.2 and newer). `GameRenderer.mainRenderTarget` is swapped for a small picture

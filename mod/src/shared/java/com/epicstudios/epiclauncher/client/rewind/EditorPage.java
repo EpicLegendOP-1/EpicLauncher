@@ -787,7 +787,13 @@ public class EditorPage extends Canvas {
 		}
 		g.text("Epic Client can add it to this version for you.", x, y + 12, Theme.MUTED, false);
 		btn(g, irisState == WORKING ? "Adding Iris..." : "Add Iris", x, y + 28, 90, 16, true, b -> addIris());
-		if (irisProblem != null) g.text(g.fit(irisProblem, w), x, y + 52, Theme.RED, false);
+		String why = irisProblem;
+		if (why == null) return;
+		int line = y + 52;
+		for (String sentence : why.split("(?<=\\.) ")) {
+			g.text(g.fit(sentence, w), x, line, Theme.RED, false);
+			line += 11;
+		}
 	}
 
 	private static void addIris() {
