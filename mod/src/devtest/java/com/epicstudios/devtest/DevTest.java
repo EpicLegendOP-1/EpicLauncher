@@ -25,6 +25,7 @@ public class DevTest implements ClientModInitializer {
 		if (DIR == null) return;
 		// EPIC_AUDIT=1 loads every class the mod changes, so all broken hooks show up in one run
 		if (System.getenv("EPIC_AUDIT") != null) org.spongepowered.asm.mixin.MixinEnvironment.getCurrentEnvironment().audit();
+		if (System.getenv("EPIC_FPS_LOG") != null) logFps();
 		// between frames instead of on ticks, because a paused replay has no ticks
 		Thread t = new Thread(() -> {
 			Minecraft mc = Minecraft.getInstance();
@@ -40,6 +41,39 @@ public class DevTest implements ClientModInitializer {
 		t.setDaemon(true);
 		t.start();
 	}
+
+	/** EPIC_FPS_LOG=seconds: writes "seconds since start, FPS, processor ms per frame, compiled methods' ms" to the file "fps". */
+	private static void logFps() {
+		int every = Integer.parseInt(System.getenv("EPIC_FPS_LOG"));
+		Thread t = new Thread(() -> {
+			var threads = java.lang.management.ManagementFactory.getThreadMXBean();
+			var jit = java.lang.management.ManagementFactory.getCompilationMXBean();
+			long start = System.nanoTime(), render = 0, cpu = 0, frames = 0, last = start, compiled = 0;
+			while (true) {
+				try {
+					Thread.sleep(every * 1000L);
+					if (render == 0) for (Thread x : Thread.getAllStackTraces().keySet()) if (x.getName().equals("Render thread")) render = x.threadId();
+					long now = System.nanoTime(), c = threads.getThreadCpuTime(render), f = FRAMES.get(), j = jit.getTotalCompilationTime();
+					long n = Math.max(1, f - frames);
+					Files.writeString(Path.of(DIR, "fps"), String.format(java.util.Locale.ROOT, "%d %.0f %.3f %d%n", (now - start) / 1000000000L, n * 1e9 / (now - last), (c - cpu) / 1e6 / n, j - compiled),
+						java.nio.file.StandardOpenOption.CREATE, java.nio.file.StandardOpenOption.APPEND);
+					cpu = c; frames = f; last = now; compiled = j;
+				} catch (InterruptedException | java.io.IOException e) {
+					return;
+				}
+			}
+		}, "Epic FPS log");
+		t.setDaemon(true);
+		t.start();
+		net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents.END_MAIN.register(d -> {
+			FRAMES.incrementAndGet();
+			if (GPU_MS > 0) java.util.concurrent.locks.LockSupport.parkNanos((long) (GPU_MS * 1e6));
+		});
+	}
+
+	/** EPIC_GPU_MS: waits this long in every frame, like for a slow graphics card. */
+	private static final double GPU_MS = System.getenv("EPIC_GPU_MS") == null ? 0 : Double.parseDouble(System.getenv("EPIC_GPU_MS"));
+	private static final java.util.concurrent.atomic.AtomicLong FRAMES = new java.util.concurrent.atomic.AtomicLong();
 
 	private void poll(Minecraft mc) {
 		Path f = Path.of(DIR, "cmd");
@@ -96,6 +130,13 @@ public class DevTest implements ClientModInitializer {
 				for (var t : ui.getNormalPresetList()) if (t.preset() != null && t.preset().is(net.minecraft.world.level.levelgen.presets.WorldPresets.NORMAL)) ui.setWorldType(t);
 				ui.setSeed(a[1]);
 			}
+			case "flat" -> { // the superflat world type, on the create world screen
+				var c = Platform.screen(); var f = c.getClass().getDeclaredField("uiState"); f.setAccessible(true);
+				var ui = (net.minecraft.client.gui.screens.worldselection.WorldCreationUiState) f.get(c);
+				for (var t : ui.getNormalPresetList()) if (t.preset() != null && t.preset().is(net.minecraft.world.level.levelgen.presets.WorldPresets.FLAT)) ui.setWorldType(t);
+				ui.setSeed("1");
+			}
+			case "create" -> { var m = Platform.screen().getClass().getDeclaredMethod("onCreate"); m.setAccessible(true); m.invoke(Platform.screen()); }
 			case "yes" -> { // answers yes on a confirm screen
 				if (Platform.screen() instanceof net.minecraft.client.gui.screens.ConfirmScreen c) for (var f : net.minecraft.client.gui.screens.ConfirmScreen.class.getDeclaredFields())
 					if (f.getType() == it.unimi.dsi.fastutil.booleans.BooleanConsumer.class) { f.setAccessible(true); ((it.unimi.dsi.fastutil.booleans.BooleanConsumer) f.get(c)).accept(true); return "ok"; }

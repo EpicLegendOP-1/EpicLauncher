@@ -1288,7 +1288,7 @@ async function pageSettings() {
     ${row('When the game starts', 'What the launcher window does while you play.', `<select id="onLaunch"><option value="keep">Keep it open</option><option value="minimize">Minimize it</option><option value="hide">Hide it</option></select>`)}
     ${row('Launch control panel', 'Shows each launch step, downloads and live logs. Click the status pill at the top to reopen it.', tog('launchPanel', s.launchPanel !== false))}
     ${row('Open logs when the game crashes', '', tog('openLogsOnCrash', s.openLogsOnCrash !== false))}
-    ${row('Add performance mods for me', 'Installs Sodium, Lithium, FerriteCore, ImmediatelyFast and EntityCulling once in every Epic Client instance (Fabric 1.21.11 and 26.1 or newer).', tog('perfMods', s.perfMods !== false))}`;
+    ${row('Add performance mods for me', 'Installs Sodium, Lithium, FerriteCore, ImmediatelyFast, EntityCulling, Better Block Entities and BadOptimizations once in every Epic Client instance (Fabric 1.21.11 and 26.1 or newer).', tog('perfMods', s.perfMods !== false))}`;
   if (sec === 'updates') body = `
     ${row(`Epic Client ${esc(info.version)}`, S.update && S.update.state !== 'none' ? `Version ${esc(S.update.version)} is available.` : 'Updates are checked when the launcher starts.',
       `<button class="btn sm" id="chkUpd">${ic('refresh')} Check now</button>`)}

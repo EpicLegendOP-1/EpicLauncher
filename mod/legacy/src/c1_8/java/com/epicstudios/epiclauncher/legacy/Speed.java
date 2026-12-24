@@ -43,7 +43,7 @@ public final class Speed {
 	/** Repeats what `draw` drew a moment ago instead of doing all of it again; it is redone 60 times a second. */
 	public static void hud(int part, Runnable draw) {
 		MinecraftClient mc = MinecraftClient.getInstance();
-		if (!on() || mc.currentScreen != null || Rewind.playing()) {
+		if (!on() || !Modules.BOOST.hud.on() || mc.currentScreen != null || Rewind.playing()) {
 			draw.run();
 			return;
 		}
