@@ -72,7 +72,13 @@ The key is in the source, so this stops copying the jar, not changing the code.
   the camera, not things that move, so it isn't FSR 2. With an Iris pack Epic Leap takes its place. `SpeedCheck` leaves the
   upscaler out for a moment now and then and keeps it off while it isn't faster; `FpsAim` picks the resolution for a wanted FPS.
   Extra mixin configs of a target go in `mixins=`. Don't start a second target while one runs: the build clears the first one's classes.
+- `fast26` – the kept HUD (26.2 and newer, setting "Update the HUD 60 times a second" of FPS Boost). `FastHud` decides, `GuiMixin`
+  leaves out working out the HUD, and `GuiRendererMixin` keeps the draws and their buffers and draws them again. It rests while
+  a screen, a replay or an export is open, with map mods, and with the mods in `Modules.PINNED`, whose drawings are tied to places
+  in the world. A new mod like that must be added there. Start the game with a long `REFRESH` to see mistakes.
 - `src/devtest` – a driver for testing with `runClient`; it reads commands from `$EPIC_TEST_DIR/cmd` and is not in the jar. `legacy/src/devtest` does the same for 1.8.9 (LWJGL 2 needs `xrandr` on Linux).
+  `EPIC_FPS_LOG=<seconds>` (26.1 and newer) writes `fps` there: seconds, FPS, processor ms per frame of the render thread, ms of the Java compiler.
+  `EPIC_GPU_MS` waits that long in every frame. `GALLIUM_NOOP=1` (Mesa) leaves out the drawing, so only the processor counts.
 
 ## Epic Logo
 

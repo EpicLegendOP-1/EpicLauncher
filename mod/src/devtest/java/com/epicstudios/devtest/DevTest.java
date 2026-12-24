@@ -65,10 +65,18 @@ public class DevTest implements ClientModInitializer {
 		}, "Epic FPS log");
 		t.setDaemon(true);
 		t.start();
-		net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents.END_MAIN.register(d -> {
-			FRAMES.incrementAndGet();
-			if (GPU_MS > 0) java.util.concurrent.locks.LockSupport.parkNanos((long) (GPU_MS * 1e6));
-		});
+		try { // Minecraft 26.1 and newer; older versions have no such event, so nothing is counted there
+			Class<?> events = Class.forName("net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents"), end = Class.forName(events.getName() + "$EndMain");
+			@SuppressWarnings("unchecked")
+			var event = (net.fabricmc.fabric.api.event.Event<Object>) events.getField("END_MAIN").get(null);
+			event.register(java.lang.reflect.Proxy.newProxyInstance(end.getClassLoader(), new Class<?>[] {end}, (proxy, method, args) -> {
+				FRAMES.incrementAndGet();
+				if (GPU_MS > 0) java.util.concurrent.locks.LockSupport.parkNanos((long) (GPU_MS * 1e6));
+				return null;
+			}));
+		} catch (ReflectiveOperationException e) {
+			System.out.println("No FPS log in this version: " + e);
+		}
 	}
 
 	/** EPIC_GPU_MS: waits this long in every frame, like for a slow graphics card. */
