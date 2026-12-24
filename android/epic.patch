@@ -1345,6 +1345,35 @@ index fb90307..187b2a8 100644
 -        canvas.restore();
      }
  }
+diff --git a/app_pojavlauncher/src/main/java/net/kdt/pojavlaunch/mirrors/DownloadMirror.java b/app_pojavlauncher/src/main/java/net/kdt/pojavlaunch/mirrors/DownloadMirror.java
+index 566f87a..aa5d691 100644
+--- a/app_pojavlauncher/src/main/java/net/kdt/pojavlaunch/mirrors/DownloadMirror.java
++++ b/app_pojavlauncher/src/main/java/net/kdt/pojavlaunch/mirrors/DownloadMirror.java
+@@ -19,6 +19,8 @@ public class DownloadMirror {
+     public static final int DOWNLOAD_CLASS_ASSETS = 2;
+ 
+     private static final String URL_PROTOCOL_TAIL = "://";
++    private static final String MAVEN_CENTRAL = "https://repo1.maven.org/maven2/";
++    private static final String MAVEN_CENTRAL_COPY = "https://maven-central.storage-download.googleapis.com/maven2/";
+     private static final String[] MIRROR_BMCLAPI = {
+             "https://bmclapi2.bangbang93.com/maven",
+             "https://bmclapi2.bangbang93.com",
+@@ -45,7 +47,14 @@ public class DownloadMirror {
+             Log.w("DownloadMirror", "Cannot find the file on the mirror", e);
+             Log.i("DownloadMirror", "Falling back to default source");
+         }
+-        DownloadUtils.downloadFileMonitored(urlInput, outputFile, buffer, monitor);
++        try {
++            DownloadUtils.downloadFileMonitored(urlInput, outputFile, buffer, monitor);
++        } catch (FileNotFoundException e) {
++            // Maven Central sometimes says that a file is missing (jna-5.17.0.aar, December 2026); Google keeps a copy of it
++            if (!urlInput.startsWith(MAVEN_CENTRAL)) throw e;
++            Log.w("DownloadMirror", "Not on Maven Central right now, trying Google's copy", e);
++            DownloadUtils.downloadFileMonitored(MAVEN_CENTRAL_COPY + urlInput.substring(MAVEN_CENTRAL.length()), outputFile, buffer, monitor);
++        }
+     }
+ 
+     /**
 diff --git a/app_pojavlauncher/src/main/java/net/kdt/pojavlaunch/prefs/LauncherPreferences.java b/app_pojavlauncher/src/main/java/net/kdt/pojavlaunch/prefs/LauncherPreferences.java
 index f73aaf6..0b0d9c1 100644
 --- a/app_pojavlauncher/src/main/java/net/kdt/pojavlaunch/prefs/LauncherPreferences.java
