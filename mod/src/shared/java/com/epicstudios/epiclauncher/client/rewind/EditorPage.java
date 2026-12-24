@@ -716,6 +716,10 @@ public class EditorPage extends Canvas {
 			if (own) btn(g, "Use Captures", x + bw + 4, y + 99, bw, 14, false, b -> VideoFolder.reset());
 		}
 		g.text(String.format(Locale.ROOT, "%.1f seconds", p.seconds()), x, y + 120, Theme.MUTED, false);
+		if (can) { // FFmpeg picks the size on its own
+			String size = "Up to " + megabytes(Exporter.size(p));
+			g.text(size, x + w - 16 - g.textWidth(size), y + 120, Theme.TEXT, false);
+		}
 		btn(g, "Start export", x, y + 132, w - 16, 16, true, b -> startExport());
 	}
 
@@ -724,6 +728,11 @@ public class EditorPage extends Canvas {
 			"T  add text", "K  add a camera keyframe", "H  hide the tools and watch", "WASD, Space, Shift  fly (Free)", "Drag the view  look around", "Scroll the timeline  zoom"};
 		int w = 200, h = 22 + lines.length * 10, y = box(g, w, h, "Keys"), x = cw - w + 2;
 		for (int i = 0; i < lines.length; i++) g.text(lines[i], x, y + 20 + i * 10, Theme.MUTED, false);
+	}
+
+	private static String megabytes(long bytes) {
+		double mb = bytes / 1048576.0;
+		return mb >= 1000 ? String.format(Locale.ROOT, "%.1f GB", mb / 1024) : Math.max(1, Math.round(mb)) + " MB";
 	}
 
 	private static int step(int v, int button, int n) {

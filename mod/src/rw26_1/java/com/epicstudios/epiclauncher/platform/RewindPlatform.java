@@ -144,5 +144,7 @@ public final class RewindPlatform {
 		mc.getWindow().setWidth(width);
 		mc.getWindow().setHeight(height);
 		mc.resizeGui();
+		// this version only follows the window by itself after the system resized it
+		mc.gameRenderer.resize(width, height);
 	}
 }

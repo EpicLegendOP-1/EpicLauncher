@@ -28,6 +28,9 @@ public final class Exporter {
 	public static final int[][] SIZES = {{1280, 720}, {1920, 1080}, {2560, 1440}, {3840, 2160}, {1080, 1920}};
 	public static final String[] SIZE_NAMES = {"720p", "1080p", "1440p", "4K", "Vertical"};
 	public static final String[] QUALITY = {"Small file", "Good", "Best"};
+	/** Bits per pixel for each quality. The same numbers are in the launcher's video.js. */
+	private static final double[] BITS = {0.08, 0.15, 0.28};
+	private static final int SOUND_BITS = 192_000;
 	private static final byte[] END = new byte[0];
 	private static volatile Exporter running;
 
@@ -84,6 +87,12 @@ public final class Exporter {
 		sounds = SoundTrack.start(fps, p.sound && sink.sound());
 		thread("Epic Rewind frames", this::convertLoop).start();
 		thread("Epic Rewind encoder", this::sendLoop).start();
+	}
+
+	/** How large the video gets with a lot of movement, in bytes. Calm scenes stay well below that. */
+	static long size(Project p) {
+		double bits = (double) SIZES[p.size][0] * SIZES[p.size][1] * p.fps * BITS[p.quality] + (p.sound ? SOUND_BITS : 0);
+		return Math.round(bits / 8 * p.seconds());
 	}
 
 	static Path folder() {

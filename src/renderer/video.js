@@ -28,10 +28,13 @@ async function works(config) {
   } catch { return false; }
 }
 
+// bits per pixel for each quality; the game shows the expected size with the same numbers (Exporter.java)
+const BITS = [0.08, 0.15, 0.28];
+
 async function start({ width, height, fps, quality, sound: wanted }) {
   const base = {
     width, height, framerate: fps,
-    bitrate: Math.round(width * height * fps * [0.08, 0.15, 0.28][quality]),
+    bitrate: Math.round(width * height * fps * BITS[quality]),
     bitrateMode: 'variable', latencyMode: 'quality', avc: { format: 'avc' },
   };
   cfg = null;
