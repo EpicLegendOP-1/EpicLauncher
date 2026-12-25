@@ -21,7 +21,7 @@ const API = process.env.EPIC_FRIENDS_API || 'https://epicstudios.vercel.app/api/
 const MOJANG = process.env.EPIC_SESSION_SERVER || 'https://sessionserver.mojang.com';
 const NOTICE = 3;
 const FILE = path.join(P.root, 'friends.json');
-const KEEP_CHAT = 200, KEEP_NOTES = 20, INVITE_MS = 2 * 3600 * 1000, GAME_GONE_MS = 15000;
+const KEEP_CHAT = 200, KEEP_NOTES = 20, INVITE_MS = 2 * 3600 * 1000, GAME_GONE_MS = 60000;
 // How often to ask for news, in ms. Asking costs the server something, so it is only quick when it matters.
 const FAST = 1500, OPEN = 4000, HOSTING = 5000, FRIENDS = 20000, ALONE = 60000;
 
