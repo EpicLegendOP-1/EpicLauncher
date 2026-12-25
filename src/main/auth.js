@@ -1,7 +1,7 @@
 const crypto = require('crypto');
 const { BrowserWindow, safeStorage } = require('electron');
 const { P, readJson, writeJson } = require('./paths');
-const { UA } = require('./net');
+const { fetchText } = require('./net');
 
 const CLIENT_ID = '00000000402b5328';
 const REDIRECT = 'https://login.live.com/oauth20_desktop.srf';
@@ -61,25 +61,25 @@ function interactiveLogin(parent, { onTop = false } = {}) {
 }
 
 async function postForm(url, body) {
-  const res = await fetch(url, {
+  const res = await fetchText(url, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'User-Agent': UA },
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
     body: new URLSearchParams(body).toString(),
   });
-  const j = await res.json().catch(() => ({}));
+  let j = {};
+  try { j = JSON.parse(res.text); } catch {}
   if (!res.ok) throw new Error(j.error_description || `Microsoft login failed (${res.status})`);
   return j;
 }
 
 async function postJson(url, body, headers = {}) {
-  const res = await fetch(url, {
+  const res = await fetchText(url, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'User-Agent': UA, ...headers },
+    headers: { 'Content-Type': 'application/json', Accept: 'application/json', ...headers },
     body: JSON.stringify(body),
   });
-  const text = await res.text();
   let j = {};
-  try { j = JSON.parse(text); } catch {}
+  try { j = JSON.parse(res.text); } catch {}
   return { ok: res.ok, status: res.status, json: j };
 }
 
@@ -110,12 +110,12 @@ async function msTokenToMinecraft(msAccessToken) {
   });
   if (!mc.ok) throw new Error(`Minecraft sign in failed (${mc.status})`);
 
-  const pr = await fetch('https://api.minecraftservices.com/minecraft/profile', {
-    headers: { Authorization: `Bearer ${mc.json.access_token}`, 'User-Agent': UA },
+  const pr = await fetchText('https://api.minecraftservices.com/minecraft/profile', {
+    headers: { Authorization: `Bearer ${mc.json.access_token}` },
   });
   if (pr.status === 404) throw new Error('This Microsoft account does not own Minecraft: Java Edition.');
   if (!pr.ok) throw new Error(`Could not load Minecraft profile (${pr.status})`);
-  const profile = await pr.json();
+  const profile = JSON.parse(pr.text);
   return {
     accessToken: mc.json.access_token,
     expiresAt: Date.now() + (mc.json.expires_in || 86400) * 1000 - 60000,
