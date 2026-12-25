@@ -117,7 +117,7 @@ jobs:
             - **Operator for the maker**: when the maker of Epic Client (EpicLegendOP, checked with Mojang) is your friend and joins your world, they get operator. The game tells you, and you can turn it off under Friends
             - **FPS Upscaler** (26.2 and newer): fairer self-test, so it no longer turns off when it does help. Its settings page says what it is doing
 
-            - **Downloads that don't get stuck** (Windows and Linux): "Getting Java" and other downloads continue where they stopped when the connection freezes, also after you close and reopen the launcher. The launch panel shows the MB, and there is a clear message with a Try again button when a download can't finish
+            - **Downloads that don't get stuck** (Windows and Linux): "Getting Java" and other downloads continue where they stopped when the connection freezes or breaks, also after you close and reopen the launcher. The launch panel shows the MB, and there is a clear message with a Try again button when a download can't finish
 
             - **Messages from the maker** (PC and Android): announcements and messages from EpicLegendOP show at the top of your screen while you play on a server. Write back with `/admin your message` in the chat. It goes to Epic Studios, never to the server you play on
 

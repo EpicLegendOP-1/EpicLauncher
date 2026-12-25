@@ -543,7 +543,7 @@ const LSTEPS = [
   ['version', 'Fetching game info', /^Fetching version/],
   ['mods', 'Setting up Epic Client', /^Adding /],
   ['java', 'Getting Java', /^Downloading Java/],
-  ['client', 'Downloading Minecraft', /^Downloading Minecraft/],
+  ['client', 'Downloading Minecraft', /^(Downloading Minecraft|(Downloading|Installing) (Neo)?Forge)/],
   ['libs', 'Downloading libraries', /^Downloading libraries/],
   ['assets', 'Downloading assets', /^Downloading assets/],
   ['natives', 'Preparing natives', /^Extracting natives/],

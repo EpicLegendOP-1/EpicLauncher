@@ -14,7 +14,7 @@ const os = require('os');
 const { execFile } = require('child_process');
 const AdmZip = require('adm-zip');
 const { P, readJson, writeJson } = require('./paths');
-const { getJson, fetchRetry, download, downloadMany, sha1File } = require('./net');
+const { getJson, getText, download, downloadMany, sha1File } = require('./net');
 
 const FORGE_MAVEN = 'https://maven.minecraftforge.net/';
 const NEO_MAVEN = 'https://maven.neoforged.net/releases/';
@@ -37,12 +37,6 @@ function fixUrl(url) {
     .replace('https://repo.maven.apache.org/maven2/', 'https://repo1.maven.org/maven2/')
     .replace('https://central.maven.org/maven2/', 'https://repo1.maven.org/maven2/')
     .replace('https://repo1.maven.org/maven2', 'https://repo1.maven.org/maven2');
-}
-
-async function getText(url) {
-  const res = await fetchRetry(url);
-  if (!res.ok) throw new Error(`HTTP ${res.status} for ${url}`);
-  return res.text();
 }
 
 function parseMavenVersions(xml) {
@@ -233,7 +227,7 @@ async function ensureForge(loader, mc, loaderVersion, ctx) {
     }
     const allLibs = [...(ip.libraries || []), ...(vjson.libraries || [])];
     const jobs = artifactJobs(allLibs).filter((j) => !fs.existsSync(j.path) || j.sha1);
-    await downloadMany(jobs, (d, t) => progress(`Downloading ${name} libraries`, d, t), 12);
+    await downloadMany(jobs, (d, t, b) => progress(`Downloading ${name} libraries`, d, t, b), 12);
 
     // Data values for processors
     const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'epic-forge-'));
