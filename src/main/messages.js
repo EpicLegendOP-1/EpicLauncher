@@ -1,4 +1,4 @@
-// Announcements and private messages from the Epic Admin Panel, and the player's /admin answers. The in-game mod
+// Announcements and private messages from the maker of Epic Client, and the player's /admin answers. The in-game mod
 // (mod/src/shared, AdminMessages.java) asks through the bridge while its player is on a server.
 // Nothing is sent before the player accepted the notice that explains this (settings.activityNotice 3).
 const { net } = require('electron');
