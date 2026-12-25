@@ -84,3 +84,14 @@ test('JSON that freezes is asked for again', async (t) => {
   const s = await serve(t, (req, res, n) => { res.write('{"a":'); if (n > 1) res.end('1}'); });
   assert.deepStrictEqual(await net.getJson(s.url), { a: 1 });
 });
+
+test('a connection that is cut again and again still brings the file in', async (t) => {
+  const s = await serve(t, (req, res) => {
+    const at = from(req);
+    part(req, res, 150000);
+    if (at + 150000 < body.length) setTimeout(() => res.destroy(), 50);
+  });
+  await net.download(s.url, s.dest, { sha1, size: body.length });
+  assert.ok(fs.readFileSync(s.dest).equals(body));
+  assert.strictEqual(s.hits.length, 7);
+});
