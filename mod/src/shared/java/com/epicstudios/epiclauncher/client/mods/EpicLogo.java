@@ -2,19 +2,12 @@ package com.epicstudios.epiclauncher.client.mods;
 
 import com.epicstudios.epiclauncher.client.Game;
 import com.epicstudios.epiclauncher.client.Module;
+import com.epicstudios.epiclauncher.client.Online;
 import com.epicstudios.epiclauncher.client.Setting;
-import com.epicstudios.epiclauncher.client.rewind.Rewind;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
-import com.google.gson.JsonParser;
-import java.io.ByteArrayOutputStream;
 import java.io.IOException;
-import java.io.InputStream;
-import java.io.OutputStream;
-import java.net.HttpURLConnection;
-import java.net.URL;
-import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
@@ -28,7 +21,6 @@ import java.util.UUID;
 /**
  * The Epic Client logo next to the names of everyone who plays with Epic Client. While a player is on a server, the
  * game tells Epic Studios their player ID every few minutes, and asks which of the other players there did the same.
- * On a PC the launcher passes this on (src/main/logo.js); the phone app has no launcher running, so the game asks itself.
  */
 public final class EpicLogo extends Module {
 	/** The picture is 32 pixels wide and high and covers 9 x 9 pixels of text, from one above the letters to their feet. */
@@ -37,7 +29,6 @@ public final class EpicLogo extends Module {
 	/** Stands for the logo in a text. */
 	public static final char SIGN = '\uE0EC';
 
-	private static final String SERVER = "https://epicstudios.vercel.app/api/launcher/logo";
 	/** The server forgets a player after 7 minutes. */
 	private static final long AGAIN = 5 * 60_000, SOON = 30_000, FIRST = 3_000, GAP = 15_000, AFTER_ERROR = 2 * 60_000;
 	private static final int MOST = 200;
@@ -116,12 +107,11 @@ public final class EpicLogo extends Module {
 		JsonArray a = new JsonArray();
 		for (UUID id : ids) a.add(new com.google.gson.JsonPrimitive(id.toString()));
 		o.add("ask", a);
-		final byte[] body = o.toString().getBytes(StandardCharsets.UTF_8);
 		Thread t = new Thread(() -> {
 			try {
 				Set<UUID> now = new HashSet<UUID>(users);
 				now.removeAll(ids);
-				for (JsonElement e : send(body).getAsJsonArray("users")) now.add(UUID.fromString(e.getAsString()));
+				for (JsonElement e : Online.send("logo", o, false).getAsJsonArray("users")) now.add(UUID.fromString(e.getAsString()));
 				if (enabled()) users = now;
 			} catch (IOException | RuntimeException e) {
 				told = 0;
@@ -133,26 +123,4 @@ public final class EpicLogo extends Module {
 		t.setDaemon(true);
 		t.start();
 	}
-
-	private static JsonObject send(byte[] body) throws IOException {
-		if (Rewind.I != null && Rewind.I.launcher()) return Rewind.I.send("/logo", body, "application/json");
-		// the phone app sets this once the player has accepted its privacy notice
-		if (!"1".equals(System.getenv("EPIC_NOTICE"))) throw new IOException("not allowed yet");
-		HttpURLConnection c = (HttpURLConnection) new URL(SERVER).openConnection();
-		c.setRequestMethod("POST");
-		c.setConnectTimeout(10_000);
-		c.setReadTimeout(10_000);
-		c.setRequestProperty("Content-Type", "application/json");
-		c.setDoOutput(true);
-		try (OutputStream out = c.getOutputStream()) { out.write(body); }
-		ByteArrayOutputStream all = new ByteArrayOutputStream();
-		try (InputStream in = c.getInputStream()) {
-			byte[] part = new byte[4096];
-			for (int n; (n = in.read(part)) > 0; ) all.write(part, 0, n);
-		}
-		return parse(new String(all.toByteArray(), StandardCharsets.UTF_8));
-	}
-
-	@SuppressWarnings("deprecation") // the call that also exists in the Gson of Minecraft 1.8.9
-	private static JsonObject parse(String s) { return new JsonParser().parse(s).getAsJsonObject(); }
 }

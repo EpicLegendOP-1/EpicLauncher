@@ -40,6 +40,7 @@ public final class EpicClient {
 			ClientConfig.saveIfChanged();
 		}
 		Friends.tick();
+		AdminMessages.tick();
 		if (Game.I.inWorld()) Game.I.glint(Modules.GLINT); // also when it is off, and in replays with their own mods
 		if (Rewind.playing()) {
 			// only what the HUD needs; nothing may chat, beep or press keys in a replay
@@ -112,6 +113,7 @@ public final class EpicClient {
 				if ((!hidden || m == Modules.REWIND) && m instanceof HudModule) ((HudModule) m).render(g, false);
 			}
 			Friends.popups(g, g.width());
+			AdminMessages.draw(g);
 		});
 	}
 }

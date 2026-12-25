@@ -113,6 +113,17 @@ To test without the real server: `EPIC_LOGO_API` for the launcher.
 To test without the real servers: `EPIC_FRIENDS_API` and `EPIC_SESSION_SERVER` for the launcher, and
 `-Dminecraft.api.*.host` (26.3 and newer: `minecraft.api.discovery.host`) for the game.
 
+## Messages
+
+`AdminMessages` in `src/shared`: while the player is on a server, it asks for announcements and private messages every 30
+seconds (10 while they are talking), draws them at the top of the screen and repeats them in the chat. `/admin <text>` is
+caught before it is sent (`CommandMixin`; `LocalPlayerMixin` on 1.16.5, `PlayerMixin` on 1.8.9 and 1.12.2). `/admin`
+without a text still goes to the server, because some servers have such a command. `Online` sends requests through the
+launcher (`POST /messages` on the bridge, `src/main/messages.js`), or by itself on phones, where the app names the file
+with the install's ID in `EPIC_INSTALL_FILE`. The server part is `api/launcher/messages.js` in the EpicStudios repo.
+
+To test without the real server: `EPIC_MESSAGES_API` for the launcher.
+
 ## Layout
 
 - `src/common` – code shared by every Minecraft version (Mojang names).

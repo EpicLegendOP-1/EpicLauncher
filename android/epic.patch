@@ -1514,7 +1514,7 @@ diff --git a/app_pojavlauncher/src/main/java/net/kdt/pojavlaunch/utils/JREUtils.
 index 5c7e51d..efb3007 100644
 --- a/app_pojavlauncher/src/main/java/net/kdt/pojavlaunch/utils/JREUtils.java
 +++ b/app_pojavlauncher/src/main/java/net/kdt/pojavlaunch/utils/JREUtils.java
-@@ -182,6 +182,13 @@ public class JREUtils {
+@@ -182,6 +182,14 @@ public class JREUtils {
          Map<String, String> envMap = new ArrayMap<>();
          envMap.put("POJAV_NATIVEDIR", NATIVE_LIB_DIR);
          envMap.put("JAVA_HOME", jreHome);
@@ -1524,11 +1524,12 @@ index 5c7e51d..efb3007 100644
 +        if (com.epicstudios.epicclient.EpicSharing.getAccepted()) {
 +            envMap.put("EPIC_NOTICE", "1"); // the player has seen what the in-game mod shares
 +            envMap.put("EPIC_SERVER_FILE", com.epicstudios.epicclient.EpicSharing.newServerFile(activity));
++            envMap.put("EPIC_INSTALL_FILE", com.epicstudios.epicclient.EpicSharing.installFile(activity));
 +        }
          envMap.put("HOME", Tools.DIR_GAME_HOME);
          envMap.put("TMPDIR", Tools.DIR_CACHE.getAbsolutePath());
          envMap.put("LIBGL_MIPMAP", "3");
-@@ -302,7 +309,7 @@ public class JREUtils {
+@@ -302,7 +310,7 @@ public class JREUtils {
          readCustomEnv(envMap); // Must be last so it overrides anything the user sets for obvious reasons.
  
          for (Map.Entry<String, String> env : envMap.entrySet()) {

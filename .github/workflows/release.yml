@@ -119,6 +119,8 @@ jobs:
 
             - **Downloads that don't get stuck** (Windows and Linux): "Getting Java" and other downloads continue where they stopped when the connection freezes, also after you close and reopen the launcher. The launch panel shows the MB, and there is a clear message with a Try again button when a download can't finish
 
+            - **Messages from the maker** (PC and Android): announcements and messages from EpicLegendOP show at the top of your screen while you play on a server. Write back with `/admin your message` in the chat. It goes to Epic Studios, never to the server you play on
+
             Friends works on PC with Minecraft 1.7.10, 1.8.9, 1.12.2, 1.16.5, 1.21.1, 1.21.11 and 26.1 to 26.4. It isn't on phones yet.
 
             Download one of these:
@@ -128,7 +130,7 @@ jobs:
 
             If Windows shows "Windows protected your PC", click More info, then Run anyway. The app isn't code-signed.
 
-            Anti-cheat: Epic Client on PC and on phones shares your Minecraft name, online status, what you play, the server you are on right now, your instances and their mods with the Epic Studios developer. No passwords, files or worlds, and no list of past servers. For Friends on PC, your friend code, friends and requests are kept on our server, messages wait there until your friend has them, and friends who play together see each other's IP address. Epic Client shows the full list before it sends this. You find it again under Settings, Privacy.
+            Anti-cheat: Epic Client on PC and on phones shares your Minecraft name, online status, what you play, the server you are on right now, your instances and their mods with the Epic Studios developer. No passwords, files or worlds, and no list of past servers. For Friends on PC, your friend code, friends and requests are kept on our server, messages wait there until your friend has them, and friends who play together see each other's IP address. What you write after /admin is kept for 30 days. Epic Client shows the full list before it sends this. You find it again under Settings, Privacy.
           files: |
             out/*
       - name: Hide the versions from before player bans

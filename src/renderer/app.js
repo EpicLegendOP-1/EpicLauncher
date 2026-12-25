@@ -318,7 +318,9 @@ const SHARE_LIST = `<div class="small"><b>What Epic Client sends</b>
   your Minecraft version and whether your world is open. Messages and invites wait on our server until your friend's Epic Client has them, at most 14 days, and are then deleted there. They are not end-to-end encrypted.
   When you invite a friend to your world, or join theirs, your two PCs connect to each other. For that, both get to know each other's IP address, so only add people you trust.
   The addresses pass through our server and are deleted after 2 minutes. The game itself goes directly between you, or through a relay when your routers don't allow that, and is always encrypted.</div>
-  <b>Never sent:</b> passwords or sign-in tokens, your files, worlds, screenshots, Minecraft's chat or anything else on your PC.
+  <div style="margin-bottom:10px"><b>Messages from Epic Studios:</b> while you are on a server, Epic Client asks whether there is an announcement or a message for you, and tells us when you have seen it.
+  What you write after /admin goes to the Epic Studios developer with your Minecraft name, not to the server you play on. These messages are deleted after 30 days.</div>
+  <b>Never sent:</b> passwords or sign-in tokens, your files, worlds, screenshots, Minecraft's chat (only what you write after /admin) or anything else on your PC.
   Only the Epic Studios developer can see this list. Apart from your friends, other Epic Client players can only see that you use Epic Client, and your name if they have your friend code. Sharing is required to use Epic Client. If you don't agree, please uninstall Epic Client.</div>`;
 function banNotice(ban) {
   if (!ban) return toast('Your Epic Client ban was lifted. You can play again.', 'ok');
@@ -331,7 +333,7 @@ const NOTICE = 3; // goes up when Epic Client sends something new; main.js and t
 function privacyNotice(then = () => {}) {
   const again = S.settings.activityNoticeSeen;
   const m = modal(`<h3><span style="display:flex;align-items:center;gap:10px">${ic('shield')} ${again ? 'What Epic Client shares has changed' : 'Epic Client anti-cheat'}</span></h3>
-    <div>${again ? '<b>New:</b> friends, chat and invites to your world. Here is the full list.' : 'To help catch players who use hacked clients, Epic Client shares your activity with the Epic Studios developer.'}</div>
+    <div>${again ? '<b>New:</b> friends, chat and invites to your world, and messages from Epic Studios that you can answer with /admin. Here is the full list.' : 'To help catch players who use hacked clients, Epic Client shares your activity with the Epic Studios developer.'}</div>
     <div class="card" style="padding:14px;margin-top:10px">${SHARE_LIST}</div>
     <div class="actions"><button class="btn primary" id="shareOk">OK</button></div>`);
   $('#modalRoot').onclick = null; // read it and press OK; clicking outside doesn't close it
@@ -2101,7 +2103,8 @@ function newsModal() {
       <li><b>Invite them to your world.</b> You don't need a server. They press Join and Epic Client starts the right Minecraft version.</li>
       <li><b>Low ping.</b> Your PCs connect directly, also between different homes. Up to 8 players in a world.</li>
       <li><b>Fairer FPS Upscaler check.</b> It no longer turns off when it does help. For 26.2 and newer.</li>
-      <li><b>Downloads that don't get stuck.</b> On slow internet they continue where they stopped, and you see the MB.</li></ul>
+      <li><b>Downloads that don't get stuck.</b> On slow internet they continue where they stopped, and you see the MB.</li>
+      <li><b>Messages from the maker.</b> They show on your screen while you play on a server. Write back with /admin and your message.</li></ul>
     <div class="muted small">For Minecraft 1.7.10, 1.8.9, 1.12.2, 1.16.5, 1.21.1, 1.21.11 and 26.1 to 26.4.</div>
     <div class="actions"><button class="btn" data-x>Later</button><button class="btn primary" data-go>${ic('users')} Add friends</button></div></div>`);
   $('[data-x]', el).onclick = close;
