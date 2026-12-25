@@ -105,7 +105,7 @@ async function fetchInto(url, tmp, onBytes, seen) {
     let got = resumed ? have : 0;
     if (seen && !resumed) {
       const etag = res.headers.get('etag');
-      seen.version = etag && !etag.startsWith('W/') ? etag : res.headers.get('last-modified');
+      seen.version = etag && etag.startsWith('"') ? etag : res.headers.get('last-modified');
     }
     const count = new Transform({
       transform(chunk, enc, cb) { dog.alive(); got += chunk.length; onBytes && onBytes(got); cb(null, chunk); },

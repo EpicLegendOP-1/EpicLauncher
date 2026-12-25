@@ -18,6 +18,8 @@ android/build.sh x86_64 debug    # for an emulator
 
 It needs JDK 21 and the Android SDK with `ndk;27.3.13750724`, `cmake;3.22.1`, `platforms;android-37.2`, `platforms;android-37.0` and `build-tools;36.0.0`.
 
+`android/test-download.sh` tests how the app downloads over a bad connection. It needs only a JDK.
+
 To change something: `android/prepare.sh /some/folder`, edit it there, then `android/export.sh /some/folder` saves the changes back here.
 
 Minecraft 26.3 and newer open more than one window, which Android can't, so `overlay/jre_lwjgl3glfw` shares one between them. It also has the other changes to LWJGL that 26.3 and 26.4 need. `android/lwjgl.sh /some/folder` compiles that into Amethyst's finished LWJGL jar.
