@@ -2,7 +2,7 @@
   "name": "epic-launcher",
   "productName": "Epic Client",
   "desktopName": "epic-launcher.desktop",
-  "version": "1.4.8",
+  "version": "1.4.7",
   "description": "Epic Client - a Minecraft launcher with built-in client mods, instances and Modrinth",
   "main": "src/main/main.js",
   "author": {

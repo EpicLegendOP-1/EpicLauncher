@@ -107,7 +107,7 @@ jobs:
           name: "Epic Client ${{ steps.v.outputs.version }}: Play with friends"
           make_latest: true
           body: |
-            **Friends, chat, and invites into your own world.**
+            **Friends, chat, and invites into your own world. And downloads that don't get stuck on slow internet.**
 
             - **Friends**: a new Friends page in the launcher and in the game (press O). Add friends with their friend code, or by name when they use a Microsoft account. Accept requests, see who is online, and chat
             - **Invite friends to your world**: open one of your own worlds and press Invite. Your friend presses Join, and Epic Client starts the right Minecraft version and brings them in. You don't need a server
@@ -116,6 +116,8 @@ jobs:
             - **You decide who comes in**: only friends you invited, and you can kick or block them. Guests can't use commands
             - **Operator for the maker**: when the maker of Epic Client (EpicLegendOP, checked with Mojang) is your friend and joins your world, they get operator. The game tells you, and you can turn it off under Friends
             - **FPS Upscaler** (26.2 and newer): fairer self-test, so it no longer turns off when it does help. Its settings page says what it is doing
+
+            - **Downloads that don't get stuck** (Windows and Linux): "Getting Java" and other downloads continue where they stopped when the connection freezes, also after you close and reopen the launcher. The launch panel shows the MB, and there is a clear message with a Try again button when a download can't finish
 
             Friends works on PC with Minecraft 1.7.10, 1.8.9, 1.12.2, 1.16.5, 1.21.1, 1.21.11 and 26.1 to 26.4. It isn't on phones yet.
 

@@ -35,4 +35,4 @@ Not affiliated with Mojang or Microsoft.
 
 Since 1.3.12 every Epic Client shares the player's activity with the Epic Studios developer for anti-cheat (always on). Since 1.4.5 this includes the server the player is on right now (no history), and the phone app shares the same. Players are told in a notice before anything is sent, again whenever something is added, and the full list is in Settings > Privacy.
 
-Friends (since 1.4.8, PC only): the friend code, friends, requests and blocked players are kept on the server; messages and invites wait there for at most 14 days. Friends who play together connect directly and so learn each other's IP address.
+Friends (since 1.4.7, PC only): the friend code, friends, requests and blocked players are kept on the server; messages and invites wait there for at most 14 days. Friends who play together connect directly and so learn each other's IP address.

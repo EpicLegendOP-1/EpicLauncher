@@ -297,9 +297,28 @@ async function launchGame(id) {
   if (win && settings.onLaunch === 'minimize') win.minimize();
   return true;
 }
-const launching = new Map(); // instanceId -> promise: pressing Play again joins the launch that is already going
-handle('game:launch', launch);
-function launch(id) {
+
+// ---- friends
+/** The instances that can join a friend's world: the same Minecraft version, with Epic Client in the game. */
+const instancesFor = (version) => instances.list().filter((i) => i.gameVersion === version && i.epicMod !== false && ['fabric', 'quilt', 'legacyfabric'].includes(i.loader) && epicClient.hasClient(ingame.pickJar(version)))
+  .sort((a, b) => (b.lastPlayed || 0) - (a.lastPlayed || 0));
+/** Starts the game for an invite: the instance the player chose, the one played last, or a new one. */
+async function launchForFriend(version, id) {
+  if (!epicClient.hasClient(ingame.pickJar(version))) throw new Error(`Epic Client's friends menu isn't available in Minecraft ${version}.`);
+  let inst = id ? instances.get(id) : instancesFor(version)[0];
+  if (!inst) {
+    const loader = ['1.7.10', '1.8.9', '1.12.2'].includes(version) ? 'legacyfabric' : 'fabric';
+    await versions.checkLoader(loader, version);
+    inst = await instances.create({ name: `Friends ${version}`, gameVersion: version, loader });
+    send('instances:changed');
+  }
+  if (running.has(inst.id)) return; // it is still starting
+  if (!launching.has(inst.id)) send('game:launching', { id: inst.id, name: inst.name });
+  await launch(inst.id);
+}
+handle('friends:state', (chat) => friends.looking(chat));
+handle('friends:do', (name, body) => friends.action(name, body));
+
 handle('ban:get', () => activity.banned());
 handle('game:stop', (id) => { const r = running.get(id); if (r) killProcess(r.proc.pid); return true; });
 handle('game:logs', (id) => logs.get(id) || []);
