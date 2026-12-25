@@ -294,7 +294,7 @@ public final class Friends {
 			if (Style.SOUNDS.on()) Game.I.sound("ping");
 		}
 		if (popups.isEmpty() || Game.I.screen() instanceof FriendsPage) return;
-		int y = 6;
+		int y = 38; // below Minecraft's own messages
 		for (java.util.Iterator<Popup> i = popups.iterator(); i.hasNext();) {
 			Popup p = i.next();
 			if (now > p.until) {

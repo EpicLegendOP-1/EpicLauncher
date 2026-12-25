@@ -66,7 +66,8 @@ public class FriendsPage extends Canvas {
 		button(g, "Add", SPLIT - 60, 36, 54, 16, true);
 		hit(SPLIT - 60, 36, SPLIT - 6, 52, b -> add());
 		people(g, s);
-		g.fill(SPLIT, 30, SPLIT + 1, H - 1, 0x28FFFFFF);
+		g.fill(SPLIT, 30, SPLIT + 1, H - 26, 0x28FFFFFF);
+		g.fill(1, H - 26, W - 1, H - 25, 0x28FFFFFF);
 		chat(g, s);
 		bottom(g, s);
 	}

@@ -104,21 +104,20 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v${{ steps.v.outputs.version }}
-          name: "Epic Client ${{ steps.v.outputs.version }}: RGB and Rewind sound"
+          name: "Epic Client ${{ steps.v.outputs.version }}: Play with friends"
           make_latest: true
           body: |
-            **RGB colors for your HUD and more, game sound in Epic Rewind videos, and your own shader packs and resource packs in the editor.**
+            **Friends, chat, and invites into your own world.**
 
-            - **RGB colors**: every color in the Epic Client menu has an RGB button with a speed setting: HUD, crosshair, block outline, hit color, glint, scoreboard and more. HUD text can fade or run as a wave
-            - **Sound in Epic Rewind videos**: exported videos have the sound of the game, also from recordings you already have. Turn it off with the Game sound switch. Music, voice chat and Discord are not in the video, and recordings made before 1.4.6 have no sound for hits and placed blocks. The export window also shows how big the video can get
-            - **Packs in Epic Rewind**: drop shader packs and resource packs (.zip or folder) onto the editor. They turn on right away, show in your video, and don't change your normal game. For Minecraft 1.16.5 and newer; on 1.7.10, 1.8.9 and 1.12.2 you add resource packs with the Open folder button. Shader packs need Iris, which the editor can add for you (restart Minecraft after that)
-            - **Full speed sooner**: the game reaches its best FPS faster after it starts (Minecraft 1.18 and newer, on PC)
-            - **Less processor work** on 26.2, 26.3 and 26.4.1: the HUD is worked out 60 times a second instead of every frame. You can turn this off in FPS Boost
-            - **Faster Minecraft 1.8.9**: less processor work when you turn around, and in places with many players, mobs, texts and items. Works while FPS Boost is on
-            - **Two new free performance mods** on Fabric: Better Block Entities (many chests, signs and beds) and BadOptimizations. The launcher adds them, and turns them off by itself when they don't fit your other mods
-            - **FPS Upscaler** (26.2, 26.3 and 26.4.1): it checks itself while you play and uses the full resolution when upscaling isn't faster. Choose by resolution, quality, percentage or the FPS you want. New method Epic Flow uses earlier frames for a clearer picture at low resolutions
-            - **Fixed**: videos exported on 26.1.2 were garbled when the video size was different from the window size
-            - **Fixed on Android**: Minecraft couldn't start when one download server was missing a file. The app now also tries a second server
+            - **Friends**: a new Friends page in the launcher and in the game (press O). Add friends with their friend code, or by name when they use a Microsoft account. Accept requests, see who is online, and chat
+            - **Invite friends to your world**: open one of your own worlds and press Invite. Your friend presses Join, and Epic Client starts the right Minecraft version and brings them in. You don't need a server
+            - **From different homes, with low ping**: your PCs connect directly to each other, encrypted. The ping depends on how far apart you are. Some very strict routers and mobile networks can block a direct connection
+            - **Several friends at once**: up to 8 players in a world. It stays open while the player who hosts it is playing
+            - **You decide who comes in**: only friends you invited, and you can kick or block them. Guests can't use commands
+            - **Operator for the maker**: when the maker of Epic Client (EpicLegendOP, checked with Mojang) is your friend and joins your world, they get operator. The game tells you, and you can turn it off under Friends
+            - **FPS Upscaler** (26.2 and newer): fairer self-test, so it no longer turns off when it does help. Its settings page says what it is doing
+
+            Friends works on PC with Minecraft 1.7.10, 1.8.9, 1.12.2, 1.16.5, 1.21.1, 1.21.11 and 26.1 to 26.4. It isn't on phones yet.
 
             Download one of these:
             - **Epic-Client-Setup-${{ steps.v.outputs.version }}.exe**: Windows installer with Start Menu and desktop shortcuts (recommended)
@@ -127,7 +126,7 @@ jobs:
 
             If Windows shows "Windows protected your PC", click More info, then Run anyway. The app isn't code-signed.
 
-            Anti-cheat: Epic Client on PC and on phones shares your Minecraft name, online status, what you play, the server you are on right now, your instances and their mods with the Epic Studios developer. No passwords, files or worlds, and no list of past servers. Epic Client shows the full list before it sends this. You find it again under Settings, Privacy.
+            Anti-cheat: Epic Client on PC and on phones shares your Minecraft name, online status, what you play, the server you are on right now, your instances and their mods with the Epic Studios developer. No passwords, files or worlds, and no list of past servers. For Friends on PC, your friend code, friends and requests are kept on our server, messages wait there until your friend has them, and friends who play together see each other's IP address. Epic Client shows the full list before it sends this. You find it again under Settings, Privacy.
           files: |
             out/*
       - name: Hide the versions from before player bans

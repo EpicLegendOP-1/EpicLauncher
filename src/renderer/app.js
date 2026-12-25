@@ -317,7 +317,7 @@ const SHARE_LIST = `<div class="small"><b>What Epic Client sends</b>
   <div style="margin-bottom:10px"><b>Friends:</b> your friend code, friends, requests and blocked players are kept on our server. Your friends see your name, whether you are online,
   your Minecraft version and whether your world is open. Messages and invites wait on our server until your friend's Epic Client has them, at most 14 days, and are then deleted there. They are not end-to-end encrypted.
   When you invite a friend to your world, or join theirs, your two PCs connect to each other. For that, both get to know each other's IP address, so only add people you trust.
-  The addresses pass through our server and are deleted after 2 minutes. The game itself goes directly between you, encrypted.</div>
+  The addresses pass through our server and are deleted after 2 minutes. The game itself goes directly between you, or through a relay when your routers don't allow that, and is always encrypted.</div>
   <b>Never sent:</b> passwords or sign-in tokens, your files, worlds, screenshots, Minecraft's chat or anything else on your PC.
   Only the Epic Studios developer can see this list. Apart from your friends, other Epic Client players can only see that you use Epic Client, and your name if they have your friend code. Sharing is required to use Epic Client. If you don't agree, please uninstall Epic Client.</div>`;
 function banNotice(ban) {
@@ -637,7 +637,7 @@ const CLIENT_OLD = ['1.12.2', '1.8.9', '1.7.10'];
 const isClient = (i) => CLIENT_OLD.includes(i.gameVersion) ? i.loader === 'legacyfabric' : ['fabric', 'quilt'].includes(i.loader) && (['1.21.11', '1.21.1', '1.16.5'].includes(i.gameVersion) || /^26\./.test(i.gameVersion));
 
 /** The version whose news the Home banner shows, until it is hidden or the page is opened. */
-const CLIENT_NEWS = '1.4.7';
+const CLIENT_NEWS = '1.4.8';
 const clientLoader = (ver) => CLIENT_OLD.includes(ver) ? 'legacyfabric' : 'fabric';
 
 async function pageClient() {
@@ -649,7 +649,7 @@ async function pageClient() {
   const mb = (n) => `${(n / 1048576).toFixed(1)} MB`;
   main.innerHTML = `
     <div class="cl-hero">
-      <div class="cl-hero-t"><span class="mega-tag">1.4.6 · On 10 Minecraft versions</span>
+      <div class="cl-hero-t"><span class="mega-tag">1.4.8 · On 10 Minecraft versions</span>
         <h1><b>Epic</b> Client</h1>
         <p>More than 120 mods, built into Minecraft. Press <kbd>Right Shift</kbd> in the game to open it.</p>
         <div class="row" style="flex-wrap:wrap"><select id="clVer" title="Minecraft version">${info.versions.map((v) => `<option>${v}</option>`).join('')}</select>
@@ -739,10 +739,10 @@ async function pageHome() {
       <button class="btn primary" id="heroNew">${ic('plus')} New instance</button>
     </div>
     ${S.settings.seenClient === CLIENT_NEWS ? '' : `<div class="mega card" id="mega">
-      <div class="mega-t"><span class="mega-tag">1.4.6 · New update</span>
-        <h2>RGB colors and Rewind sound</h2>
-        <p>Make your HUD, crosshair and more change color all the time. Epic Rewind videos now have game sound, and you can drop shader packs and resource packs into the editor. Full speed comes sooner after the game starts.</p>
-        <div class="row"><button class="btn primary" id="megaGo">${ic('rocket')} See what's new</button><button class="btn ghost" id="megaX">Hide</button></div></div>
+      <div class="mega-t"><span class="mega-tag">1.4.8 · New update</span>
+        <h2>Play with friends</h2>
+        <p>Add friends, chat, and invite them into your own world, also from another home. Your PCs connect directly, so the ping stays low. In the game, press O.</p>
+        <div class="row"><button class="btn primary" id="megaGo">${ic('users')} Open Friends</button><button class="btn ghost" id="megaX">Hide</button></div></div>
       <img src="img/client-menu.jpg" alt="The Epic Client menu in Minecraft"></div>`}
     ${recent.length ? `<h1>Jump in</h1><div class="jump">${recent.map((i) => `
       <div class="card"> ${instIcon(i, 56)}
@@ -772,7 +772,7 @@ async function pageHome() {
   $('#newBtn').onclick = newInstanceModal;
   $('#heroNew').onclick = newInstanceModal;
   if ($('#mega')) {
-    $('#megaGo').onclick = () => { saveSetting({ seenClient: CLIENT_NEWS }); go({ page: 'client' }); };
+    $('#megaGo').onclick = () => { saveSetting({ seenClient: CLIENT_NEWS }); go({ page: 'friends' }); };
     $('#megaX').onclick = () => { saveSetting({ seenClient: CLIENT_NEWS }); $('#mega').remove(); };
   }
   renderNews();
@@ -1250,7 +1250,7 @@ async function projectModal(projectId, instId) {
 }
 
 // ---------- friends ----------
-const F = { state: null, chat: null, lastNote: null, timer: null, draft: '' };
+const F = { state: null, chat: null, lastNote: null, timer: null, draft: '', invite: null };
 const codeText = (c) => c ? `${c.slice(0, 4)}-${c.slice(4)}` : '';
 const face = (f, size = 40) => `<img src="${f.type === 'msa' && f.uuid ? `https://mc-heads.net/avatar/${esc(f.uuid)}/64` : 'https://mc-heads.net/avatar/MHF_Steve/64'}" width="${size}" height="${size}" alt="">`;
 async function friendsDo(name, body) {
@@ -1271,6 +1271,9 @@ function showFriends(st) {
   }
   F.lastNote = Math.max(F.lastNote || 0, ...st.notes.map((x) => x.n));
   if (S.route.page === 'friends') drawFriends();
+  // answered inside the game, or the invite is gone
+  const i = F.invite, from = i && st.friends.find((f) => f.code === i.code);
+  if (i && ((st.join && st.join.from === i.code) || !from || !from.invite)) { F.invite = null; i.close(); }
 }
 function friendNote(x) {
   if (x.kind === 'left' || x.kind === 'ready') return;
@@ -1285,6 +1288,7 @@ function inviteModal(code) {
   const m = modal(`<div class="fr-invite">${face(f, 64)}<h3>${esc(f.name)} invites you to play</h3>
     <div class="muted">${f.invite.world ? `World: ${esc(f.invite.world)}. ` : ''}Minecraft ${esc(f.invite.version)}</div>
     <div class="actions"><button class="btn" data-close>Not now</button><button class="btn play" id="invJoin">${ic('play')} Join</button></div></div>`);
+  F.invite = { code, close: () => { if ($('#invJoin')) m.close(); } };
   $('#invJoin', m.el).onclick = () => { m.close(); joinFriend(code); };
 }
 function joinFriend(code) {
@@ -2082,9 +2086,9 @@ async function showUpdatedNote() {
 function newsModal() {
   sfx.play('success');
   const { el, close } = modal(`<div class="mm"><img src="img/client-rewind.jpg" alt="" style="height:225px;object-fit:cover">
-    <span class="mega-tag">1.4.7 · New update</span><h3>Play with friends</h3>
+    <span class="mega-tag">1.4.8 · New update</span><h3>Play with friends</h3>
     <ul><li><b>Friends.</b> Add friends with their friend code, see who is online and chat, in the launcher and in the game (press O).</li>
-      <li><b>Invite them to your world.</b> No server and no router settings needed. They press Join and Epic Client starts the right Minecraft version.</li>
+      <li><b>Invite them to your world.</b> You don't need a server. They press Join and Epic Client starts the right Minecraft version.</li>
       <li><b>Low ping.</b> Your PCs connect directly, also between different homes. Up to 8 players in a world.</li>
       <li><b>Fairer FPS Upscaler check.</b> It no longer turns off when it does help. For 26.2 and newer.</li></ul>
     <div class="muted small">For Minecraft 1.7.10, 1.8.9, 1.12.2, 1.16.5, 1.21.1, 1.21.11 and 26.1 to 26.4.</div>

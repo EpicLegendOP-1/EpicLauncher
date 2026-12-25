@@ -65,6 +65,9 @@ public class DevTest implements ClientModInitializer {
 	private String run(Minecraft mc, String[] a) throws Exception {
 		switch (a[0]) {
 			case "menu" -> Game.I.show(new EpicMenu(null));
+			case "friends" -> Game.I.show(new com.epicstudios.epiclauncher.client.ui.FriendsPage(null));
+			case "invite" -> { return String.valueOf(com.epicstudios.epiclauncher.client.Friends.invite(a[1])); } // invite <friend code>: opens the world
+			case "ask" -> com.epicstudios.epiclauncher.client.Friends.ask(a[1], "to", a[2]); // ask join|kick|accept... <friend code>
 			case "hudedit" -> Game.I.show(new HudEditor(null));
 			case "rewinds" -> Game.I.show(new RewindListPage(null));
 			case "inv" -> mc.setScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(mc.player));

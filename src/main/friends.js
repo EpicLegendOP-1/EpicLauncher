@@ -33,7 +33,7 @@ const games = new Map(); // process id -> { version, lan, world, at }
 let host = null; // { pid, version, world, port, invited: Set, guests: Map(code -> { sid, state, ping, relay }) }
 let join = null; // { from, version, state: 'game' | 'connecting' | 'ready' | 'failed', port, sid, error, answer }
 const notes = []; let noteId = 0;
-let timer = null, stopped = true, busyUntil = 0, lookingUntil = 0, listAt = 0, hereAt = 0, hereWas = '';
+let timer = null, stopped = true, busyUntil = 0, lookingUntil = 0, talkUntil = 0, listAt = 0, hereAt = 0, hereWas = '';
 let onChange = () => {}, launch = async () => {};
 let running = Promise.resolve();
 
@@ -114,7 +114,7 @@ async function refresh() {
 function interval() {
   const now = Date.now();
   if (now < busyUntil) return FAST;
-  if (now < lookingUntil) return OPEN;
+  if (now < lookingUntil || now < talkUntil) return OPEN;
   if (host && host.invited.size) return HOSTING;
   return lists.friends.length || lists.sent.length ? FRIENDS : ALONE;
 }
@@ -156,6 +156,7 @@ async function work() {
 function event(e) {
   if (e.t === 'chat') {
     addChat(e.from, { me: false, at: e.at, text: String(e.text) });
+    talkUntil = Date.now() + 3 * 60000; // the next message often comes soon
     store.unread[e.from] = (store.unread[e.from] || 0) + 1;
     return !known(e.from);
   }
@@ -356,10 +357,17 @@ function game(b) {
   if (fresh) schedule(0);
   if (join && join.state === 'game' && join.version === version) connect();
   if (b.looking) looking();
+  if (b.chat && store.unread[b.chat]) { delete store.unread[b.chat]; save(); changed(); }
   return { ...state(b.chat ? String(b.chat) : null), hosting: !!host && host.pid === pid };
 }
 /** A game has closed. */
-function gameClosed(pid) { games.delete(pid); if (host && host.pid === pid) endHost(); changed(); }
+function gameClosed(pid) {
+  const known = games.delete(pid);
+  if (host && host.pid === pid) endHost();
+  // it was starting for an invite and never got that far
+  if (!known && join && join.state === 'game') return failJoin('Minecraft closed before it was ready.');
+  changed();
+}
 
 function start(o) {
   ({ onChange, launch } = o);
