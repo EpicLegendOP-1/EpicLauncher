@@ -309,7 +309,9 @@ async function launchForFriend(version, id) {
   if (!inst) {
     const loader = ['1.7.10', '1.8.9', '1.12.2'].includes(version) ? 'legacyfabric' : 'fabric';
     await versions.checkLoader(loader, version);
-    inst = await instances.create({ name: `Friends ${version}`, gameVersion: version, loader });
+    const all = await versions.listLoaderVersions(loader, version), lv = all.find((v) => v.stable !== false) || all[0];
+    if (!lv) throw new Error(`Minecraft ${version} can't be set up right now. Try again later.`);
+    inst = await instances.create({ name: `Friends ${version}`, gameVersion: version, loader, loaderVersion: lv.version });
     send('instances:changed');
   }
   if (running.has(inst.id)) return; // it is still starting
