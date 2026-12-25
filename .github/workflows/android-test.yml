@@ -31,7 +31,10 @@ jobs:
       matrix:
         include:
           - { mc: "26.2", gpu: lavapipe, angle: 1, test: drop }
-          - { mc: "1.8.9", gpu: swangle_indirect, test: drop }
+          - { mc: "1.8.9", gpu: swangle_indirect, test: drop, wait: "2" }
+          - { mc: "1.8.9", gpu: swangle_indirect, test: drop, wait: "5" }
+          - { mc: "1.8.9", gpu: swangle_indirect, test: drop, wait: "8" }
+          - { mc: "1.8.9", gpu: swangle_indirect, test: drop, wait: "11" }
     env:
       WAIT: ${{ matrix.wait }}
       ANGLE: ${{ matrix.angle }}

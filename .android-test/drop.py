@@ -8,7 +8,7 @@ sh(f'am start -W -n {APP}/net.kdt.pojavlaunch.TestStorageActivity'); time.sleep(
 extra = ' -e angle 1' if os.environ.get('ANGLE') else ''
 print(sh(f'am start -n {APP}/com.epicstudios.epicclient.EpicActivity -e epic_test {MC}{extra}'))
 def net(on): w = 'enable' if on else 'disable'; sh(f'svc wifi {w}; svc data {w}')
-time.sleep(8); drops = 0; game = False; start = time.time(); shown = set()
+time.sleep(float(os.environ.get('WAIT') or 8)); drops = 0; game = False; start = time.time(); shown = set()
 while time.time() - start < 1200:
     if 'MainActivity' in sh('dumpsys activity activities | grep topResumedActivity'): game = True; break
     net(False); drops += 1; time.sleep(4)
@@ -22,3 +22,4 @@ for i in range(45):
     time.sleep(8); t = sh(f'tail -c 200000 {log}')
     if 'Sound engine started' in t or 'Starting up SoundSystem' in t or 'OpenAL initialized' in t: print('TITLE SCREEN'); break
 time.sleep(30); shot('title')
+print(sh("logcat -d | grep -a -A12 'NewMCDownloader\|MinecraftDownloader\|String index\|EpicWork' | grep -a -v 'hash' | tail -40"))
