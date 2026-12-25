@@ -169,7 +169,12 @@ public final class EpicDownload {
 
     private static IOException broken(String what, String url, IOException e) throws IOException {
         String why = e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage();
-        return new IOException(what + ": the connection to " + new URL(url).getHost() + " keeps breaking (" + why + "). Check your internet, or try another Wi-Fi or mobile data.", e);
+        return new BrokenConnection(what + ": the connection to " + new URL(url).getHost() + " keeps breaking (" + why + "). Check your internet, or try another Wi-Fi or mobile data.", e);
+    }
+
+    /** The internet was gone too long; the file itself is fine. */
+    public static final class BrokenConnection extends IOException {
+        BrokenConnection(String message, IOException cause) { super(message, cause); }
     }
 
     /** Trying again would not help. */

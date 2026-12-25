@@ -1455,18 +1455,29 @@ index 8a24841..2a66bac 100644
      // This is indeed prone to breaking.
      private static void unpackLwjglNatives(Context ctx) throws IOException {
 diff --git a/app_pojavlauncher/src/main/java/net/kdt/pojavlaunch/tasks/MinecraftDownloader.java b/app_pojavlauncher/src/main/java/net/kdt/pojavlaunch/tasks/MinecraftDownloader.java
-index 83471c8..fcf7fd1 100644
+index 83471c8..6c9ecc2 100644
 --- a/app_pojavlauncher/src/main/java/net/kdt/pojavlaunch/tasks/MinecraftDownloader.java
 +++ b/app_pojavlauncher/src/main/java/net/kdt/pojavlaunch/tasks/MinecraftDownloader.java
-@@ -61,7 +61,6 @@ public class MinecraftDownloader {
+@@ -11,6 +11,7 @@ import android.util.Log;
+ import androidx.annotation.NonNull;
+ import androidx.annotation.Nullable;
+ 
++import com.epicstudios.epicclient.EpicDownload;
+ import com.kdt.mcgui.ProgressLayout;
+ 
+ import net.kdt.pojavlaunch.JAssetInfo;
+@@ -61,8 +62,8 @@ public class MinecraftDownloader {
  
      private static final ThreadLocal<byte[]> sThreadLocalDownloadBuffer = new ThreadLocal<>();
  
 -    private boolean isLocalProfile = false;
-     private boolean isOnline;
+-    private boolean isOnline;
++    private volatile boolean isOnline;
++    private File mUnfinishedMark; // Exists from the first missing file until all of them have arrived
  
      /**
-@@ -75,18 +74,16 @@ public class MinecraftDownloader {
+      * Start the game version download process on the global executor service.
+@@ -75,18 +76,22 @@ public class MinecraftDownloader {
                        @NonNull String realVersion,
                        @NonNull AsyncMinecraftDownloader.DoneListener listener) {
          if(activity != null){
@@ -1482,11 +1493,17 @@ index 83471c8..fcf7fd1 100644
          sExecutorService.execute(() -> {
              try {
 -                if(isLocalProfile || !isOnline) {
++                // The internet can be gone for just this moment. Without all files the game can't start, so wait for it.
++                for(int i = 0; !isOnline && activity != null && !isComplete(realVersion); i++) {
++                    if(i == 60) throw new IOException("Not all files of this Minecraft version are downloaded yet. Connect to the internet and try again.");
++                    Thread.sleep(1000);
++                    isOnline = Tools.isOnline(activity);
++                }
 +                if(!isOnline) {
                      String versionMessage = realVersion; // Use provided version unless we find its a modded instance
  
                      // See if provided version is a modded version and if that version depends on another jar, check for presence of both jar's .json.
-@@ -105,7 +102,7 @@ public class MinecraftDownloader {
+@@ -105,7 +110,7 @@ public class MinecraftDownloader {
  
                          listener.onDownloadDone();
                      } catch (Exception e) {
@@ -1495,7 +1512,15 @@ index 83471c8..fcf7fd1 100644
                          Tools.showErrorRemote(versionMessage + " is not currently installed. "+ tryagain, e);
                      }
                  }else {
-@@ -162,6 +159,7 @@ public class MinecraftDownloader {
+@@ -133,6 +138,7 @@ public class MinecraftDownloader {
+         SpeedCalculator speedCalculator = new SpeedCalculator();
+ 
+         mTargetJarFile = createGameJarPath(versionName);
++        mUnfinishedMark = createUnfinishedMark(versionName);
+         mScheduledDownloadTasks = new ArrayList<>();
+         mDeclaredNatives = new ArrayList<>();
+         mProcessedFileCounter = new AtomicLong(0);
+@@ -162,10 +168,12 @@ public class MinecraftDownloader {
              }
              Exception thrownException = mDownloaderThreadException.get();
              if(thrownException != null) {
@@ -1503,7 +1528,28 @@ index 83471c8..fcf7fd1 100644
                  throw thrownException;
              } else {
                  ensureJarFileCopy();
-@@ -347,11 +345,12 @@ public class MinecraftDownloader {
+                 extractNatives(versionName);
++                createUnfinishedMark(versionName).delete();
+             }
+         }catch (InterruptedException e) {
+             // Interrupted while waiting, which means that the download was cancelled.
+@@ -195,6 +203,15 @@ public class MinecraftDownloader {
+         return new File(Tools.DIR_HOME_VERSION, versionId + File.separator + versionId + ".json");
+     }
+ 
++    private File createUnfinishedMark(String versionId) {
++        return new File(Tools.DIR_HOME_VERSION, versionId + File.separator + "unfinished");
++    }
++
++    /** Whether everything was downloaded once. The jar of a version with a mod loader is copied last. */
++    private boolean isComplete(String versionId) {
++        return createGameJarPath(versionId).length() > 0 && !createUnfinishedMark(versionId).exists();
++    }
++
+     private File createGameJarPath(String versionId) {
+         return new File(Tools.DIR_HOME_VERSION, versionId + File.separator + versionId + ".jar");
+     }
+@@ -347,11 +364,12 @@ public class MinecraftDownloader {
       * @throws IOException in case if download scheduling fails.
       */
      private void scheduleNativeLibraryDownload(String baseRepository, DependentLibrary dependentLibrary) throws IOException {
@@ -1518,7 +1564,7 @@ index 83471c8..fcf7fd1 100644
      }
  
      private void scheduleLibraryDownloads(DependentLibrary[] dependentLibraries) throws IOException {
-@@ -549,7 +548,7 @@ public class MinecraftDownloader {
+@@ -549,7 +567,7 @@ public class MinecraftDownloader {
              try {
                  runCatching();
              }catch (Exception e) {
@@ -1527,6 +1573,24 @@ index 83471c8..fcf7fd1 100644
              }
          }
  
+@@ -579,6 +597,8 @@ public class MinecraftDownloader {
+         }
+         
+         private void downloadFile() throws Exception {
++            FileUtils.ensureParentDirectory(mUnfinishedMark);
++            mUnfinishedMark.createNewFile();
+             try {
+                 DownloadUtils.ensureSha1(mTargetPath, mTargetSha1, () -> {
+                     DownloadMirror.downloadFileMirrored(mDownloadClass, mTargetUrl, mTargetPath,
+@@ -586,7 +606,7 @@ public class MinecraftDownloader {
+                     return null;
+                 });
+             }catch (Exception e) {
+-                if(!mSkipIfFailed) throw e;
++                if(!mSkipIfFailed || e instanceof EpicDownload.BrokenConnection) throw e;
+             }
+             mProcessedFileCounter.incrementAndGet();
+         }
 diff --git a/app_pojavlauncher/src/main/java/net/kdt/pojavlaunch/utils/DownloadUtils.java b/app_pojavlauncher/src/main/java/net/kdt/pojavlaunch/utils/DownloadUtils.java
 index 0f3bc3e..9c87a15 100644
 --- a/app_pojavlauncher/src/main/java/net/kdt/pojavlaunch/utils/DownloadUtils.java
