@@ -350,6 +350,8 @@ function game(b) {
   const fresh = !games.has(pid);
   games.set(pid, { version, at: Date.now() });
   if (host && host.pid === pid && host.port !== port) endHost();
+  // another game opens its world while the one before is silent: that one hangs or is gone
+  if (port && host && host.pid !== pid && Date.now() - (games.get(host.pid) || { at: 0 }).at > 5000) endHost();
   if (port > 0 && port < 65536 && !host) {
     host = { pid, version, world: String(b.world || '').slice(0, 60), port, invited: new Set(), guests: new Map() };
     schedule(0);
