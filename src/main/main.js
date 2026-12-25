@@ -47,7 +47,7 @@ function send(channel, payload) {
 }
 
 function progress(task) {
-  return (label, done, total) => send('progress', { task, label, done, total });
+  return (label, done, total, bytes) => send('progress', { task, label, done, total, bytes });
 }
 
 function createWindow() {
@@ -243,8 +243,13 @@ app.on('before-quit', (e) => {
   Promise.race([activity.goingOffline(), new Promise((r) => setTimeout(r, 3000))]).finally(() => app.quit());
 });
 
-handle('game:launch', async (id) => {
+const launching = new Map(); // instanceId -> promise: pressing Play again joins the launch that is already going
+handle('game:launch', (id) => {
   if (running.has(id)) throw new Error('This instance is already running');
+  if (!launching.has(id)) launching.set(id, launchGame(id).finally(() => launching.delete(id)));
+  return launching.get(id);
+});
+async function launchGame(id) {
   const inst = instances.get(id);
   const settings = getSettings();
   const prog = progress('launch:' + id);
@@ -282,7 +287,7 @@ handle('game:launch', async (id) => {
   if (win && settings.onLaunch === 'hide') win.hide();
   if (win && settings.onLaunch === 'minimize') win.minimize();
   return true;
-});
+}
 handle('ban:get', () => activity.banned());
 handle('game:stop', (id) => { const r = running.get(id); if (r) killProcess(r.proc.pid); return true; });
 handle('game:logs', (id) => logs.get(id) || []);
