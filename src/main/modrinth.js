@@ -2,7 +2,7 @@ const fs = require('fs');
 const path = require('path');
 const AdmZip = require('adm-zip');
 const { P } = require('./paths');
-const { getJson, fetchRetry, download, downloadMany, sha1File } = require('./net');
+const { getJson, fetchText, download, downloadMany, sha1File } = require('./net');
 const inst = require('./instances');
 const iris = require('./iris');
 
@@ -150,11 +150,11 @@ async function checkUpdates(instanceId, kind = 'mod') {
   const body = { hashes: Object.keys(hashes), algorithm: 'sha1', game_versions: [i.gameVersion] };
   const loaders = loaderList(i, kind);
   if (loaders) body.loaders = loaders;
-  const res = await fetchRetry(`${API}/version_files/update`, {
+  const res = await fetchText(`${API}/version_files/update`, {
     method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
   });
   if (!res.ok) throw new Error(`Update check failed (${res.status})`);
-  const data = await res.json();
+  const data = JSON.parse(res.text);
   const updates = [];
   // a newer Sodium than Iris asks for may not start with it, so that update waits for Iris
   const on = kind === 'mod' ? iris.find(path.join(i.dir, inst.FOLDERS.mod)) : {};

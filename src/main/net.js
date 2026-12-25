@@ -21,55 +21,39 @@ function watchdog() {
   return { signal: ctl.signal, alive, stop: () => clearTimeout(timer) };
 }
 
-async function fetchRetry(url, opts = {}, tries = 3) {
-  let lastErr;
-  for (let i = 0; i < tries; i++) {
-    const dog = watchdog();
-    try {
-      const signal = opts.signal ? AbortSignal.any([opts.signal, dog.signal]) : dog.signal;
-      const res = await fetch(url, { ...opts, signal, headers: { 'User-Agent': UA, ...(opts.headers || {}) } });
-      if (res.status === 429 || res.status >= 500) {
-        lastErr = new Error(`HTTP ${res.status} for ${url}`);
-        await sleep(800 * (i + 1));
-        continue;
-      }
-      return res;
-    } catch (e) {
-      lastErr = e;
-      if (opts.signal && opts.signal.aborted) throw e;
-      await sleep(500 * (i + 1));
-    } finally { dog.stop(); }
-  }
-  throw lastErr;
+/** Node says "terminated" or "fetch failed" when a connection breaks. Players get this instead. */
+function brokenConnection(what, url, err) {
+  const why = (err.cause && (err.cause.code || err.cause.message)) || err.message;
+  return new Error(`${what}: the connection to ${new URL(url).host} keeps breaking (${why}). Check your internet, or try another Wi-Fi, a phone hotspot or a VPN. An antivirus or firewall can also cause this.`);
 }
 
-async function getJson(url, opts) {
-  for (let i = 0; ; i++) {
-    let dog;
+/** Asks for a small answer and reads all of it, again when the connection breaks: { ok, status, text }. */
+async function fetchText(url, opts = {}, tries = 4) {
+  let lastErr;
+  for (let i = 0; i < tries; i++) {
+    if (i) await sleep(500 * 2 ** (i - 1));
+    const dog = watchdog();
     try {
-      const res = await fetchRetry(url, opts);
-      dog = watchdog();
+      const res = await fetch(url, { ...opts, signal: dog.signal, headers: { 'User-Agent': UA, ...(opts.headers || {}) } });
+      dog.alive();
       const chunks = [];
-      if (res.body) {
-        const reader = res.body.getReader();
-        dog.signal.addEventListener('abort', () => reader.cancel(dog.signal.reason).catch(() => {}));
-        for (;;) {
-          const { done, value } = await reader.read();
-          if (dog.signal.aborted) throw dog.signal.reason;
-          if (done) break;
-          dog.alive();
-          chunks.push(value);
-        }
-      }
-      const body = Buffer.concat(chunks).toString('utf8');
-      if (!res.ok) throw Object.assign(new Error(`HTTP ${res.status} for ${url} ${body.slice(0, 200)}`), { final: true });
-      return JSON.parse(body);
+      if (res.body) for await (const c of Readable.fromWeb(res.body, { signal: dog.signal })) { dog.alive(); chunks.push(c); }
+      if ((res.status === 429 || res.status >= 500) && i < tries - 1) continue;
+      return { ok: res.ok, status: res.status, text: Buffer.concat(chunks).toString('utf8') };
     } catch (e) {
-      if (!dog || e.final || i >= 2) throw e; // without dog, fetchRetry already tried 3 times
-      await sleep(500 * (i + 1));
-    } finally { if (dog) dog.stop(); }
+      lastErr = dog.signal.aborted ? dog.signal.reason : e;
+    } finally { dog.stop(); }
   }
+  throw brokenConnection('Could not load what the launcher needs', url, lastErr);
 }
+
+async function getText(url, opts) {
+  const res = await fetchText(url, opts);
+  if (!res.ok) throw new Error(`HTTP ${res.status} for ${url} ${res.text.slice(0, 200)}`);
+  return res.text;
+}
+
+const getJson = async (url, opts) => JSON.parse(await getText(url, opts));
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -101,12 +85,15 @@ async function moveIntoPlace(tmp, dest) {
   }
 }
 
-/** One connection's worth of a download, added to the end of `tmp` when the server can continue there. */
-async function fetchInto(url, tmp, onBytes) {
+/**
+ * One connection's worth of a download, added to the end of `tmp` when the server can continue there.
+ * With `seen` (for a file without a checksum), it only continues while the server still has the same file.
+ */
+async function fetchInto(url, tmp, onBytes, seen) {
   const have = sizeOf(tmp);
   const dog = watchdog();
   try {
-    const res = await fetch(url, { signal: dog.signal, headers: { 'User-Agent': UA, ...(have ? { Range: `bytes=${have}-` } : {}) } });
+    const res = await fetch(url, { signal: dog.signal, headers: { 'User-Agent': UA, ...(have ? { Range: `bytes=${have}-`, ...(seen ? { 'If-Range': seen.version } : {}) } : {}) } });
     if (res.status === 416) { fs.rmSync(tmp, { force: true }); throw new Error(`HTTP 416 downloading ${url}`); }
     if (!res.ok) {
       const retry = res.status === 408 || res.status === 429 || res.status >= 500;
@@ -116,6 +103,10 @@ async function fetchInto(url, tmp, onBytes) {
     const resumed = res.status === 206 && range && Number(range[1]) === have;
     if (res.status === 206 && !resumed) { fs.rmSync(tmp, { force: true }); throw new Error(`Wrong part of ${url}`); }
     let got = resumed ? have : 0;
+    if (seen && !resumed) {
+      const etag = res.headers.get('etag');
+      seen.version = etag && !etag.startsWith('W/') ? etag : res.headers.get('last-modified');
+    }
     const count = new Transform({
       transform(chunk, enc, cb) { dog.alive(); got += chunk.length; onBytes && onBytes(got); cb(null, chunk); },
     });
@@ -130,17 +121,20 @@ async function fetchInto(url, tmp, onBytes) {
 async function downloadFile(url, dest, { sha1, size }, onBytes) {
   fs.mkdirSync(path.dirname(dest), { recursive: true });
   const tmp = dest + '.part';
-  // Only a checksum can prove that an older part belongs to this file.
+  // Only a checksum can prove that the part of an earlier launch belongs to this file.
   if (!sha1) fs.rmSync(tmp, { force: true });
+  const seen = sha1 ? null : { version: null };
   let best = sizeOf(tmp), fails = 0, lastErr;
-  // Gives up after 5 tries in a row that brought nothing new. A bad connection that keeps moving gets to the end.
-  while (fails < 5) {
+  // Gives up after 8 tries in a row that brought nothing new (about a minute without internet).
+  // A bad connection that keeps moving gets to the end.
+  while (fails < 8) {
     try {
-      if (!(sha1 && size && sizeOf(tmp) === size)) await fetchInto(url, tmp, onBytes);
+      if (!(sha1 && size && sizeOf(tmp) === size)) await fetchInto(url, tmp, onBytes, seen);
       if (sha1 && (await sha1File(tmp)) !== sha1.toLowerCase()) {
         fs.rmSync(tmp, { force: true });
-        throw new Error(`Checksum mismatch for ${url}`);
+        throw new Error('the file arrived damaged');
       }
+      if (!sha1 && size && sizeOf(tmp) !== size) { fs.rmSync(tmp, { force: true }); throw new Error('the file arrived damaged'); }
       await moveIntoPlace(tmp, dest);
       return true;
     } catch (e) {
@@ -148,12 +142,11 @@ async function downloadFile(url, dest, { sha1, size }, onBytes) {
       lastErr = e;
       const now = sizeOf(tmp);
       if (now > best) { best = now; fails = 0; } else fails++;
-      if (!sha1) fs.rmSync(tmp, { force: true });
-      await sleep(600 * (fails + 1));
+      if (seen && !seen.version) fs.rmSync(tmp, { force: true });
+      await sleep(Math.min(10000, 600 * 2 ** fails) * module.exports.PATIENCE);
     }
   }
-  const why = (lastErr.cause && (lastErr.cause.code || lastErr.cause.message)) || lastErr.message;
-  throw new Error(`Could not download ${path.basename(dest)} from ${new URL(url).host} (${why}). Check your internet, antivirus and firewall, then try again. It continues where it stopped.`);
+  throw brokenConnection(`Could not finish downloading ${path.basename(dest)}`, url, lastErr);
 }
 
 const active = new Map(); // dest -> { promise, listeners }: two launches must not write the same file at once
@@ -176,22 +169,22 @@ async function download(url, dest, { sha1, size, force, onBytes } = {}) {
 
 /**
  * Run download jobs with limited concurrency, reporting progress as (files done, files, { got, size }).
- * The bytes are left out when the size of a file isn't known.
+ * The bytes only count files whose size is known.
  */
 async function downloadMany(jobs, onProgress, concurrency = 12) {
   let done = 0, idx = 0, failed = false, got = 0, last = 0;
   const total = jobs.length;
-  const size = jobs.every((j) => j.size) ? jobs.reduce((n, j) => n + j.size, 0) : 0;
+  const size = jobs.reduce((n, j) => n + (j.size || 0), 0);
   const report = () => { last = Date.now(); onProgress && onProgress(done, total, size ? { got, size } : undefined); };
   report();
   async function worker() {
     while (idx < jobs.length && !failed) {
       const job = jobs[idx++];
       let mine = 0;
-      const onBytes = (n) => { got += n - mine; mine = n; if (!failed && Date.now() - last > 250) report(); };
+      const onBytes = (n) => { if (!job.size) return; got += n - mine; mine = n; if (!failed && Date.now() - last > 250) report(); };
       try { await download(job.url, job.path, { ...job, onBytes }); } catch (e) { failed = true; throw e; }
       if (failed) return;
-      if (size) { got += job.size - mine; mine = job.size; }
+      if (job.size) { got += job.size - mine; mine = job.size; }
       done++;
       report();
     }
@@ -199,4 +192,4 @@ async function downloadMany(jobs, onProgress, concurrency = 12) {
   await Promise.all(Array.from({ length: Math.min(concurrency, jobs.length || 1) }, worker));
 }
 
-module.exports = { UA, STALL_MS, fetchRetry, getJson, download, downloadMany, sha1File, fileOk, sleep };
+module.exports = { UA, STALL_MS, PATIENCE: 1, fetchText, getText, getJson, download, downloadMany, sha1File, fileOk, sleep };
