@@ -1,12 +1,6 @@
 {
   "items": [
     {
-      "version": "1.4.7",
-      "date": "2026-12-25T18:30:00Z",
-      "title": "Downloads that don't get stuck",
-      "text": "On slow or shaky internet, starting Minecraft for the first time could stay at Getting Java for a very long time. A download that stops now continues where it was, also after you close and reopen the launcher, and you see how many MB are done. When a download really can't finish, you get a clear message and a Try again button. This is for Windows and Linux."
-    },
-    {
       "version": "1.4.6",
       "date": "2026-12-24T12:00:00Z",
       "title": "RGB and Rewind sound",
