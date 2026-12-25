@@ -4,6 +4,7 @@ import com.epicstudios.epiclauncher.Gfx;
 import com.epicstudios.epiclauncher.Theme;
 import com.epicstudios.epiclauncher.client.ClientConfig;
 import com.epicstudios.epiclauncher.client.EpicClient;
+import com.epicstudios.epiclauncher.client.Friends;
 import com.epicstudios.epiclauncher.client.Game;
 import com.epicstudios.epiclauncher.client.HudModule;
 import com.epicstudios.epiclauncher.client.Key;
@@ -97,11 +98,12 @@ public class EpicMenu extends Canvas {
 	private void header(Gfx g) {
 		g.fill(1, HEAD - 1, W - 1, HEAD, 0x28FFFFFF);
 		logo(g, X0, 6);
-		int x = 120;
+		int x = 84;
 		x = tab(g, x, "blocks", "Mods", !appearance, () -> go(null, false));
 		x = tab(g, x, "palette", "Appearance", appearance, () -> go(null, true));
 		x = tab(g, x, "map-pinned", "Waypoints", false, () -> Game.I.show(new WaypointsPage(this)));
-		if (Rewind.I != null) tab(g, x, "history", "Rewind", false, () -> Game.I.show(new RewindListPage(this)));
+		if (Rewind.I != null) x = tab(g, x, "history", "Rewind", false, () -> Game.I.show(new RewindListPage(this)));
+		if (Friends.available()) tab(g, x, "users", "Friends", false, () -> Game.I.show(new FriendsPage(this)));
 		iconButton(g, "x", W - 25, 7, 16, 16, Theme.MUTED);
 		hit(W - 25, 7, W - 9, 23, b -> onClose());
 	}
@@ -283,6 +285,7 @@ public class EpicMenu extends Canvas {
 		}
 		y += 44;
 		y = keyRow(g, EpicClient.MENU_KEY, y);
+		if (Friends.available()) y = keyRow(g, Friends.key(), y);
 		List<Setting<?>> rest = new ArrayList<Setting<?>>(Arrays.asList(Style.SETTINGS));
 		rest.remove(Style.THEME);
 		y = settings(g, rest, y);

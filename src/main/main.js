@@ -8,6 +8,8 @@ const fs = require('fs');
 // second copy and the key that decrypts saved Microsoft sign-ins by the app's name, so it keeps the old
 // name internally. Changing it signs every player out.
 app.setName('Epic Launcher');
+// friends in the same home connect inside it, which needs the PC's own address instead of a made-up name
+app.commandLine.appendSwitch('disable-features', 'WebRtcHideLocalIpsWithMdns');
 app.setPath('userData', path.join(app.getPath('appData'), 'Epic Launcher'));
 
 if (!app.requestSingleInstanceLock()) { app.quit(); process.exit(0); }
@@ -28,6 +30,7 @@ const bridge = require('./bridge');
 const videoFolder = require('./video-folder');
 const activity = require('./activity');
 const currentServer = require('./current-server');
+const friends = require('./friends');
 let accountBridge = null;
 let updater = null;
 
@@ -85,7 +88,8 @@ app.whenReady().then(() => {
   reattachGames();
   createWindow();
   // lets the in-game account switcher (Epic Client mod) use the launcher's accounts
-  accountBridge = bridge.start({ onChange: () => { send('accounts:changed'); activity.nudge(); } });
+  accountBridge = bridge.start({ onChange: () => { send('accounts:changed'); accountChanged(); } });
+  friends.start({ onChange: (s) => send('friends', s), launch: launchForFriend });
   updater = updaterMod.init((e) => { if (e.error) updating = false; send('update', e); });
   // Epic Studios control panel: only if the player said yes in the privacy notice
   activity.init(getSettings().activityNoticeSeen === true, () => [...running].map(([id, r]) => ({ id, started: r.started })), (b) => send('ban', b), noticeSeen);
@@ -112,6 +116,7 @@ handle('settings:get', () => ({ ...getSettings(), totalMem: Math.floor(require('
 handle('settings:set', (s) => {
   const n = { ...getSettings(), ...s }; delete n.totalMem; writeJson(P.settings, n);
   if (n.activityNoticeSeen === true) activity.configure(true); // starts only after the player has seen the anti-cheat notice
+  if (s.activityNotice) friends.again();
   return n;
 });
 handle('app:info', () => ({ version: app.getVersion(), dataDir: P.root, totalMem: Math.floor(require('os').totalmem() / 1048576) }));
@@ -178,11 +183,13 @@ handle('mr:importMrpack', async () => {
 });
 
 // ---- accounts
+/** Friends see the account that is selected, and so does the control panel. */
+function accountChanged() { activity.nudge(); friends.again(); }
 handle('accounts:list', () => auth.publicList());
-handle('accounts:addMicrosoft', async () => { const r = await auth.addMicrosoft(win); activity.nudge(); return r; });
-handle('accounts:addOffline', (name) => { const r = auth.addOffline(name); activity.nudge(); return r; });
-handle('accounts:remove', (id) => { const r = auth.remove(id); activity.nudge(); return r; });
-handle('accounts:select', (id) => { const r = auth.select(id); activity.nudge(); return r; });
+handle('accounts:addMicrosoft', async () => { const r = await auth.addMicrosoft(win); accountChanged(); return r; });
+handle('accounts:addOffline', (name) => { const r = auth.addOffline(name); accountChanged(); return r; });
+handle('accounts:remove', (id) => { const r = auth.remove(id); accountChanged(); return r; });
+handle('accounts:select', (id) => { const r = auth.select(id); accountChanged(); return r; });
 
 // ---- launch
 /** Has the player seen the notice of 1.4.5 or newer (current server, logo next to names)? */
@@ -202,7 +209,8 @@ function gameLogger(id) {
 }
 function gameExit(id, started) {
   return (code) => {
-    ingame.release((running.get(id) || {}).mod);
+    const old = running.get(id);
+    if (old) { ingame.release(old.mod); friends.gameClosed(old.proc.pid); }
     running.delete(id);
     currentServer.clear(id);
     saveRunning();
@@ -240,10 +248,11 @@ app.on('before-quit', (e) => {
   if (updating || offlineSent) return;
   offlineSent = true;
   e.preventDefault();
-  Promise.race([activity.goingOffline(), new Promise((r) => setTimeout(r, 3000))]).finally(() => app.quit());
+  Promise.race([Promise.all([activity.goingOffline(), friends.stop()]), new Promise((r) => setTimeout(r, 3000))]).finally(() => app.quit());
 });
 
-handle('game:launch', async (id) => {
+handle('game:launch', launchGame);
+async function launchGame(id) {
   if (running.has(id)) throw new Error('This instance is already running');
   const inst = instances.get(id);
   const settings = getSettings();
@@ -282,7 +291,29 @@ handle('game:launch', async (id) => {
   if (win && settings.onLaunch === 'hide') win.hide();
   if (win && settings.onLaunch === 'minimize') win.minimize();
   return true;
-});
+}
+
+// ---- friends
+/** The instances that can join a friend's world: the same Minecraft version, with Epic Client in the game. */
+const instancesFor = (version) => instances.list().filter((i) => i.gameVersion === version && i.epicMod !== false && ['fabric', 'quilt', 'legacyfabric'].includes(i.loader) && epicClient.hasClient(ingame.pickJar(version)))
+  .sort((a, b) => (b.lastPlayed || 0) - (a.lastPlayed || 0));
+/** Starts the game for an invite: the instance the player chose, the one played last, or a new one. */
+async function launchForFriend(version, id) {
+  if (!epicClient.hasClient(ingame.pickJar(version))) throw new Error(`Epic Client's friends menu isn't available in Minecraft ${version}.`);
+  let inst = id ? instances.get(id) : instancesFor(version)[0];
+  if (!inst) {
+    const loader = ['1.7.10', '1.8.9', '1.12.2'].includes(version) ? 'legacyfabric' : 'fabric';
+    await versions.checkLoader(loader, version);
+    inst = await instances.create({ name: `Friends ${version}`, gameVersion: version, loader });
+    send('instances:changed');
+  }
+  if (running.has(inst.id)) return; // it is still starting
+  send('game:launching', { id: inst.id, name: inst.name });
+  await launchGame(inst.id);
+}
+handle('friends:state', (chat) => friends.looking(chat));
+handle('friends:do', (name, body) => friends.action(name, body));
+
 handle('ban:get', () => activity.banned());
 handle('game:stop', (id) => { const r = running.get(id); if (r) killProcess(r.proc.pid); return true; });
 handle('game:logs', (id) => logs.get(id) || []);

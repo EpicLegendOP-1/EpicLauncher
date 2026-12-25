@@ -153,4 +153,4 @@ function nudge() { if (timer) safeReport(); }
 /** Launcher is closing: mark the player offline (best effort, short timeout). */
 function goingOffline() { if (timer) { clearInterval(timer); clearInterval(serverTimer); timer = null; return report({ offline: true }).catch(() => {}); } return Promise.resolve(); }
 
-module.exports = { init, configure, nudge, goingOffline, banned, checkBan };
+module.exports = { init, identity, configure, nudge, goingOffline, banned, checkBan };

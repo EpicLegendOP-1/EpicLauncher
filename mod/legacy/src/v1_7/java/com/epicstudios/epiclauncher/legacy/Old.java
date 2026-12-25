@@ -2,6 +2,7 @@ package com.epicstudios.epiclauncher.legacy;
 
 import java.util.Arrays;
 import java.util.List;
+import java.util.UUID;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.render.item.ItemRenderer;
 import net.minecraft.client.sound.PositionedSoundInstance;
@@ -11,8 +12,10 @@ import net.minecraft.entity.effect.StatusEffect;
 import net.minecraft.entity.effect.StatusEffectInstance;
 import net.minecraft.entity.passive.HorseBaseEntity;
 import net.minecraft.entity.player.ClientPlayerEntity;
+import net.minecraft.entity.player.ServerPlayerEntity;
 import net.minecraft.item.ItemStack;
 import net.minecraft.network.packet.s2c.play.*;
+import net.minecraft.server.integrated.IntegratedServer;
 import net.minecraft.util.Identifier;
 import net.minecraft.world.biome.Biome;
 
@@ -92,4 +95,17 @@ public final class Old {
 	public static long pos(int x, int y, int z) { return (x & 0x3FFFFFFL) << 38 | (y & 0xFFFL) << 26 | z & 0x3FFFFFFL; }
 
 	static int[] pos(long p) { return new int[] {(int) (p >> 38), (int) (p << 26 >> 52), (int) (p << 38 >> 38)}; }
+
+	// ---- the own world, open to others ----
+
+	/** Opens it on a free port. Friends get no commands. */
+	static void openLan(IntegratedServer s) { s.openToLAN(s.method_3026(), false); }
+
+	static ServerPlayerEntity player(IntegratedServer s, UUID id) {
+		for (Object p : s.getPlayerManager().players) if (((ServerPlayerEntity) p).getUuid().equals(id)) return (ServerPlayerEntity) p;
+		return null;
+	}
+
+	/** This version has no way to run something on the server, and none of our uses needs it. */
+	static void onServer(IntegratedServer s, Runnable r) { r.run(); }
 }

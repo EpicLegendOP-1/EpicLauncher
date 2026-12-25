@@ -3,6 +3,7 @@ package com.epicstudios.epiclauncher.legacy;
 import com.epicstudios.epiclauncher.legacy.mixin.ChunkBuilderAccessor;
 import java.util.Arrays;
 import java.util.List;
+import java.util.UUID;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.sound.PositionedSoundInstance;
 import net.minecraft.entity.Entity;
@@ -11,8 +12,10 @@ import net.minecraft.entity.effect.StatusEffect;
 import net.minecraft.entity.effect.StatusEffectInstance;
 import net.minecraft.entity.AbstractHorseEntity;
 import net.minecraft.entity.player.ClientPlayerEntity;
+import net.minecraft.entity.player.ServerPlayerEntity;
 import net.minecraft.item.ItemStack;
 import net.minecraft.network.packet.s2c.play.*;
+import net.minecraft.server.integrated.IntegratedServer;
 import net.minecraft.sound.Sound;
 import net.minecraft.sound.Sounds;
 import net.minecraft.util.Hand;
@@ -88,5 +91,15 @@ final class Old {
 
 	/** Every thread that builds a chunk holds one of the desks. */
 	static boolean chunksIdle(ChunkBuilderAccessor b) { return b.epic$buffers().size() >= b.epic$desks(); }
-}
 
+	// ---- the own world, open to others ----
+
+	/** Opens it on a free port. Friends get no commands. */
+	static void openLan(IntegratedServer s) { s.openToLAN(s.method_3026(), false); }
+
+	static ServerPlayerEntity player(IntegratedServer s, UUID id) {
+		return s.getPlayerManager().getPlayer(id);
+	}
+
+	static void onServer(IntegratedServer s, Runnable r) { s.submit(r); }
+}

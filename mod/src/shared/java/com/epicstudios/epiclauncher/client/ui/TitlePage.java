@@ -2,6 +2,7 @@ package com.epicstudios.epiclauncher.client.ui;
 
 import com.epicstudios.epiclauncher.Gfx;
 import com.epicstudios.epiclauncher.Theme;
+import com.epicstudios.epiclauncher.client.Friends;
 import com.epicstudios.epiclauncher.client.Game;
 import com.epicstudios.epiclauncher.client.Page;
 import com.epicstudios.epiclauncher.client.Style;
@@ -41,10 +42,11 @@ public final class TitlePage extends Page {
 	}
 
 	private final List<Item> big = new ArrayList<Item>(), half = new ArrayList<Item>(), small = new ArrayList<Item>();
-	private Item account, credits;
+	private Item account, credits, friends;
 
 	public TitlePage() {
 		super("Epic Client");
+		if (Friends.available()) friends = new Item("Friends", "users", true, () -> Game.I.show(new FriendsPage(Game.I.screen())));
 	}
 
 	public void big(String label, String icon, boolean on, Runnable run) {
@@ -70,7 +72,7 @@ public final class TitlePage extends Page {
 	}
 
 	private int top() {
-		return Math.max(24, (height - 190) / 2 - 6);
+		return Math.max(24, (height - (friends == null ? 190 : 214)) / 2 - 6);
 	}
 
 	private void place(Gfx g) {
@@ -80,7 +82,12 @@ public final class TitlePage extends Page {
 			y += 24;
 		}
 		for (int i = 0; i < half.size(); i++) half.get(i).at(x + i % 2 * (w / 2 + 2), y + i / 2 * 24, w / 2 - 2, 20);
-		y += (half.size() + 1) / 2 * 24 + 8;
+		y += (half.size() + 1) / 2 * 24;
+		if (friends != null) {
+			friends.at(x, y, w, 20);
+			y += 24;
+		}
+		y += 8;
 		int n = small.size(), step = Math.min(24, (width - 12) / Math.max(1, n));
 		for (int i = 0; i < n; i++) small.get(i).at(width / 2 - n * step / 2 + i * step + 2, y, 20, 20);
 		if (account != null) account.at(6, 6, 26 + g.textWidth(g.fit(account.label, 110)), 18);
@@ -114,6 +121,15 @@ public final class TitlePage extends Page {
 
 		for (Item i : big) label(g, i);
 		for (Item i : half) label(g, i);
+		if (friends != null) {
+			label(g, friends);
+			int n = Friends.waiting();
+			if (n > 0) {
+				int w2 = g.textWidth(String.valueOf(n)) + 8;
+				g.round(friends.x1 - w2 - 5, friends.y0 + 4, friends.x1 - 5, friends.y0 + 16, Style.accent());
+				g.text(String.valueOf(n), friends.x1 - w2 - 1, friends.y0 + 6, 0xFFFFFFFF, false);
+			}
+		}
 		Item over = null;
 		for (Item i : small) {
 			button(g, i);
@@ -126,6 +142,7 @@ public final class TitlePage extends Page {
 			g.icon(account.icon, account.x0 + 5, account.y0 + 4, 10, Style.accent());
 			g.text(g.fit(account.label, 110), account.x0 + 19, account.y0 + 5, 0xFFFFFFFF, false);
 		}
+		Friends.popups(g, width);
 		g.text("Minecraft " + Game.I.version(), 4, height - 10, 0xFF9AA1AD, false);
 		if (credits != null) g.text(COPYRIGHT, credits.x0 + 2, height - 10, credits.has(mouseX, mouseY) ? 0xFFFFFFFF : 0xFF9AA1AD, false);
 	}
@@ -143,6 +160,7 @@ public final class TitlePage extends Page {
 		List<Item> all = new ArrayList<Item>(big);
 		all.addAll(half);
 		all.addAll(small);
+		if (friends != null) all.add(friends);
 		if (account != null) all.add(account);
 		if (credits != null) all.add(credits);
 		for (Item i : all) {

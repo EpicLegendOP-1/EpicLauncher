@@ -30,17 +30,22 @@ import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Options;
 import net.minecraft.client.gui.screens.ChatScreen;
+import net.minecraft.client.gui.screens.ConnectScreen;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.client.multiplayer.PlayerInfo;
 import net.minecraft.client.multiplayer.ServerData;
+import net.minecraft.client.server.IntegratedServer;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Registry;
 import net.minecraft.network.chat.TextComponent;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.packs.repository.Pack;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
+import net.minecraft.util.HttpUtil;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
@@ -221,6 +226,39 @@ public final class Game16 extends Game {
 		if (s != null) return s;
 		if (Playback.active() != null) return Playback.active().recording.meta.world;
 		return mc.getSingleplayerServer() == null ? "world" : mc.getSingleplayerServer().getWorldData().getLevelName();
+	}
+
+	// ---- playing together ----
+
+	@Override public int lanPort() {
+		IntegratedServer s = mc.getSingleplayerServer();
+		return s != null && s.isPublished() ? s.getPort() : 0;
+	}
+
+	@Override public int openLan() {
+		IntegratedServer s = mc.getSingleplayerServer();
+		if (s == null) return 0;
+		if (!s.isPublished()) s.publishServer(s.getDefaultGameType(), false, HttpUtil.getAvailablePort());
+		return lanPort();
+	}
+
+	@Override public void join(String address, String friend) {
+		if (mc.level != null) com.epicstudios.epiclauncher.client.rewind.Rewind16.quitWorld();
+		// "LAN" as in Minecraft's own list: the host decides whether a player without a Microsoft account may come in
+		mc.setScreen(new ConnectScreen(new TitleScreen(), mc, new ServerData(friend, address, true)));
+	}
+
+	@Override public boolean operator(UUID player, boolean on) {
+		IntegratedServer s = mc.getSingleplayerServer();
+		// only this server's own check with Mojang makes the id worth anything
+		if (s == null || !s.usesAuthentication() || s.getPlayerList().getPlayer(player) == null) return false;
+		s.execute(() -> {
+			ServerPlayer p = s.getPlayerList().getPlayer(player);
+			if (p == null) return;
+			if (on) s.getPlayerList().op(p.getGameProfile());
+			else s.getPlayerList().deop(p.getGameProfile());
+		});
+		return true;
 	}
 
 	@Override public String pack() {

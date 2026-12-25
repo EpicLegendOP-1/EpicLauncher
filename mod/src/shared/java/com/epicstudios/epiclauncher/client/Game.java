@@ -100,6 +100,21 @@ public abstract class Game {
 	/** The server's address, or null. */
 	public abstract String server();
 
+	/** The port of the player's own world if it is open to LAN, otherwise 0. */
+	public abstract int lanPort();
+
+	/** Opens the player's own world to LAN with the game mode it has; guests can't use commands. Returns the port, or 0. */
+	public abstract int openLan();
+
+	/** Leaves the world the player is in and goes to this address. It counts as a LAN world, which also takes local accounts. */
+	public abstract void join(String address, String friend);
+
+	/**
+	 * Gives a player in the own world operator, or takes it away. Only for someone whose account Mojang confirmed when they
+	 * joined: Minecraft gives everyone else an ID made from their name. False when they aren't here.
+	 */
+	public abstract boolean operator(UUID player, boolean on);
+
 	/** Tells worlds and servers apart for waypoints. */
 	public abstract String world();
 

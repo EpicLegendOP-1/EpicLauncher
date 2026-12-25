@@ -18,6 +18,7 @@ public final class EpicClient {
 	/** Game.I must be set before this. */
 	public static void init() {
 		MENU_KEY = Game.I.key("menu", "Open Epic Client", Game.RSHIFT);
+		Friends.init();
 		ClientConfig.load();
 		Watermark.nameB = " Client";
 	}
@@ -38,6 +39,7 @@ public final class EpicClient {
 			ServerFile.update();
 			ClientConfig.saveIfChanged();
 		}
+		Friends.tick();
 		if (Game.I.inWorld()) Game.I.glint(Modules.GLINT); // also when it is off, and in replays with their own mods
 		if (Rewind.playing()) {
 			// only what the HUD needs; nothing may chat, beep or press keys in a replay
@@ -109,6 +111,7 @@ public final class EpicClient {
 				if (m.hasOverlay()) m.overlay(g);
 				if ((!hidden || m == Modules.REWIND) && m instanceof HudModule) ((HudModule) m).render(g, false);
 			}
+			Friends.popups(g, g.width());
 		});
 	}
 }
