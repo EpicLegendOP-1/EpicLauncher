@@ -297,7 +297,7 @@ public final class Friends {
 		int y = 38; // below Minecraft's own messages
 		for (java.util.Iterator<Popup> i = popups.iterator(); i.hasNext();) {
 			Popup p = i.next();
-			if (now > p.until) {
+			if (now > p.until || p.invite && part(state, "join") != null) { // or already on the way
 				i.remove();
 				continue;
 			}
