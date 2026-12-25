@@ -47,7 +47,7 @@ async function ensureJava(component, onProgress) {
       if (f.executable) execs.push(target);
     }
   }
-  await downloadMany(jobs, (d, t) => onProgress && onProgress(`Downloading Java (${component})`, d, t), 16);
+  await downloadMany(jobs, (d, t, b) => onProgress && onProgress(`Downloading Java (${component})`, d, t, b), 16);
   // symlinks (mac/linux only)
   for (const [rel, f] of Object.entries(manifest.files)) {
     if (f.type === 'link') {

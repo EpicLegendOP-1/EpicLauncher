@@ -555,12 +555,21 @@ function launchState(id) {
   return { id, name: i.name, icon: i.icon, step: 'auth', counts: {}, error: null, status: 'launching', started: null, lastLog: '', min: false, hidden: !S.settings.launchPanel && S.settings.launchPanel !== undefined };
 }
 
-function lpSetStep(key, done, total) {
+/** "410/411 · 47 / 101 MB": one big file can be most of a download, so the files alone can look stuck. */
+const lpCount = ([done, total, b]) => [
+  total > 1 ? `${done}/${total}` : '',
+  b && b.size > 5e6 ? `${Math.floor(b.got / 1e6)} / ${Math.ceil(b.size / 1e6)} MB` : '',
+].filter(Boolean).join(' · ');
+
+function lpSetStep(key, done, total, bytes) {
   const L = S.launch; if (!L) return;
   const idx = LSTEPS.findIndex((x) => x[0] === key), cur = LSTEPS.findIndex((x) => x[0] === L.step);
   if (idx >= cur) L.step = key;
-  if (total > 1) L.counts[key] = [done, total];
-  renderLaunchPanel();
+  if (total > 1 || bytes) L.counts[key] = [done, total, bytes];
+  // Only the numbers changed: leave the panel in place, so its spinner and buttons aren't rebuilt many times a second.
+  const cnt = idx === cur && $('#launchPanel .lp-step.active .cnt');
+  if (cnt && L.counts[key]) cnt.textContent = lpCount(L.counts[key]);
+  else renderLaunchPanel();
 }
 
 function renderLaunchPanel() {
@@ -585,7 +594,7 @@ function renderLaunchPanel() {
         const st = L.error && i === cur ? 'err' : i < cur || (i === cur && (L.status === 'playing' || L.status === 'closed')) ? 'done' : i === cur ? 'active' : '';
         const c = L.counts[k];
         return `<div class="lp-step ${st}"><span class="ico">${st === 'done' ? ic('check') : st === 'err' ? ic('x') : ''}</span>${label}
-          ${st === 'active' && c ? `<span class="cnt">${c[0]}/${c[1]}</span>` : ''}</div>`;
+          ${st === 'active' && c ? `<span class="cnt">${lpCount(c)}</span>` : ''}</div>`;
       }).join('')}
       ${L.error ? `<div class="lp-log" style="white-space:normal;color:var(--red)">${esc(L.error)}</div>` : L.lastLog ? `<div class="lp-log" title="${esc(L.lastLog)}">${esc(L.lastLog)}</div>` : ''}
       <div class="lp-actions">
@@ -608,6 +617,7 @@ setInterval(tickClock, 1000);
 
 async function playToggle(id) {
   if (S.running.has(id)) return call('game:stop', id);
+  if (S.launch && S.launch.id === id && S.launch.status === 'launching' && !S.launch.error) { S.launch.hidden = false; S.launch.min = false; return renderLaunchPanel(); }
   if (!S.accounts.selected) { S.acctOpen = true; renderRight(); return toast('Add an account first (top right).', 'err'); }
   sfx.play('launch');
   S.launch = launchState(id);
@@ -1935,7 +1945,7 @@ api.onProgress((p) => {
   if (p.task.startsWith('launch:') && S.launch && 'launch:' + S.launch.id === p.task) {
     if (p.done === true) return;
     const st = LSTEPS.find((x) => x[2] && x[2].test(p.label || ''));
-    if (st) lpSetStep(st[0], p.done, p.total);
+    if (st) lpSetStep(st[0], p.done, p.total, p.bytes);
     return;
   }
   if (p.done === true) S.tasks.delete(p.task);

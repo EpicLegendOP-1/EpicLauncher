@@ -50,7 +50,7 @@ function send(channel, payload) {
 }
 
 function progress(task) {
-  return (label, done, total) => send('progress', { task, label, done, total });
+  return (label, done, total, bytes) => send('progress', { task, label, done, total, bytes });
 }
 
 function createWindow() {
@@ -251,9 +251,14 @@ app.on('before-quit', (e) => {
   Promise.race([Promise.all([activity.goingOffline(), friends.stop()]), new Promise((r) => setTimeout(r, 3000))]).finally(() => app.quit());
 });
 
-handle('game:launch', launchGame);
-async function launchGame(id) {
+const launching = new Map(); // instanceId -> promise: pressing Play again joins the launch that is already going
+handle('game:launch', launch);
+function launch(id) {
   if (running.has(id)) throw new Error('This instance is already running');
+  if (!launching.has(id)) launching.set(id, launchGame(id).finally(() => launching.delete(id)));
+  return launching.get(id);
+}
+async function launchGame(id) {
   const inst = instances.get(id);
   const settings = getSettings();
   const prog = progress('launch:' + id);
@@ -292,28 +297,9 @@ async function launchGame(id) {
   if (win && settings.onLaunch === 'minimize') win.minimize();
   return true;
 }
-
-// ---- friends
-/** The instances that can join a friend's world: the same Minecraft version, with Epic Client in the game. */
-const instancesFor = (version) => instances.list().filter((i) => i.gameVersion === version && i.epicMod !== false && ['fabric', 'quilt', 'legacyfabric'].includes(i.loader) && epicClient.hasClient(ingame.pickJar(version)))
-  .sort((a, b) => (b.lastPlayed || 0) - (a.lastPlayed || 0));
-/** Starts the game for an invite: the instance the player chose, the one played last, or a new one. */
-async function launchForFriend(version, id) {
-  if (!epicClient.hasClient(ingame.pickJar(version))) throw new Error(`Epic Client's friends menu isn't available in Minecraft ${version}.`);
-  let inst = id ? instances.get(id) : instancesFor(version)[0];
-  if (!inst) {
-    const loader = ['1.7.10', '1.8.9', '1.12.2'].includes(version) ? 'legacyfabric' : 'fabric';
-    await versions.checkLoader(loader, version);
-    inst = await instances.create({ name: `Friends ${version}`, gameVersion: version, loader });
-    send('instances:changed');
-  }
-  if (running.has(inst.id)) return; // it is still starting
-  send('game:launching', { id: inst.id, name: inst.name });
-  await launchGame(inst.id);
-}
-handle('friends:state', (chat) => friends.looking(chat));
-handle('friends:do', (name, body) => friends.action(name, body));
-
+const launching = new Map(); // instanceId -> promise: pressing Play again joins the launch that is already going
+handle('game:launch', launch);
+function launch(id) {
 handle('ban:get', () => activity.banned());
 handle('game:stop', (id) => { const r = running.get(id); if (r) killProcess(r.proc.pid); return true; });
 handle('game:logs', (id) => logs.get(id) || []);
