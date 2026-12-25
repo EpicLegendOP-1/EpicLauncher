@@ -104,21 +104,16 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v${{ steps.v.outputs.version }}
-          name: "Epic Client ${{ steps.v.outputs.version }}: RGB and Rewind sound"
+          name: "Epic Client ${{ steps.v.outputs.version }}: Downloads that don't get stuck"
           make_latest: true
           body: |
-            **RGB colors for your HUD and more, game sound in Epic Rewind videos, and your own shader packs and resource packs in the editor.**
+            **A fix for "Getting Java" staying stuck when you start Minecraft on slow or shaky internet (Windows and Linux).**
 
-            - **RGB colors**: every color in the Epic Client menu has an RGB button with a speed setting: HUD, crosshair, block outline, hit color, glint, scoreboard and more. HUD text can fade or run as a wave
-            - **Sound in Epic Rewind videos**: exported videos have the sound of the game, also from recordings you already have. Turn it off with the Game sound switch. Music, voice chat and Discord are not in the video, and recordings made before 1.4.6 have no sound for hits and placed blocks. The export window also shows how big the video can get
-            - **Packs in Epic Rewind**: drop shader packs and resource packs (.zip or folder) onto the editor. They turn on right away, show in your video, and don't change your normal game. For Minecraft 1.16.5 and newer; on 1.7.10, 1.8.9 and 1.12.2 you add resource packs with the Open folder button. Shader packs need Iris, which the editor can add for you (restart Minecraft after that)
-            - **Full speed sooner**: the game reaches its best FPS faster after it starts (Minecraft 1.18 and newer, on PC)
-            - **Less processor work** on 26.2, 26.3 and 26.4.1: the HUD is worked out 60 times a second instead of every frame. You can turn this off in FPS Boost
-            - **Faster Minecraft 1.8.9**: less processor work when you turn around, and in places with many players, mobs, texts and items. Works while FPS Boost is on
-            - **Two new free performance mods** on Fabric: Better Block Entities (many chests, signs and beds) and BadOptimizations. The launcher adds them, and turns them off by itself when they don't fit your other mods
-            - **FPS Upscaler** (26.2, 26.3 and 26.4.1): it checks itself while you play and uses the full resolution when upscaling isn't faster. Choose by resolution, quality, percentage or the FPS you want. New method Epic Flow uses earlier frames for a clearer picture at low resolutions
-            - **Fixed**: videos exported on 26.1.2 were garbled when the video size was different from the window size
-            - **Fixed on Android**: Minecraft couldn't start when one download server was missing a file. The app now also tries a second server
+            - **Downloads continue where they stopped**: when the connection freezes, the launcher connects again after 30 seconds and goes on from there. Before, it waited 5 minutes and started the file again. This also works after you close and reopen the launcher
+            - **You see the MB**: the launch panel shows how much is downloaded, not only the number of files
+            - **A clear message** with a Try again button when a download can't finish
+            - **Fixed**: pressing Play again during a download could break that download
+            - The Android app and the in-game mods are the same as in 1.4.6
 
             Download one of these:
             - **Epic-Client-Setup-${{ steps.v.outputs.version }}.exe**: Windows installer with Start Menu and desktop shortcuts (recommended)

@@ -124,7 +124,7 @@ async function prepareAssets(vanilla, gameDir, onProgress) {
   }
   // fast pre-check: only hash files whose size differs or are missing
   const missing = jobs.filter((j) => { try { return fs.statSync(j.path).size !== j.size; } catch { return true; } });
-  await downloadMany(missing, (d, t) => onProgress('Downloading assets', d, t), 24);
+  await downloadMany(missing, (d, t, b) => onProgress('Downloading assets', d, t, b), 24);
 
   let gameAssets = P.assets;
   if (index.virtual || index.map_to_resources) {
@@ -176,7 +176,7 @@ async function prepareLaunch(inst, account, settings, onProgress) {
   const vanillaJar = path.join(P.versions, vanillaFirst.id, `${vanillaFirst.id}.jar`);
   const c = vanillaFirst.downloads.client;
   onProgress('Downloading Minecraft', 0, 1);
-  await download(c.url, vanillaJar, { sha1: c.sha1, size: c.size });
+  await downloadMany([{ url: c.url, path: vanillaJar, sha1: c.sha1, size: c.size }], (d, t, b) => onProgress('Downloading Minecraft', d, t, b));
 
   // Forge / NeoForge: run the installer once (needs Java and the client jar)
   const isForge = inst.loader === 'forge' || inst.loader === 'neoforge';
@@ -201,7 +201,7 @@ async function prepareLaunch(inst, account, settings, onProgress) {
 
   // Libraries
   const plan = planLibraries(profile.libraries || []);
-  await downloadMany(plan.jobs, (d, t) => onProgress('Downloading libraries', d, t), 12);
+  await downloadMany(plan.jobs, (d, t, b) => onProgress('Downloading libraries', d, t, b), 12);
 
   // Logging config
   let loggingArg = null;
