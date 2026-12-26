@@ -565,7 +565,7 @@ kbd { font: inherit; font-size: .9em; font-weight: 700; padding: 1px 8px; border
 .calm #bgfx i, .calm .brand span b, .calm .hero-title b, .calm .hero-logo, .calm #playBtn.play, .calm .ni-icon img,
 .away .bar.indet > div, .away .lp-step.active .ico, .away #runningPill.busy .dot { animation-play-state: paused !important; }
 
-/* ---------- friends (1.4.7) ---------- */
+/* ---------- friends (1.5.0) ---------- */
 .fr-n { min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--accent); color: #fff; font-size: 11px; font-weight: 700; display: inline-grid; place-items: center; margin-left: auto; flex: none; }
 .fr-top { display: grid; grid-template-columns: auto 1fr; gap: 12px; margin-bottom: 12px; }
 .fr-me, .fr-add { display: flex; align-items: center; gap: 14px; padding: 12px 14px; }
