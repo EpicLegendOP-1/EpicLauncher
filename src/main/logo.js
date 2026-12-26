@@ -1,5 +1,7 @@
 // The Epic Client logo next to names. The in-game mod (mod/src/shared, EpicLogo.java) asks through the bridge which
 // players of its server also use Epic Client, and every few minutes says that its own player does.
+// "me" also carries this install's ID and secret (the server knows them from activity.js), because a rank that Epic Studios
+// gave someone belongs to their install. Otherwise anyone could take it over with a local account of the same name.
 // Nothing is sent before the player accepted the notice that explains this (settings.activityNotice 2).
 // That mod is only in the versions with the full Epic Client. For every other game (smaller builds, Forge, vanilla) the
 // activity report says "logo: true" instead (settings.activityNotice 5), so others see the logo there too.
@@ -15,12 +17,15 @@ const NOTICE = 2, REPORT_NOTICE = 5;
 async function ask(body) {
   if (!((readJson(P.settings, {}) || {}).activityNotice >= NOTICE)) throw new Error('The privacy notice is not accepted yet.');
   const send = { ask: Array.isArray(body.ask) ? body.ask.slice(0, 200).map(String) : [] };
-  if (body.me) send.me = String(body.me);
+  if (body.me) {
+    const { installId, secret } = require('./activity').identity(); // activity.js needs this file too
+    Object.assign(send, { me: String(body.me), installId, secret });
+  }
   // net.fetch = Chromium networking: follows the PC's proxy and certificate settings
   const r = await net.fetch(API, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(send), signal: AbortSignal.timeout(10000) });
   if (!r.ok) throw new Error(`The logo server answered ${r.status}.`);
-  const { users } = await r.json();
-  return { users: Array.isArray(users) ? users : [] };
+  const { users, ranks } = await r.json();
+  return { users: Array.isArray(users) ? users : [], ranks: ranks && typeof ranks === 'object' ? ranks : {} };
 }
 
 /** Should the activity report ask for the logo, because this game can't? mod: the in-game mod it was started with. */

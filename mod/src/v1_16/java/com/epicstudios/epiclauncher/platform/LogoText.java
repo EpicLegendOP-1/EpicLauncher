@@ -1,6 +1,8 @@
 package com.epicstudios.epiclauncher.platform;
 
+import com.epicstudios.epiclauncher.client.Modules;
 import com.epicstudios.epiclauncher.client.mods.EpicLogo;
+import com.epicstudios.epiclauncher.client.mods.Rank;
 import com.mojang.blaze3d.font.GlyphProvider;
 import com.mojang.blaze3d.font.RawGlyph;
 import com.mojang.blaze3d.platform.NativeImage;
@@ -9,9 +11,11 @@ import it.unimi.dsi.fastutil.ints.IntSets;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.Collections;
+import java.util.UUID;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.font.FontSet;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.chat.Style;
 import net.minecraft.network.chat.TextComponent;
 import net.minecraft.network.chat.TextColor;
@@ -25,7 +29,13 @@ public final class LogoText {
 
 	private LogoText() {}
 
-	public static Component before(Component name) { return new TextComponent("").append(LOGO).append(name); }
+	/** The name with the logo in front of it, and the player's rank if they have one. */
+	public static Component before(Component name, UUID player) {
+		MutableComponent all = new TextComponent("").append(LOGO);
+		Rank rank = Modules.LOGO.rank(player);
+		if (rank != null) all.append(new TextComponent(rank.name + " ").setStyle(Style.EMPTY.withColor(TextColor.fromRgb(rank.color))));
+		return all.append(name);
+	}
 
 	public static FontSet font() {
 		if (font == null) {

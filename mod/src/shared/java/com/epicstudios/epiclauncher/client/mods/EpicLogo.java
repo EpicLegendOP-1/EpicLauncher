@@ -23,6 +23,7 @@ import java.util.function.Function;
 /**
  * The Epic Client logo next to the names of everyone who plays with Epic Client. While a player is on a server, the
  * game tells Epic Studios their player ID every few minutes, and asks which of the other players there did the same.
+ * Some players have a rank from Epic Studios (Media, Elite, Mod, ...), which stands between the logo and the name.
  */
 public final class EpicLogo extends Module {
 	/** The picture is 32 pixels wide and high and covers 9 x 9 pixels of text, from one above the letters to their feet. */
@@ -39,11 +40,14 @@ public final class EpicLogo extends Module {
 	private final Setting.Bool list = bool("list", "In the player list", true);
 	private final Setting.Bool first = bool("first", "Epic Client players first in the player list", true);
 
+	private final Setting.Bool showRanks = bool("ranks", "Ranks", true);
+
 	/** When to ask about a player of this server (again). Only the game thread uses it. */
 	private final Map<UUID, Long> next = new HashMap<UUID, Long>();
 	/** Players the server was asked about before. A new one gets a second question soon, in case their game was still joining. */
 	private final Set<UUID> asked = new HashSet<UUID>();
 	private volatile Set<UUID> users = Collections.emptySet();
+	private volatile Map<UUID, Rank> ranks = Collections.emptyMap();
 	private volatile boolean busy;
 	private volatile long pause;
 	private volatile long told;
@@ -78,6 +82,9 @@ public final class EpicLogo extends Module {
 
 	private boolean uses(UUID player) { return player != null && (player.equals(me) || users.contains(player)); }
 
+	/** The rank to show for a player, or null. */
+	public Rank rank(UUID player) { return showRanks.on() ? ranks.get(player) : null; }
+
 	/** Real players have a random ID, or one made from their name on servers without accounts. The rest are NPCs. */
 	private static boolean real(UUID id) { return id.version() == 4 || id.version() == 3; }
 
@@ -85,6 +92,7 @@ public final class EpicLogo extends Module {
 		next.clear();
 		asked.clear();
 		users = Collections.emptySet();
+		ranks = Collections.emptyMap();
 		told = 0;
 	}
 
@@ -134,8 +142,17 @@ public final class EpicLogo extends Module {
 			try {
 				Set<UUID> now = new HashSet<UUID>(users);
 				now.removeAll(ids);
-				for (JsonElement e : Online.send("logo", o, false).getAsJsonArray("users")) now.add(UUID.fromString(e.getAsString()));
-				if (enabled()) users = now;
+				Map<UUID, Rank> given = new HashMap<UUID, Rank>(ranks);
+				given.keySet().removeAll(ids);
+				if (self != null) given.remove(self);
+				// a rank belongs to an install, so the one that says "me" has to show which it is
+				JsonObject answer = Online.send("logo", o, self != null);
+				for (JsonElement e : answer.getAsJsonArray("users")) now.add(UUID.fromString(e.getAsString()));
+				if (answer.has("ranks")) for (Map.Entry<String, JsonElement> e : answer.getAsJsonObject("ranks").entrySet()) given.put(UUID.fromString(e.getKey()), Rank.of(e.getValue().getAsJsonObject()));
+				if (enabled()) {
+					users = now;
+					ranks = given;
+				}
 			} catch (IOException | RuntimeException e) {
 				told = 0;
 				pause = System.currentTimeMillis() + AFTER_ERROR; // no logo is no reason to bother the player

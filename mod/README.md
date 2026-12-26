@@ -88,6 +88,11 @@ and asks which UUIDs in the player list did the same: `POST /logo {me, ask}` on 
 address itself, if the app set `EPIC_NOTICE=1`. Nothing is sent before the player accepted the privacy notice
 (`settings.activityNotice` 2), in singleplayer without guests, or while the mod is off.
 
+Some players have a rank (a name and a color), which is drawn between the logo and the name. The answer has them in `ranks`.
+A rank belongs to an install or a Microsoft account, so with `me` the launcher also sends the install's ID and secret
+(phones: `EPIC_INSTALL_FILE`); a local account of the same name gets nothing. 1.7.10 to 1.12.2 use the closest of
+Minecraft's 16 colors.
+
 The logo is one letter (U+E0EC), so names keep their place and background: a font file on 1.21 and newer, a font made
 in code on 1.16.5 (`LogoText`), and a hook in the text renderer on 1.7.10 to 1.12.2 (`LogoFontMixin`). The player list
 of 1.7.10 has no UUIDs, so only players nearby get it there.
