@@ -77,7 +77,7 @@ The key is in the source, so this stops copying the jar, not changing the code.
   chunks get an offer on the title page, once per instance (`config/epic-client-video.txt` remembers the answer).
 - `fast26` – the kept HUD (26.2 and newer, setting "Update the HUD 60 times a second" of FPS Boost). `FastHud` decides, `GuiMixin`
   leaves out working out the HUD, and `GuiRendererMixin` keeps the draws and their buffers and draws them again. It rests while
-  a screen, a replay or an export is open, with map mods, and with the mods in `Modules.PINNED`, whose drawings are tied to places
+  a screen, a replay or an export is open, with map mods, and with the mods in `Modules.PINNED` (Waypoints only while there are some to show), whose drawings are tied to places
   in the world. A new mod like that must be added there. Start the game with a long `REFRESH` to see mistakes.
   Test it with ImmediatelyFast and three or more enchanted items (and Waypoints off): it wipes their pictures at the end of a frame.
 - `src/devtest` – a driver for testing with `runClient`; it reads commands from `$EPIC_TEST_DIR/cmd` and is not in the jar. `legacy/src/devtest` does the same for 1.8.9 (LWJGL 2 needs `xrandr` on Linux).
