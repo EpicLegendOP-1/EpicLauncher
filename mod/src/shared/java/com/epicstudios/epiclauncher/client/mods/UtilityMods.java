@@ -1,5 +1,6 @@
 package com.epicstudios.epiclauncher.client.mods;
 
+import com.epicstudios.epiclauncher.client.FastVideo;
 import com.epicstudios.epiclauncher.client.Game;
 import com.epicstudios.epiclauncher.client.Key;
 import com.epicstudios.epiclauncher.client.Module;
@@ -68,11 +69,12 @@ public final class UtilityMods {
 		private final Setting.Num mobs = num("mobs", "Mobs and animals within", 64, 16, 160, 8, " blocks");
 		public final Setting.Bool ambient = bool("ambient", "Skip small ambient block effects", false);
 		public final Setting.Bool hud = Game.I.supports("fasthud") ? bool("hud", "Update the HUD 60 times a second", true) : null;
+		public final Setting.Num detail = Game.I.supports("fasthud") ? num("detail", "Item edges and shine within", FastVideo.smallPc() ? FastVideo.DETAIL : 16, 8, 128, 4, " blocks") : null;
 		private int seed;
 
 		public FpsBoost() {
 			super("boost", "FPS Boost", "Skips far small entities and extra particles. Players are never hidden.", Category.PERFORMANCE, "rocket", true);
-			action("lowend", "Best video settings for slow PCs", "Apply", () -> Game.I.lowEndSettings());
+			action("lowend", "Best video settings for slow PCs", "Apply", FastVideo::faster);
 		}
 
 		public boolean dropParticle() {

@@ -3,6 +3,6 @@
 	"package": "com.epicstudios.epiclauncher.client.mixin.fast",
 	"plugin": "com.epicstudios.epiclauncher.lock.LockPlugin",
 	"compatibilityLevel": "JAVA_21",
-	"client": ["GuiDrawAccessor", "GuiMixin", "GuiRendererMixin"],
+	"client": ["GuiDrawAccessor", "GuiMixin", "GuiRendererMixin", "ItemFeatureMixin"],
 	"injectors": { "defaultRequire": 1 }
 }

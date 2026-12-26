@@ -139,6 +139,12 @@ public class DevTest implements ClientModInitializer {
 			case "join": // join <port>
 				mc.setScreen(new net.minecraft.client.gui.screen.ConnectScreen(new TitleScreen(), mc, new net.minecraft.client.network.ServerInfo("Test server", "127.0.0.1:" + a[1], false)));
 				break;
+			case "drop": // closes the connection without waiting: this runs under the game's task lock, "disconnect" can hang there
+				for (java.lang.reflect.Field f : net.minecraft.network.ClientConnection.class.getDeclaredFields()) if (f.getType() == io.netty.channel.Channel.class) {
+					f.setAccessible(true);
+					((io.netty.channel.Channel) f.get(mc.getNetworkHandler().getClientConnection())).close();
+				}
+				break;
 			case "disconnect":
 				mc.world.disconnect();
 				mc.connect(null);

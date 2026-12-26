@@ -106,6 +106,7 @@ public class DevTest implements ClientModInitializer {
 	private String run(Minecraft mc, String[] a) throws Exception {
 		switch (a[0]) {
 			case "menu" -> Game.I.show(new EpicMenu(null, a.length > 1 ? Modules.find(a[1]) : null)); // menu [id]: with the page of this mod
+			case "lan" -> { return "port " + Game.I.openLan(); } // like Open to LAN
 			case "friends" -> Game.I.show(new com.epicstudios.epiclauncher.client.ui.FriendsPage(null));
 			case "invite" -> { return String.valueOf(com.epicstudios.epiclauncher.client.Friends.invite(a[1])); } // invite <friend code>: opens the world
 			case "ask" -> com.epicstudios.epiclauncher.client.Friends.ask(a[1], "to", a[2]); // ask join|kick|accept... <friend code>
@@ -225,6 +226,25 @@ public class DevTest implements ClientModInitializer {
 				long t = System.nanoTime();
 				for (int i = 0; i < Integer.parseInt(a[1]); i++) { com.epicstudios.epiclauncher.platform.RewindPlatform.renderFrame(com.epicstudios.epiclauncher.platform.Api.timer(), null); org.lwjgl.opengl.GL11.glFinish(); }
 				return (System.nanoTime() - t) / 1e6 / Integer.parseInt(a[1]) + " ms";
+			}
+			case "option" -> Game.I.option(a[1], Integer.parseInt(a[2])); // option <name> <number>: see Game.option
+			case "crowd" -> { // crowd <number>: that many players in the player list, every third with the Epic Logo
+				var add = net.minecraft.client.multiplayer.ClientPacketListener.class;
+				var users = new java.util.HashSet<java.util.UUID>();
+				for (int i = 0; i < Integer.parseInt(a[1]); i++) {
+					var id = java.util.UUID.randomUUID();
+					var info = new net.minecraft.client.multiplayer.PlayerInfo(new com.mojang.authlib.GameProfile(id, "Crowd" + i), false);
+					for (String n : new String[] {"playerInfoMap", "listedPlayers"}) {
+						var f = add.getDeclaredField(n);
+						f.setAccessible(true);
+						Object o = f.get(mc.getConnection());
+						if (o instanceof java.util.Map) ((java.util.Map<Object, Object>) o).put(id, info); else ((java.util.Collection<Object>) o).add(info);
+					}
+					if (i % 3 == 0) users.add(id);
+				}
+				var u = Modules.LOGO.getClass().getDeclaredField("users");
+				u.setAccessible(true);
+				u.set(Modules.LOGO, users);
 			}
 			case "quit" -> mc.stop();
 			default -> { return "unknown"; }

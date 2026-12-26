@@ -31,6 +31,7 @@ const videoFolder = require('./video-folder');
 const activity = require('./activity');
 const currentServer = require('./current-server');
 const friends = require('./friends');
+const quiet = require('./quiet');
 let accountBridge = null;
 let updater = null;
 
@@ -39,7 +40,7 @@ const running = new Map(); // instanceId -> { proc: {pid, logFile}, started }
 const logs = new Map(); // instanceId -> string[]
 
 const DEFAULT_SETTINGS = {
-  memory: 4096, javaPath: '', jvmArgs: '', width: 854, height: 480, onLaunch: 'keep', launchPanel: true, openLogsOnCrash: true, perfMods: true,
+  memory: 4096, javaPath: '', jvmArgs: '', width: 854, height: 480, onLaunch: 'keep', launchPanel: true, openLogsOnCrash: true, perfMods: true, quiet: false, quietClose: [],
   theme: 'dark', accent: '#8b5cf6', font: 'jakarta', animations: 'full', effects: true, sounds: true, volume: 60, hoverSounds: true,
   sidebarSkins: true, sidebarRecent: 5, autoUpdate: true,
 };
@@ -92,7 +93,7 @@ app.whenReady().then(() => {
   friends.start({ onChange: (s) => send('friends', s), launch: launchForFriend });
   updater = updaterMod.init((e) => { if (e.error) updating = false; send('update', e); });
   // Epic Studios control panel: only if the player said yes in the privacy notice
-  activity.init(getSettings().activityNoticeSeen === true, () => [...running].map(([id, r]) => ({ id, started: r.started })), (b) => send('ban', b), noticeSeen);
+  activity.init(getSettings().activityNoticeSeen === true, () => [...running].map(([id, r]) => ({ id, started: r.started, mod: r.mod })), (b) => send('ban', b), noticeSeen);
 });
 app.on('window-all-closed', () => app.quit());
 
@@ -117,9 +118,11 @@ handle('settings:set', (s) => {
   const n = { ...getSettings(), ...s }; delete n.totalMem; writeJson(P.settings, n);
   if (n.activityNoticeSeen === true) activity.configure(true); // starts only after the player has seen the anti-cheat notice
   if (s.activityNotice) friends.again();
+  if ('quiet' in s && running.size) { if (n.quiet) quiet.start({ quiet: true }); else quiet.stop(); }
   return n;
 });
-handle('app:info', () => ({ version: app.getVersion(), dataDir: P.root, totalMem: Math.floor(require('os').totalmem() / 1048576) }));
+handle('app:info', () => ({ version: app.getVersion(), dataDir: P.root, totalMem: Math.floor(require('os').totalmem() / 1048576), windows: process.platform === 'win32' }));
+handle('quiet:choices', () => quiet.choices());
 
 // ---- instances
 const withRunning = (i) => ({ ...i, running: running.has(i.id) });
@@ -212,6 +215,7 @@ function gameExit(id, started) {
     const old = running.get(id);
     if (old) { ingame.release(old.mod); friends.gameClosed(old.proc.pid); }
     running.delete(id);
+    if (!running.size) quiet.stop();
     currentServer.clear(id);
     saveRunning();
     const played = Math.round((Date.now() - started) / 1000);
@@ -234,6 +238,7 @@ function reattachGames() {
   }
   ingame.tidy([...running.values()].map((r) => r.mod));
   saveRunning();
+  quiet.resume(running.size > 0, getSettings());
 }
 // The player closing the launcher closes their games too. An update restart leaves them running.
 app.on('before-quit', () => {
@@ -248,7 +253,7 @@ app.on('before-quit', (e) => {
   if (updating || offlineSent) return;
   offlineSent = true;
   e.preventDefault();
-  Promise.race([Promise.all([activity.goingOffline(), friends.stop()]), new Promise((r) => setTimeout(r, 3000))]).finally(() => app.quit());
+  Promise.race([Promise.all([activity.goingOffline(), friends.stop(), quiet.stop()]), new Promise((r) => setTimeout(r, 3000))]).finally(() => app.quit());
 });
 
 const launching = new Map(); // instanceId -> promise: pressing Play again joins the launch that is already going
@@ -289,6 +294,7 @@ async function launchGame(id) {
   const proc = startProcess(prepared, gameLogger(id), gameExit(id, started), { EPIC_BRIDGE_FILE: bridge.FILE, EPIC_TICKET: ticket.create(), ...(noticeSeen() ? { EPIC_SERVER_FILE: serverFile } : {}) });
   running.set(id, { proc, started, mod });
   saveRunning();
+  quiet.start(settings, gameLogger(id));
   instances.update(id, { lastPlayed: Date.now() });
   send('game:state', { id, running: true });
   activity.nudge();

@@ -312,18 +312,23 @@ const SHARE_LIST = `<div class="small"><b>What Epic Client sends</b>
     <li>The mods in each instance (name and version)</li>
     <li>Your Epic Client version and operating system</li></ul>
   <div style="margin-bottom:10px">Epic Studios can ban players who break the rules. A banned player can't start Minecraft from Epic Client.</div>
-  <div style="margin-bottom:10px"><b>Epic Client logo:</b> while you play, your player ID is shared so other Epic Client players see the Epic Client logo next to your name.
-  The IDs of the players on your server are checked for the same reason and are not kept. You can turn this off with the Epic Logo mod (Right Shift).</div>
+  <div style="margin-bottom:10px"><b>Ranks:</b> Epic Studios can give players a rank, such as Media or Mod. Other Epic Client players see it next to your name.</div>
+  <div style="margin-bottom:10px"><b>Epic Client logo:</b> while you play on a server, your player ID is shared so other Epic Client players see the logo next to your name and see you first in the player list.
+  This also works in versions without the Epic Client menu and with Forge. The IDs of the players on your server are checked for the same reason and are not kept.
+  You can turn this off with the Epic Logo mod (Right Shift) or in Settings, Privacy.</div>
   <div style="margin-bottom:10px"><b>Friends:</b> your friend code, friends, requests and blocked players are kept on our server. Your friends see your name, whether you are online,
   your Minecraft version and whether your world is open. Messages and invites wait on our server until your friend's Epic Client has them, at most 14 days, and are then deleted there. They are not end-to-end encrypted.
+  When you open one of your worlds to LAN, your friends see its name and can join without an invite. You can turn that off on the Friends page.
   When you invite a friend to your world, or join theirs, your two PCs connect to each other. For that, both get to know each other's IP address, so only add people you trust.
   The addresses pass through our server and are deleted after 2 minutes. The game itself goes directly between you, or through a relay when your routers don't allow that, and is always encrypted.</div>
   <div style="margin-bottom:10px"><b>Online players:</b> with a Microsoft account, your Minecraft name is on a list that every Epic Client player can see while your Epic Client is open. It doesn't show what or where you play.
-  They can send you a friend request, and can only write to you after you accept. You can take yourself off the list on the Friends page. Local accounts are never on it.</div>
+  Local accounts are never on it. <b>Players on your server:</b> while you play on a server, or in a friend's world, your player ID there and your friend code are kept on our server for 7 minutes, so that Epic Client players who are there too can see that you use it and add you. This includes local accounts.
+  Both can send you a friend request, and can only write to you after you accept. One switch on the Friends page takes you off both lists.</div>
   <div style="margin-bottom:10px"><b>Messages from Epic Studios:</b> while you are on a server, Epic Client asks whether there is an announcement or a message for you, and tells us when you have seen it.
-  What you write after /admin goes to the Epic Studios developer with your Minecraft name, not to the server you play on. These messages are deleted after 30 days.</div>
+  What you write after /admin goes to the Epic Studios developer with your Minecraft name, not to the server you play on. These messages are deleted after 30 days.
+  Epic Studios can also disconnect you from the server you are on. Your game then tells you so, and you can join again.</div>
   <b>Never sent:</b> passwords or sign-in tokens, your files, worlds, screenshots, Minecraft's chat (only what you write after /admin) or anything else on your PC.
-  Only the Epic Studios developer can see this list. Apart from your friends, other Epic Client players can only see that you use Epic Client, your name if they have your friend code, and your name on the list of online players unless you turn that off. Sharing is required to use Epic Client. If you don't agree, please uninstall Epic Client.</div>`;
+  Only the Epic Studios developer can see this list. Apart from your friends, other Epic Client players can only see that you use Epic Client, your rank, your name if they have your friend code, and your name on the lists of online players and of players on your server unless you turn that off. Sharing is required to use Epic Client. If you don't agree, please uninstall Epic Client.</div>`;
 function banNotice(ban) {
   if (!ban) return toast('Your Epic Client ban was lifted. You can play again.', 'ok');
   modal(`<h3><span style="display:flex;align-items:center;gap:10px">${ic('shield')} You are banned from Epic Client</span></h3>
@@ -331,11 +336,11 @@ function banNotice(ban) {
     <div style="margin-top:10px">You can't start Minecraft from Epic Client while you are banned. If you think this is a mistake, contact Epic Studios.</div>
     <div class="actions"><button class="btn primary" data-close>OK</button></div>`);
 }
-const NOTICE = 4; // goes up when Epic Client sends something new; main.js and the game wait for it
+const NOTICE = 5; // goes up when Epic Client sends something new; main.js and the game wait for it
 function privacyNotice(then = () => {}) {
   const again = S.settings.activityNoticeSeen;
   const m = modal(`<h3><span style="display:flex;align-items:center;gap:10px">${ic('shield')} ${again ? 'What Epic Client shares has changed' : 'Epic Client anti-cheat'}</span></h3>
-    <div>${again ? '<b>New:</b> while Epic Client is open, other players can see the name of your Microsoft account on the list of who is online, and send you a friend request. You can turn that off on the Friends page. Here is the full list.' : 'To help catch players who use hacked clients, Epic Client shares your activity with the Epic Studios developer.'}</div>
+    <div>${again ? '<b>New:</b> players who are on the same Minecraft server as you and also use Epic Client can send you a friend request, also when you use a local account. Microsoft accounts are on the list of who is online too. One switch on the Friends page turns both off. Friends can join worlds you open to LAN, unless you turn that off. Players also see your rank, if Epic Studios gave you one. Epic Studios can disconnect you from a server. Here is the full list.' : 'To help catch players who use hacked clients, Epic Client shares your activity with the Epic Studios developer.'}</div>
     <div class="card" style="padding:14px;margin-top:10px">${SHARE_LIST}</div>
     <div class="actions"><button class="btn primary" id="shareOk">OK</button></div>`);
   $('#modalRoot').onclick = null; // read it and press OK; clicking outside doesn't close it
@@ -651,7 +656,7 @@ const CLIENT_OLD = ['1.12.2', '1.8.9', '1.7.10'];
 const isClient = (i) => CLIENT_OLD.includes(i.gameVersion) ? i.loader === 'legacyfabric' : ['fabric', 'quilt'].includes(i.loader) && (['1.21.11', '1.21.1', '1.16.5'].includes(i.gameVersion) || /^26\./.test(i.gameVersion));
 
 /** The version whose news the Home banner shows, until it is hidden or the page is opened. */
-const CLIENT_NEWS = '1.5.1';
+const CLIENT_NEWS = '1.5.2';
 const clientLoader = (ver) => CLIENT_OLD.includes(ver) ? 'legacyfabric' : 'fabric';
 
 async function pageClient() {
@@ -663,7 +668,7 @@ async function pageClient() {
   const mb = (n) => `${(n / 1048576).toFixed(1)} MB`;
   main.innerHTML = `
     <div class="cl-hero">
-      <div class="cl-hero-t"><span class="mega-tag">1.5.1 · On 10 Minecraft versions</span>
+      <div class="cl-hero-t"><span class="mega-tag">1.5.2 · On 10 Minecraft versions</span>
         <h1><b>Epic</b> Client</h1>
         <p>More than 120 mods, built into Minecraft. Press <kbd>Right Shift</kbd> in the game to open it.</p>
         <div class="row" style="flex-wrap:wrap"><select id="clVer" title="Minecraft version">${info.versions.map((v) => `<option>${v}</option>`).join('')}</select>
@@ -753,9 +758,9 @@ async function pageHome() {
       <button class="btn primary" id="heroNew">${ic('plus')} New instance</button>
     </div>
     ${S.settings.seenClient === CLIENT_NEWS ? '' : `<div class="mega card" id="mega">
-      <div class="mega-t"><span class="mega-tag">1.5.1 · New update</span>
-        <h2>See who is online</h2>
-        <p>The Friends page now lists players who are online, so you can add them with one click. Chat, and invite them into your own world.</p>
+      <div class="mega-t"><span class="mega-tag">1.5.2 · New update</span>
+        <h2>Add players from your server</h2>
+        <p>Press Right Shift in the game and open Friends: it lists who on your server uses Epic Client. Add them with one click, also with a local account.</p>
         <div class="row"><button class="btn primary" id="megaGo">${ic('users')} Open Friends</button><button class="btn ghost" id="megaX">Hide</button></div></div>
       <img src="img/client-menu.jpg" alt="The Epic Client menu in Minecraft"></div>`}
     ${recent.length ? `<h1>Jump in</h1><div class="jump">${recent.map((i) => `
@@ -1366,30 +1371,31 @@ function drawFriends() {
     j ? `<div class="card fr-state ${j.state}">${j.state === 'failed' ? ic('x') : '<span class="dot"></span>'}<span>${j.state === 'failed' ? esc(j.error)
       : j.state === 'ready' ? `You are in ${esc(j.name)}'s world${j.ping != null ? ` · ${j.ping} ms${j.relay ? ' through a relay' : ', direct'}` : ''}`
         : j.state === 'connecting' ? `Connecting to ${esc(j.name)}…` : `Starting Minecraft ${esc(j.version)} to join ${esc(j.name)}…`}</span><button class="btn sm" id="frLeave">${j.state === 'failed' ? 'OK' : j.state === 'ready' ? 'Leave' : 'Cancel'}</button></div>` : '',
-    st.host ? `<div class="card fr-state ready"><span class="dot"></span><span>Your world ${st.host.world ? `"${esc(st.host.world)}" ` : ''}is open. Press Invite next to a friend.</span></div>` : '',
-    st.maker ? `<div class="card fr-state"><span>${esc(st.maker.name)}, the maker of Epic Client, gets operator (/op) in worlds you invite them to.</span><button class="toggle ${st.maker.op ? 'on' : ''}" id="frOp" aria-label="Operator for ${esc(st.maker.name)}"></button></div>` : '',
+    st.host ? `<div class="card fr-state ready"><span class="dot"></span><span>Your world ${st.host.world ? `"${esc(st.host.world)}" ` : ''}is open. ${st.host.open ? 'Friends can join it' : 'Only friends you invite can join'}.</span><button class="toggle ${st.host.open ? 'on' : ''}" id="frOpen" aria-label="Friends can join without an invite"></button></div>` : '',
+    st.maker ? `<div class="card fr-state"><span>${esc(st.maker.name)}, the maker of Epic Client, gets operator (/op) in worlds of yours that they join.</span><button class="toggle ${st.maker.op ? 'on' : ''}" id="frOp" aria-label="Operator for ${esc(st.maker.name)}"></button></div>` : '',
   ].join('');
   if ($('#frProve')) $('#frProve').onclick = (e) => { e.target.disabled = true; friendsDo('prove').then(() => { F.drawn = null; drawFriends(); }); };
   if ($('#frLeave')) $('#frLeave').onclick = () => friendsDo('leave');
+  if ($('#frOpen')) $('#frOpen').onclick = () => friendsDo('open', { on: !st.host.open });
   if ($('#frOp')) $('#frOp').onclick = () => friendsDo('operator', { on: !st.maker.op });
 
   const rank = (f) => (f.invite ? 0 : f.open ? 1 : f.playing ? 2 : f.online ? 3 : 4);
   const about = (f) => f.guest ? (f.guest.state === 'connecting' ? 'Joining your world…' : `In your world${f.guest.ping != null ? ` · ${f.guest.ping} ms${f.guest.relay ? ' through a relay' : ''}` : ''}`)
-    : f.invite ? `Invites you · Minecraft ${esc(f.invite.version)}` : f.playing ? `Playing Minecraft ${esc(f.playing)}` : f.online ? 'Online' : 'Offline';
+    : f.invite ? `Invites you · Minecraft ${esc(f.invite.version)}` : f.lan ? `World open${f.lan.name ? `: ${esc(f.lan.name)}` : ''} · Minecraft ${esc(f.lan.version)}` : f.playing ? `Playing Minecraft ${esc(f.playing)}` : f.online ? 'Online' : 'Offline';
   const person = (f, right) => `<div class="fr-row card ${F.chat === f.code ? 'active' : ''}" data-f="${f.code}">${face(f)}<div class="who"><b>${esc(f.name)}</b><small>${f.type === 'msa' ? '' : 'Local account · '}${right.about}</small></div>${right.html}</div>`;
   $('#frList').innerHTML = [
     st.requests.length ? `<div class="rp-title">Requests</div>` + st.requests.map((f) => person(f, { about: codeText(f.code), html: `<button class="btn sm primary" data-act="accept">Accept</button><button class="btn sm" data-act="remove">Decline</button><button class="iconbtn" data-act="block" title="Block">${ic('shield')}</button>` })).join('') : '',
     `<div class="rp-title">Friends (${st.friends.length})</div>`,
     st.friends.length ? [...st.friends].sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name)).map((f) => person(f, { about: `<i class="on ${f.online ? 'yes' : ''}"></i>${about(f)}`,
-      html: `${f.unread ? `<span class="fr-n">${f.unread}</span>` : ''}${f.invite ? `<button class="btn sm play" data-act="join">${ic('play')} Join</button>` : ''}${st.host && !f.guest ? `<button class="btn sm primary" data-act="invite">${f.invited ? 'Invite again' : 'Invite'}</button>` : ''}<button class="iconbtn" data-act="menu" title="More">${ic('dots')}</button>` })).join('')
+      html: `${f.unread ? `<span class="fr-n">${f.unread}</span>` : ''}${f.invite || (f.lan && !st.host) ? `<button class="btn sm play" data-act="join">${ic('play')} Join</button>` : ''}${st.host && !f.guest ? `<button class="btn sm primary" data-act="invite">${f.invited ? 'Invite again' : 'Invite'}</button>` : ''}<button class="iconbtn" data-act="menu" title="More">${ic('dots')}</button>` })).join('')
       : `<div class="card muted" style="padding:18px">No friends yet. Send your code to a friend, or add theirs above.</div>`,
     st.sent.length ? `<div class="rp-title">Sent requests</div>` + st.sent.map((f) => person(f, { about: 'Waiting for an answer', html: '<button class="btn sm" data-act="remove">Take back</button>' })).join('') : '',
-    `<div class="rp-title fr-on"><span>Online in Epic Client (${st.online.length})</span>${st.me && st.me.type === 'msa' ? `<span class="small">Show me here</span><button class="toggle ${st.showing ? 'on' : ''}" id="frShow" aria-label="Show me in the list of online players"></button>` : ''}</div>`,
+    `<div class="rp-title fr-on"><span>Online in Epic Client (${st.online.length})</span><span class="small" title="On this list with a Microsoft account, and for Epic Client players on the same Minecraft server">Let players find me</span><button class="toggle ${st.showing ? 'on' : ''}" id="frShow" aria-label="Let players find me"></button></div>`,
     st.online.length ? st.online.map((f) => person(f, { about: '<i class="on yes"></i>Online', html: `<button class="btn sm" data-act="add">${ic('plus')} Add</button>` })).join('')
-      : `<div class="card muted small" style="padding:14px 18px">Nobody else right now. Players with a Microsoft account show up here while Epic Client 1.5.1 or newer is open. Local accounts use friend codes.</div>`,
+      : `<div class="card muted small" style="padding:14px 18px">Nobody else right now. Players with a Microsoft account show up here while Epic Client 1.5.1 or newer is open. Players with a local account can be added in the game when you are on the same server (Right Shift, then Friends), or with their friend code.</div>`,
     st.blocked.length ? `<div class="rp-title">Blocked</div>` + st.blocked.map((f) => person(f, { about: 'Can\'t send you requests', html: '<button class="btn sm" data-act="unblock">Unblock</button>' })).join('') : '',
   ].join('');
-  if ($('#frShow')) $('#frShow').onclick = () => friendsDo('show', { on: !st.showing });
+  $('#frShow').onclick = () => friendsDo('show', { on: !st.showing });
   for (const r of $$('.fr-row')) {
     const to = r.dataset.f, f = st.friends.find((x) => x.code === to);
     r.onclick = (e) => {
@@ -1443,6 +1449,23 @@ const SET_SECTIONS = [
 const tog = (key, on) => `<button class="toggle ${on ? 'on' : ''}" data-sfx="1" data-set="${key}"></button>`;
 const row = (title, desc, ctrl) => `<div class="set-row"><div class="l"><b>${title}</b>${desc ? `<span>${desc}</span>` : ''}</div>${ctrl}</div>`;
 
+/** The programs that are open now, and the ones picked before. */
+async function quietList() {
+  const open = await call('quiet:choices').catch(() => []), box = $('#quietList');
+  if (!box) return;
+  const mb = (n) => `${Math.round(n / 1048576)} MB`;
+  const picked = () => S.settings.quietClose || [], same = (a, b) => a.toLowerCase() === b.toLowerCase(), has = (n) => picked().some((p) => same(p, n));
+  const all = [...open, ...picked().filter((n) => !open.some((o) => same(o.name, n))).map((name) => ({ name, title: name }))];
+  box.innerHTML = all.map((p) => `<button class="btn sm ${has(p.name) ? 'primary' : ''}" data-sfx="1" data-quiet="${esc(p.name)}">${has(p.name) ? ic('check') : ''} ${esc(p.title)}${p.memory ? ` <small>${mb(p.memory)}</small>` : ''}</button>`).join('')
+    || '<span class="muted small">Nothing is open that could be closed.</span>';
+  for (const b of $$('[data-quiet]', box)) b.onclick = async () => {
+    const n = b.dataset.quiet, on = !has(n);
+    sfx.play(on ? 'toggleOn' : 'toggleOff');
+    await saveSetting({ quietClose: on ? [...picked(), n] : picked().filter((p) => !same(p, n)) });
+    quietList();
+  };
+}
+
 async function pageSettings() {
   const sec = S.route.sec || 'appearance';
   const s = await api.call('settings:get');
@@ -1475,13 +1498,18 @@ async function pageSettings() {
     ${row('When the game starts', 'What the launcher window does while you play.', `<select id="onLaunch"><option value="keep">Keep it open</option><option value="minimize">Minimize it</option><option value="hide">Hide it</option></select>`)}
     ${row('Launch control panel', 'Shows each launch step, downloads and live logs. Click the status pill at the top to reopen it.', tog('launchPanel', s.launchPanel !== false))}
     ${row('Open logs when the game crashes', '', tog('openLogsOnCrash', s.openLogsOnCrash !== false))}
-    ${row('Add performance mods for me', 'Installs Sodium, Lithium, FerriteCore, ImmediatelyFast, EntityCulling, Better Block Entities and BadOptimizations once in every Epic Client instance (Fabric 1.21.11 and 26.1 or newer).', tog('perfMods', s.perfMods !== false))}`;
+    ${row('Add performance mods for me', 'Installs Sodium, Lithium, FerriteCore, ImmediatelyFast, EntityCulling, Better Block Entities and BadOptimizations once in every Epic Client instance (Fabric 1.21.11 and 26.1 or newer).', tog('perfMods', s.perfMods !== false))}
+    ${info.windows ? `<div class="sec-title">While you play</div>
+    ${row('Give Minecraft more of my PC', 'Other programs, like your browser, only get the processor when Minecraft leaves something over. This helps when many things are open. They keep running and go back to normal when you stop playing. Windows, antivirus, drivers, voice chat, music and recording programs are left alone.', tog('quiet', !!s.quiet))}
+    <div id="quietClose" class="${s.quiet ? '' : 'hidden'}">${row('Close these when the game starts', 'Pick what to close. Each one closes like with its X, so it can still ask you to save. Epic Client does not open them again.', '')}
+      <div class="row quiet-list" id="quietList"><span class="muted small">Looking for open programs…</span></div></div>` : ''}`;
   if (sec === 'updates') body = `
     ${row(`Epic Client ${esc(info.version)}`, S.update && S.update.state !== 'none' ? `Version ${esc(S.update.version)} is available.` : 'Updates are checked when the launcher starts.',
       `<button class="btn sm" id="chkUpd">${ic('refresh')} Check now</button>`)}
     ${row('Release notes and downloads', 'All versions are on GitHub.', `<button class="btn sm" id="ghRel">${ic('github')} Open GitHub</button>`)}`;
   if (sec === 'privacy') body = `
     ${row('Anti-cheat activity sharing', 'Epic Client shares your online status, what you play and on which server, your instances and their mods with the Epic Studios developer to help catch cheaters. It is always on.', `<span class="muted small" style="white-space:nowrap">Always on</span>`)}
+    ${row('Epic Client logo next to my name', 'For versions without the Epic Client menu, like 1.20.1, and for Forge. In the other versions, the Epic Logo mod (Right Shift) decides. If that mod is off, the logo is off here too.', tog('logoShown', s.logoShown !== false))}
     <div class="card" style="padding:16px;margin-top:12px">${SHARE_LIST}</div>`;
   if (sec === 'java') body = `
     ${row(`Default memory <span class="muted" id="memLbl">${s.memory} MB</span>`, `Your PC has ${Math.round((s.totalMem || 0) / 1024)} GB. 4096 MB suits most mod setups.`, `<input type="range" id="sMem" min="1024" max="${Math.max(4096, s.totalMem || 16384)}" step="256" value="${s.memory}" style="width:240px">`)}
@@ -1502,6 +1530,11 @@ async function pageSettings() {
 
   for (const b of $$('[data-sec]')) b.onclick = () => { S.route.sec = b.dataset.sec; sfx.play('page'); pageSettings(); };
   for (const b of $$('[data-set]')) b.onclick = () => { const on = !b.classList.contains('on'); b.classList.toggle('on', on); sfx.play(on ? 'toggleOn' : 'toggleOff'); saveSetting({ [b.dataset.set]: on }); };
+  if ($('#quietClose')) {
+    const show = () => { const on = $('[data-set="quiet"]').classList.contains('on'); $('#quietClose').classList.toggle('hidden', !on); if (on) quietList(); };
+    $('[data-set="quiet"]').addEventListener('click', show);
+    if (s.quiet) quietList();
+  }
   for (const b of $$('[data-theme-pick]')) b.onclick = async () => { await saveSetting({ theme: b.dataset.themePick }); pageSettings(); };
   for (const b of $$('[data-acc]')) b.onclick = async () => { await saveSetting({ accent: b.dataset.acc }); pageSettings(); };
   if ($('#accCustom')) $('#accCustom').onchange = async (e) => { await saveSetting({ accent: e.target.value }); pageSettings(); };
@@ -2115,9 +2148,17 @@ async function showUpdatedNote() {
 function newsModal() {
   sfx.play('success');
   const { el, close } = modal(`<div class="mm"><img src="img/client-rewind.jpg" alt="" style="height:225px;object-fit:cover">
-    <span class="mega-tag">1.5.1 · New update</span><h3>Play with friends</h3>
-    <ul><li><b>New: who is online.</b> The Friends page lists players with a Microsoft account who have Epic Client open. Add them with one click, or take yourself off the list.</li>
-      <li><b>New: add by name any time.</b> When a Microsoft friend hasn't opened Friends yet, your request waits for them.</li>
+    <span class="mega-tag">1.5.2 · New update</span><h3>Add players from your server</h3>
+    <ul><li><b>New: players on your server.</b> Press Right Shift in the game and open Friends. It lists who there uses Epic Client. Add them with one click, also with a local account.</li>
+      <li><b>New: friends' worlds in Multiplayer.</b> When a friend opens their world to LAN, you see it in Minecraft's Multiplayer screen and can join, also from another home. The host can turn that off under Friends.</li>
+      <li><b>Joining friends.</b> When two routers don't allow a direct connection, Epic Client says so instead of staying on "Connecting".</li>
+      <li><b>More FPS.</b> New instances start with fast video settings, and the title screen offers "Get more FPS" when VSync or a long view distance holds your game back. Fights cost less on 26.2 and newer.</li>
+      <li><b>New: Give Minecraft more of my PC.</b> A setting for Windows (Settings, Behavior): other programs wait while you play. It is off until you turn it on.</li>
+      <li><b>New: the Epic Client logo for everyone.</b> Players with a local account have it too, and Epic Client players come first in the player list.</li>
+      <li><b>New: ranks.</b> Players can get a rank from Epic Studios, such as Media, Elite or Mod. Everyone on Epic Client sees it next to their name.</li>
+      <li><b>New: kicks from Epic Studios.</b> Epic Studios can disconnect a player from a server. Your game always tells you when that happens.</li>
+      <li><b>Fixed: flickering items.</b> Enchanted items in the hotbar and Armor Status no longer flicker.</li>
+      <li><b>Who is online.</b> The Friends page lists players with a Microsoft account who have Epic Client open.</li>
       <li><b>Friends.</b> See who is online and chat, in the launcher and in the game (press O).</li>
       <li><b>Invite them to your world.</b> You don't need a server. They press Join and Epic Client starts the right Minecraft version.</li>
       <li><b>Low ping.</b> Your PCs connect directly, also between different homes. Up to 8 players in a world.</li>

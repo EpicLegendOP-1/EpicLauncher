@@ -51,7 +51,7 @@ public final class FastHud {
 	}
 
 	private static boolean pinned() {
-		for (Module m : Modules.PINNED) if (m != null && m.enabled()) return true;
+		for (Module m : Modules.PINNED) if (m != null && m.enabled() && (m != Modules.WAYPOINTS || Modules.WAYPOINTS.near)) return true;
 		return false;
 	}
 
@@ -74,6 +74,9 @@ public final class FastHud {
 	public static boolean keeping() { return keeping; }
 
 	public static void keep(List<?> draws) { kept = draws; }
+
+	/** A finished HUD is waiting to be drawn again, so everything it shows must stay. */
+	public static boolean holding() { return kept != null; }
 
 	/** True once, when the renderer has to let go of an earlier HUD. */
 	public static boolean release() {

@@ -1,0 +1,8 @@
+{
+	"required": true,
+	"package": "com.epicstudios.epiclauncher.client.mixin.glint",
+	"plugin": "com.epicstudios.epiclauncher.lock.LockPlugin",
+	"compatibilityLevel": "JAVA_21",
+	"client": ["ArmorGlintMixin", "ItemGlintMixin", "SodiumSerializerMixin"],
+	"injectors": { "defaultRequire": 1 }
+}

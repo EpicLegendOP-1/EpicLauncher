@@ -15,6 +15,6 @@ import org.spongepowered.asm.mixin.injection.At;
 public class NameTagMixin {
 	@ModifyReturnValue(method = "getNameTag", at = @At("RETURN"))
 	private Component epic$logo(Component name, Entity e) {
-		return name != null && e instanceof Player && Modules.LOGO.head(e.getUUID()) ? LogoText.before(name) : name;
+		return name != null && e instanceof Player && Modules.LOGO.head(e.getUUID()) ? LogoText.before(name, e.getUUID()) : name;
 	}
 }

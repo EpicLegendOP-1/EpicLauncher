@@ -109,6 +109,9 @@ public abstract class Game {
 	/** Leaves the world the player is in and goes to this address. It counts as a LAN world, which also takes local accounts. */
 	public abstract void join(String address, String friend);
 
+	/** Leaves the server and shows why, like when a server disconnects the player. */
+	public abstract void leave(String why);
+
 	/**
 	 * Gives a player in the own world operator, or takes it away. Only for someone whose account Mojang confirmed when they
 	 * joined: Minecraft gives everyone else an ID made from their name. False when they aren't here.
@@ -293,7 +296,7 @@ public abstract class Game {
 	/** Draws the HUD; a slow version may repeat the last picture instead. */
 	public void drawHud(Runnable draw) { draw.run(); }
 
-	/** Options the mods switch: "clouds", "shadows", "distance", "blur". "fps" can only be read: the FPS limit, 0 without one. */
+	/** Options the mods switch: "clouds", "shadows", "distance", "blur". "fps" is the FPS limit, 0 without one; "vsync" is 0 or 1. */
 	public abstract int option(String name);
 
 	public abstract void option(String name, int value);

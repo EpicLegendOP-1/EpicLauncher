@@ -18,7 +18,8 @@ import java.util.concurrent.ConcurrentLinkedQueue;
 /**
  * Announcements and private messages from the maker of Epic Client. While the player is on a server, the game asks Epic
  * Studios twice a minute whether there is something new, and shows it at the top of the screen and in the chat. Players
- * answer with "/admin their text", which goes to Epic Studios and never to the Minecraft server.
+ * answer with "/admin their text", which goes to Epic Studios and never to the Minecraft server. Epic Studios can also
+ * make the game leave its server; the player then reads who did that, and can join again.
  */
 public final class AdminMessages {
 	private static final String MAKER = "EpicLegendOP", TAG = "\u00a7d[Epic Client]\u00a7r ";
@@ -40,6 +41,8 @@ public final class AdminMessages {
 	private static final Set<String> known = new HashSet<String>();
 	private static final Set<String> saw = new HashSet<String>();
 	private static volatile String ack;
+	/** What to tell the player when the game leaves the server now, or null. */
+	private static volatile String kick;
 	private static volatile boolean busy;
 	private static volatile long next, talkUntil;
 
@@ -52,11 +55,20 @@ public final class AdminMessages {
 	static void tick() {
 		if (Rewind.playing() || !Game.I.inWorld()) {
 			current = null;
+			kick = null;
 			return;
 		}
 		for (String line = lines.poll(); line != null; line = lines.poll()) Game.I.tell(line);
 		if (Game.I.singleplayer()) {
 			current = null;
+			kick = null;
+			return;
+		}
+		if (kick != null) {
+			String why = kick;
+			kick = null;
+			Game.I.leave("\u00a7dEpic Client\u00a7r\n\n" + MAKER + ", the maker of Epic Client, kicked you."
+				+ (why.isEmpty() ? "" : "\nReason: " + why) + "\n\n\u00a77This was not the server. You can join again.");
 			return;
 		}
 		long now = System.currentTimeMillis();
@@ -99,6 +111,7 @@ public final class AdminMessages {
 		long wait = AFTER_ERROR;
 		try {
 			JsonObject o = new JsonObject();
+			o.addProperty("kick", true); // this version can leave a server on request
 			if (ack != null) o.addProperty("ack", ack);
 			List<String> told;
 			synchronized (saw) { told = new ArrayList<String>(saw); }
@@ -109,6 +122,7 @@ public final class AdminMessages {
 			}
 			JsonObject answer = Online.send("messages", o, true);
 			synchronized (saw) { saw.removeAll(told); }
+			if (answer.has("kick")) kick = answer.getAsJsonObject("kick").get("text").getAsString();
 			take(answer, "announcements", true);
 			take(answer, "messages", false);
 			wait = System.currentTimeMillis() < talkUntil ? TALKING : IDLE;

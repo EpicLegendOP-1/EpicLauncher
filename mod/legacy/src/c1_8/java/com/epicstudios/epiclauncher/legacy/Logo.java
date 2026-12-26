@@ -1,7 +1,10 @@
 package com.epicstudios.epiclauncher.legacy;
 
+import com.epicstudios.epiclauncher.client.Modules;
 import com.epicstudios.epiclauncher.client.mods.EpicLogo;
+import com.epicstudios.epiclauncher.client.mods.Rank;
 import com.mojang.blaze3d.platform.GlStateManager;
+import java.util.UUID;
 import org.lwjgl.opengl.GL11;
 
 /** Draws the Epic Client logo in the middle of a text. */
@@ -27,5 +30,9 @@ public final class Logo {
 		GlStateManager.color(red, green, blue, alpha);
 	}
 
-	public static String before(String name) { return EpicLogo.SIGN + name; }
+	/** The name with the logo in front of it, and the player's rank if they have one. */
+	public static String before(String name, UUID player) {
+		Rank rank = Modules.LOGO.rank(player);
+		return EpicLogo.SIGN + (rank == null ? name : rank.coded() + " " + name);
+	}
 }

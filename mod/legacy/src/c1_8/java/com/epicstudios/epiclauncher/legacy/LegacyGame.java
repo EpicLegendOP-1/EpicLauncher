@@ -205,6 +205,10 @@ public final class LegacyGame extends Game {
 		mc().setScreen(new ConnectScreen(new TitleScreen(), mc(), new ServerInfo(friend, address, true)));
 	}
 
+	@Override public void leave(String why) {
+		if (mc().getNetworkHandler() != null) mc().getNetworkHandler().getClientConnection().disconnect(new LiteralText(why));
+	}
+
 	@Override public boolean operator(final UUID player, final boolean on) {
 		final IntegratedServer s = mc().getServer();
 		// only this server's own check with Mojang makes the id worth anything
@@ -541,6 +545,8 @@ public final class LegacyGame extends Game {
 		if (name.equals("glint")) return glint;
 		if (name.equals("distortion")) return distortion;
 		if (name.equals("bobbing")) return o.bobView ? 1 : 0;
+		if (name.equals("fps")) return o.maxFramerate >= 260 ? 0 : o.maxFramerate;
+		if (name.equals("vsync")) return o.vsync ? 1 : 0;
 		return 0;
 	}
 
@@ -552,6 +558,11 @@ public final class LegacyGame extends Game {
 		else if (name.equals("glint")) glint = v;
 		else if (name.equals("distortion")) distortion = v;
 		else if (name.equals("bobbing")) o.bobView = v != 0;
+		else if (name.equals("fps")) o.maxFramerate = v == 0 ? 260 : v;
+		else if (name.equals("vsync")) {
+			o.vsync = v != 0;
+			Display.setVSyncEnabled(o.vsync);
+		}
 	}
 
 	@Override public void saveOptions() { options().save(); }

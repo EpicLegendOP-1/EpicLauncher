@@ -44,7 +44,7 @@ private const val TAG = "EpicSharing"
  */
 object EpicSharing {
     /** Goes up when Epic Client sends something new, so players see the notice again first. */
-    private const val NOTICE = 3
+    private const val NOTICE = 5
     private const val API = "https://epicstudios.vercel.app/api/launcher/report"
     private const val REPORT_EVERY = 60_000L
     private const val CHECK_SERVER_EVERY = 5_000L
@@ -225,7 +225,8 @@ object EpicSharing {
             if (EpicGame.current.value == null) EpicGame.refresh()
             EpicGame.current.value?.let {
                 playing.put(JSONObject().put("instance", it.name).put("gameVersion", it.minecraft).put("loader", it.loader.name.lowercase())
-                    .put("since", since).put("server", currentServer()))
+                    .put("since", since).put("server", currentServer())
+                    .put("logo", wantsLogo(it, context)))
             }
         }
         body.put("playing", playing)
@@ -236,6 +237,18 @@ object EpicSharing {
         if (!answer.optBoolean("ok")) return
         if (withInstances) instancesSent = System.currentTimeMillis()
         setBan(answer.optJSONObject("banned"))
+    }
+
+    /**
+     * Should the report ask for the Epic Client logo next to the player's name, because this game can't? Only versions
+     * with the full Epic Client have the Epic Logo mod. Turned off there, it is off everywhere: they share its file.
+     */
+    private fun wantsLogo(instance: EpicInstance, context: Context): Boolean {
+        val server = currentServer()?.optString("kind")
+        if (server == null || server == "single" || EpicMods.hasModsMenu(instance, context)) return false
+        val settings = File(EpicMods.bridgeFile.parentFile, "epic-client.json")
+        val logo = runCatching { JSONObject(settings.readText()).getJSONObject("mods").getJSONObject("logo") }.getOrNull()
+        return logo?.optBoolean("on", true) != false
     }
 
     private fun instances() = JSONArray(EpicGame.instances.value.map { instance ->
@@ -291,23 +304,25 @@ object EpicSharing {
             "The mods in each instance (name and version)",
             "Your Epic Client version, your Android version, and that you play on a phone",
         ).forEach { Text("•  $it", style = MaterialTheme.typography.bodySmall) }
-        Text("Epic Studios can ban players who break the rules. A banned player can't start Minecraft from Epic Client.", style = MaterialTheme.typography.bodySmall)
+        Text("Epic Studios can ban players who break the rules. A banned player can't start Minecraft from Epic Client. " +
+            "Epic Studios can also give players a rank, such as Media or Mod. Other Epic Client players see it next to your name.", style = MaterialTheme.typography.bodySmall)
         Text("Epic Client logo", style = MaterialTheme.typography.titleSmall)
         Text(
-            "While you play, your player ID is shared so other Epic Client players see the Epic Client logo next to your name. The IDs of the players on your server are " +
-                "checked for the same reason and are not kept. You can turn this off with the Epic Logo mod, on the Mods page.",
+            "While you play on a server, your player ID is shared so other Epic Client players see the logo next to your name and see you first in the player list. " +
+                "This also works in versions without the Epic Client menu and with Forge. The IDs of the players on your server are checked for the same reason and are not kept. You can turn this off with the Epic Logo mod, on the Mods page.",
             style = MaterialTheme.typography.bodySmall
         )
         Text("Messages from Epic Studios", style = MaterialTheme.typography.titleSmall)
         Text(
             "While you are on a server, Epic Client asks whether there is an announcement or a message for you, and tells us when you have seen it. What you write after " +
-                "/admin goes to the Epic Studios developer with your Minecraft name, not to the server you play on. These messages are deleted after 30 days.",
+                "/admin goes to the Epic Studios developer with your Minecraft name, not to the server you play on. These messages are deleted after 30 days. " +
+                "Epic Studios can also disconnect you from the server you are on. Your game then tells you so, and you can join again.",
             style = MaterialTheme.typography.bodySmall
         )
         Text("Never sent", style = MaterialTheme.typography.titleSmall)
         Text("Passwords or sign-in tokens, your files, worlds, screenshots, Minecraft's chat (only what you write after /admin) or anything else on your phone.", style = MaterialTheme.typography.bodySmall)
         Text(
-            "Only the Epic Studios developer can see this list. Other Epic Client players can only see that you use Epic Client. " +
+            "Only the Epic Studios developer can see this list. Other Epic Client players can only see that you use Epic Client, and your rank. " +
                 "Sharing is required to use Epic Client. If you don't agree, please uninstall Epic Client.",
             style = MaterialTheme.typography.bodySmall
         )

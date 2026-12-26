@@ -346,6 +346,9 @@ public final class VisualMods {
 		private final Setting.Num distance = num("distance", "Show within", 5000, 100, 10000, 100, " blocks");
 		private final Setting.Bool beside = bool("names", "Always show names", true);
 
+		/** There are waypoints to show around here, in view or not. */
+		public boolean near;
+
 		public WaypointsMod() {
 			super("waypoints", "Waypoints", "Mark places and see them through the world with their distance.", Category.UTILITY, "map-pinned", true);
 			action("manage", "Your waypoints in this world", "Open list", () -> Game.I.show(new WaypointsPage(Game.I.screen())));
@@ -375,6 +378,7 @@ public final class VisualMods {
 		}
 
 		public void draw(Gfx g) {
+			near = false;
 			if (Waypoints.ALL.isEmpty()) return;
 			String world = Game.I.world(), dim = "minecraft:" + Game.I.dimension();
 			double[] cam = Game.I.camera();
@@ -383,6 +387,7 @@ public final class VisualMods {
 				double dx = p.x - cam[0], dy = p.y - cam[1], dz = p.z - cam[2];
 				double dist = Math.sqrt(dx * dx + dy * dy + dz * dz);
 				if (dist > distance.get()) continue;
+				near = true;
 				// far points are projected from closer by, so they stay inside the view distance
 				double k = dist > 100 ? 100 / dist : 1;
 				float[] at = Game.I.project(cam[0] + dx * k, cam[1] + dy * k, cam[2] + dz * k);

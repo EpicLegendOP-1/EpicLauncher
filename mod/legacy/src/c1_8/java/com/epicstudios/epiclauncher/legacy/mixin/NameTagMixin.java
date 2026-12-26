@@ -15,6 +15,6 @@ import org.spongepowered.asm.mixin.injection.At;
 public class NameTagMixin {
 	@ModifyExpressionValue(method = "method_10256(Lnet/minecraft/entity/LivingEntity;DDD)V", at = @At(value = "INVOKE", target = "Lnet/minecraft/text/Text;asFormattedString()Ljava/lang/String;"))
 	private String epic$logo(String name, @Local(argsOnly = true) LivingEntity e) {
-		return e instanceof PlayerEntity && Modules.LOGO.head(e.getUuid()) ? Logo.before(name) : name;
+		return e instanceof PlayerEntity && Modules.LOGO.head(e.getUuid()) ? Logo.before(name, e.getUuid()) : name;
 	}
 }

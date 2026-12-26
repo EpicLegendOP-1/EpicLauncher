@@ -1,6 +1,7 @@
 package com.epicstudios.epiclauncher.client.mixin.fast;
 
 import com.epicstudios.epiclauncher.platform.FastHud;
+import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import java.util.List;
@@ -21,6 +22,8 @@ public abstract class GuiRendererMixin {
 
 	@Shadow private void draw() {}
 
+	@Shadow public abstract void endFrame();
+
 	@Inject(method = "render", at = @At("HEAD"), cancellable = true)
 	private void epic$again(CallbackInfo ci) {
 		if (FastHud.repeating()) {
@@ -29,6 +32,7 @@ public abstract class GuiRendererMixin {
 		} else if (FastHud.release()) {
 			vertexBuffer.endFrame();
 			draws.clear();
+			endFrame(); // left out when that HUD was made, see below
 		}
 	}
 
@@ -48,9 +52,13 @@ public abstract class GuiRendererMixin {
 		else clear.call(list);
 	}
 
-	/** Items that were not drawn in a frame lose their place in the item picture, so frames that repeat don't count. */
-	@Inject(method = "endFrame", at = @At("HEAD"), cancellable = true)
-	private void epic$sameItems(CallbackInfo ci) {
-		if (FastHud.repeating()) ci.cancel();
+	/**
+	 * Lets go of the pictures of enchanted and other moving items. Minecraft only marks their place as free, but
+	 * ImmediatelyFast wipes them at once, so while the HUD is kept this has to wait until the HUD is made again.
+	 * It wraps the whole method because ImmediatelyFast adds its part at the end of it.
+	 */
+	@WrapMethod(method = "endFrame")
+	private void epic$keepItems(Operation<Void> end) {
+		if (!FastHud.holding()) end.call();
 	}
 }

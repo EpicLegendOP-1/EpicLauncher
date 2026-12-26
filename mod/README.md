@@ -72,10 +72,18 @@ The key is in the source, so this stops copying the jar, not changing the code.
   the camera, not things that move, so it isn't FSR 2. With an Iris pack Epic Leap takes its place. `SpeedCheck` leaves the
   upscaler out for a moment now and then and keeps it off while it isn't faster; `FpsAim` picks the resolution for a wanted FPS.
   Extra mixin configs of a target go in `mixins=`. Don't start a second target while one runs: the build clears the first one's classes.
+- `FastVideo` – Minecraft starts with VSync on, 120 FPS at most and up to 16 chunks. An instance without an `options.txt` gets
+  fast settings in its first tick (the fastest ones with 4 processor threads or fewer). Others with VSync on or more than 12
+  chunks get an offer on the title page, once per instance (`config/epic-client-video.txt` remembers the answer).
 - `fast26` – the kept HUD (26.2 and newer, setting "Update the HUD 60 times a second" of FPS Boost). `FastHud` decides, `GuiMixin`
   leaves out working out the HUD, and `GuiRendererMixin` keeps the draws and their buffers and draws them again. It rests while
-  a screen, a replay or an export is open, with map mods, and with the mods in `Modules.PINNED`, whose drawings are tied to places
+  a screen, a replay or an export is open, with map mods, and with the mods in `Modules.PINNED` (Waypoints only while there are some to show), whose drawings are tied to places
   in the world. A new mod like that must be added there. Start the game with a long `REFRESH` to see mistakes.
+  Test it with ImmediatelyFast and three or more enchanted items (and Waypoints off): it wipes their pictures at the end of a frame.
+- `fast26/FarDetail` – FPS Boost leaves out the faces of items that point away from the camera (the picture stays the same), and beyond
+  "Item edges and shine within" also their thin edges. `glint_a` is for 26.2 only, which draws the shine of enchanted items and armor
+  as a second pass: that pass is left out further away, and Sodium's lookup for every face is remembered. 26.3 draws the shine in one pass.
+  In a fight with 40 armored players this took 11 to 13% off the processor time with everybody close, about 30% with 12 blocks (the default with 4 processor threads or fewer, 16 otherwise).
 - `src/devtest` – a driver for testing with `runClient`; it reads commands from `$EPIC_TEST_DIR/cmd` and is not in the jar. `legacy/src/devtest` does the same for 1.8.9 (LWJGL 2 needs `xrandr` on Linux).
   `EPIC_FPS_LOG=<seconds>` (26.1 and newer) writes `fps` there: seconds, FPS, processor ms per frame of the render thread, ms of the Java compiler.
   `EPIC_GPU_MS` waits that long in every frame. `GALLIUM_NOOP=1` (Mesa) leaves out the drawing, so only the processor counts.
@@ -88,11 +96,24 @@ and asks which UUIDs in the player list did the same: `POST /logo {me, ask}` on 
 address itself, if the app set `EPIC_NOTICE=1`. Nothing is sent before the player accepted the privacy notice
 (`settings.activityNotice` 2), in singleplayer without guests, or while the mod is off.
 
+Some players have a rank (a name and a color), which is drawn between the logo and the name. The answer has them in `ranks`.
+A rank belongs to an install or a Microsoft account, so with `me` the launcher also sends the install's ID and secret
+(phones: `EPIC_INSTALL_FILE`); a local account of the same name gets nothing. 1.7.10 to 1.12.2 use the closest of
+Minecraft's 16 colors.
+
 The logo is one letter (U+E0EC), so names keep their place and background: a font file on 1.21 and newer, a font made
 in code on 1.16.5 (`LogoText`), and a hook in the text renderer on 1.7.10 to 1.12.2 (`LogoFontMixin`). The player list
 of 1.7.10 has no UUIDs, so only players nearby get it there.
 
-To test without the real server: `EPIC_LOGO_API` for the launcher.
+Games without this mod (the smaller builds, Forge, vanilla) can't say that their player uses Epic Client. For them the
+launcher's activity report has `logo: true` (`wanted` in `src/main/logo.js`, `wantsLogo` in the phone app's
+`EpicSharing.kt`), and `api/launcher/report.js` stores the account's own ID and the ID made from its name, which servers
+without a Microsoft check use. It needs `settings.activityNotice` 5. Switches: Settings > Privacy, or Epic Logo off in any version.
+
+Epic Client players also come first in the player list (`ListOrderMixin`, setting "first"). The order must not change while
+Java sorts, so every sorting gets its own copy of who is on top.
+
+To test without the real server: `EPIC_LOGO_API` and `EPIC_ACTIVITY_API` for the launcher.
 
 ## Friends
 
@@ -110,6 +131,16 @@ To test without the real server: `EPIC_LOGO_API` for the launcher.
   and the host's Minecraft must have checked the same ID with Mojang. The host is told and can turn it off.
   `src/lan_c`: from 26.3 on, worlds with commands ignore who is an operator, so a mixin looks it up.
 
+Since 1.5.2 the game also reports which player it is on the server (`self`) and, while the Friends page is open, the
+IDs of the others there (`here`). The launcher asks the server who of them uses Epic Client (`near`), which works for
+local accounts too. Their names can't be checked, so the page says "Local account".
+
+Friends' worlds in the Multiplayer screen (1.5.2): a world the host opened to LAN can be joined by all their friends,
+unless it was opened through Invite (`private` in the report) or the host switched "Friends can join" off. While a guest
+has the Multiplayer or Friends page open, their launcher listens on one port per joinable friend; `LanListMixin` adds
+those to Minecraft's own LAN list, and the connection starts when Minecraft connects there.
+`ConnectionMixin` also fixes a race in the older versions' network code that made about 1 join in 30 hang.
+
 To test without the real servers: `EPIC_FRIENDS_API` and `EPIC_SESSION_SERVER` for the launcher, and
 `-Dminecraft.api.*.host` (26.3 and newer: `minecraft.api.discovery.host`) for the game.
 
@@ -118,7 +149,8 @@ To test without the real servers: `EPIC_FRIENDS_API` and `EPIC_SESSION_SERVER` f
 `AdminMessages` in `src/shared`: while the player is on a server, it asks for announcements and private messages every 30
 seconds (10 while they are talking), draws them at the top of the screen and repeats them in the chat. `/admin <text>` is
 caught before it is sent (`CommandMixin`; `LocalPlayerMixin` on 1.16.5, `PlayerMixin` on 1.7.10 to 1.12.2). `/admin`
-without a text still goes to the server, because some servers have such a command. `Online` sends requests through the
+without a text still goes to the server, because some servers have such a command. An answer with `kick` makes the game
+leave its server (`Game.leave`) and shows who did that; the launcher only asks for those from privacy notice 5 on. `Online` sends requests through the
 launcher (`POST /messages` on the bridge, `src/main/messages.js`), or by itself on phones, where the app names the file
 with the install's ID in `EPIC_INSTALL_FILE`. The server part is `api/launcher/messages.js` in the EpicStudios repo.
 

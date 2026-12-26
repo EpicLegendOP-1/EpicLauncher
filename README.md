@@ -17,6 +17,7 @@ If Windows shows "Windows protected your PC", click **More info**, then **Run an
 - Microsoft account sign in, plus local accounts (no Microsoft account needed).
 - Live game logs, plus per-instance RAM, Java and window settings.
 - Launch control panel that shows every step of starting the game, with live logs. You can minimize it, close it, and reopen it from the status pill.
+- "Give Minecraft more of my PC" (Windows, off by default): other programs wait for the game while you play, and picked ones close when it starts.
 - Skin selector with a 3D preview and walk, run and fly animations. Save skins, upload one to your account, and switch capes.
 - Worlds and Screenshots tabs for every instance.
 - Themes (Dark, Light, OLED, Midnight), accent colors, fonts, animations, and click and hover sounds.
@@ -35,6 +36,6 @@ Not affiliated with Mojang or Microsoft.
 
 Since 1.3.12 every Epic Client shares the player's activity with the Epic Studios developer for anti-cheat (always on). Since 1.4.5 this includes the server the player is on right now (no history), and the phone app shares the same. Players are told in a notice before anything is sent, again whenever something is added, and the full list is in Settings > Privacy.
 
-Friends (since 1.5.0, PC only): the friend code, friends, requests and blocked players are kept on the server; messages and invites wait there for at most 14 days. Friends who play together connect directly and so learn each other's IP address.
+Friends (since 1.5.0, PC only): the friend code, friends, requests and blocked players are kept on the server; messages and invites wait there for at most 14 days. Since 1.5.2, Epic Client players on the same Minecraft server can see and add each other: the player ID there and the friend code are kept for 7 minutes, and one switch turns it off. Friends who play together connect directly and so learn each other's IP address.
 
 Messages (since 1.5.0, PC and phones): while the player is on a server, the in-game mod asks twice a minute for announcements and messages from Epic Studios. What the player writes after `/admin` goes to Epic Studios with their name, not to the Minecraft server. Messages are deleted after 30 days.

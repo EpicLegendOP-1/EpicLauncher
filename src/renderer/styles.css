@@ -330,6 +330,8 @@ h1, h2, h3, .inst-head .t, .brand, .rp-title, .sec-title { font-family: var(--fo
 .set-body { display: grid; gap: 4px; max-width: 760px; }
 .set-row { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 14px 0; border-bottom: 1px solid var(--line); }
 .set-row:last-child { border-bottom: 0; }
+.quiet-list { flex-wrap: wrap; padding: 12px 0; }
+.quiet-list small { opacity: .7; font-weight: 500; }
 .set-row .l b { display: block; font-size: 15px; }
 .set-row .l span { color: var(--muted); font-size: 13px; }
 .theme-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }

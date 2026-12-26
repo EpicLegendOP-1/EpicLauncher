@@ -101,9 +101,64 @@ public class FriendsPage extends Canvas {
 			g.text("No friends yet.", X0 + 4, y + 8, Theme.TEXT, false);
 			g.text("Send your code to a friend, or add theirs.", X0 + 4, y + 20, Theme.MUTED, false);
 		}
+		y = around(g, s, y);
 		contentH = y - start;
 		g.endClip();
 		scrollBar(g);
+	}
+
+	/** Players who can be added with one click: first those on this server, then everyone who is online. */
+	private int around(Gfx g, JsonObject s, int y) {
+		final boolean on = Friends.yes(s, "nearby");
+		JsonArray near = Friends.list("near"), online = Friends.list("online");
+		JsonObject host = Friends.yes(s, "hosting") ? Friends.part(s, "host") : null;
+		if (host != null) {
+			y = title(g, "Your world", y);
+			boolean open = Friends.yes(host, "open");
+			option(g, "Friends can join", open, y, "open");
+			y = note(g, open ? "They see it in their Multiplayer screen." : "Only friends you invite can join.", y);
+		}
+		if (Friends.withOthers()) {
+			y = title(g, "On this server", y);
+			option(g, "Let them add me", on, y, "show");
+			for (JsonElement e : near) y = person(g, e.getAsJsonObject(), y, 'n');
+			if (near.size() == 0) y = note(g, on ? "No one new here has Epic Client 1.5.2." : "Turn this on to add players from this server.", y);
+		}
+		boolean first = true;
+		for (JsonElement e : online) {
+			JsonObject f = e.getAsJsonObject();
+			boolean here = false;
+			for (JsonElement n : near) here |= Friends.text(n.getAsJsonObject(), "code").equals(Friends.text(f, "code"));
+			if (here) continue;
+			if (first) y = title(g, "Online in Epic Client", y);
+			first = false;
+			y = person(g, f, y, 'o');
+		}
+		return y;
+	}
+
+	/** A switch at the right end of the title above y. */
+	private void option(Gfx g, String label, final boolean on, int y, final String action) {
+		if (!inView(y)) return;
+		g.text(label, SPLIT - 42 - g.textWidth(label), y - 11, Theme.MUTED, false);
+		toggle(g, SPLIT - 36, y - 13, on ? 1 : 0);
+		hitIn(SPLIT - 38, y - 15, SPLIT - 12, y - 1, b -> {
+			JsonObject o = new JsonObject();
+			o.addProperty("on", !on);
+			Friends.send(action, o);
+		});
+	}
+
+	private boolean inView(int y) { return y - 15 >= viewTop && y <= viewBottom; }
+
+	private int title(Gfx g, String text, int y) {
+		g.text(text, X0 + 2, y + 7, 0xFFFFFFFF, false);
+		return y + 18;
+	}
+
+	private int note(Gfx g, String text, int y) {
+		g.text(g.fit(text, SPLIT - 14 - X0), X0 + 4, y + 4, Theme.MUTED, false);
+		return y + 18;
 	}
 
 	private int small(Gfx g, String label, int right, int y, boolean primary, Runnable run) {
@@ -134,6 +189,12 @@ public class FriendsPage extends Canvas {
 		} else if (kind == 's') {
 			about = "Request sent";
 			r = small(g, "Take back", r, y, false, () -> Friends.ask("remove", "to", to));
+		} else if (kind == 'n' || kind == 'o') {
+			about = "msa".equals(Friends.text(f, "type")) ? "Online" : "Local account, name not checked";
+			r = small(g, "Add", r, y, true, () -> {
+				problem = null;
+				Friends.ask("add", "who", to);
+			});
 		} else if (to.equals(more)) {
 			about = "";
 			final boolean twice = to.equals(sure);
@@ -147,12 +208,12 @@ public class FriendsPage extends Canvas {
 				more = null;
 			});
 		} else {
-			JsonObject guest = Friends.part(f, "guest"), invite = Friends.part(f, "invite");
+			JsonObject guest = Friends.part(f, "guest"), invite = Friends.part(f, "invite") != null ? Friends.part(f, "invite") : Friends.part(f, "lan");
 			String playing = Friends.text(f, "playing");
 			about = guest != null ? "connecting".equals(Friends.text(guest, "state")) ? "Joining..." : "In your world" + ping(guest)
-				: invite != null ? "Invites you, " + Friends.text(invite, "version") : playing != null ? "Playing " + playing : Friends.yes(f, "online") ? "Online" : "Offline";
+				: invite != null ? (Friends.part(f, "invite") != null ? "Invites you, " : "World open, ") + Friends.text(invite, "version") : playing != null ? "Playing " + playing : Friends.yes(f, "online") ? "Online" : "Offline";
 			if (guest != null || invite != null || Friends.yes(f, "online")) color = Theme.GREEN;
-			if (invite != null) r = small(g, "Join", r, y, true, () -> join(to, invite));
+			if (invite != null && !Friends.yes(s(), "hosting")) r = small(g, "Join", r, y, true, () -> join(to, invite));
 			else if (guest != null) r = small(g, "Kick", r, y, false, () -> Friends.ask("kick", "to", to));
 			else if (Game.I.inWorld() && Game.I.singleplayer()) r = small(g, Friends.yes(f, "invited") ? "Invited" : "Invite", r, y, !Friends.yes(f, "invited"), () -> problem = Friends.invite(to));
 			int unread = f.get("unread").getAsInt();
@@ -168,6 +229,8 @@ public class FriendsPage extends Canvas {
 		g.text(g.fit(about, r - X0 - 12), X0 + 8, y + 15, color, false);
 		return next;
 	}
+
+	private static JsonObject s() { return Friends.state(); }
 
 	private static String ping(JsonObject o) { return Friends.text(o, "ping") == null ? "" : ", " + Friends.text(o, "ping") + " ms"; }
 
@@ -290,9 +353,9 @@ public class FriendsPage extends Canvas {
 				Friends.send("operator", o);
 			});
 			right -= 26;
-			text = Friends.text(maker, "name") + ", the maker of Epic Client, gets /op in worlds you invite them to";
+			text = Friends.text(maker, "name") + ", the maker of Epic Client, gets /op when they join your world";
 		} else if (Friends.part(s, "host") != null) {
-			text = "Your world is open to the friends you invite.";
+			text = Friends.yes(Friends.part(s, "host"), "open") ? "Your world is open to your friends." : "Your world is open to the friends you invite.";
 			color = Theme.GREEN;
 		} else if (Friends.busy()) text = "One moment...";
 		if (bad != null) g.text(g.fit(bad, right - X0), X0, H - 17, 0xFFFCA5A5, false);

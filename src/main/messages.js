@@ -7,13 +7,17 @@ const activity = require('./activity');
 
 const API = process.env.EPIC_MESSAGES_API || 'https://epicstudios.vercel.app/api/launcher/messages';
 const NOTICE = 3;
+/** From this notice on, players know that Epic Studios can disconnect them from a server. */
+const KICK_NOTICE = 5;
 
 async function send(body) {
-  if (!((readJson(P.settings, {}) || {}).activityNotice >= NOTICE)) throw new Error('Accept the privacy notice in Epic Client first.');
+  const notice = (readJson(P.settings, {}) || {}).activityNotice || 0;
+  if (notice < NOTICE) throw new Error('Accept the privacy notice in Epic Client first.');
   const { installId, secret } = activity.identity();
   const ask = { installId, secret };
   if (body.ack) ask.ack = String(body.ack);
   if (Array.isArray(body.saw)) ask.saw = body.saw.slice(0, 20).map(String);
+  if (body.kick === true && notice >= KICK_NOTICE) ask.kick = true;
   if (body.text != null) ask.text = String(body.text).slice(0, 300);
   let r;
   try {

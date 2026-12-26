@@ -248,6 +248,10 @@ public final class Game16 extends Game {
 		mc.setScreen(new ConnectScreen(new TitleScreen(), mc, new ServerData(friend, address, true)));
 	}
 
+	@Override public void leave(String why) {
+		if (mc.getConnection() != null) mc.getConnection().getConnection().disconnect(new TextComponent(why));
+	}
+
 	@Override public boolean operator(UUID player, boolean on) {
 		IntegratedServer s = mc.getSingleplayerServer();
 		// only this server's own check with Mojang makes the id worth anything
@@ -564,6 +568,8 @@ public final class Game16 extends Game {
 			case "glint": return glint;
 			case "distortion": return Math.round(o.screenEffectScale * 100);
 			case "bobbing": return o.bobView ? 1 : 0;
+			case "fps": return o.framerateLimit >= 260 ? 0 : o.framerateLimit;
+			case "vsync": return o.enableVsync ? 1 : 0;
 			default: return 0;
 		}
 	}
@@ -577,6 +583,14 @@ public final class Game16 extends Game {
 			case "glint": glint = v; break;
 			case "distortion": o.screenEffectScale = v / 100f; break;
 			case "bobbing": o.bobView = v != 0; break;
+			case "fps":
+				o.framerateLimit = v == 0 ? 260 : v;
+				mc.getWindow().setFramerateLimit(o.framerateLimit);
+				break;
+			case "vsync":
+				o.enableVsync = v != 0;
+				mc.getWindow().updateVsync(o.enableVsync);
+				break;
 			default:
 		}
 	}
