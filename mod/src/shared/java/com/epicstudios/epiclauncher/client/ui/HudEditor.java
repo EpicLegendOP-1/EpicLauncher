@@ -4,6 +4,7 @@ import com.epicstudios.epiclauncher.Gfx;
 import com.epicstudios.epiclauncher.Theme;
 import com.epicstudios.epiclauncher.client.ClientConfig;
 import com.epicstudios.epiclauncher.client.EpicClient;
+import com.epicstudios.epiclauncher.client.Friends;
 import com.epicstudios.epiclauncher.client.Game;
 import com.epicstudios.epiclauncher.client.HudModule;
 import com.epicstudios.epiclauncher.client.Key;
@@ -15,7 +16,7 @@ import com.epicstudios.epiclauncher.client.rewind.Rewind;
 import com.epicstudios.epiclauncher.client.rewind.RewindListPage;
 import com.epicstudios.epiclauncher.client.rewind.RewindMod;
 
-/** Opened with Right Shift: the button in the middle leads to all mods. Drag HUD boxes around, pull a corner (or scroll) to resize them, click them for Delete and Settings. */
+/** Opened with Right Shift: the buttons in the middle lead to all mods and to friends. Drag HUD boxes around, pull a corner (or scroll) to resize them, click them for Delete and Settings. */
 public class HudEditor extends Page {
 	private static final int SNAP = 4;
 	private final Object parent;
@@ -110,7 +111,7 @@ public class HudEditor extends Page {
 			tools(g);
 		}
 		String help = hovered == null ? deleted != null ? deleted : "Drag to move, pull a corner to resize, click for options." : hovered.name + "  " + hovered.scale.label();
-		int tw = g.textWidth(help), cx = width / 2, cy = height / 2 + 34;
+		int tw = g.textWidth(help), cx = width / 2, cy = height / 2 + 34 + friendsH();
 		g.round(cx - tw / 2 - 7, cy, cx + tw / 2 + 7, cy + 15, 0xB00B0C10);
 		g.text(help, cx - tw / 2, cy + 4, hovered == null ? Theme.MUTED : Theme.TEXT, false);
 	}
@@ -121,14 +122,20 @@ public class HudEditor extends Page {
 		g.fill(x - r + 1, y - r + 1, x + r - 1, y + r - 1, lit ? 0xFFFFFFFF : 0xC0FFFFFF);
 	}
 
-	private static final int BIG_W = 132, BIG_H = 26, SMALL_H = 17;
+	private static final int BIG_W = 132, BIG_H = 26, FRIENDS_H = 20, SMALL_H = 17;
 
-	/** 1 Epic Client, 2 Epic Rewind, 3 done, 0 nothing. */
+	/** The room the Friends button takes, with the gap below it. There are no friends without the launcher. */
+	private static int friendsH() { return Friends.available() ? FRIENDS_H + 4 : 0; }
+
+	/** 1 Epic Client, 2 Epic Rewind, 3 done, 4 friends, 0 nothing. */
 	private int buttonAt(double x, double y) {
 		int bx = (width - BIG_W) / 2, by = height / 2 - 20;
 		if (x < bx || x >= bx + BIG_W) return 0;
 		if (y >= by && y < by + BIG_H) return 1;
-		if (y < by + BIG_H + 4 || y >= by + BIG_H + 4 + SMALL_H) return 0;
+		by += BIG_H + 4;
+		if (Friends.available() && y >= by && y < by + FRIENDS_H) return 4;
+		by += friendsH();
+		if (y < by || y >= by + SMALL_H) return 0;
 		return Rewind.I != null && x < bx + BIG_W / 2 + 1 ? 2 : 3;
 	}
 
@@ -146,7 +153,7 @@ public class HudEditor extends Page {
 			toolX = s[0];
 			toolY = s[1];
 			if (toolX < 2 || toolY < 2 || toolX + TOOLS_W > width - 2 || toolY + TOOL_H > height - 2) continue;
-			if (toolX < (width + BIG_W) / 2 + 2 && toolX + TOOLS_W > (width - BIG_W) / 2 - 2 && toolY < height / 2 + 30 && toolY + TOOL_H > height / 2 - 22) continue;
+			if (toolX < (width + BIG_W) / 2 + 2 && toolX + TOOLS_W > (width - BIG_W) / 2 - 2 && toolY < height / 2 + 30 + friendsH() && toolY + TOOL_H > height / 2 - 22) continue;
 			return true;
 		}
 		// the box fills the screen: put them inside it, at the top
@@ -186,6 +193,19 @@ public class HudEditor extends Page {
 		g.image("textures/logo.png", x + 22, y + 5, 16, 16);
 		g.text("Epic Client", x + 45, y + 9, 0xFFFFFFFF, true);
 		y += BIG_H + 4;
+		if (Friends.available()) {
+			int n = Friends.waiting(), w = 14 + g.textWidth("Friends"), fx = x + (BIG_W - w) / 2;
+			small(g, "", x, y, BIG_W, FRIENDS_H, over == 4 ? Style.accent() : 0x50FFFFFF, over == 4);
+			g.icon("users", fx, y + 5, 10, Style.accent());
+			g.text("Friends", fx + 14, y + 6, 0xFFFFFFFF, false);
+			if (n > 0) {
+				String s = n > 9 ? "9+" : String.valueOf(n);
+				int nw = g.textWidth(s) + 8;
+				g.round(x + BIG_W - nw - 5, y + 4, x + BIG_W - 5, y + 16, Style.accent());
+				g.text(s, x + BIG_W - nw - 1, y + 6, 0xFFFFFFFF, false);
+			}
+			y += friendsH();
+		}
 		if (Rewind.I != null) {
 			small(g, "Epic Rewind", x, y, BIG_W / 2 + 6, over == 2);
 			small(g, "Done", x + BIG_W / 2 + 10, y, BIG_W / 2 - 10, over == 3);
@@ -256,6 +276,7 @@ public class HudEditor extends Page {
 			if (Style.SOUNDS.on()) Game.I.sound("click");
 			if (b == 1) Game.I.show(new EpicMenu(parent));
 			else if (b == 2) Game.I.show(new RewindListPage(this));
+			else if (b == 4) Game.I.show(new FriendsPage(this));
 			else onClose();
 			return true;
 		}
