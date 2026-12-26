@@ -7,12 +7,17 @@
  * is open to LAN (game()), and gets the state back. When a join is ready, the game with the right version connects to
  * a port on this PC, where friends-link.js carries the connection to the friend.
  *
+ * A world that is open to LAN can be joined by friends without an invite, unless the player turned that off. The game
+ * lists such worlds in its own Multiplayer screen, like worlds in the home network. Each has a port on this PC (a
+ * "door"); the way to the friend is only made when Minecraft connects there.
+ *
  * Nothing is sent before the player accepted the notice that explains this (settings.activityNotice 3; being on the
  * public list of who is online came with 4,
- * being found by the players of the same server with 5).
+ * being found by the players of the same server, and letting friends in without an invite, with 5).
  */
 const path = require('path');
 const crypto = require('crypto');
+const nodeNet = require('net');
 const { net } = require('electron');
 const { P, readJson, writeJson } = require('./paths');
 const auth = require('./auth');
@@ -25,7 +30,7 @@ const NOTICE = 3, SHOWN_NOTICE = 4, NEAR_NOTICE = 5;
 const FILE = path.join(P.root, 'friends.json');
 const KEEP_CHAT = 200, KEEP_NOTES = 20, INVITE_MS = 2 * 3600 * 1000, GAME_GONE_MS = 60000;
 // How often to ask for news, in ms. Asking costs the server something, so it is only quick when it matters.
-const FAST = 1500, OPEN = 4000, HOSTING = 5000, FRIENDS = 20000, ALONE = 60000;
+const FAST = 1500, OPEN = 4000, HOSTING = 5000, WAITING = 8000, FRIENDS = 20000, ALONE = 60000;
 // How often to say that this player is on the public list (the server forgets them after 5.5 minutes), and to read it.
 const SHOW = 150000, ONLINE = 30000;
 // How often to say which player of a server this is (the server forgets it after 7 minutes), and to ask about the others.
@@ -39,8 +44,9 @@ const invites = new Map(); // friend code -> { version, world, at }
 const games = new Map(); // process id -> { version, lan, world, at }
 let near = [], nearAt = 0, nearOf = '', standAt = 0, standAs = '';
 let online = [], onlineAt = 0, showAt = 0, showWas = null, proveAt = 0, proveTries = 0;
-let host = null; // { pid, version, world, port, invited: Set, guests: Map(code -> { sid, state, ping, relay }) }
-let join = null; // { from, version, state: 'game' | 'connecting' | 'ready' | 'failed', port, sid, error, answer }
+let host = null; // { pid, version, world, port, open: friends may come without an invite, invited: Set, kicked: Set, guests: Map(code -> { sid, state, ping, relay }) }
+let join = null; // { from, version, state: 'game' | 'connecting' | 'ready' | 'failed', port, sid, error, answer, door, way: the port behind the door }
+const doors = new Map(); // friend code -> { server, port, version }
 const notes = []; let noteId = 0;
 let timer = null, stopped = true, busyUntil = 0, lookingUntil = 0, talkUntil = 0, listAt = 0, hereAt = 0, hereWas = '';
 let onChange = () => {}, launch = async () => {};
@@ -51,6 +57,8 @@ const allowed = () => settings().activityNotice >= NOTICE;
 const showing = () => { const s = settings(); return s.activityNotice >= SHOWN_NOTICE && s.friendsHidden !== true; };
 /** The same switch: off means that nobody finds this player without the friend code or the name. */
 const nearby = () => { const s = settings(); return s.activityNotice >= NEAR_NOTICE && s.friendsHidden !== true; };
+/** Friends may join a world that is open to LAN without an invite. */
+const welcome = () => { const s = settings(); return s.activityNotice >= NEAR_NOTICE && s.friendsJoin !== false; };
 const known = (code) => lists.friends.find((f) => f.code === code);
 const nameOf = (code) => (known(code) || lists.requests.find((f) => f.code === code) || { name: 'A player' }).name;
 function save() { try { writeJson(FILE, store); } catch (e) { console.warn('friends file', e.message); } }
@@ -133,7 +141,7 @@ async function refresh() {
   lists = { friends: l.friends, requests: l.requests, sent: l.sent, blocked: l.blocked };
   listAt = Date.now();
   // someone who is no friend any more loses the way into this world
-  if (host) for (const code of [...host.invited]) if (!known(code)) dropGuest(code);
+  if (host) for (const code of new Set([...host.invited, ...host.guests.keys()])) if (!known(code)) dropGuest(code);
   for (const code of [...invites.keys()]) if (!known(code)) invites.delete(code);
   if (join && !known(join.from)) endJoin();
 }
@@ -143,7 +151,8 @@ function interval() {
   const now = Date.now();
   if (now < busyUntil) return FAST;
   if (now < lookingUntil || now < talkUntil) return OPEN;
-  if (host && host.invited.size) return HOSTING;
+  if (host && (host.invited.size || host.guests.size)) return HOSTING;
+  if (host && host.open && lists.friends.length) return WAITING; // someone can knock at any time
   return lists.friends.length || lists.sent.length ? FRIENDS : ALONE;
 }
 function schedule(ms = interval()) {
@@ -162,7 +171,7 @@ async function work() {
     if (!allowed() || !selected()) return;
     const now = Date.now();
     for (const [pid, g] of games) if (now - g.at > GAME_GONE_MS) { games.delete(pid); if (host && host.pid === pid) endHost(); }
-    const here = { version: ([...games.values()][0] || {}).version || null, open: !!host };
+    const here = { version: ([...games.values()][0] || {}).version || null, open: !!host, ...(host && host.open ? { join: true, world: host.world } : {}) };
     const body = { ack: store.ack, signals: !!(host || (join && join.state === 'connecting')) };
     if (now - hereAt > 60000 || JSON.stringify(here) !== hereWas) { body.here = here; hereAt = now; hereWas = JSON.stringify(here); }
     const show = showing() && !!me && me.proved;
@@ -236,6 +245,7 @@ function endHost() {
 }
 function dropGuest(code) {
   host.invited.delete(code);
+  host.kicked.add(code);
   const g = host.guests.get(code);
   if (g) { link.close(g.sid); host.guests.delete(code); }
 }
@@ -244,7 +254,7 @@ async function signal({ from, data }) {
   const d = JSON.parse(data);
   if (!d || typeof d.sid !== 'string') return;
   if (d.kind === 'offer') {
-    if (!host || !host.invited.has(from) || !known(from)) return call('signal', { to: from, data: { kind: 'no', sid: d.sid } });
+    if (!host || !known(from) || !(host.invited.has(from) || (host.open && !host.kicked.has(from)))) return call('signal', { to: from, data: { kind: 'no', sid: d.sid } });
     const h = host, old = h.guests.get(from);
     if (old) link.close(old.sid); // they try again
     const g = { sid: d.sid, state: 'connecting', ping: null, relay: false };
@@ -261,7 +271,7 @@ async function signal({ from, data }) {
   }
   if (!join || join.sid !== d.sid) return;
   if (d.kind === 'answer') join.answer(d.sdp);
-  if (d.kind === 'no') failJoin(`${nameOf(from)}'s world is closed. Ask for a new invite.`, from);
+  if (d.kind === 'no') failJoin(`${nameOf(from)}'s world isn't open to you any more. Ask for an invite.`, from);
 }
 
 // ---- going to a friend's world
@@ -277,11 +287,25 @@ function failJoin(error, forget) {
   note('failed', join.from, error);
   changed();
 }
+/** What the addresses that WebRTC found say about someone's internet. A strict router uses another port for everyone it talks to. */
+function way(sdp) {
+  const seen = [...String(sdp).matchAll(/^a=candidate:.* (\S+) (\d+) typ srflx raddr (\S+) rport (\d+)/gm)];
+  if (!seen.length) return / typ relay /.test(sdp) ? 'relay only' : /^a=candidate:.* [0-9a-f]*:[0-9a-f:]+ \d+ typ host/im.test(sdp) ? 'IPv6 only' : 'blocked';
+  const ports = new Map();
+  for (const [, , port, , own] of seen) ports.set(own, (ports.get(own) || new Set()).add(port));
+  return [...ports.values()].some((x) => x.size > 1) ? 'strict router' : 'open';
+}
 const gameFor = (version) => [...games.values()].find((g) => g.version === version);
 
+/** The world of a friend that needs no invite, or null. */
+function openWorld(code) {
+  const f = known(code);
+  return f && f.open && f.join && f.playing ? { version: f.playing, name: f.world || '' } : null;
+}
+
 async function accept(from, instance) {
-  const inv = invites.get(from);
-  if (!inv || !known(from)) throw new Error('That invite is gone. Ask for a new one.');
+  const inv = invites.get(from) || openWorld(from);
+  if (!inv || !known(from)) throw new Error('That world is closed. Ask for an invite.');
   if (join && ['game', 'connecting'].includes(join.state) && join.from === from) return state();
   endJoin();
   join = { from, version: inv.version, state: 'game' };
@@ -319,11 +343,52 @@ async function connect() {
       if (!got) return failJoin(`${nameOf(from)} did not answer. Is their world still open?`);
       const port = await link.finish(sid, got);
       if (join !== j) return link.close(sid);
-      if (port) { Object.assign(j, { port, state: 'ready' }); note('ready', from, 'Joining their world'); return changed(); }
+      if (port) { Object.assign(j, { port: j.door || port, way: port, state: 'ready' }); note('ready', from, 'Joining their world'); return changed(); }
       link.close(sid);
-      if (round) return failJoin(`Your internet or ${nameOf(from)}'s blocks a direct connection, so you can't join this world.`);
+      if (round) {
+        console.warn('friends: no way to the friend', way(sdp), way(got), JSON.stringify(iceServers).includes('turn:') ? 'with relay' : 'no relay');
+        return failJoin(`Your internet and ${nameOf(from)}'s can't connect directly (yours: ${way(sdp)}, theirs: ${way(got)}).`);
+      }
     }
   } catch (e) { if (join === j) failJoin(e.message); }
+}
+
+// ---- friends' worlds in the Multiplayer screen
+/** Keeps a door for every world that the running game can join, while that screen or the Friends page is open. */
+function openDoors() {
+  for (const [code, d] of doors) {
+    const w = openWorld(code);
+    if ((w && w.version === d.version && gameFor(d.version)) || (join && join.from === code && join.door)) continue;
+    doors.delete(code);
+    d.server.close();
+  }
+  if (Date.now() > lookingUntil) return;
+  for (const { code } of lists.friends) {
+    const w = openWorld(code);
+    if (!w || doors.has(code) || !gameFor(w.version)) continue;
+    const d = { server: nodeNet.createServer({ pauseOnConnect: true }, (s) => knock(code, d, s)), port: 0, version: w.version };
+    doors.set(code, d);
+    d.server.on('error', () => doors.delete(code));
+    d.server.listen(0, '127.0.0.1', () => { d.port = d.server.address().port; });
+  }
+}
+/** Minecraft connects to a friend's world. It waits up to 30 seconds for an answer. */
+async function knock(code, d, socket) {
+  socket.on('error', () => {});
+  if (!(join && join.from === code && join.state === 'ready' && join.way)) {
+    if (join && join.from === code && join.state === 'connecting') return socket.destroy();
+    endJoin();
+    join = { from: code, version: d.version, state: 'connecting', door: d.port };
+    const j = join;
+    await connect();
+    if (join !== j || j.state !== 'ready') return socket.destroy();
+  }
+  const way = nodeNet.connect(join.way, '127.0.0.1');
+  for (const s of [socket, way]) s.setNoDelay(true);
+  way.on('error', () => {});
+  way.on('close', () => socket.destroy());
+  socket.on('close', () => way.destroy());
+  socket.pipe(way).pipe(socket);
 }
 
 // ---- what the pages ask for
@@ -350,13 +415,20 @@ const ACTIONS = {
     if (!host) throw new Error('Open a world first.');
     const h = host;
     const r = await call('invite', { to: (b.to || []).map(cleanCode), version: h.version, world: h.world });
-    for (const c of r.invited) h.invited.add(c);
+    for (const c of r.invited) { h.invited.add(c); h.kicked.delete(c); }
     hurry(120000);
     return state();
   },
   async join(b) { return accept(cleanCode(b.to), b.instance); },
   async leave() { endJoin(); changed(); return state(); },
   async kick(b) { if (host) dropGuest(b.to); changed(); return state(); },
+  /** { on }: whether friends can join a world that is open to LAN without an invite. */
+  async open(b) {
+    writeJson(P.settings, { ...settings(), friendsJoin: b.on === true });
+    if (host) { host.open = welcome(); schedule(0); }
+    changed();
+    return state();
+  },
   async operator(b) { writeJson(P.settings, { ...settings(), friendsMakerOp: b.on === true }); changed(); return state(); },
 };
 function forget(code) { delete store.chats[code]; delete store.unread[code]; invites.delete(code); save(); }
@@ -372,14 +444,15 @@ function state(chat) {
     allowed: allowed(), problem, me,
     friends: lists.friends.map((f) => ({
       ...f, unread: store.unread[f.code] || 0, invite: invites.get(f.code) || null,
+      lan: openWorld(f.code) && { ...openWorld(f.code), port: (doors.get(f.code) || {}).port || 0 },
       invited: !!host && host.invited.has(f.code), guest: (host && host.guests.get(f.code)) || null,
     })),
     online: online.filter(stranger), near: near.filter(stranger), nearby: nearby(),
     showing: showing(),
     requests: lists.requests, sent: lists.sent, blocked: lists.blocked,
-    host: host ? { version: host.version, world: host.world } : null,
+    host: host ? { version: host.version, world: host.world, open: host.open } : null,
     maker: maker ? { name: maker.name, uuid: maker.uuid, op: settings().friendsMakerOp !== false } : null,
-    join: join ? { from: join.from, name: nameOf(join.from), version: join.version, state: join.state, port: join.port || null, ping: join.ping ?? null, relay: !!join.relay, error: join.error || null } : null,
+    join: join ? { from: join.from, name: nameOf(join.from), version: join.version, state: join.state, port: join.port || null, door: !!join.door, ping: join.ping ?? null, relay: !!join.relay, error: join.error || null } : null,
     notes, chat: chat ? { with: chat, messages: (store.chats[chat] || []).slice(-60) } : null,
   };
 }
@@ -400,7 +473,8 @@ function looking(chat) {
   return state(chat);
 }
 
-/** The mod's report, about once a second: { pid, version, lan: port of its open world or 0, world, looking, chat }. */
+/** The mod's report, about once a second: { pid, version, lan: port of its open world or 0, world, private: it was opened
+ * by inviting someone, looking, chat, self and here: see nearby players }. */
 function game(b) {
   const pid = +b.pid, version = String(b.version || ''), port = +b.lan || 0;
   const fresh = !games.has(pid);
@@ -413,12 +487,13 @@ function game(b) {
   // another game opens its world while the one before is silent: that one hangs or is gone
   if (port && host && host.pid !== pid && Date.now() - (games.get(host.pid) || { at: 0 }).at > 5000) endHost();
   if (port > 0 && port < 65536 && !host) {
-    host = { pid, version, world: String(b.world || '').slice(0, 60), port, invited: new Set(), guests: new Map() };
+    host = { pid, version, world: String(b.world || '').slice(0, 60), port, open: b.private !== true && welcome(), invited: new Set(), kicked: new Set(), guests: new Map() };
     schedule(0);
   }
   if (fresh) schedule(0);
   if (join && join.state === 'game' && join.version === version) connect();
   if (b.looking) looking();
+  openDoors();
   if (b.chat && store.unread[b.chat]) { delete store.unread[b.chat]; save(); changed(); }
   return { ...state(b.chat ? String(b.chat) : null), hosting: !!host && host.pid === pid };
 }
@@ -444,6 +519,8 @@ async function stop() {
   clearTimeout(timer);
   endHost();
   endJoin();
+  for (const d of doors.values()) d.server.close();
+  doors.clear();
   if (token) await post({ op: 'poll', token, away: true }).catch(() => {});
 }
 

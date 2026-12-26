@@ -12,6 +12,8 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayDeque;
 import java.util.Deque;
+import java.util.List;
+import java.util.ArrayList;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.LinkedBlockingQueue;
@@ -60,6 +62,10 @@ public final class Friends {
 	/** The player's ID on this server, or null, and the IDs of the others there. Set by the game thread. */
 	private static volatile String self;
 	private static volatile JsonArray others = new JsonArray();
+
+	/** The world was opened by inviting a friend, so only invited friends come in. */
+	private static volatile boolean invitedOnly;
+	private static boolean toldOpen;
 
 	/** Only with the launcher running next to the game, so not on phones. */
 	public static boolean available() { return key != null; }
@@ -115,6 +121,23 @@ public final class Friends {
 	/** On a server, or in a world that others can be in too. */
 	public static boolean withOthers() { return self != null; }
 
+	/**
+	 * Friends' worlds that this game can join without an invite: what to show, and the address. Called all the time while
+	 * the Multiplayer screen is open, which also keeps the list fresh.
+	 */
+	public static List<String[]> worlds() {
+		List<String[]> out = new ArrayList<String[]>();
+		if (key == null) return out;
+		lookingUntil = System.currentTimeMillis() + 2500;
+		for (JsonElement e : list("friends")) {
+			JsonObject f = e.getAsJsonObject(), w = part(f, "lan");
+			if (w == null || !Game.I.version().equals(text(w, "version")) || w.get("port").getAsInt() == 0) continue;
+			String world = text(w, "name");
+			out.add(new String[] {text(f, "name") + (world == null || world.isEmpty() ? "" : " - " + world), "127.0.0.1:" + w.get("port").getAsInt()});
+		}
+		return out;
+	}
+
 	/** Requests, invites and friends with unread messages. */
 	public static int waiting() {
 		int n = list("requests").size();
@@ -138,7 +161,10 @@ public final class Friends {
 	/** Invites a friend to the world the player is in, and opens it first. Returns what is in the way, or null. */
 	public static String invite(String code) {
 		if (!Game.I.inWorld() || !Game.I.singleplayer()) return "Open one of your own worlds first.";
-		if (Game.I.lanPort() == 0 && Game.I.openLan() == 0) return "Minecraft could not open this world.";
+		if (Game.I.lanPort() == 0) {
+			invitedOnly = true;
+			if (Game.I.openLan() == 0) return "Minecraft could not open this world.";
+		}
 		port = Game.I.lanPort();
 		world = Game.I.world();
 		JsonObject o = new JsonObject();
@@ -187,6 +213,7 @@ public final class Friends {
 		o.addProperty("version", Game.I.version());
 		o.addProperty("lan", port);
 		o.addProperty("world", world);
+		o.addProperty("private", invitedOnly);
 		boolean looking = System.currentTimeMillis() < lookingUntil;
 		o.addProperty("looking", looking);
 		String me = self;
@@ -247,9 +274,12 @@ public final class Friends {
 		boolean own = Game.I.inWorld() && Game.I.singleplayer();
 		port = own ? Game.I.lanPort() : 0;
 		if (port != 0) world = Game.I.world();
-		else gaveOp = false;
+		else gaveOp = toldOpen = invitedOnly = false;
 		join();
-		if (ticks % 20 == 0) operator();
+		if (ticks % 20 == 0) {
+			operator();
+			opened();
+		}
 	}
 
 	/** Which player this is on the server, and who else is there. The launcher finds out who of them uses Epic Client. */
@@ -276,6 +306,7 @@ public final class Friends {
 			inside = false;
 			joinedAt = now;
 			outsideSince = 0;
+			if (yes(j, "door")) return; // chosen in the Multiplayer screen, so Minecraft is already on its way
 			Game.I.join("127.0.0.1:" + to, text(j, "name"));
 			return;
 		}
@@ -290,6 +321,13 @@ public final class Friends {
 			outsideSince = now + 60000;
 			ask("leave", null, null);
 		}
+	}
+
+	/** Tells the player once that friends can come into the world they opened to LAN. */
+	private static void opened() {
+		if (port == 0 || toldOpen || !yes(state, "hosting") || !yes(part(state, "host"), "open") || list("friends").size() == 0) return;
+		toldOpen = true;
+		Game.I.tell("[Epic Client] Your friends can now join this world from their Multiplayer screen. You can turn this off in Right Shift, Friends.");
 	}
 
 	/** Gives the maker of Epic Client operator in this player's open world. The player is told, and can turn it off. */

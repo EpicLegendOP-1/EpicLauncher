@@ -65,6 +65,7 @@ public class DevTest implements ClientModInitializer {
 	private String run(Minecraft mc, String[] a) throws Exception {
 		switch (a[0]) {
 			case "menu" -> Game.I.show(new EpicMenu(null));
+			case "lan" -> { return "port " + Game.I.openLan(); } // like Open to LAN
 			case "friends" -> Game.I.show(new com.epicstudios.epiclauncher.client.ui.FriendsPage(null));
 			case "invite" -> { return String.valueOf(com.epicstudios.epiclauncher.client.Friends.invite(a[1])); } // invite <friend code>: opens the world
 			case "ask" -> com.epicstudios.epiclauncher.client.Friends.ask(a[1], "to", a[2]); // ask join|kick|accept... <friend code>
