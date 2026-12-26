@@ -1449,6 +1449,23 @@ const SET_SECTIONS = [
 const tog = (key, on) => `<button class="toggle ${on ? 'on' : ''}" data-sfx="1" data-set="${key}"></button>`;
 const row = (title, desc, ctrl) => `<div class="set-row"><div class="l"><b>${title}</b>${desc ? `<span>${desc}</span>` : ''}</div>${ctrl}</div>`;
 
+/** The programs that are open now, and the ones picked before. */
+async function quietList() {
+  const open = await call('quiet:choices').catch(() => []), box = $('#quietList');
+  if (!box) return;
+  const mb = (n) => `${Math.round(n / 1048576)} MB`;
+  const picked = () => S.settings.quietClose || [], same = (a, b) => a.toLowerCase() === b.toLowerCase(), has = (n) => picked().some((p) => same(p, n));
+  const all = [...open, ...picked().filter((n) => !open.some((o) => same(o.name, n))).map((name) => ({ name, title: name }))];
+  box.innerHTML = all.map((p) => `<button class="btn sm ${has(p.name) ? 'primary' : ''}" data-sfx="1" data-quiet="${esc(p.name)}">${has(p.name) ? ic('check') : ''} ${esc(p.title)}${p.memory ? ` <small>${mb(p.memory)}</small>` : ''}</button>`).join('')
+    || '<span class="muted small">Nothing is open that could be closed.</span>';
+  for (const b of $$('[data-quiet]', box)) b.onclick = async () => {
+    const n = b.dataset.quiet, on = !has(n);
+    sfx.play(on ? 'toggleOn' : 'toggleOff');
+    await saveSetting({ quietClose: on ? [...picked(), n] : picked().filter((p) => !same(p, n)) });
+    quietList();
+  };
+}
+
 async function pageSettings() {
   const sec = S.route.sec || 'appearance';
   const s = await api.call('settings:get');
@@ -1481,7 +1498,11 @@ async function pageSettings() {
     ${row('When the game starts', 'What the launcher window does while you play.', `<select id="onLaunch"><option value="keep">Keep it open</option><option value="minimize">Minimize it</option><option value="hide">Hide it</option></select>`)}
     ${row('Launch control panel', 'Shows each launch step, downloads and live logs. Click the status pill at the top to reopen it.', tog('launchPanel', s.launchPanel !== false))}
     ${row('Open logs when the game crashes', '', tog('openLogsOnCrash', s.openLogsOnCrash !== false))}
-    ${row('Add performance mods for me', 'Installs Sodium, Lithium, FerriteCore, ImmediatelyFast, EntityCulling, Better Block Entities and BadOptimizations once in every Epic Client instance (Fabric 1.21.11 and 26.1 or newer).', tog('perfMods', s.perfMods !== false))}`;
+    ${row('Add performance mods for me', 'Installs Sodium, Lithium, FerriteCore, ImmediatelyFast, EntityCulling, Better Block Entities and BadOptimizations once in every Epic Client instance (Fabric 1.21.11 and 26.1 or newer).', tog('perfMods', s.perfMods !== false))}
+    ${info.windows ? `<div class="sec-title">While you play</div>
+    ${row('Give Minecraft more of my PC', 'Other programs, like your browser, only get the processor when Minecraft leaves something over. This helps when many things are open. They keep running and go back to normal when you stop playing. Windows, antivirus, drivers, voice chat, music and recording programs are left alone.', tog('quiet', !!s.quiet))}
+    <div id="quietClose" class="${s.quiet ? '' : 'hidden'}">${row('Close these when the game starts', 'Pick what to close. Each one closes like with its X, so it can still ask you to save. Epic Client does not open them again.', '')}
+      <div class="row quiet-list" id="quietList"><span class="muted small">Looking for open programs…</span></div></div>` : ''}`;
   if (sec === 'updates') body = `
     ${row(`Epic Client ${esc(info.version)}`, S.update && S.update.state !== 'none' ? `Version ${esc(S.update.version)} is available.` : 'Updates are checked when the launcher starts.',
       `<button class="btn sm" id="chkUpd">${ic('refresh')} Check now</button>`)}
@@ -1509,6 +1530,11 @@ async function pageSettings() {
 
   for (const b of $$('[data-sec]')) b.onclick = () => { S.route.sec = b.dataset.sec; sfx.play('page'); pageSettings(); };
   for (const b of $$('[data-set]')) b.onclick = () => { const on = !b.classList.contains('on'); b.classList.toggle('on', on); sfx.play(on ? 'toggleOn' : 'toggleOff'); saveSetting({ [b.dataset.set]: on }); };
+  if ($('#quietClose')) {
+    const show = () => { const on = $('[data-set="quiet"]').classList.contains('on'); $('#quietClose').classList.toggle('hidden', !on); if (on) quietList(); };
+    $('[data-set="quiet"]').addEventListener('click', show);
+    if (s.quiet) quietList();
+  }
   for (const b of $$('[data-theme-pick]')) b.onclick = async () => { await saveSetting({ theme: b.dataset.themePick }); pageSettings(); };
   for (const b of $$('[data-acc]')) b.onclick = async () => { await saveSetting({ accent: b.dataset.acc }); pageSettings(); };
   if ($('#accCustom')) $('#accCustom').onchange = async (e) => { await saveSetting({ accent: e.target.value }); pageSettings(); };
