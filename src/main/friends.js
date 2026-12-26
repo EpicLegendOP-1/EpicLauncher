@@ -8,7 +8,8 @@
  * a port on this PC, where friends-link.js carries the connection to the friend.
  *
  * Nothing is sent before the player accepted the notice that explains this (settings.activityNotice 3; being on the
- * public list of who is online came with 4).
+ * public list of who is online came with 4,
+ * being found by the players of the same server with 5).
  */
 const path = require('path');
 const crypto = require('crypto');
@@ -20,13 +21,15 @@ const link = require('./friends-link');
 
 const API = process.env.EPIC_FRIENDS_API || 'https://epicstudios.vercel.app/api/launcher/friends';
 const MOJANG = process.env.EPIC_SESSION_SERVER || 'https://sessionserver.mojang.com';
-const NOTICE = 3, SHOWN_NOTICE = 4;
+const NOTICE = 3, SHOWN_NOTICE = 4, NEAR_NOTICE = 5;
 const FILE = path.join(P.root, 'friends.json');
 const KEEP_CHAT = 200, KEEP_NOTES = 20, INVITE_MS = 2 * 3600 * 1000, GAME_GONE_MS = 60000;
 // How often to ask for news, in ms. Asking costs the server something, so it is only quick when it matters.
 const FAST = 1500, OPEN = 4000, HOSTING = 5000, FRIENDS = 20000, ALONE = 60000;
 // How often to say that this player is on the public list (the server forgets them after 5.5 minutes), and to read it.
 const SHOW = 150000, ONLINE = 30000;
+// How often to say which player of a server this is (the server forgets it after 7 minutes), and to ask about the others.
+const STAND = 5 * 60000, NEAR = 15000;
 const PROVE_AGAIN = [30000, 2 * 60000, 10 * 60000, 30 * 60000];
 
 let token = null, me = null, signedInAs = '', problem = null;
@@ -34,6 +37,7 @@ let lists = { friends: [], requests: [], sent: [], blocked: [] };
 let store = { ack: null, chats: {}, unread: {} };
 const invites = new Map(); // friend code -> { version, world, at }
 const games = new Map(); // process id -> { version, lan, world, at }
+let near = [], nearAt = 0, nearOf = '', standAt = 0, standAs = '';
 let online = [], onlineAt = 0, showAt = 0, showWas = null, proveAt = 0, proveTries = 0;
 let host = null; // { pid, version, world, port, invited: Set, guests: Map(code -> { sid, state, ping, relay }) }
 let join = null; // { from, version, state: 'game' | 'connecting' | 'ready' | 'failed', port, sid, error, answer }
@@ -45,6 +49,8 @@ let running = Promise.resolve();
 const settings = () => readJson(P.settings, {}) || {};
 const allowed = () => settings().activityNotice >= NOTICE;
 const showing = () => { const s = settings(); return s.activityNotice >= SHOWN_NOTICE && s.friendsHidden !== true; };
+/** The same switch: off means that nobody finds this player without the friend code or the name. */
+const nearby = () => { const s = settings(); return s.activityNotice >= NEAR_NOTICE && s.friendsHidden !== true; };
 const known = (code) => lists.friends.find((f) => f.code === code);
 const nameOf = (code) => (known(code) || lists.requests.find((f) => f.code === code) || { name: 'A player' }).name;
 function save() { try { writeJson(FILE, store); } catch (e) { console.warn('friends file', e.message); } }
@@ -161,7 +167,11 @@ async function work() {
     if (now - hereAt > 60000 || JSON.stringify(here) !== hereWas) { body.here = here; hereAt = now; hereWas = JSON.stringify(here); }
     const show = showing() && !!me && me.proved;
     if (show ? now - showAt > SHOW : showWas) body.show = show;
+    const at = nearby() ? ([...games.values()].find((g) => g.self) || {}).self : null;
+    if (at && (at !== standAs || now - standAt > STAND)) body.at = at;
+    if (standAs && at !== standAs) body.left = standAs;
     const r = await call('poll', body);
+    if (body.at || body.left) { standAs = at || ''; standAt = now; }
     if (body.show !== undefined) { showWas = body.show; showAt = now; }
     let stale = now - listAt > (now < lookingUntil ? 15000 : 5 * 60000);
     for (const e of r.events) { if (event(e)) stale = true; store.ack = e.id; }
@@ -169,6 +179,7 @@ async function work() {
     if (stale) await refresh();
     if (now < lookingUntil && now - onlineAt > ONLINE) { online = (await call('online')).online; onlineAt = now; }
     if (me && me.type === 'msa' && !me.proved && now > proveAt) confirm();
+    await lookAround(now);
     // names of new requests are only known after the refresh
     for (const e of r.events) announce(e);
     for (const s of r.signals) signal(s).catch((e) => console.warn('friends: signal', e.message));
@@ -177,6 +188,17 @@ async function work() {
   } catch (e) {
     if (problem !== e.message) { problem = e.message; changed(); }
   } finally { schedule(problem ? Math.max(interval(), 15000) : interval()); }
+}
+
+/** While the game's Friends page is open on a server: who there uses Epic Client. */
+async function lookAround(now) {
+  const g = [...games.values()].find((x) => x.here && x.here.length);
+  if (!g || !nearby()) { near = []; nearOf = ''; return; }
+  const of = g.here.join();
+  if (now - nearAt < (of === nearOf ? NEAR : 4000)) return;
+  nearAt = now;
+  nearOf = of;
+  near = (await call('near', { ids: g.here })).near;
 }
 
 /** Takes in one event; true when the lists have to be read again. */
@@ -309,7 +331,7 @@ const cleanCode = (c) => String(c || '');
 const ACTIONS = {
   async add(b) { const r = await call('add', { who: b.who }); await refresh(); hurry(20000); return { ...state(), friendsNow: !!r.friends, later: r.later ? r.name : null }; },
   /** { on }: whether other players see this one on the list of who is online. */
-  async show(b) { writeJson(P.settings, { ...settings(), friendsHidden: b.on !== true }); showAt = 0; onlineAt = 0; schedule(0); changed(); return state(); },
+  async show(b) { writeJson(P.settings, { ...settings(), friendsHidden: b.on !== true }); showAt = 0; onlineAt = 0; standAt = 0; schedule(0); changed(); return state(); },
   async prove() { await confirm(); return state(); },
   async accept(b) { await call('accept', { to: b.to }); await refresh(); return state(); },
   async remove(b) { await call('remove', { to: b.to }); forget(b.to); await refresh(); return state(); },
@@ -339,6 +361,8 @@ const ACTIONS = {
 };
 function forget(code) { delete store.chats[code]; delete store.unread[code]; invites.delete(code); save(); }
 
+const stranger = (p) => !['friends', 'requests', 'sent', 'blocked'].some((l) => lists[l].some((f) => f.code === p.code));
+
 /** Everything a Friends page shows; `chat` is the friend whose messages it needs. */
 function state(chat) {
   const now = Date.now();
@@ -350,7 +374,7 @@ function state(chat) {
       ...f, unread: store.unread[f.code] || 0, invite: invites.get(f.code) || null,
       invited: !!host && host.invited.has(f.code), guest: (host && host.guests.get(f.code)) || null,
     })),
-    online: online.filter((p) => !['friends', 'requests', 'sent', 'blocked'].some((l) => lists[l].some((f) => f.code === p.code))),
+    online: online.filter(stranger), near: near.filter(stranger), nearby: nearby(),
     showing: showing(),
     requests: lists.requests, sent: lists.sent, blocked: lists.blocked,
     host: host ? { version: host.version, world: host.world } : null,
@@ -380,7 +404,11 @@ function looking(chat) {
 function game(b) {
   const pid = +b.pid, version = String(b.version || ''), port = +b.lan || 0;
   const fresh = !games.has(pid);
-  games.set(pid, { version, at: Date.now() });
+  const uuid = (v) => typeof v === 'string' && /^[0-9a-f-]{32,36}$/i.test(v);
+  const was = games.get(pid) || {};
+  const here = Array.isArray(b.here) ? b.here.filter(uuid).slice(0, 200).sort() : null;
+  games.set(pid, { version, at: Date.now(), self: uuid(b.self) ? b.self : null, here });
+  if ((here && !was.here) || (uuid(b.self) ? b.self : null) !== (was.self || null)) schedule(0);
   if (host && host.pid === pid && host.port !== port) endHost();
   // another game opens its world while the one before is silent: that one hangs or is gone
   if (port && host && host.pid !== pid && Date.now() - (games.get(host.pid) || { at: 0 }).at > 5000) endHost();

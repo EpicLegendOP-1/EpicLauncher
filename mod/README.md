@@ -110,6 +110,10 @@ To test without the real server: `EPIC_LOGO_API` for the launcher.
   and the host's Minecraft must have checked the same ID with Mojang. The host is told and can turn it off.
   `src/lan_c`: from 26.3 on, worlds with commands ignore who is an operator, so a mixin looks it up.
 
+Since 1.5.2 the game also reports which player it is on the server (`self`) and, while the Friends page is open, the
+IDs of the others there (`here`). The launcher asks the server who of them uses Epic Client (`near`), which works for
+local accounts too. Their names can't be checked, so the page says "Local account".
+
 To test without the real servers: `EPIC_FRIENDS_API` and `EPIC_SESSION_SERVER` for the launcher, and
 `-Dminecraft.api.*.host` (26.3 and newer: `minecraft.api.discovery.host`) for the game.
 

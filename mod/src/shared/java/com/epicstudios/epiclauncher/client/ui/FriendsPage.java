@@ -101,9 +101,53 @@ public class FriendsPage extends Canvas {
 			g.text("No friends yet.", X0 + 4, y + 8, Theme.TEXT, false);
 			g.text("Send your code to a friend, or add theirs.", X0 + 4, y + 20, Theme.MUTED, false);
 		}
+		y = around(g, s, y);
 		contentH = y - start;
 		g.endClip();
 		scrollBar(g);
+	}
+
+	/** Players who can be added with one click: first those on this server, then everyone who is online. */
+	private int around(Gfx g, JsonObject s, int y) {
+		final boolean on = Friends.yes(s, "nearby");
+		JsonArray near = Friends.list("near"), online = Friends.list("online");
+		if (Friends.withOthers()) {
+			y = title(g, "On this server", y);
+			if (inView(y)) {
+				g.text("Let them add me", SPLIT - 42 - g.textWidth("Let them add me"), y - 11, Theme.MUTED, false);
+				toggle(g, SPLIT - 36, y - 13, on ? 1 : 0);
+				hitIn(SPLIT - 38, y - 15, SPLIT - 12, y - 1, b -> {
+					JsonObject o = new JsonObject();
+					o.addProperty("on", !on);
+					Friends.send("show", o);
+				});
+			}
+			for (JsonElement e : near) y = person(g, e.getAsJsonObject(), y, 'n');
+			if (near.size() == 0) y = note(g, on ? "No one new here has Epic Client 1.5.2." : "Turn this on to add players from this server.", y);
+		}
+		boolean first = true;
+		for (JsonElement e : online) {
+			JsonObject f = e.getAsJsonObject();
+			boolean here = false;
+			for (JsonElement n : near) here |= Friends.text(n.getAsJsonObject(), "code").equals(Friends.text(f, "code"));
+			if (here) continue;
+			if (first) y = title(g, "Online in Epic Client", y);
+			first = false;
+			y = person(g, f, y, 'o');
+		}
+		return y;
+	}
+
+	private boolean inView(int y) { return y - 15 >= viewTop && y <= viewBottom; }
+
+	private int title(Gfx g, String text, int y) {
+		g.text(text, X0 + 2, y + 7, 0xFFFFFFFF, false);
+		return y + 18;
+	}
+
+	private int note(Gfx g, String text, int y) {
+		g.text(g.fit(text, SPLIT - 14 - X0), X0 + 4, y + 4, Theme.MUTED, false);
+		return y + 18;
 	}
 
 	private int small(Gfx g, String label, int right, int y, boolean primary, Runnable run) {
@@ -134,6 +178,12 @@ public class FriendsPage extends Canvas {
 		} else if (kind == 's') {
 			about = "Request sent";
 			r = small(g, "Take back", r, y, false, () -> Friends.ask("remove", "to", to));
+		} else if (kind == 'n' || kind == 'o') {
+			about = "msa".equals(Friends.text(f, "type")) ? "Online" : "Local account, name not checked";
+			r = small(g, "Add", r, y, true, () -> {
+				problem = null;
+				Friends.ask("add", "who", to);
+			});
 		} else if (to.equals(more)) {
 			about = "";
 			final boolean twice = to.equals(sure);

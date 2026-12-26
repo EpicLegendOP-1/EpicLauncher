@@ -57,6 +57,10 @@ public final class Friends {
 
 	private Friends() {}
 
+	/** The player's ID on this server, or null, and the IDs of the others there. Set by the game thread. */
+	private static volatile String self;
+	private static volatile JsonArray others = new JsonArray();
+
 	/** Only with the launcher running next to the game, so not on phones. */
 	public static boolean available() { return key != null; }
 
@@ -107,6 +111,9 @@ public final class Friends {
 		JsonElement e = o == null ? null : o.get(name);
 		return e != null && e.isJsonPrimitive() && e.getAsBoolean();
 	}
+
+	/** On a server, or in a world that others can be in too. */
+	public static boolean withOthers() { return self != null; }
 
 	/** Requests, invites and friends with unread messages. */
 	public static int waiting() {
@@ -182,6 +189,11 @@ public final class Friends {
 		o.addProperty("world", world);
 		boolean looking = System.currentTimeMillis() < lookingUntil;
 		o.addProperty("looking", looking);
+		String me = self;
+		if (me != null) {
+			o.addProperty("self", me);
+			if (looking) o.add("here", others);
+		}
 		if (looking && chat != null) o.addProperty("chat", chat);
 		JsonObject s = call("game", o);
 		int last = lastNote;
@@ -226,8 +238,10 @@ public final class Friends {
 		while (key.clicked()) open = true;
 		if (Rewind.playing()) {
 			port = 0;
+			self = null;
 			return;
 		}
+		if (ticks % 20 == 0) around();
 		if (open && Game.I.screen() == null) Game.I.show(new FriendsPage(null));
 		if (++ticks % 5 != 0) return;
 		boolean own = Game.I.inWorld() && Game.I.singleplayer();
@@ -236,6 +250,17 @@ public final class Friends {
 		else gaveOp = false;
 		join();
 		if (ticks % 20 == 0) operator();
+	}
+
+	/** Which player this is on the server, and who else is there. The launcher finds out who of them uses Epic Client. */
+	private static void around() {
+		UUID me = Game.I.inWorld() && (!Game.I.singleplayer() || Game.I.lanPort() != 0) ? Game.I.playerId() : null;
+		if (me != null && System.currentTimeMillis() < lookingUntil) {
+			JsonArray a = new JsonArray();
+			for (UUID id : Game.I.playerIds()) if (id != null && !id.equals(me) && a.size() < 200) a.add(new com.google.gson.JsonPrimitive(id.toString()));
+			others = a;
+		}
+		self = me == null ? null : me.toString();
 	}
 
 	private static void join() {
