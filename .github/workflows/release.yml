@@ -113,6 +113,7 @@ jobs:
             - **Epic Client logo for everyone**: it now also shows for players with a local account and in more versions, and Epic Client players come first in the player list
             - **Ranks**: players can get a rank from Epic Studios, such as Media, Elite or Mod. Everyone on Epic Client sees it next to their name
             - **Kicks**: Epic Studios can disconnect a player from a server. Your game always tells you when that happens
+            - **Fixed**: enchanted items in the hotbar and Armor Status no longer flicker (26.2 and newer)
 
             **New in 1.5.1:**
 

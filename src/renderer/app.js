@@ -2125,6 +2125,7 @@ function newsModal() {
       <li><b>New: the Epic Client logo for everyone.</b> Players with a local account have it too, and Epic Client players come first in the player list.</li>
       <li><b>New: ranks.</b> Players can get a rank from Epic Studios, such as Media, Elite or Mod. Everyone on Epic Client sees it next to their name.</li>
       <li><b>New: kicks from Epic Studios.</b> Epic Studios can disconnect a player from a server. Your game always tells you when that happens.</li>
+      <li><b>Fixed: flickering items.</b> Enchanted items in the hotbar and Armor Status no longer flicker.</li>
       <li><b>Who is online.</b> The Friends page lists players with a Microsoft account who have Epic Client open.</li>
       <li><b>Friends.</b> See who is online and chat, in the launcher and in the game (press O).</li>
       <li><b>Invite them to your world.</b> You don't need a server. They press Join and Epic Client starts the right Minecraft version.</li>
