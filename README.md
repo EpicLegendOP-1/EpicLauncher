@@ -17,6 +17,7 @@ If Windows shows "Windows protected your PC", click **More info**, then **Run an
 - Microsoft account sign in, plus local accounts (no Microsoft account needed).
 - Live game logs, plus per-instance RAM, Java and window settings.
 - Launch control panel that shows every step of starting the game, with live logs. You can minimize it, close it, and reopen it from the status pill.
+- "Give Minecraft more of my PC" (Windows, off by default): other programs wait for the game while you play, and picked ones close when it starts.
 - Skin selector with a 3D preview and walk, run and fly animations. Save skins, upload one to your account, and switch capes.
 - Worlds and Screenshots tabs for every instance.
 - Themes (Dark, Light, OLED, Midnight), accent colors, fonts, animations, and click and hover sounds.
