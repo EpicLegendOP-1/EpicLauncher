@@ -7,7 +7,8 @@
  * is open to LAN (game()), and gets the state back. When a join is ready, the game with the right version connects to
  * a port on this PC, where friends-link.js carries the connection to the friend.
  *
- * Nothing is sent before the player accepted the notice that explains this (settings.activityNotice 3).
+ * Nothing is sent before the player accepted the notice that explains this (settings.activityNotice 3; being on the
+ * public list of who is online came with 4).
  */
 const path = require('path');
 const crypto = require('crypto');
@@ -19,17 +20,21 @@ const link = require('./friends-link');
 
 const API = process.env.EPIC_FRIENDS_API || 'https://epicstudios.vercel.app/api/launcher/friends';
 const MOJANG = process.env.EPIC_SESSION_SERVER || 'https://sessionserver.mojang.com';
-const NOTICE = 3;
+const NOTICE = 3, SHOWN_NOTICE = 4;
 const FILE = path.join(P.root, 'friends.json');
 const KEEP_CHAT = 200, KEEP_NOTES = 20, INVITE_MS = 2 * 3600 * 1000, GAME_GONE_MS = 60000;
 // How often to ask for news, in ms. Asking costs the server something, so it is only quick when it matters.
 const FAST = 1500, OPEN = 4000, HOSTING = 5000, FRIENDS = 20000, ALONE = 60000;
+// How often to say that this player is on the public list (the server forgets them after 5.5 minutes), and to read it.
+const SHOW = 150000, ONLINE = 30000;
+const PROVE_AGAIN = [30000, 2 * 60000, 10 * 60000, 30 * 60000];
 
 let token = null, me = null, signedInAs = '', problem = null;
 let lists = { friends: [], requests: [], sent: [], blocked: [] };
 let store = { ack: null, chats: {}, unread: {} };
 const invites = new Map(); // friend code -> { version, world, at }
 const games = new Map(); // process id -> { version, lan, world, at }
+let online = [], onlineAt = 0, showAt = 0, showWas = null, proveAt = 0, proveTries = 0;
 let host = null; // { pid, version, world, port, invited: Set, guests: Map(code -> { sid, state, ping, relay }) }
 let join = null; // { from, version, state: 'game' | 'connecting' | 'ready' | 'failed', port, sid, error, answer }
 const notes = []; let noteId = 0;
@@ -39,6 +44,7 @@ let running = Promise.resolve();
 
 const settings = () => readJson(P.settings, {}) || {};
 const allowed = () => settings().activityNotice >= NOTICE;
+const showing = () => { const s = settings(); return s.activityNotice >= SHOWN_NOTICE && s.friendsHidden !== true; };
 const known = (code) => lists.friends.find((f) => f.code === code);
 const nameOf = (code) => (known(code) || lists.requests.find((f) => f.code === code) || { name: 'A player' }).name;
 function save() { try { writeJson(FILE, store); } catch (e) { console.warn('friends file', e.message); } }
@@ -73,21 +79,37 @@ async function signIn() {
   const h = await post({ op: 'hello', installId, secret, account: { name: a.name, uuid: a.id, type: a.type } });
   token = h.token;
   signedInAs = a.id;
-  me = { code: h.code, name: a.name, type: a.type, proved: a.type === 'msa' && !h.prove };
-  if (h.prove) prove(a).then((ok) => { me = { ...me, proved: ok }; changed(); });
+  me = { code: h.code, name: a.name, type: a.type, proved: a.type === 'msa' && !h.prove, why: null };
+  showAt = 0;
+  proveTries = 0;
+  if (h.prove) confirm();
 }
-/** Shows Mojang, like joining a server does, that this Microsoft account is ours, so friends can find it by name. */
+/** Until Mojang confirmed the account, nobody finds this player by name. Tried again later when it fails. */
+async function confirm() {
+  const a = selected(), mine = me;
+  if (!a || a.type !== 'msa' || a.id !== signedInAs) return;
+  proveAt = Infinity;
+  const why = await prove(a);
+  if (me !== mine) return; // another account by now
+  me = { ...me, proved: !why, why };
+  proveAt = why ? Date.now() + PROVE_AGAIN[Math.min(proveTries++, PROVE_AGAIN.length - 1)] : 0;
+  if (!why) schedule(0);
+  changed();
+}
+/** Shows Mojang, like joining a server does, that this Microsoft account is ours, so friends can find it by name.
+ * Returns what went wrong, or null. */
 async function prove(a) {
   try {
     const { serverId } = await post({ op: 'prove', token });
     const full = await auth.getLaunchAccount();
-    if (full.type !== 'msa' || full.name !== a.name) return false;
+    if (full.type !== 'msa' || full.name !== a.name) return 'Sign in to your Microsoft account again.';
     const r = await net.fetch(`${MOJANG}/session/minecraft/join`, { method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ accessToken: full.accessToken, selectedProfile: full.uuid.replace(/-/g, ''), serverId }), signal: AbortSignal.timeout(10000) });
-    if (!r.ok) throw new Error(`Mojang answered ${r.status}`);
-    await post({ op: 'proved', token, name: a.name });
-    return true;
-  } catch (e) { console.warn('friends: account not confirmed,', e.message); return false; }
+    if (!r.ok) throw new Error(`Mojang answered ${r.status}.`);
+    const done = await post({ op: 'proved', token, name: a.name });
+    if (done.token && a.id === signedInAs) token = done.token; // this one may be on the public list
+    return null;
+  } catch (e) { console.warn('friends: account not confirmed,', e.message); return e.message; }
 }
 
 async function call(op, body = {}) {
@@ -137,11 +159,16 @@ async function work() {
     const here = { version: ([...games.values()][0] || {}).version || null, open: !!host };
     const body = { ack: store.ack, signals: !!(host || (join && join.state === 'connecting')) };
     if (now - hereAt > 60000 || JSON.stringify(here) !== hereWas) { body.here = here; hereAt = now; hereWas = JSON.stringify(here); }
+    const show = showing() && !!me && me.proved;
+    if (show ? now - showAt > SHOW : showWas) body.show = show;
     const r = await call('poll', body);
+    if (body.show !== undefined) { showWas = body.show; showAt = now; }
     let stale = now - listAt > (now < lookingUntil ? 15000 : 5 * 60000);
     for (const e of r.events) { if (event(e)) stale = true; store.ack = e.id; }
     if (r.events.length) save();
     if (stale) await refresh();
+    if (now < lookingUntil && now - onlineAt > ONLINE) { online = (await call('online')).online; onlineAt = now; }
+    if (me && me.type === 'msa' && !me.proved && now > proveAt) confirm();
     // names of new requests are only known after the refresh
     for (const e of r.events) announce(e);
     for (const s of r.signals) signal(s).catch((e) => console.warn('friends: signal', e.message));
@@ -280,7 +307,10 @@ async function connect() {
 // ---- what the pages ask for
 const cleanCode = (c) => String(c || '');
 const ACTIONS = {
-  async add(b) { const r = await call('add', { who: b.who }); await refresh(); hurry(20000); return { ...state(), friendsNow: !!r.friends }; },
+  async add(b) { const r = await call('add', { who: b.who }); await refresh(); hurry(20000); return { ...state(), friendsNow: !!r.friends, later: r.later ? r.name : null }; },
+  /** { on }: whether other players see this one on the list of who is online. */
+  async show(b) { writeJson(P.settings, { ...settings(), friendsHidden: b.on !== true }); showAt = 0; onlineAt = 0; schedule(0); changed(); return state(); },
+  async prove() { await confirm(); return state(); },
   async accept(b) { await call('accept', { to: b.to }); await refresh(); return state(); },
   async remove(b) { await call('remove', { to: b.to }); forget(b.to); await refresh(); return state(); },
   async block(b) { await call('block', { to: b.to }); forget(b.to); await refresh(); return state(); },
@@ -320,6 +350,8 @@ function state(chat) {
       ...f, unread: store.unread[f.code] || 0, invite: invites.get(f.code) || null,
       invited: !!host && host.invited.has(f.code), guest: (host && host.guests.get(f.code)) || null,
     })),
+    online: online.filter((p) => !['friends', 'requests', 'sent', 'blocked'].some((l) => lists[l].some((f) => f.code === p.code))),
+    showing: showing(),
     requests: lists.requests, sent: lists.sent, blocked: lists.blocked,
     host: host ? { version: host.version, world: host.world } : null,
     maker: maker ? { name: maker.name, uuid: maker.uuid, op: settings().friendsMakerOp !== false } : null,

@@ -104,10 +104,16 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v${{ steps.v.outputs.version }}
-          name: "Epic Client ${{ steps.v.outputs.version }}: Play with friends"
+          name: "Epic Client ${{ steps.v.outputs.version }}: See who is online"
           make_latest: true
           body: |
-            **Friends, chat, and invites into your own world. And downloads that don't get stuck on slow internet.**
+            **See who is online, and add friends with one click.**
+
+            - **Online players**: the Friends page in the launcher lists players with a Microsoft account who have Epic Client open. Press Add to send a request. You can take yourself off the list
+            - **Add by name any time**: when a Microsoft friend hasn't opened Friends yet, your request waits for them, up to 14 days
+            - **Clearer**: when Mojang could not confirm your account, Epic Client says so and tries again
+
+            **New in 1.5.0:**
 
             - **Friends**: a new Friends page in the launcher and in the game (press O). Add friends with their friend code, or by name when they use a Microsoft account. Accept requests, see who is online, and chat
             - **Invite friends to your world**: open one of your own worlds and press Invite. Your friend presses Join, and Epic Client starts the right Minecraft version and brings them in. You don't need a server
@@ -130,7 +136,7 @@ jobs:
 
             If Windows shows "Windows protected your PC", click More info, then Run anyway. The app isn't code-signed.
 
-            Anti-cheat: Epic Client on PC and on phones shares your Minecraft name, online status, what you play, the server you are on right now, your instances and their mods with the Epic Studios developer. No passwords, files or worlds, and no list of past servers. For Friends on PC, your friend code, friends and requests are kept on our server, messages wait there until your friend has them, and friends who play together see each other's IP address. What you write after /admin is kept for 30 days. Epic Client shows the full list before it sends this. You find it again under Settings, Privacy.
+            Your Microsoft account name is on the list of online players while your launcher is open, unless you turn that off. Anti-cheat: Epic Client on PC and on phones shares your Minecraft name, online status, what you play, the server you are on right now, your instances and their mods with the Epic Studios developer. No passwords, files or worlds, and no list of past servers. For Friends on PC, your friend code, friends and requests are kept on our server, messages wait there until your friend has them, and friends who play together see each other's IP address. What you write after /admin is kept for 30 days. Epic Client shows the full list before it sends this. You find it again under Settings, Privacy.
           files: |
             out/*
       - name: Hide the versions from before player bans
