@@ -12,12 +12,14 @@ import net.minecraft.client.gui.hud.InGameHud;
 import net.minecraft.entity.player.PlayerEntity;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Slice;
 
 /** Epic Logo: players who use Epic Client come first in the player list. Like the logo there, only players nearby. */
 @Mixin(InGameHud.class)
 public class ListOrderMixin {
-	// the first use only counts the players
-	@ModifyExpressionValue(method = "render(FZII)V", at = @At(value = "FIELD", target = "Lnet/minecraft/client/network/ClientPlayNetworkHandler;field_7911:Ljava/util/List;", ordinal = 1))
+	// The first use, before "playerList", only counts the players. An ordinal above 0 for a field can't work in the finished jar.
+	@ModifyExpressionValue(method = "render(FZII)V", at = @At(value = "FIELD", target = "Lnet/minecraft/client/network/ClientPlayNetworkHandler;field_7911:Ljava/util/List;"),
+			slice = @Slice(from = @At(value = "CONSTANT", args = "stringValue=playerList")))
 	private List<class_482> epic$first(List<class_482> players) {
 		Map<String, UUID> near = new HashMap<String, UUID>();
 		MinecraftClient mc = MinecraftClient.getInstance();
