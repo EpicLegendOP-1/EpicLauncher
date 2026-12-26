@@ -1,0 +1,126 @@
+/*
+ * The hidden page behind friends-link.js. Every friend has one WebRTC connection here; each TCP connection of
+ * Minecraft travels in its own data channel. The guest's side opens a port that only programs on this PC can reach,
+ * the host's side connects to the open world on 127.0.0.1.
+ */
+const { ipcRenderer } = require('electron');
+const nodeNet = require('net');
+
+const GATHER_MS = 2500, CONNECT_MS = 15000, CHUNK = 16 * 1024, FULL = 1024 * 1024, LOW = 256 * 1024;
+const peers = new Map(); // sid -> { pc, port, server, sockets, up }
+
+const tell = (sid, s) => ipcRenderer.send('link:state', { sid, ...s });
+
+/** The first channel of every connection. It only says goodbye, because WebRTC notices a lost friend after many seconds. */
+function hello(sid, p) {
+  p.hello = p.pc.createDataChannel('hello', { negotiated: true, id: 0 });
+  p.hello.onmessage = () => close(sid);
+  p.hello.onclose = () => close(sid);
+}
+
+function close(sid) {
+  const p = peers.get(sid);
+  if (!p) return;
+  peers.delete(sid);
+  clearInterval(p.timer);
+  if (p.server) p.server.close();
+  for (const s of p.sockets) s.destroy();
+  if (p.hello && p.hello.readyState === 'open') {
+    p.hello.send('bye');
+    setTimeout(() => p.pc.close(), 500);
+  } else p.pc.close();
+  tell(sid, { state: 'closed' });
+}
+
+/** Carries bytes between a socket and a data channel until one of them ends. */
+function pipe(p, socket, ch) {
+  ch.binaryType = 'arraybuffer';
+  ch.bufferedAmountLowThreshold = LOW;
+  socket.setNoDelay(true); // small packets leave right away, which keeps the ping low
+  p.sockets.add(socket);
+  socket.pause();
+  const flow = () => { if (ch.readyState === 'open' && ch.bufferedAmount <= LOW) socket.resume(); };
+  ch.onopen = flow;
+  ch.onbufferedamountlow = flow;
+  ch.onmessage = (e) => { if (socket.writable) socket.write(Buffer.from(e.data)); };
+  ch.onclose = () => socket.end();
+  socket.on('data', (b) => {
+    if (ch.readyState !== 'open') return;
+    for (let i = 0; i < b.length; i += CHUNK) ch.send(b.subarray(i, i + CHUNK));
+    if (ch.bufferedAmount > FULL) socket.pause();
+  });
+  socket.on('error', () => {});
+  socket.on('close', () => { p.sockets.delete(socket); ch.close(); });
+  flow();
+}
+
+function create(sid, iceServers) {
+  close(sid);
+  const pc = new RTCPeerConnection({ iceServers, bundlePolicy: 'max-bundle' });
+  const p = { pc, sockets: new Set(), up: false };
+  p.connected = new Promise((resolve) => {
+    pc.onconnectionstatechange = () => {
+      const s = pc.connectionState;
+      if (s === 'connected') { p.up = true; resolve(true); tell(sid, { state: 'connected' }); measure(sid, p); }
+      if (s === 'failed' || s === 'closed') { resolve(false); if (p.up || p.port) close(sid); }
+    };
+  });
+  p.timer = setInterval(() => measure(sid, p), 5000);
+  peers.set(sid, p);
+  return p;
+}
+
+/** The delay to the friend, and whether a relay is in between. */
+async function measure(sid, p) {
+  if (!p.up) return;
+  const stats = await p.pc.getStats();
+  let pair = null;
+  stats.forEach((s) => { if (s.type === 'transport' && s.selectedCandidatePairId) pair = stats.get(s.selectedCandidatePairId); });
+  if (!pair || !peers.has(sid)) return;
+  const a = stats.get(pair.localCandidateId), b = stats.get(pair.remoteCandidateId);
+  tell(sid, { ping: Math.round((pair.currentRoundTripTime || 0) * 1000), relay: [a, b].some((c) => c && c.candidateType === 'relay') });
+}
+
+/** Waits for the addresses, but not longer than needed: a slow server must not hold everything up. */
+function gathered(pc) {
+  if (pc.iceGatheringState === 'complete') return pc.localDescription.sdp;
+  return new Promise((resolve) => {
+    const done = () => resolve(pc.localDescription.sdp);
+    setTimeout(done, GATHER_MS);
+    pc.addEventListener('icegatheringstatechange', () => { if (pc.iceGatheringState === 'complete') done(); });
+  });
+}
+
+const DO = {
+  async offer({ sid, iceServers }) {
+    const p = create(sid, iceServers);
+    hello(sid, p); // the connection needs a channel from the start
+    await p.pc.setLocalDescription(await p.pc.createOffer());
+    return gathered(p.pc);
+  },
+  async answer({ sid, iceServers, sdp, port }) {
+    const p = create(sid, iceServers);
+    p.port = port;
+    hello(sid, p);
+    p.pc.ondatachannel = ({ channel }) => pipe(p, nodeNet.connect(port, '127.0.0.1'), channel);
+    await p.pc.setRemoteDescription({ type: 'offer', sdp });
+    await p.pc.setLocalDescription(await p.pc.createAnswer());
+    setTimeout(() => { if (!p.up) close(sid); }, 60000); // the guest gave up
+    return gathered(p.pc);
+  },
+  async finish({ sid, sdp }) {
+    const p = peers.get(sid);
+    if (!p) return 0;
+    await p.pc.setRemoteDescription({ type: 'answer', sdp });
+    const ok = await Promise.race([p.connected, new Promise((r) => setTimeout(r, CONNECT_MS, false))]);
+    if (!ok || !peers.has(sid)) return 0;
+    p.server = nodeNet.createServer({ pauseOnConnect: true }, (socket) => pipe(p, socket, p.pc.createDataChannel('game')));
+    await new Promise((resolve, reject) => { p.server.on('error', reject); p.server.listen(0, '127.0.0.1', resolve); });
+    return p.server.address().port;
+  },
+  async close({ sid }) { close(sid); },
+};
+
+ipcRenderer.on('link:do', async (_e, { id, what, data }) => {
+  try { ipcRenderer.send('link:reply', { id, data: await DO[what](data) }); } catch (e) { ipcRenderer.send('link:reply', { id, error: e.message || 'The connection failed.' }); }
+});

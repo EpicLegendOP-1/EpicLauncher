@@ -69,6 +69,9 @@ public class Module {
 		setEnabled(onByDefault);
 	}
 
+	/** What the mod is doing right now, for the top of its settings page: one or two lines. Null when there is nothing to say. */
+	public String status() { return null; }
+
 	public void onEnable() {}
 
 	public void onDisable() {}

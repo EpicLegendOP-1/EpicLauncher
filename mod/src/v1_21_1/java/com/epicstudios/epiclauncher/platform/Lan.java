@@ -1,0 +1,18 @@
+package com.epicstudios.epiclauncher.platform;
+
+import net.minecraft.client.server.IntegratedServer;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.players.PlayerList;
+
+/** Opening the own world to others, for Minecraft 1.21.1. */
+final class Lan {
+	private Lan() {}
+
+	/** Friends get no commands and the world's own game mode. */
+	static boolean open(IntegratedServer s, int port) { return s.publishServer(null, false, port); }
+
+	static void operator(PlayerList l, ServerPlayer p, boolean on) {
+		if (on) l.op(p.getGameProfile());
+		else l.deop(p.getGameProfile());
+	}
+}

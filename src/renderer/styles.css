@@ -564,3 +564,46 @@ kbd { font: inherit; font-size: .9em; font-weight: 700; padding: 1px 8px; border
    calm = a game is running or the launcher isn't in front; away = the launcher isn't in front. */
 .calm #bgfx i, .calm .brand span b, .calm .hero-title b, .calm .hero-logo, .calm #playBtn.play, .calm .ni-icon img,
 .away .bar.indet > div, .away .lp-step.active .ico, .away #runningPill.busy .dot { animation-play-state: paused !important; }
+
+/* ---------- friends (1.4.7) ---------- */
+.fr-n { min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--accent); color: #fff; font-size: 11px; font-weight: 700; display: inline-grid; place-items: center; margin-left: auto; flex: none; }
+.fr-top { display: grid; grid-template-columns: auto 1fr; gap: 12px; margin-bottom: 12px; }
+.fr-me, .fr-add { display: flex; align-items: center; gap: 14px; padding: 12px 14px; }
+.fr-me b { font-size: 18px; letter-spacing: 1px; user-select: text; }
+.fr-add input { flex: 1; min-width: 0; }
+#frBar { display: grid; gap: 8px; margin-bottom: 12px; }
+#frBar:empty { display: none; }
+.fr-state { display: flex; align-items: center; gap: 10px; padding: 10px 14px; }
+.fr-state span:not(.dot) { flex: 1; }
+.fr-state .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--accent2); flex: none; }
+.fr-state.ready .dot { background: var(--green); }
+.fr-state.failed { border-color: var(--red); }
+.fr-cols { display: grid; grid-template-columns: minmax(330px, 1fr) minmax(300px, 1fr); gap: 16px; align-items: start; }
+#frList { display: grid; gap: 8px; }
+#frList .rp-title { margin: 8px 0 0; }
+.fr-row { display: flex; align-items: center; gap: 10px; padding: 9px 10px; min-width: 0; }
+.fr-row[data-f] { cursor: pointer; }
+.fr-row.active { border-color: var(--accent); }
+.fr-row img, .fr-head img, .fr-invite img { border-radius: 8px; image-rendering: pixelated; flex: none; }
+.fr-row .who { flex: 1; min-width: 0; display: grid; }
+.fr-row .who b, .fr-row .who small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fr-row .who small { color: var(--muted); }
+.fr-row .iconbtn { width: 32px; height: 32px; }
+.fr-row .on { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: #6b7280; margin-right: 6px; }
+.fr-row .on.yes { background: var(--green); }
+#frChat { height: calc(100vh - 300px); min-height: 320px; display: flex; flex-direction: column; position: sticky; top: 0; }
+.fr-empty { margin: auto; display: grid; justify-items: center; gap: 8px; }
+.fr-empty svg { width: 34px; height: 34px; }
+.fr-head { display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-bottom: 1px solid var(--line); }
+.fr-msgs { flex: 1; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 8px; }
+.fr-msg { max-width: 80%; align-self: flex-start; display: grid; }
+.fr-msg span { background: var(--panel2); border-radius: 12px 12px 12px 4px; padding: 8px 12px; overflow-wrap: anywhere; user-select: text; }
+.fr-msg small { color: var(--muted); font-size: 11px; margin: 2px 4px 0; }
+.fr-msg.me { align-self: flex-end; }
+.fr-msg.me span { background: var(--accent); color: #fff; border-radius: 12px 12px 4px 12px; }
+.fr-msg.me small { text-align: right; }
+.fr-write { display: flex; gap: 8px; padding: 12px; border-top: 1px solid var(--line); }
+.fr-write input { flex: 1; min-width: 0; }
+.fr-invite { display: grid; justify-items: center; gap: 6px; text-align: center; }
+.fr-invite h3 { margin: 8px 0 0; }
+@media (max-width: 1080px) { .fr-cols { grid-template-columns: 1fr; } #frChat { height: 380px; } }

@@ -32,7 +32,7 @@ object EpicImages {
     suspend fun load(context: Context, url: String, size: Int): Bitmap? = cached(url, size) ?: withContext(Dispatchers.IO) {
         runCatching {
             val file = File(context.cacheDir, "pictures/" + UUID.nameUUIDFromBytes(url.toByteArray()))
-            if (!file.isFile) downloads.withPermit { EpicNet.file(url, file) }
+            if (!file.isFile) downloads.withPermit { EpicNet.picture(url, file) }
             val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
             BitmapFactory.decodeFile(file.path, bounds)
             var sample = 1

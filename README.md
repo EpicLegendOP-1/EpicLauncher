@@ -9,6 +9,7 @@ If Windows shows "Windows protected your PC", click **More info**, then **Run an
 ## Features
 - Epic Client inside Minecraft 1.7.10, 1.8.9, 1.12.2, 1.16.5, 1.21.1, 1.21.11 and 26.x: more than 120 mods, a HUD editor (Right Shift) and a light main menu.
 - Epic Rewind: records your gameplay without filming the screen. Split, trim, add text, move the camera anywhere and export an MP4.
+- Friends: add friends, chat, and invite them into your own world from another home. The PCs connect directly.
 - Create instances: Vanilla, Fabric or Quilt, any Minecraft version. The right Java downloads automatically.
 - Browse Modrinth for mods, modpacks, resource packs and shaders. Required dependencies install automatically.
 - Add your own `.jar` mods with "Add files" or by drag and drop. Turn mods on or off, delete them, check for updates and update everything at once.
@@ -33,3 +34,7 @@ Not affiliated with Mojang or Microsoft.
 ## Activity sharing (anti-cheat)
 
 Since 1.3.12 every Epic Client shares the player's activity with the Epic Studios developer for anti-cheat (always on). Since 1.4.5 this includes the server the player is on right now (no history), and the phone app shares the same. Players are told in a notice before anything is sent, again whenever something is added, and the full list is in Settings > Privacy.
+
+Friends (since 1.4.7, PC only): the friend code, friends, requests and blocked players are kept on the server; messages and invites wait there for at most 14 days. Friends who play together connect directly and so learn each other's IP address.
+
+Messages (since 1.4.7, PC and phones): while the player is on a server, the in-game mod asks twice a minute for announcements and messages from Epic Studios. What the player writes after `/admin` goes to Epic Studios with their name, not to the Minecraft server. Messages are deleted after 30 days.

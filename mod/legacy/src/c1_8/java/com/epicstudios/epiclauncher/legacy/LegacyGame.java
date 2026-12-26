@@ -11,6 +11,8 @@ import com.epicstudios.epiclauncher.client.rewind.Seen;
 import com.epicstudios.epiclauncher.legacy.mixin.CameraAccessor;
 import com.epicstudios.epiclauncher.legacy.mixin.InteractionAccessor;
 import com.epicstudios.epiclauncher.legacy.mixin.ClientTickAccessor;
+import com.epicstudios.epiclauncher.legacy.mixin.LanAccessor;
+import com.epicstudios.epiclauncher.legacy.mixin.LanPortAccessor;
 import java.nio.FloatBuffer;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -26,7 +28,9 @@ import net.minecraft.block.Block;
 import net.minecraft.block.BlockState;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.screen.ChatScreen;
+import net.minecraft.client.gui.screen.ConnectScreen;
 import net.minecraft.client.gui.screen.Screen;
+import net.minecraft.client.gui.screen.TitleScreen;
 import net.minecraft.client.network.PlayerListEntry;
 import net.minecraft.client.network.ServerInfo;
 import net.minecraft.client.option.GameOptions;
@@ -43,8 +47,10 @@ import net.minecraft.entity.attribute.EntityAttributes;
 import net.minecraft.entity.effect.StatusEffectInstance;
 import net.minecraft.entity.player.ClientPlayerEntity;
 import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.entity.player.ServerPlayerEntity;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
+import net.minecraft.server.integrated.IntegratedServer;
 import net.minecraft.text.LiteralText;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.hit.BlockHitResult;
@@ -172,6 +178,44 @@ public final class LegacyGame extends Game {
 	@Override public String world() {
 		String s = server();
 		return s != null ? s : Playback.active() != null ? Playback.active().recording.meta.world : singleplayer() ? mc().getServer().getLevelName() : "world";
+	}
+
+	// ---- playing together ----
+
+	@Override public int lanPort() {
+		IntegratedServer s = mc().getServer();
+		if (s == null || !s.isPublished()) return 0;
+		Object p = ((LanAccessor) s).epic$pinger();
+		return p == null ? 0 : Integer.parseInt(((LanPortAccessor) p).epic$port());
+	}
+
+	@Override public int openLan() {
+		IntegratedServer s = mc().getServer();
+		if (s == null) return 0;
+		if (!s.isPublished()) Old.openLan(s);
+		return lanPort();
+	}
+
+	@Override public void join(String address, String friend) {
+		if (mc().world != null) {
+			mc().world.disconnect();
+			mc().connect(null);
+		}
+		// "local" as in Minecraft's own list: the host decides whether a player without a Microsoft account may come in
+		mc().setScreen(new ConnectScreen(new TitleScreen(), mc(), new ServerInfo(friend, address, true)));
+	}
+
+	@Override public boolean operator(final UUID player, final boolean on) {
+		final IntegratedServer s = mc().getServer();
+		// only this server's own check with Mojang makes the id worth anything
+		if (s == null || !s.isOnlineMode() || Old.player(s, player) == null) return false;
+		Old.onServer(s, () -> {
+			ServerPlayerEntity p = Old.player(s, player);
+			if (p == null) return;
+			if (on) s.getPlayerManager().op(p.getGameProfile());
+			else s.getPlayerManager().deop(p.getGameProfile());
+		});
+		return true;
 	}
 
 	@Override public String pack() {

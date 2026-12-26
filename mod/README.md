@@ -94,6 +94,36 @@ of 1.7.10 has no UUIDs, so only players nearby get it there.
 
 To test without the real server: `EPIC_LOGO_API` for the launcher.
 
+## Friends
+
+`Friends` and `FriendsPage` in `src/shared` are only the game's side. The launcher does the work: `src/main/friends.js`
+(friends, chat, invites, polling `api/launcher/friends.js` in the EpicStudios repo) and `src/main/friends-link.js`
+(a hidden window with one WebRTC connection per guest). About once a second the mod sends `POST /friends/game
+{pid, version, lan, world, looking, chat}` to the bridge and gets back what the page shows; other requests are
+`POST /friends/<action>`.
+
+- Hosting: `Game.openLan()` opens the world like Minecraft's own "Open to LAN", without commands for guests. The host's
+  launcher connects each invited guest to that port on 127.0.0.1.
+- Joining: the guest's launcher listens on a port on 127.0.0.1, and `Game.join()` goes there as a LAN server, so
+  Minecraft itself decides about players without a Microsoft account. They get an ID made from their name, never a real one.
+- `Game.operator()`: the owner's account gets operator. The server marks that friend after Mojang confirmed the account,
+  and the host's Minecraft must have checked the same ID with Mojang. The host is told and can turn it off.
+  `src/lan_c`: from 26.3 on, worlds with commands ignore who is an operator, so a mixin looks it up.
+
+To test without the real servers: `EPIC_FRIENDS_API` and `EPIC_SESSION_SERVER` for the launcher, and
+`-Dminecraft.api.*.host` (26.3 and newer: `minecraft.api.discovery.host`) for the game.
+
+## Messages
+
+`AdminMessages` in `src/shared`: while the player is on a server, it asks for announcements and private messages every 30
+seconds (10 while they are talking), draws them at the top of the screen and repeats them in the chat. `/admin <text>` is
+caught before it is sent (`CommandMixin`; `LocalPlayerMixin` on 1.16.5, `PlayerMixin` on 1.7.10 to 1.12.2). `/admin`
+without a text still goes to the server, because some servers have such a command. `Online` sends requests through the
+launcher (`POST /messages` on the bridge, `src/main/messages.js`), or by itself on phones, where the app names the file
+with the install's ID in `EPIC_INSTALL_FILE`. The server part is `api/launcher/messages.js` in the EpicStudios repo.
+
+To test without the real server: `EPIC_MESSAGES_API` for the launcher.
+
 ## Layout
 
 - `src/common` – code shared by every Minecraft version (Mojang names).

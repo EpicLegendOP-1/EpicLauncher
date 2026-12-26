@@ -63,6 +63,7 @@ public final class ClientConfig {
 			JsonObject root = new JsonParser().parse(new String(Files.readAllBytes(f), StandardCharsets.UTF_8)).getAsJsonObject();
 			if (root.has("appearance")) readSettings(root.getAsJsonObject("appearance"), java.util.Arrays.asList(Style.SETTINGS));
 			if (root.has("waypoints")) Waypoints.load(root.getAsJsonArray("waypoints"));
+			if (root.has("lastNews")) AdminMessages.lastNews = root.get("lastNews").getAsLong();
 			JsonObject mods = root.has("mods") ? root.getAsJsonObject("mods") : new JsonObject();
 			for (java.util.Map.Entry<String, JsonElement> e : mods.entrySet()) if (Modules.find(e.getKey()) == null) others.add(e.getKey(), e.getValue());
 			for (Module m : Modules.ALL) {
@@ -96,6 +97,7 @@ public final class ClientConfig {
 		JsonObject root = new JsonObject();
 		root.add("appearance", writeSettings(java.util.Arrays.asList(Style.SETTINGS)));
 		root.add("waypoints", Waypoints.save());
+		root.addProperty("lastNews", AdminMessages.lastNews);
 		JsonObject mods = new JsonObject();
 		for (java.util.Map.Entry<String, JsonElement> e : others.entrySet()) mods.add(e.getKey(), e.getValue());
 		for (Module m : Modules.ALL) {

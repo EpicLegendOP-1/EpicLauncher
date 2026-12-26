@@ -5,7 +5,9 @@
  * keeps working after an update restart. Accounts and their rules stay in auth.js
  * (local accounts can be added on their own, no Microsoft account needed).
  * The Epic Logo mod asks through here who else uses Epic Client (see logo.js).
+ * Messages from the maker of Epic Client, and /admin answers, go through here too (see messages.js).
  * Its editor can ask for the mod Iris, which shader packs need.
+ * The Friends page of the game reports and asks through here (see friends.js).
  * Epic Rewind also sends the frames of a video export through here (see video.js).
  */
 const http = require('http');
@@ -14,7 +16,9 @@ const crypto = require('crypto');
 const { P, writeJson } = require('./paths');
 const auth = require('./auth');
 const logo = require('./logo');
+const messages = require('./messages');
 const video = require('./video');
+const friends = require('./friends');
 const instances = require('./instances');
 const modrinth = require('./modrinth');
 const iris = require('./iris');
@@ -109,6 +113,16 @@ function start({ onChange = () => {} } = {}) {
     }
     if (req.method === 'POST' && req.url === '/logo') {
       try { return reply(200, { data: await logo.ask(await readBody(req)) }); } catch (e) { return reply(200, { error: e.message || 'Something went wrong' }); }
+    }
+    if (req.method === 'POST' && req.url === '/messages') {
+      try { return reply(200, { data: await messages.send(await readBody(req)) }); } catch (e) { return reply(200, { error: e.message || 'Something went wrong' }); }
+    }
+    const fr = req.method === 'POST' && req.url.match(/^\/friends\/(\w+)$/);
+    if (fr) {
+      try {
+        const body = await readBody(req);
+        return reply(200, { data: fr[1] === 'game' ? friends.game(body) : await friends.action(fr[1], body) });
+      } catch (e) { return reply(200, { error: e.message || 'Something went wrong' }); }
     }
     const route = routes[`${req.method} ${req.url}`];
     if (!route) return reply(404, { error: 'Unknown request' });

@@ -44,7 +44,7 @@ private const val TAG = "EpicSharing"
  */
 object EpicSharing {
     /** Goes up when Epic Client sends something new, so players see the notice again first. */
-    private const val NOTICE = 2
+    private const val NOTICE = 3
     private const val API = "https://epicstudios.vercel.app/api/launcher/report"
     private const val REPORT_EVERY = 60_000L
     private const val CHECK_SERVER_EVERY = 5_000L
@@ -94,6 +94,14 @@ object EpicSharing {
     // ---- the current server ----
 
     private var serverFile: File? = null
+
+    /** For the game's EPIC_INSTALL_FILE: the in-game mod asks for messages from Epic Studios as this install. */
+    @JvmStatic
+    fun installFile(context: Context): String {
+        folder = context.filesDir
+        identity() // makes the file if this is the first start
+        return identityFile.absolutePath
+    }
 
     /** For the game's EPIC_SERVER_FILE: the in-game mod writes the current server there. */
     @JvmStatic
@@ -290,8 +298,14 @@ object EpicSharing {
                 "checked for the same reason and are not kept. You can turn this off with the Epic Logo mod, on the Mods page.",
             style = MaterialTheme.typography.bodySmall
         )
+        Text("Messages from Epic Studios", style = MaterialTheme.typography.titleSmall)
+        Text(
+            "While you are on a server, Epic Client asks whether there is an announcement or a message for you, and tells us when you have seen it. What you write after " +
+                "/admin goes to the Epic Studios developer with your Minecraft name, not to the server you play on. These messages are deleted after 30 days.",
+            style = MaterialTheme.typography.bodySmall
+        )
         Text("Never sent", style = MaterialTheme.typography.titleSmall)
-        Text("Passwords or sign-in tokens, your files, worlds, screenshots, chat or anything else on your phone.", style = MaterialTheme.typography.bodySmall)
+        Text("Passwords or sign-in tokens, your files, worlds, screenshots, Minecraft's chat (only what you write after /admin) or anything else on your phone.", style = MaterialTheme.typography.bodySmall)
         Text(
             "Only the Epic Studios developer can see this list. Other Epic Client players can only see that you use Epic Client. " +
                 "Sharing is required to use Epic Client. If you don't agree, please uninstall Epic Client.",

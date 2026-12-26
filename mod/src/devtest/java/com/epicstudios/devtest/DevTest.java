@@ -105,7 +105,14 @@ public class DevTest implements ClientModInitializer {
 
 	private String run(Minecraft mc, String[] a) throws Exception {
 		switch (a[0]) {
-			case "menu" -> Game.I.show(new EpicMenu(null));
+			case "menu" -> Game.I.show(new EpicMenu(null, a.length > 1 ? Modules.find(a[1]) : null)); // menu [id]: with the page of this mod
+			case "friends" -> Game.I.show(new com.epicstudios.epiclauncher.client.ui.FriendsPage(null));
+			case "invite" -> { return String.valueOf(com.epicstudios.epiclauncher.client.Friends.invite(a[1])); } // invite <friend code>: opens the world
+			case "ask" -> com.epicstudios.epiclauncher.client.Friends.ask(a[1], "to", a[2]); // ask join|kick|accept... <friend code>
+			case "isop" -> { // isop <name>, in the own world
+				var p = mc.getSingleplayerServer().getPlayerList().getPlayerByName(a[1]);
+				return p == null ? "not here" : p.getUUID() + " of " + mc.getSingleplayerServer().getPlayerList().getMaxPlayers();
+			}
 			case "hudedit" -> Game.I.show(new HudEditor(null));
 			case "rewinds" -> Game.I.show(new RewindListPage(null));
 			case "inv" -> Platform.setScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(mc.player));
@@ -205,16 +212,14 @@ public class DevTest implements ClientModInitializer {
 			case "shot" -> { // shot <file> [width height]: the finished picture, also at another size than the window's
 				if (a.length > 2) com.epicstudios.epiclauncher.platform.RewindPlatform.renderSize(Integer.parseInt(a[2]), Integer.parseInt(a[3]));
 				com.epicstudios.epiclauncher.platform.RewindPlatform.renderFrame(com.epicstudios.epiclauncher.platform.Api.timer(), null);
-				net.minecraft.client.Screenshot.takeScreenshot(com.epicstudios.epiclauncher.platform.RewindPlatform.target(), i -> { try (i) { i.writeToFile(Path.of(DIR, a[1])); } catch (java.io.IOException e) { e.printStackTrace(); } });
+				picture(com.epicstudios.epiclauncher.platform.RewindPlatform.target(), i -> { try (i) { i.writeToFile(Path.of(DIR, a[1])); } catch (java.io.IOException e) { e.printStackTrace(); } });
 			}
 			case "small" -> { // small <file>: the world as the FPS Upscaler drew it for the last picture, before enlarging
 				var f = Class.forName("com.epicstudios.epiclauncher.platform.Upscale").getDeclaredField("small"); f.setAccessible(true);
-				net.minecraft.client.Screenshot.takeScreenshot((com.mojang.blaze3d.pipeline.RenderTarget) f.get(null), i -> { try (i) { i.writeToFile(Path.of(DIR, a[1])); } catch (java.io.IOException e) { e.printStackTrace(); } });
+				picture((com.mojang.blaze3d.pipeline.RenderTarget) f.get(null), i -> { try (i) { i.writeToFile(Path.of(DIR, a[1])); } catch (java.io.IOException e) { e.printStackTrace(); } });
 			}
-			case "faster" -> { // what the FPS Upscaler's last check found
-				Object o = Modules.UPSCALER;
-				for (String n : new String[] {"check", "faster"}) { var f = o.getClass().getDeclaredField(n); f.setAccessible(true); o = f.get(o); }
-				return String.valueOf(o);
+			case "faster" -> { // what the FPS Upscaler does right now
+				return Modules.UPSCALER.status().replace("\n", " | ");
 			}
 			case "time" -> { // time <frames>: milliseconds for each frame, waiting for the graphics card
 				long t = System.nanoTime();
@@ -225,6 +230,14 @@ public class DevTest implements ClientModInitializer {
 			default -> { return "unknown"; }
 		}
 		return "ok";
+	}
+
+	/** Minecraft 1.21.1 gives the picture back, newer versions hand it over later. */
+	private static void picture(com.mojang.blaze3d.pipeline.RenderTarget t, java.util.function.Consumer<com.mojang.blaze3d.platform.NativeImage> to) throws ReflectiveOperationException {
+		for (var m : net.minecraft.client.Screenshot.class.getMethods()) if (m.getName().equals("takeScreenshot")) {
+			if (m.getParameterCount() == 1) { to.accept((com.mojang.blaze3d.platform.NativeImage) m.invoke(null, t)); return; }
+			if (m.getParameterCount() == 2 && m.getParameterTypes()[1] == java.util.function.Consumer.class) { m.invoke(null, t, to); return; }
+		}
 	}
 
 	private static Module find(String id) {

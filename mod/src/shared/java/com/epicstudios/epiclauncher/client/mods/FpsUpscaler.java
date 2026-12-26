@@ -40,6 +40,8 @@ public final class FpsUpscaler extends Module {
 	/** The height of the window in pixels, once a world was drawn. */
 	private int window;
 	private boolean broken, pack;
+	/** True until the player was told on screen what the last change did. */
+	private boolean tell;
 
 	public FpsUpscaler() {
 		super("upscaler", "FPS Upscaler", "Draws the world smaller and makes it big and sharp again. Helps when the graphics card is the slow part.", Category.PERFORMANCE, "maximize", false);
@@ -78,17 +80,62 @@ public final class FpsUpscaler extends Module {
 		boolean usual = Game.I.screen() == null && Game.I.windowActive();
 		long time = System.nanoTime();
 		if (aims()) aiming.frame(time, aim.get(), usual && !check.checking(), check.faster());
-		if (scale() >= 1) return false;
+		if (scale() >= 1) {
+			check.pause();
+			if (usual && !aims()) tell();
+			return false;
+		}
 		if (!auto.on() || pack) {
 			checked = 0;
+			check.pause();
+			if (usual) tell();
 			return true;
 		}
 		int now = ((width * 31 + height) * 31 + method()) * 31 + size(1000);
 		if (now != checked) {
 			checked = now;
 			check.reset();
+			if (!aims()) tell = true;
 		}
-		return usual ? check.frame(time) : check.pause();
+		if (!usual) return check.pause();
+		boolean use = check.frame(time);
+		if (!check.checking() && !Double.isNaN(check.gain())) tell();
+		return use;
+	}
+
+	/** Starts with a new test, so the player sees right away what it does. */
+	@Override public void onEnable() {
+		checked = 0;
+		tell = true;
+	}
+
+	private void tell() {
+		if (!tell) return;
+		tell = false;
+		Game.I.actionBar(name + ": " + status().split("\n")[0]);
+	}
+
+	@Override public String status() {
+		if (broken) return "Off: it doesn't work on this graphics card";
+		if (!enabled()) return "Off";
+		if (window == 0 || !Game.I.inWorld()) return "Open a world, then this shows what it does";
+		if (pack && !shaders.on()) return "Resting: it is switched off for shader packs";
+		if (scale() >= 1) {
+			if (aims()) return "Full resolution: " + (check.faster() ? "you reach the FPS to aim for" : "a lower one gave no more FPS");
+			return "Full resolution: your window is " + window + "p\nChoose a lower resolution to get more FPS.";
+		}
+		String size = size(window) + "p to " + window + "p";
+		if (!auto.on() || pack) return "On: " + size + "\nIt stays on without testing if it helps.";
+		if (Double.isNaN(check.gain())) return "Testing: " + size + "\nClose the menu for a few seconds.";
+		if (check.faster()) return "On: " + size + ", about " + Math.max(1, Math.round(100 * check.gain() / (1 - check.gain()))) + "% more FPS";
+		if (limited()) return "Resting: VSync or your FPS limit holds the FPS back\nTurn off \"" + auto.name + "\" to give the graphics card less work.";
+		return "Resting: " + size + " gives no more FPS here\nThe processor is probably the slow part. Fewer chunks can help more.";
+	}
+
+	/** Whether the FPS limit or VSync is what holds the FPS back. */
+	private boolean limited() {
+		int limit = Game.I.option("fps");
+		return Game.I.option("vsync") == 1 || limit > 0 && check.best() > 950.0 / limit;
 	}
 
 	private double scale() {
