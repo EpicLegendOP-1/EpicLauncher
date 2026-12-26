@@ -1482,6 +1482,7 @@ async function pageSettings() {
     ${row('Release notes and downloads', 'All versions are on GitHub.', `<button class="btn sm" id="ghRel">${ic('github')} Open GitHub</button>`)}`;
   if (sec === 'privacy') body = `
     ${row('Anti-cheat activity sharing', 'Epic Client shares your online status, what you play and on which server, your instances and their mods with the Epic Studios developer to help catch cheaters. It is always on.', `<span class="muted small" style="white-space:nowrap">Always on</span>`)}
+    ${row('Epic Client logo next to my name', 'For versions without the Epic Client menu, like 1.20.1, and for Forge. In the other versions, the Epic Logo mod (Right Shift) decides. If that mod is off, the logo is off here too.', tog('logoShown', s.logoShown !== false))}
     <div class="card" style="padding:16px;margin-top:12px">${SHARE_LIST}</div>`;
   if (sec === 'java') body = `
     ${row(`Default memory <span class="muted" id="memLbl">${s.memory} MB</span>`, `Your PC has ${Math.round((s.totalMem || 0) / 1024)} GB. 4096 MB suits most mod setups.`, `<input type="range" id="sMem" min="1024" max="${Math.max(4096, s.totalMem || 16384)}" step="256" value="${s.memory}" style="width:240px">`)}

@@ -225,7 +225,8 @@ object EpicSharing {
             if (EpicGame.current.value == null) EpicGame.refresh()
             EpicGame.current.value?.let {
                 playing.put(JSONObject().put("instance", it.name).put("gameVersion", it.minecraft).put("loader", it.loader.name.lowercase())
-                    .put("since", since).put("server", currentServer()))
+                    .put("since", since).put("server", currentServer())
+                    .put("logo", wantsLogo(it, context)))
             }
         }
         body.put("playing", playing)
@@ -236,6 +237,18 @@ object EpicSharing {
         if (!answer.optBoolean("ok")) return
         if (withInstances) instancesSent = System.currentTimeMillis()
         setBan(answer.optJSONObject("banned"))
+    }
+
+    /**
+     * Should the report ask for the Epic Client logo next to the player's name, because this game can't? Only versions
+     * with the full Epic Client have the Epic Logo mod. Turned off there, it is off everywhere: they share its file.
+     */
+    private fun wantsLogo(instance: EpicInstance, context: Context): Boolean {
+        val server = currentServer()?.optString("kind")
+        if (server == null || server == "single" || EpicMods.hasModsMenu(instance, context)) return false
+        val settings = File(EpicMods.bridgeFile.parentFile, "epic-client.json")
+        val logo = runCatching { JSONObject(settings.readText()).getJSONObject("mods").getJSONObject("logo") }.getOrNull()
+        return logo?.optBoolean("on", true) != false
     }
 
     private fun instances() = JSONArray(EpicGame.instances.value.map { instance ->
