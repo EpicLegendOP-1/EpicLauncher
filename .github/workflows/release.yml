@@ -113,6 +113,8 @@ jobs:
             - **Friends' worlds in Multiplayer**: when a friend opens their world to LAN, it shows in Minecraft's Multiplayer screen, also when they live somewhere else. The host can turn that off under Friends. Both need 1.5.2
             - **Joining friends**: when two routers don't allow a direct connection, Epic Client says so instead of staying on "Connecting". On older Minecraft versions, joining no longer hangs now and then
             - **More FPS**: new instances start with fast video settings (VSync off, no FPS limit, 8 or 10 chunks). When VSync or a long view distance holds your game back, the title screen offers "Get more FPS"
+            - **More FPS in fights** (26.2 and newer): items and enchanted armor of players further away cost much less. They lose their shine beyond 12 to 16 blocks; you can change that in FPS Boost
+            - **Give Minecraft more of my PC** (Windows, Settings, Behavior): other programs wait while you play and go back to normal afterwards. It helps when they keep your PC busy. It is off until you turn it on
             - **Epic Client logo for everyone**: it now also shows for players with a local account and in more versions, and Epic Client players come first in the player list
             - **Ranks**: players can get a rank from Epic Studios, such as Media, Elite or Mod. Everyone on Epic Client sees it next to their name
             - **Kicks**: Epic Studios can disconnect a player from a server. Your game always tells you when that happens
