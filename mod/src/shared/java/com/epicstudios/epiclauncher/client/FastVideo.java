@@ -11,7 +11,7 @@ import java.nio.file.Paths;
  * settings are asked on the title screen, once for each instance.
  */
 public final class FastVideo {
-	private static final int DISTANCE = 8, FAR = 12;
+	private static final int DISTANCE = 8, FAR = 12, DETAIL = 12;
 	/** Exists when the player has answered in this instance, or it got its settings from here. */
 	private static Path answered;
 	private static boolean fresh, asking;
@@ -80,6 +80,7 @@ public final class FastVideo {
 	/** The fastest settings that still look like Minecraft. How far to see stays the player's choice. */
 	public static void faster() {
 		Game.I.option("fps", 0);
+		if (Modules.BOOST.detail != null && Modules.BOOST.detail.get() > DETAIL) Modules.BOOST.detail.set((double) DETAIL);
 		Game.I.lowEndSettings();
 	}
 
