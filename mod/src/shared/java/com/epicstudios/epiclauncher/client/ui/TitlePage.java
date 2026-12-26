@@ -2,6 +2,7 @@ package com.epicstudios.epiclauncher.client.ui;
 
 import com.epicstudios.epiclauncher.Gfx;
 import com.epicstudios.epiclauncher.Theme;
+import com.epicstudios.epiclauncher.client.FastVideo;
 import com.epicstudios.epiclauncher.client.Friends;
 import com.epicstudios.epiclauncher.client.Game;
 import com.epicstudios.epiclauncher.client.Page;
@@ -43,9 +44,12 @@ public final class TitlePage extends Page {
 
 	private final List<Item> big = new ArrayList<Item>(), half = new ArrayList<Item>(), small = new ArrayList<Item>();
 	private Item account, credits, friends;
+	/** The offer to use faster video settings. */
+	private final Item faster = new Item("Get more FPS", "rocket", true, FastVideo::accept), later = new Item("No thanks", "x", true, FastVideo::answer);
 
 	public TitlePage() {
 		super("Epic Client");
+		FastVideo.look();
 		if (Friends.available()) friends = new Item("Friends", "users", true, () -> Game.I.show(new FriendsPage(Game.I.screen())));
 	}
 
@@ -92,6 +96,9 @@ public final class TitlePage extends Page {
 		for (int i = 0; i < n; i++) small.get(i).at(width / 2 - n * step / 2 + i * step + 2, y, 20, 20);
 		if (account != null) account.at(6, 6, 26 + g.textWidth(g.fit(account.label, 110)), 18);
 		int c = g.textWidth(COPYRIGHT);
+		int f = g.textWidth(faster.label) + 23;
+		later.at(width - 24, 6, 18, 18);
+		faster.at(later.x0 - f - 3, 6, f, 18);
 		if (credits != null) credits.at(width - c - 4, height - 12, c + 4, 12);
 	}
 
@@ -142,9 +149,27 @@ public final class TitlePage extends Page {
 			g.icon(account.icon, account.x0 + 5, account.y0 + 4, 10, Style.accent());
 			g.text(g.fit(account.label, 110), account.x0 + 19, account.y0 + 5, 0xFFFFFFFF, false);
 		}
+		if (FastVideo.slow() != null) offer(g);
 		Friends.popups(g, width);
 		g.text("Minecraft " + Game.I.version(), 4, height - 10, 0xFF9AA1AD, false);
 		if (credits != null) g.text(COPYRIGHT, credits.x0 + 2, height - 10, credits.has(mouseX, mouseY) ? 0xFFFFFFFF : 0xFF9AA1AD, false);
+	}
+
+	private void offer(Gfx g) {
+		String why = FastVideo.slow();
+		int x = faster.x0 - g.textWidth(why) - 12;
+		if (account != null && x < account.x1 + 4) { // a small window has only room for the buttons
+			why = "";
+			x = faster.x0 - 3;
+		}
+		g.round(x, 3, width - 3, 27, 0xC00F1115);
+		g.roundLine(x, 3, width - 3, 27, Theme.alpha(Style.accent(), 0xA0));
+		g.text(why, x + 7, 11, 0xFFFFFFFF, false);
+		button(g, faster);
+		g.icon(faster.icon, faster.x0 + 5, faster.y0 + 4, 10, Style.accent());
+		g.text(faster.label, faster.x0 + 18, faster.y0 + 5, 0xFFFFFFFF, false);
+		button(g, later);
+		g.icon(later.icon, later.x0 + 4, later.y0 + 4, 10, 0xFFFFFFFF);
 	}
 
 	private void label(Gfx g, Item i) {
@@ -163,6 +188,10 @@ public final class TitlePage extends Page {
 		if (friends != null) all.add(friends);
 		if (account != null) all.add(account);
 		if (credits != null) all.add(credits);
+		if (FastVideo.slow() != null) {
+			all.add(faster);
+			all.add(later);
+		}
 		for (Item i : all) {
 			if (!i.on || !i.has(x, y)) continue;
 			Game.I.sound("click");

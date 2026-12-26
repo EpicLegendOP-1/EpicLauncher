@@ -72,6 +72,9 @@ The key is in the source, so this stops copying the jar, not changing the code.
   the camera, not things that move, so it isn't FSR 2. With an Iris pack Epic Leap takes its place. `SpeedCheck` leaves the
   upscaler out for a moment now and then and keeps it off while it isn't faster; `FpsAim` picks the resolution for a wanted FPS.
   Extra mixin configs of a target go in `mixins=`. Don't start a second target while one runs: the build clears the first one's classes.
+- `FastVideo` – Minecraft starts with VSync on, 120 FPS at most and up to 16 chunks. An instance without an `options.txt` gets
+  fast settings in its first tick (the fastest ones with 4 processor threads or fewer). Others with VSync on or more than 12
+  chunks get an offer on the title page, once per instance (`config/epic-client-video.txt` remembers the answer).
 - `fast26` – the kept HUD (26.2 and newer, setting "Update the HUD 60 times a second" of FPS Boost). `FastHud` decides, `GuiMixin`
   leaves out working out the HUD, and `GuiRendererMixin` keeps the draws and their buffers and draws them again. It rests while
   a screen, a replay or an export is open, with map mods, and with the mods in `Modules.PINNED`, whose drawings are tied to places

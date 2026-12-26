@@ -545,6 +545,8 @@ public final class LegacyGame extends Game {
 		if (name.equals("glint")) return glint;
 		if (name.equals("distortion")) return distortion;
 		if (name.equals("bobbing")) return o.bobView ? 1 : 0;
+		if (name.equals("fps")) return o.maxFramerate >= 260 ? 0 : o.maxFramerate;
+		if (name.equals("vsync")) return o.vsync ? 1 : 0;
 		return 0;
 	}
 
@@ -556,6 +558,11 @@ public final class LegacyGame extends Game {
 		else if (name.equals("glint")) glint = v;
 		else if (name.equals("distortion")) distortion = v;
 		else if (name.equals("bobbing")) o.bobView = v != 0;
+		else if (name.equals("fps")) o.maxFramerate = v == 0 ? 260 : v;
+		else if (name.equals("vsync")) {
+			o.vsync = v != 0;
+			Display.setVSyncEnabled(o.vsync);
+		}
 	}
 
 	@Override public void saveOptions() { options().save(); }

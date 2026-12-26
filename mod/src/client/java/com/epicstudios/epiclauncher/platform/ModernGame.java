@@ -543,6 +543,8 @@ public final class ModernGame extends Game {
 			case "distortion" -> o.screenEffectScale().set(v / 100.0);
 			case "darkness" -> o.darknessEffectScale().set(v / 100.0);
 			case "bobbing" -> o.bobView().set(v != 0);
+			case "fps" -> o.framerateLimit().set(v == 0 ? 260 : v);
+			case "vsync" -> o.enableVsync().set(v != 0);
 			default -> {}
 		}
 	}
