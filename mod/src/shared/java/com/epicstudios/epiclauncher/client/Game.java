@@ -296,7 +296,7 @@ public abstract class Game {
 	/** Draws the HUD; a slow version may repeat the last picture instead. */
 	public void drawHud(Runnable draw) { draw.run(); }
 
-	/** Options the mods switch: "clouds", "shadows", "distance", "blur". "fps" can only be read: the FPS limit, 0 without one. */
+	/** Options the mods switch: "clouds", "shadows", "distance", "blur". "fps" is the FPS limit, 0 without one; "vsync" is 0 or 1. */
 	public abstract int option(String name);
 
 	public abstract void option(String name, int value);

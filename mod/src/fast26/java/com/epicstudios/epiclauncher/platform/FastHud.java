@@ -51,7 +51,7 @@ public final class FastHud {
 	}
 
 	private static boolean pinned() {
-		for (Module m : Modules.PINNED) if (m != null && m.enabled()) return true;
+		for (Module m : Modules.PINNED) if (m != null && m.enabled() && (m != Modules.WAYPOINTS || Modules.WAYPOINTS.near)) return true;
 		return false;
 	}
 

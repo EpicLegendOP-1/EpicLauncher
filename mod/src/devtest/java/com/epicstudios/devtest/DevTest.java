@@ -227,6 +227,25 @@ public class DevTest implements ClientModInitializer {
 				for (int i = 0; i < Integer.parseInt(a[1]); i++) { com.epicstudios.epiclauncher.platform.RewindPlatform.renderFrame(com.epicstudios.epiclauncher.platform.Api.timer(), null); org.lwjgl.opengl.GL11.glFinish(); }
 				return (System.nanoTime() - t) / 1e6 / Integer.parseInt(a[1]) + " ms";
 			}
+			case "option" -> Game.I.option(a[1], Integer.parseInt(a[2])); // option <name> <number>: see Game.option
+			case "crowd" -> { // crowd <number>: that many players in the player list, every third with the Epic Logo
+				var add = net.minecraft.client.multiplayer.ClientPacketListener.class;
+				var users = new java.util.HashSet<java.util.UUID>();
+				for (int i = 0; i < Integer.parseInt(a[1]); i++) {
+					var id = java.util.UUID.randomUUID();
+					var info = new net.minecraft.client.multiplayer.PlayerInfo(new com.mojang.authlib.GameProfile(id, "Crowd" + i), false);
+					for (String n : new String[] {"playerInfoMap", "listedPlayers"}) {
+						var f = add.getDeclaredField(n);
+						f.setAccessible(true);
+						Object o = f.get(mc.getConnection());
+						if (o instanceof java.util.Map) ((java.util.Map<Object, Object>) o).put(id, info); else ((java.util.Collection<Object>) o).add(info);
+					}
+					if (i % 3 == 0) users.add(id);
+				}
+				var u = Modules.LOGO.getClass().getDeclaredField("users");
+				u.setAccessible(true);
+				u.set(Modules.LOGO, users);
+			}
 			case "quit" -> mc.stop();
 			default -> { return "unknown"; }
 		}

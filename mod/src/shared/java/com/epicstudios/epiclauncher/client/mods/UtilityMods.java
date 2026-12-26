@@ -1,5 +1,6 @@
 package com.epicstudios.epiclauncher.client.mods;
 
+import com.epicstudios.epiclauncher.client.FastVideo;
 import com.epicstudios.epiclauncher.client.Game;
 import com.epicstudios.epiclauncher.client.Key;
 import com.epicstudios.epiclauncher.client.Module;
@@ -72,7 +73,7 @@ public final class UtilityMods {
 
 		public FpsBoost() {
 			super("boost", "FPS Boost", "Skips far small entities and extra particles. Players are never hidden.", Category.PERFORMANCE, "rocket", true);
-			action("lowend", "Best video settings for slow PCs", "Apply", () -> Game.I.lowEndSettings());
+			action("lowend", "Best video settings for slow PCs", "Apply", FastVideo::faster);
 		}
 
 		public boolean dropParticle() {

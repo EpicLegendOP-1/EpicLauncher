@@ -20,6 +20,7 @@ public final class EpicClient {
 		MENU_KEY = Game.I.key("menu", "Open Epic Client", Game.RSHIFT);
 		Friends.init();
 		ClientConfig.load();
+		FastVideo.init();
 		Watermark.nameB = " Client";
 	}
 
@@ -33,6 +34,7 @@ public final class EpicClient {
 	/** 20 times a second, also in menus. */
 	public static void tick() {
 		Style.nextTick();
+		FastVideo.tick();
 		if (++saveTimer >= 20) {
 			saveTimer = 0;
 			AppMods.update();
