@@ -18,9 +18,9 @@ const lines = () => { try { return fs.readFileSync(path.join(T, 'fps'), 'utf8').
   const part = async (name) => { const n = lines().length; await wait(26); const l = lines().slice(n + 1); const f = l.map((x) => x[1]).sort((a, b) => a - b); console.log(`RESULT ${name.padEnd(34)} average ${Math.round(f.reduce((a, b) => a + b, 0) / f.length)} FPS, lowest 5 seconds ${f[0]}`); };
   await part('nothing else open');
   const c = os.cpus().length;
-  for (const [what, n, share] of [['light', c, 25], ['half', c, 50], ['heavy', c * 2, 100]]) {
+  for (const [what, n, share] of [['half', c, 50], ['full', c, 100], ['heavy', c * 2, 100]]) {
     const load = Array.from({ length: n }, () => spawn(exe, [path.join(__dirname, 'busy.js'), String(share)], { stdio: 'ignore' })); await wait(3);
-    for (const on of [false, true, false, true]) { if (on) { quiet.start({ quiet: true }, console.log); await wait(6); } else await quiet.stop(); await part(`${what} load, setting ${on ? 'on' : 'off'}`); }
+    for (const on of [false, true, false, true]) { if (on) { const t = Date.now(); quiet.start({ quiet: true }, console.log); while (load.some((p) => os.getPriority(p.pid) !== 10) && Date.now() - t < 90000) await wait(0.5); console.log(`RESULT slowed after ${Date.now() - t} ms`); } else await quiet.stop(); await part(`${what} load, setting ${on ? 'on' : 'off'}`); }
     await quiet.stop(); load.forEach((p) => p.kill()); await wait(2);
   }
   await part('nothing else open again');

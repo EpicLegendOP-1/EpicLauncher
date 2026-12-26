@@ -32,7 +32,7 @@ jobs:
           export EPIC_TEST_DIR="$(cygpath -w "$RUNNER_TEMP/t")" EPIC_FPS_LOG=5 GALLIUM_NOOP=1 GALLIUM_DRIVER=llvmpipe
           mkdir -p "$RUNNER_TEMP/t" mod/run/26.2/config
           export EPIC_TICKET="$(node -p 'require("./src/main/ticket").create()')"
-          printf 'enableVsync:false\nmaxFps:260\npauseOnLostFocus:false\nrenderDistance:6\nsimulationDistance:5\nonboardAccessibility:false\ntutorialStep:none\ninactivityFpsLimit:"minimized"\n' > mod/run/26.2/options.txt
+          printf 'enableVsync:false\nmaxFps:260\noverrideWidth:320\noverrideHeight:240\npauseOnLostFocus:false\nrenderDistance:3\nsimulationDistance:5\nonboardAccessibility:false\ntutorialStep:none\ninactivityFpsLimit:"minimized"\n' > mod/run/26.2/options.txt
           touch mod/run/26.2/config/epic-client-video.txt
           (cd mod && ./gradlew runClient -Ptarget=26.2 > ../game.log 2>&1) &
           timeout 1800 node .wintest/fps.js || true
