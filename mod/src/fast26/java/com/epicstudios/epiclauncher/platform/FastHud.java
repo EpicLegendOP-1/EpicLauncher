@@ -75,6 +75,9 @@ public final class FastHud {
 
 	public static void keep(List<?> draws) { kept = draws; }
 
+	/** A finished HUD is waiting to be drawn again, so everything it shows must stay. */
+	public static boolean holding() { return kept != null; }
+
 	/** True once, when the renderer has to let go of an earlier HUD. */
 	public static boolean release() {
 		boolean had = kept != null;

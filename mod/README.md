@@ -76,6 +76,7 @@ The key is in the source, so this stops copying the jar, not changing the code.
   leaves out working out the HUD, and `GuiRendererMixin` keeps the draws and their buffers and draws them again. It rests while
   a screen, a replay or an export is open, with map mods, and with the mods in `Modules.PINNED`, whose drawings are tied to places
   in the world. A new mod like that must be added there. Start the game with a long `REFRESH` to see mistakes.
+  Test it with ImmediatelyFast and three or more enchanted items (and Waypoints off): it wipes their pictures at the end of a frame.
 - `src/devtest` – a driver for testing with `runClient`; it reads commands from `$EPIC_TEST_DIR/cmd` and is not in the jar. `legacy/src/devtest` does the same for 1.8.9 (LWJGL 2 needs `xrandr` on Linux).
   `EPIC_FPS_LOG=<seconds>` (26.1 and newer) writes `fps` there: seconds, FPS, processor ms per frame of the render thread, ms of the Java compiler.
   `EPIC_GPU_MS` waits that long in every frame. `GALLIUM_NOOP=1` (Mesa) leaves out the drawing, so only the processor counts.
