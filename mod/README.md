@@ -131,6 +131,12 @@ Since 1.5.2 the game also reports which player it is on the server (`self`) and,
 IDs of the others there (`here`). The launcher asks the server who of them uses Epic Client (`near`), which works for
 local accounts too. Their names can't be checked, so the page says "Local account".
 
+Friends' worlds in the Multiplayer screen (1.5.2): a world the host opened to LAN can be joined by all their friends,
+unless it was opened through Invite (`private` in the report) or the host switched "Friends can join" off. While a guest
+has the Multiplayer or Friends page open, their launcher listens on one port per joinable friend; `LanListMixin` adds
+those to Minecraft's own LAN list, and the connection starts when Minecraft connects there.
+`ConnectionMixin` also fixes a race in the older versions' network code that made about 1 join in 30 hang.
+
 To test without the real servers: `EPIC_FRIENDS_API` and `EPIC_SESSION_SERVER` for the launcher, and
 `-Dminecraft.api.*.host` (26.3 and newer: `minecraft.api.discovery.host`) for the game.
 
