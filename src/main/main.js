@@ -92,7 +92,7 @@ app.whenReady().then(() => {
   friends.start({ onChange: (s) => send('friends', s), launch: launchForFriend });
   updater = updaterMod.init((e) => { if (e.error) updating = false; send('update', e); });
   // Epic Studios control panel: only if the player said yes in the privacy notice
-  activity.init(getSettings().activityNoticeSeen === true, () => [...running].map(([id, r]) => ({ id, started: r.started })), (b) => send('ban', b), noticeSeen);
+  activity.init(getSettings().activityNoticeSeen === true, () => [...running].map(([id, r]) => ({ id, started: r.started, mod: r.mod })), (b) => send('ban', b), noticeSeen);
 });
 app.on('window-all-closed', () => app.quit());
 

@@ -92,7 +92,15 @@ The logo is one letter (U+E0EC), so names keep their place and background: a fon
 in code on 1.16.5 (`LogoText`), and a hook in the text renderer on 1.7.10 to 1.12.2 (`LogoFontMixin`). The player list
 of 1.7.10 has no UUIDs, so only players nearby get it there.
 
-To test without the real server: `EPIC_LOGO_API` for the launcher.
+Games without this mod (the smaller builds, Forge, vanilla) can't say that their player uses Epic Client. For them the
+launcher's activity report has `logo: true` (`wanted` in `src/main/logo.js`, `wantsLogo` in the phone app's
+`EpicSharing.kt`), and `api/launcher/report.js` stores the account's own ID and the ID made from its name, which servers
+without a Microsoft check use. It needs `settings.activityNotice` 5. Switches: Settings > Privacy, or Epic Logo off in any version.
+
+Epic Client players also come first in the player list (`ListOrderMixin`, setting "first"). The order must not change while
+Java sorts, so every sorting gets its own copy of who is on top.
+
+To test without the real server: `EPIC_LOGO_API` and `EPIC_ACTIVITY_API` for the launcher.
 
 ## Friends
 

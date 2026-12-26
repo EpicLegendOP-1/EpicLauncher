@@ -11,12 +11,14 @@ import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Function;
 
 /**
  * The Epic Client logo next to the names of everyone who plays with Epic Client. While a player is on a server, the
@@ -30,11 +32,12 @@ public final class EpicLogo extends Module {
 	public static final char SIGN = '\uE0EC';
 
 	/** The server forgets a player after 7 minutes. */
-	private static final long AGAIN = 5 * 60_000, SOON = 30_000, FIRST = 3_000, GAP = 15_000, AFTER_ERROR = 2 * 60_000;
+	private static final long AGAIN = 5 * 60_000, OTHERS = 2 * 60_000, SOON = 30_000, FIRST = 3_000, GAP = 15_000, AFTER_ERROR = 2 * 60_000;
 	private static final int MOST = 200;
 
 	private final Setting.Bool heads = bool("heads", "Above players' heads", true);
 	private final Setting.Bool list = bool("list", "In the player list", true);
+	private final Setting.Bool first = bool("first", "Epic Client players first in the player list", true);
 
 	/** When to ask about a player of this server (again). Only the game thread uses it. */
 	private final Map<UUID, Long> next = new HashMap<UUID, Long>();
@@ -52,6 +55,26 @@ public final class EpicLogo extends Module {
 	public boolean head(UUID player) { return heads.on() && enabled() && uses(player); }
 
 	public boolean listed(UUID player) { return list.on() && enabled() && uses(player); }
+
+	/** The player list with everyone who uses Epic Client on top. Both groups keep their order. */
+	public <T> List<T> first(List<T> players, Function<T, UUID> id) {
+		if (!first.on() || !enabled()) return players;
+		List<T> top = new ArrayList<T>(players.size()), rest = new ArrayList<T>();
+		for (T p : players) (uses(id.apply(p)) ? top : rest).add(p);
+		top.addAll(rest);
+		return top;
+	}
+
+	/** The same as an order to sort by. It has to be made again for every sorting, as the players change meanwhile. */
+	public <T> Comparator<T> first(Comparator<T> order, Function<T, UUID> id) {
+		if (!first.on() || !enabled()) return order;
+		final Set<UUID> top = users;
+		final UUID self = me;
+		return Comparator.<T, Boolean>comparing(p -> {
+			UUID player = id.apply(p);
+			return !(player != null && (player.equals(self) || top.contains(player)));
+		}).thenComparing(order);
+	}
 
 	private boolean uses(UUID player) { return player != null && (player.equals(me) || users.contains(player)); }
 
@@ -87,7 +110,7 @@ public final class EpicLogo extends Module {
 		}
 		boolean tell = now - told > AGAIN && real(self) && (others || !Game.I.singleplayer());
 		if (busy || now < pause || !tell && due.isEmpty()) return;
-		for (UUID id : due) next.put(id, now + (asked.add(id) ? SOON : AGAIN));
+		for (UUID id : due) next.put(id, now + (asked.add(id) ? SOON : users.contains(id) ? AGAIN : OTHERS));
 		if (tell) told = now;
 		pause = now + GAP;
 		busy = true;

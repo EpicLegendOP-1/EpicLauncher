@@ -4,6 +4,7 @@
 // added (the current server) is only sent after settings.activityNotice reaches 2.
 // Sends: the selected account's name/UUID/type (the server keeps the ones used before), launcher version, OS, which instances are running
 // and which server each is on right now (public addresses only; the server forgets them after minutes),
+// whether the Epic Client logo should show next to the player's name (see logo.js),
 // and each instance's name, game version, loader, play time and mod list. Nothing else
 // (no tokens, files, worlds, chat, IP-based tracking or hardware info).
 const crypto = require('crypto');
@@ -15,6 +16,7 @@ const { P, readJson, writeJson } = require('./paths');
 const instances = require('./instances');
 const auth = require('./auth');
 const currentServer = require('./current-server');
+const logo = require('./logo');
 
 const API = process.env.EPIC_ACTIVITY_API || 'https://epicstudios.vercel.app/api/launcher/report';
 const FILE = path.join(P.root, 'activity.json');
@@ -82,9 +84,10 @@ async function report({ offline = false, forceFull = false } = {}) {
     let list = [];
     try { list = instances.list(); } catch {}
     const byId = new Map(list.map((i) => [i.id, i]));
-    body.playing = getRunning().map(({ id: iid, started }) => {
+    body.playing = getRunning().map(({ id: iid, started, mod }) => {
       const i = byId.get(iid);
-      return i ? { instance: i.name, gameVersion: i.gameVersion, loader: i.loader, since: started, server: mayShareServer() ? currentServer.get(iid) : null } : null;
+      return i ? { instance: i.name, gameVersion: i.gameVersion, loader: i.loader, since: started, server: mayShareServer() ? currentServer.get(iid) : null,
+        ...(logo.wanted(i, mod, currentServer.get(iid)) ? { logo: true } : {}) } : null;
     }).filter(Boolean);
     const fp = fingerprint(list);
     if (forceFull || fp !== lastFingerprint || Date.now() - lastFull > FULL_SYNC_MS) {

@@ -1,11 +1,16 @@
 // The Epic Client logo next to names. The in-game mod (mod/src/shared, EpicLogo.java) asks through the bridge which
 // players of its server also use Epic Client, and every few minutes says that its own player does.
 // Nothing is sent before the player accepted the notice that explains this (settings.activityNotice 2).
+// That mod is only in the versions with the full Epic Client. For every other game (smaller builds, Forge, vanilla) the
+// activity report says "logo: true" instead (settings.activityNotice 5), so others see the logo there too.
+const path = require('path');
 const { net } = require('electron');
 const { P, readJson } = require('./paths');
+const client = require('./client');
+const ingame = require('./ingame');
 
 const API = process.env.EPIC_LOGO_API || 'https://epicstudios.vercel.app/api/launcher/logo';
-const NOTICE = 2;
+const NOTICE = 2, REPORT_NOTICE = 5;
 
 async function ask(body) {
   if (!((readJson(P.settings, {}) || {}).activityNotice >= NOTICE)) throw new Error('The privacy notice is not accepted yet.');
@@ -18,4 +23,15 @@ async function ask(body) {
   return { users: Array.isArray(users) ? users : [] };
 }
 
-module.exports = { ask };
+/** Should the activity report ask for the logo, because this game can't? mod: the in-game mod it was started with. */
+function wanted(inst, mod, server) {
+  if (!server || server.kind === 'single') return false;
+  const s = readJson(P.settings, {}) || {};
+  if (!(s.activityNotice >= REPORT_NOTICE) || s.logoShown === false) return false;
+  if (mod && client.hasClient(ingame.pickJar(inst.gameVersion))) return false;
+  // Epic Logo turned off in the game counts everywhere: all versions share that file (mod: ClientConfig.java)
+  const mods = (readJson(path.join(P.root, 'epic-client.json'), {}) || {}).mods || {};
+  return !(mods.logo && mods.logo.on === false);
+}
+
+module.exports = { ask, wanted };
