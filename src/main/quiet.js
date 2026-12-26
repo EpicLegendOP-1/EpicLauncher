@@ -38,11 +38,12 @@ const LIST = '$ErrorActionPreference="SilentlyContinue";[Console]::OutputEncodin
   + 'Get-Process|Where-Object{$_.SessionId -eq $s}|ForEach-Object{"$($_.Id)`t$($_.ProcessName)`t$($_.Path)`t$($_.WorkingSet64)`t$($_.MainWindowHandle)`t$($_.Description)"}';
 function programs() {
   return new Promise((done) => {
-    execFile(path.join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe'),
+    const list = execFile(path.join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe'),
       ['-NoProfile', '-NonInteractive', '-Command', LIST], { windowsHide: true, timeout: 60000, maxBuffer: 8 << 20 }, (e, out) => {
         done(String(out || '').split(/\r?\n/).map((l) => l.split('\t')).filter((f) => f.length >= 6 && +f[0] > 0)
           .map(([pid, name, file, memory, window, title]) => ({ pid: +pid, name, path: file, memory: +memory || 0, window: window !== '0', title: title.trim() })));
       });
+    if (list.pid) set(list.pid, os.constants.priority.PRIORITY_HIGH); // on a busy PC the list would otherwise take minutes
   });
 }
 

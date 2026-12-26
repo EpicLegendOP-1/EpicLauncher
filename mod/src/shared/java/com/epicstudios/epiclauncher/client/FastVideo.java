@@ -11,13 +11,17 @@ import java.nio.file.Paths;
  * settings are asked on the title screen, once for each instance.
  */
 public final class FastVideo {
-	private static final int DISTANCE = 8, FAR = 12, DETAIL = 12;
+	private static final int DISTANCE = 8, FAR = 12;
+	/** Blocks up to which other players' items have edges and shine on a small PC, see FarDetail. */
+	public static final int DETAIL = 12;
 	/** Exists when the player has answered in this instance, or it got its settings from here. */
 	private static Path answered;
 	private static boolean fresh, asking;
 	private static String slow;
 
 	private FastVideo() {}
+
+	public static boolean smallPc() { return Runtime.getRuntime().availableProcessors() <= 4; }
 
 	/** Must run before Minecraft writes its options for the first time. */
 	static void init() {
@@ -32,7 +36,7 @@ public final class FastVideo {
 	static void tick() {
 		if (!fresh) return;
 		fresh = false;
-		if (Runtime.getRuntime().availableProcessors() <= 4) {
+		if (smallPc()) {
 			closer(DISTANCE);
 			faster();
 		}

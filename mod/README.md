@@ -83,7 +83,7 @@ The key is in the source, so this stops copying the jar, not changing the code.
 - `fast26/FarDetail` – FPS Boost leaves out the faces of items that point away from the camera (the picture stays the same), and beyond
   "Item edges and shine within" also their thin edges. `glint_a` is for 26.2 only, which draws the shine of enchanted items and armor
   as a second pass: that pass is left out further away, and Sodium's lookup for every face is remembered. 26.3 draws the shine in one pass.
-  In a fight with 40 armored players this took 11 to 13% off the processor time with everybody close, about 30% with an 8 block setting.
+  In a fight with 40 armored players this took 11 to 13% off the processor time with everybody close, about 30% with 12 blocks (the default with 4 processor threads or fewer, 16 otherwise).
 - `src/devtest` – a driver for testing with `runClient`; it reads commands from `$EPIC_TEST_DIR/cmd` and is not in the jar. `legacy/src/devtest` does the same for 1.8.9 (LWJGL 2 needs `xrandr` on Linux).
   `EPIC_FPS_LOG=<seconds>` (26.1 and newer) writes `fps` there: seconds, FPS, processor ms per frame of the render thread, ms of the Java compiler.
   `EPIC_GPU_MS` waits that long in every frame. `GALLIUM_NOOP=1` (Mesa) leaves out the drawing, so only the processor counts.
