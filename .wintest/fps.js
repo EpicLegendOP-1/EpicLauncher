@@ -9,6 +9,8 @@ const lines = () => { try { return fs.readFileSync(path.join(T, 'fps'), 'utf8').
   for (const c of ['newworld', 'cheats', 'flat', 'create']) { console.log(await cmd(c)); await wait(4); }
   for (let i = 0; i < 60 && !/level=true screen=null/.test(await cmd('state')); i++) await wait(2);
   console.log(await cmd('chat gamemode creative', 'chat time set noon', ...Array.from({ length: 30 }, (_, i) => `chat summon mannequin ${(i % 6) * 2 - 5} ~ ${4 + Math.floor(i / 6) * 3} {immovable:1b,equipment:{mainhand:{id:"diamond_sword"},chest:{id:"diamond_chestplate"},head:{id:"iron_helmet"}}}`), 'chat tp @s 0 ~ 0 0 5'));
+  const java = require('child_process').execFileSync('tasklist', ['/FI', 'IMAGENAME eq java.exe', '/FO', 'CSV', '/NH']).toString().match(/"\d+"(?=,")/g).map((x) => +x.slice(1, -1));
+  for (const p of java) { console.log('java', p, os.getPriority(p)); os.setPriority(p, 0); }
   await wait(60);
   console.log(await cmd('state'), os.cpus().length, 'processors');
   const dir = path.join(process.env.RUNNER_TEMP, 'apps'); fs.mkdirSync(dir, { recursive: true });
