@@ -130,7 +130,8 @@ To test without the real servers: `EPIC_FRIENDS_API` and `EPIC_SESSION_SERVER` f
 `AdminMessages` in `src/shared`: while the player is on a server, it asks for announcements and private messages every 30
 seconds (10 while they are talking), draws them at the top of the screen and repeats them in the chat. `/admin <text>` is
 caught before it is sent (`CommandMixin`; `LocalPlayerMixin` on 1.16.5, `PlayerMixin` on 1.7.10 to 1.12.2). `/admin`
-without a text still goes to the server, because some servers have such a command. `Online` sends requests through the
+without a text still goes to the server, because some servers have such a command. An answer with `kick` makes the game
+leave its server (`Game.leave`) and shows who did that; the launcher only asks for those from privacy notice 5 on. `Online` sends requests through the
 launcher (`POST /messages` on the bridge, `src/main/messages.js`), or by itself on phones, where the app names the file
 with the install's ID in `EPIC_INSTALL_FILE`. The server part is `api/launcher/messages.js` in the EpicStudios repo.
 

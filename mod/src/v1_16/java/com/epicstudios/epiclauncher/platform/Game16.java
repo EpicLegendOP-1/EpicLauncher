@@ -248,6 +248,10 @@ public final class Game16 extends Game {
 		mc.setScreen(new ConnectScreen(new TitleScreen(), mc, new ServerData(friend, address, true)));
 	}
 
+	@Override public void leave(String why) {
+		if (mc.getConnection() != null) mc.getConnection().getConnection().disconnect(new TextComponent(why));
+	}
+
 	@Override public boolean operator(UUID player, boolean on) {
 		IntegratedServer s = mc.getSingleplayerServer();
 		// only this server's own check with Mojang makes the id worth anything

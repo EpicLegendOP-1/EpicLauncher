@@ -109,6 +109,9 @@ public abstract class Game {
 	/** Leaves the world the player is in and goes to this address. It counts as a LAN world, which also takes local accounts. */
 	public abstract void join(String address, String friend);
 
+	/** Leaves the server and shows why, like when a server disconnects the player. */
+	public abstract void leave(String why);
+
 	/**
 	 * Gives a player in the own world operator, or takes it away. Only for someone whose account Mojang confirmed when they
 	 * joined: Minecraft gives everyone else an ID made from their name. False when they aren't here.

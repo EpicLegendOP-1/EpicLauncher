@@ -205,6 +205,10 @@ public final class LegacyGame extends Game {
 		mc().setScreen(new ConnectScreen(new TitleScreen(), mc(), new ServerInfo(friend, address, true)));
 	}
 
+	@Override public void leave(String why) {
+		if (mc().getNetworkHandler() != null) mc().getNetworkHandler().getClientConnection().disconnect(new LiteralText(why));
+	}
+
 	@Override public boolean operator(final UUID player, final boolean on) {
 		final IntegratedServer s = mc().getServer();
 		// only this server's own check with Mojang makes the id worth anything
