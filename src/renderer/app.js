@@ -318,10 +318,12 @@ const SHARE_LIST = `<div class="small"><b>What Epic Client sends</b>
   your Minecraft version and whether your world is open. Messages and invites wait on our server until your friend's Epic Client has them, at most 14 days, and are then deleted there. They are not end-to-end encrypted.
   When you invite a friend to your world, or join theirs, your two PCs connect to each other. For that, both get to know each other's IP address, so only add people you trust.
   The addresses pass through our server and are deleted after 2 minutes. The game itself goes directly between you, or through a relay when your routers don't allow that, and is always encrypted.</div>
+  <div style="margin-bottom:10px"><b>Online players:</b> with a Microsoft account, your Minecraft name is on a list that every Epic Client player can see while your Epic Client is open. It doesn't show what or where you play.
+  They can send you a friend request, and can only write to you after you accept. You can take yourself off the list on the Friends page. Local accounts are never on it.</div>
   <div style="margin-bottom:10px"><b>Messages from Epic Studios:</b> while you are on a server, Epic Client asks whether there is an announcement or a message for you, and tells us when you have seen it.
   What you write after /admin goes to the Epic Studios developer with your Minecraft name, not to the server you play on. These messages are deleted after 30 days.</div>
   <b>Never sent:</b> passwords or sign-in tokens, your files, worlds, screenshots, Minecraft's chat (only what you write after /admin) or anything else on your PC.
-  Only the Epic Studios developer can see this list. Apart from your friends, other Epic Client players can only see that you use Epic Client, and your name if they have your friend code. Sharing is required to use Epic Client. If you don't agree, please uninstall Epic Client.</div>`;
+  Only the Epic Studios developer can see this list. Apart from your friends, other Epic Client players can only see that you use Epic Client, your name if they have your friend code, and your name on the list of online players unless you turn that off. Sharing is required to use Epic Client. If you don't agree, please uninstall Epic Client.</div>`;
 function banNotice(ban) {
   if (!ban) return toast('Your Epic Client ban was lifted. You can play again.', 'ok');
   modal(`<h3><span style="display:flex;align-items:center;gap:10px">${ic('shield')} You are banned from Epic Client</span></h3>
@@ -329,11 +331,11 @@ function banNotice(ban) {
     <div style="margin-top:10px">You can't start Minecraft from Epic Client while you are banned. If you think this is a mistake, contact Epic Studios.</div>
     <div class="actions"><button class="btn primary" data-close>OK</button></div>`);
 }
-const NOTICE = 3; // goes up when Epic Client sends something new; main.js and the game wait for it
+const NOTICE = 4; // goes up when Epic Client sends something new; main.js and the game wait for it
 function privacyNotice(then = () => {}) {
   const again = S.settings.activityNoticeSeen;
   const m = modal(`<h3><span style="display:flex;align-items:center;gap:10px">${ic('shield')} ${again ? 'What Epic Client shares has changed' : 'Epic Client anti-cheat'}</span></h3>
-    <div>${again ? '<b>New:</b> friends, chat and invites to your world, and messages from Epic Studios that you can answer with /admin. Here is the full list.' : 'To help catch players who use hacked clients, Epic Client shares your activity with the Epic Studios developer.'}</div>
+    <div>${again ? '<b>New:</b> while Epic Client is open, other players can see the name of your Microsoft account on the list of who is online, and send you a friend request. You can turn that off on the Friends page. Here is the full list.' : 'To help catch players who use hacked clients, Epic Client shares your activity with the Epic Studios developer.'}</div>
     <div class="card" style="padding:14px;margin-top:10px">${SHARE_LIST}</div>
     <div class="actions"><button class="btn primary" id="shareOk">OK</button></div>`);
   $('#modalRoot').onclick = null; // read it and press OK; clicking outside doesn't close it
@@ -649,7 +651,7 @@ const CLIENT_OLD = ['1.12.2', '1.8.9', '1.7.10'];
 const isClient = (i) => CLIENT_OLD.includes(i.gameVersion) ? i.loader === 'legacyfabric' : ['fabric', 'quilt'].includes(i.loader) && (['1.21.11', '1.21.1', '1.16.5'].includes(i.gameVersion) || /^26\./.test(i.gameVersion));
 
 /** The version whose news the Home banner shows, until it is hidden or the page is opened. */
-const CLIENT_NEWS = '1.5.0';
+const CLIENT_NEWS = '1.5.1';
 const clientLoader = (ver) => CLIENT_OLD.includes(ver) ? 'legacyfabric' : 'fabric';
 
 async function pageClient() {
@@ -661,7 +663,7 @@ async function pageClient() {
   const mb = (n) => `${(n / 1048576).toFixed(1)} MB`;
   main.innerHTML = `
     <div class="cl-hero">
-      <div class="cl-hero-t"><span class="mega-tag">1.5.0 · On 10 Minecraft versions</span>
+      <div class="cl-hero-t"><span class="mega-tag">1.5.1 · On 10 Minecraft versions</span>
         <h1><b>Epic</b> Client</h1>
         <p>More than 120 mods, built into Minecraft. Press <kbd>Right Shift</kbd> in the game to open it.</p>
         <div class="row" style="flex-wrap:wrap"><select id="clVer" title="Minecraft version">${info.versions.map((v) => `<option>${v}</option>`).join('')}</select>
@@ -751,9 +753,9 @@ async function pageHome() {
       <button class="btn primary" id="heroNew">${ic('plus')} New instance</button>
     </div>
     ${S.settings.seenClient === CLIENT_NEWS ? '' : `<div class="mega card" id="mega">
-      <div class="mega-t"><span class="mega-tag">1.5.0 · New update</span>
-        <h2>Play with friends</h2>
-        <p>Add friends, chat, and invite them into your own world, also from another home. Your PCs connect directly, so the ping stays low. In the game, press O.</p>
+      <div class="mega-t"><span class="mega-tag">1.5.1 · New update</span>
+        <h2>See who is online</h2>
+        <p>The Friends page now lists players who are online, so you can add them with one click. Chat, and invite them into your own world.</p>
         <div class="row"><button class="btn primary" id="megaGo">${ic('users')} Open Friends</button><button class="btn ghost" id="megaX">Hide</button></div></div>
       <img src="img/client-menu.jpg" alt="The Epic Client menu in Minecraft"></div>`}
     ${recent.length ? `<h1>Jump in</h1><div class="jump">${recent.map((i) => `
@@ -1328,12 +1330,20 @@ async function pageFriends() {
     e.preventDefault();
     const i = $('#frWho');
     if (!i.value.trim()) return;
-    if (await friendsDo('add', { who: i.value })) { i.value = ''; toast('Friend request sent', 'ok'); }
+    if (await addFriend(i.value)) i.value = '';
   };
   F.drawn = null;
   await look();
   clearInterval(F.timer);
   F.timer = setInterval(() => { if (S.route.page !== 'friends') return clearInterval(F.timer); if (!away) look(); }, 3000);
+}
+async function addFriend(who) {
+  try {
+    const st = await api.call('friends:do', 'add', { who });
+    showFriends(st);
+    toast(st.later ? `${st.later} isn't in Friends yet. They get your request when they open Epic Client 1.5 or newer with that Microsoft account.` : st.friendsNow ? 'You are friends now' : 'Friend request sent', 'ok');
+    return true;
+  } catch (e) { toast(e.message, 'err'); return false; }
 }
 async function look() { try { showFriends(await api.call('friends:state', F.chat)); } catch {} }
 
@@ -1344,7 +1354,7 @@ function drawFriends() {
   const cur = st.friends.find((f) => f.code === F.chat);
   if (cur && cur.unread && !away) { cur.unread = 0; api.call('friends:do', 'read', { to: cur.code }).catch(() => {}); }
   // only when something changed, so nothing flickers and no click gets lost
-  const key = JSON.stringify([st.me, st.problem, st.friends, st.requests, st.sent, st.blocked, st.host, st.maker, st.join, F.chat, st.chat]);
+  const key = JSON.stringify([st.me, st.problem, st.friends, st.requests, st.sent, st.blocked, st.online, st.showing, st.host, st.maker, st.join, F.chat, st.chat]);
   if (key === F.drawn) return;
   F.drawn = key;
   $('#frCode').textContent = st.me ? codeText(st.me.code) : '…';
@@ -1352,12 +1362,14 @@ function drawFriends() {
   const j = st.join;
   $('#frBar').innerHTML = [
     st.problem ? `<div class="tipbox small">${esc(st.problem)}</div>` : '',
+    st.me && st.me.type === 'msa' && st.me.why ? `<div class="card fr-state failed">${ic('x')}<span>Friends can't find you by name yet, because Mojang hasn't confirmed your account. ${esc(st.me.why)} Your friend code works.</span><button class="btn sm" id="frProve">Try again</button></div>` : '',
     j ? `<div class="card fr-state ${j.state}">${j.state === 'failed' ? ic('x') : '<span class="dot"></span>'}<span>${j.state === 'failed' ? esc(j.error)
       : j.state === 'ready' ? `You are in ${esc(j.name)}'s world${j.ping != null ? ` · ${j.ping} ms${j.relay ? ' through a relay' : ', direct'}` : ''}`
         : j.state === 'connecting' ? `Connecting to ${esc(j.name)}…` : `Starting Minecraft ${esc(j.version)} to join ${esc(j.name)}…`}</span><button class="btn sm" id="frLeave">${j.state === 'failed' ? 'OK' : j.state === 'ready' ? 'Leave' : 'Cancel'}</button></div>` : '',
     st.host ? `<div class="card fr-state ready"><span class="dot"></span><span>Your world ${st.host.world ? `"${esc(st.host.world)}" ` : ''}is open. Press Invite next to a friend.</span></div>` : '',
     st.maker ? `<div class="card fr-state"><span>${esc(st.maker.name)}, the maker of Epic Client, gets operator (/op) in worlds you invite them to.</span><button class="toggle ${st.maker.op ? 'on' : ''}" id="frOp" aria-label="Operator for ${esc(st.maker.name)}"></button></div>` : '',
   ].join('');
+  if ($('#frProve')) $('#frProve').onclick = (e) => { e.target.disabled = true; friendsDo('prove').then(() => { F.drawn = null; drawFriends(); }); };
   if ($('#frLeave')) $('#frLeave').onclick = () => friendsDo('leave');
   if ($('#frOp')) $('#frOp').onclick = () => friendsDo('operator', { on: !st.maker.op });
 
@@ -1372,8 +1384,12 @@ function drawFriends() {
       html: `${f.unread ? `<span class="fr-n">${f.unread}</span>` : ''}${f.invite ? `<button class="btn sm play" data-act="join">${ic('play')} Join</button>` : ''}${st.host && !f.guest ? `<button class="btn sm primary" data-act="invite">${f.invited ? 'Invite again' : 'Invite'}</button>` : ''}<button class="iconbtn" data-act="menu" title="More">${ic('dots')}</button>` })).join('')
       : `<div class="card muted" style="padding:18px">No friends yet. Send your code to a friend, or add theirs above.</div>`,
     st.sent.length ? `<div class="rp-title">Sent requests</div>` + st.sent.map((f) => person(f, { about: 'Waiting for an answer', html: '<button class="btn sm" data-act="remove">Take back</button>' })).join('') : '',
+    `<div class="rp-title fr-on"><span>Online in Epic Client (${st.online.length})</span>${st.me && st.me.type === 'msa' ? `<span class="small">Show me here</span><button class="toggle ${st.showing ? 'on' : ''}" id="frShow" aria-label="Show me in the list of online players"></button>` : ''}</div>`,
+    st.online.length ? st.online.map((f) => person(f, { about: '<i class="on yes"></i>Online', html: `<button class="btn sm" data-act="add">${ic('plus')} Add</button>` })).join('')
+      : `<div class="card muted small" style="padding:14px 18px">Nobody else right now. Players with a Microsoft account show up here while Epic Client 1.5.1 or newer is open. Local accounts use friend codes.</div>`,
     st.blocked.length ? `<div class="rp-title">Blocked</div>` + st.blocked.map((f) => person(f, { about: 'Can\'t send you requests', html: '<button class="btn sm" data-act="unblock">Unblock</button>' })).join('') : '',
   ].join('');
+  if ($('#frShow')) $('#frShow').onclick = () => friendsDo('show', { on: !st.showing });
   for (const r of $$('.fr-row')) {
     const to = r.dataset.f, f = st.friends.find((x) => x.code === to);
     r.onclick = (e) => {
@@ -1381,6 +1397,7 @@ function drawFriends() {
       if (!b) { if (f) { F.chat = to; F.draft = ''; F.drawn = null; look(); } return; }
       const act = b.dataset.act;
       if (act === 'join') return joinFriend(to);
+      if (act === 'add') { b.disabled = true; return addFriend(to).then((ok) => { if (!ok) b.disabled = false; }); }
       if (act === 'invite') return friendsDo('invite', { to: [to] }).then((ok) => ok && toast('Invite sent', 'ok'));
       if (act === 'menu') return popMenu(b, [
         ...(f.guest || f.invited ? [{ icon: 'x', label: 'Remove from my world', run: () => friendsDo('kick', { to }) }] : []),
@@ -2098,8 +2115,10 @@ async function showUpdatedNote() {
 function newsModal() {
   sfx.play('success');
   const { el, close } = modal(`<div class="mm"><img src="img/client-rewind.jpg" alt="" style="height:225px;object-fit:cover">
-    <span class="mega-tag">1.5.0 · New update</span><h3>Play with friends</h3>
-    <ul><li><b>Friends.</b> Add friends with their friend code, see who is online and chat, in the launcher and in the game (press O).</li>
+    <span class="mega-tag">1.5.1 · New update</span><h3>Play with friends</h3>
+    <ul><li><b>New: who is online.</b> The Friends page lists players with a Microsoft account who have Epic Client open. Add them with one click, or take yourself off the list.</li>
+      <li><b>New: add by name any time.</b> When a Microsoft friend hasn't opened Friends yet, your request waits for them.</li>
+      <li><b>Friends.</b> See who is online and chat, in the launcher and in the game (press O).</li>
       <li><b>Invite them to your world.</b> You don't need a server. They press Join and Epic Client starts the right Minecraft version.</li>
       <li><b>Low ping.</b> Your PCs connect directly, also between different homes. Up to 8 players in a world.</li>
       <li><b>Fairer FPS Upscaler check.</b> It no longer turns off when it does help. For 26.2 and newer.</li>

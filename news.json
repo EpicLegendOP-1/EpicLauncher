@@ -1,6 +1,12 @@
 {
   "items": [
     {
+      "version": "1.5.1",
+      "date": "2026-12-26T10:00:00Z",
+      "title": "See who is online",
+      "text": "The Friends page now has a list of players who are online in Epic Client right now. Press Add to send them a friend request. Only Microsoft accounts are on the list, and you can take yourself off it with one switch. Players with a local account still use friend codes. Adding a Microsoft friend by name now also works when they haven't opened Friends yet: your request waits for them, up to 14 days. When Mojang could not confirm your account, Epic Client now says so and tries again."
+    },
+    {
       "version": "1.5.0",
       "date": "2026-12-25T18:00:00Z",
       "title": "Play with friends",
