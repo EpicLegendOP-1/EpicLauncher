@@ -211,6 +211,10 @@ public final class ModernGame extends Game {
 		ConnectScreen.startConnecting(new TitleScreen(), mc, ServerAddress.parseString(address), new ServerData(friend, address, ServerData.Type.LAN), false, null);
 	}
 
+	@Override public void leave(String why) {
+		if (mc.getConnection() != null) mc.getConnection().getConnection().disconnect(net.minecraft.network.chat.Component.literal(why));
+	}
+
 	@Override public boolean operator(UUID player, boolean on) {
 		IntegratedServer s = mc.getSingleplayerServer();
 		// only this server's own check with Mojang makes the id worth anything
