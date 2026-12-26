@@ -103,7 +103,6 @@ public class DevTest implements ClientModInitializer {
 	private String run(MinecraftClient mc, String[] a) throws Exception {
 		switch (a[0]) {
 			case "menu": Game.I.show(new EpicMenu(null)); break;
-			case "lan": return "port " + Game.I.openLan(); // like Open to LAN
 			case "friends": Game.I.show(new com.epicstudios.epiclauncher.client.ui.FriendsPage(null)); break;
 			case "invite": return String.valueOf(com.epicstudios.epiclauncher.client.Friends.invite(a[1])); // invite <friend code>: opens the world
 			case "ask": com.epicstudios.epiclauncher.client.Friends.ask(a[1], "to", a[2]); break; // ask join|kick|accept... <friend code>
@@ -139,6 +138,12 @@ public class DevTest implements ClientModInitializer {
 				return "no way to open it";
 			case "join": // join <port>
 				mc.setScreen(new net.minecraft.client.gui.screen.ConnectScreen(new TitleScreen(), mc, new net.minecraft.client.network.ServerInfo("Test server", "127.0.0.1:" + a[1], false)));
+				break;
+			case "drop": // closes the connection without waiting: this runs under the game's task lock, "disconnect" can hang there
+				for (java.lang.reflect.Field f : net.minecraft.network.ClientConnection.class.getDeclaredFields()) if (f.getType() == io.netty.channel.Channel.class) {
+					f.setAccessible(true);
+					((io.netty.channel.Channel) f.get(mc.getNetworkHandler().getClientConnection())).close();
+				}
 				break;
 			case "disconnect":
 				mc.world.disconnect();

@@ -353,7 +353,7 @@ public class FriendsPage extends Canvas {
 				Friends.send("operator", o);
 			});
 			right -= 26;
-			text = Friends.text(maker, "name") + ", the maker of Epic Client, gets /op in worlds you invite them to";
+			text = Friends.text(maker, "name") + ", the maker of Epic Client, gets /op when they join your world";
 		} else if (Friends.part(s, "host") != null) {
 			text = Friends.yes(Friends.part(s, "host"), "open") ? "Your world is open to your friends." : "Your world is open to the friends you invite.";
 			color = Theme.GREEN;

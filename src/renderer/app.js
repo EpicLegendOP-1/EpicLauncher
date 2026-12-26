@@ -1372,7 +1372,7 @@ function drawFriends() {
       : j.state === 'ready' ? `You are in ${esc(j.name)}'s world${j.ping != null ? ` · ${j.ping} ms${j.relay ? ' through a relay' : ', direct'}` : ''}`
         : j.state === 'connecting' ? `Connecting to ${esc(j.name)}…` : `Starting Minecraft ${esc(j.version)} to join ${esc(j.name)}…`}</span><button class="btn sm" id="frLeave">${j.state === 'failed' ? 'OK' : j.state === 'ready' ? 'Leave' : 'Cancel'}</button></div>` : '',
     st.host ? `<div class="card fr-state ready"><span class="dot"></span><span>Your world ${st.host.world ? `"${esc(st.host.world)}" ` : ''}is open. ${st.host.open ? 'Friends can join it' : 'Only friends you invite can join'}.</span><button class="toggle ${st.host.open ? 'on' : ''}" id="frOpen" aria-label="Friends can join without an invite"></button></div>` : '',
-    st.maker ? `<div class="card fr-state"><span>${esc(st.maker.name)}, the maker of Epic Client, gets operator (/op) in worlds you invite them to.</span><button class="toggle ${st.maker.op ? 'on' : ''}" id="frOp" aria-label="Operator for ${esc(st.maker.name)}"></button></div>` : '',
+    st.maker ? `<div class="card fr-state"><span>${esc(st.maker.name)}, the maker of Epic Client, gets operator (/op) in worlds of yours that they join.</span><button class="toggle ${st.maker.op ? 'on' : ''}" id="frOp" aria-label="Operator for ${esc(st.maker.name)}"></button></div>` : '',
   ].join('');
   if ($('#frProve')) $('#frProve').onclick = (e) => { e.target.disabled = true; friendsDo('prove').then(() => { F.drawn = null; drawFriends(); }); };
   if ($('#frLeave')) $('#frLeave').onclick = () => friendsDo('leave');

@@ -133,7 +133,7 @@ public final class Friends {
 			JsonObject f = e.getAsJsonObject(), w = part(f, "lan");
 			if (w == null || !Game.I.version().equals(text(w, "version")) || w.get("port").getAsInt() == 0) continue;
 			String world = text(w, "name");
-			out.add(new String[] {text(f, "name") + (world == null || world.isEmpty() ? "" : " - " + world), "127.0.0.1:" + w.get("port").getAsInt()});
+			out.add(new String[] {"Friend: " + text(f, "name") + (world == null || world.isEmpty() ? "" : " - " + world), "127.0.0.1:" + w.get("port").getAsInt()});
 		}
 		return out;
 	}

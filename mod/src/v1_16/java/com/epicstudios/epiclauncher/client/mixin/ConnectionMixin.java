@@ -28,4 +28,14 @@ public class ConnectionMixin {
 	private void epic$tapAgain(int threshold, CallbackInfo ci) {
 		if (receiving == PacketFlow.CLIENTBOUND) Recorder.listen((Connection) (Object) this, channel.pipeline());
 	}
+
+	/**
+	 * The game turns reading off before a packet of a new state and on again after it. When it sends its first packets
+	 * just as the connection gets ready, network code of these versions can put "off" last, and joining hangs until it
+	 * times out. Asking for the next data once more does no harm when everything went right.
+	 */
+	@Inject(method = "setProtocol", at = @At("TAIL"))
+	private void epic$keepReading(CallbackInfo ci) {
+		if (receiving == PacketFlow.CLIENTBOUND) channel.read();
+	}
 }
