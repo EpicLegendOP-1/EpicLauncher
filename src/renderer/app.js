@@ -1372,7 +1372,7 @@ function drawFriends() {
       : j.state === 'ready' ? `You are in ${esc(j.name)}'s world${j.ping != null ? ` · ${j.ping} ms${j.relay ? ' through a relay' : ', direct'}` : ''}`
         : j.state === 'connecting' ? `Connecting to ${esc(j.name)}…` : `Starting Minecraft ${esc(j.version)} to join ${esc(j.name)}…`}</span><button class="btn sm" id="frLeave">${j.state === 'failed' ? 'OK' : j.state === 'ready' ? 'Leave' : 'Cancel'}</button></div>` : '',
     st.host ? `<div class="card fr-state ready"><span class="dot"></span><span>Your world ${st.host.world ? `"${esc(st.host.world)}" ` : ''}is open. ${st.host.open ? 'Friends can join it' : 'Only friends you invite can join'}.</span><button class="toggle ${st.host.open ? 'on' : ''}" id="frOpen" aria-label="Friends can join without an invite"></button></div>` : '',
-    st.maker ? `<div class="card fr-state"><span>${esc(st.maker.name)}, the maker of Epic Client, gets operator (/op) in worlds you invite them to.</span><button class="toggle ${st.maker.op ? 'on' : ''}" id="frOp" aria-label="Operator for ${esc(st.maker.name)}"></button></div>` : '',
+    st.maker ? `<div class="card fr-state"><span>${esc(st.maker.name)}, the maker of Epic Client, gets operator (/op) in worlds of yours that they join.</span><button class="toggle ${st.maker.op ? 'on' : ''}" id="frOp" aria-label="Operator for ${esc(st.maker.name)}"></button></div>` : '',
   ].join('');
   if ($('#frProve')) $('#frProve').onclick = (e) => { e.target.disabled = true; friendsDo('prove').then(() => { F.drawn = null; drawFriends(); }); };
   if ($('#frLeave')) $('#frLeave').onclick = () => friendsDo('leave');
@@ -2151,6 +2151,8 @@ function newsModal() {
     <span class="mega-tag">1.5.2 · New update</span><h3>Add players from your server</h3>
     <ul><li><b>New: players on your server.</b> Press Right Shift in the game and open Friends. It lists who there uses Epic Client. Add them with one click, also with a local account.</li>
       <li><b>New: friends' worlds in Multiplayer.</b> When a friend opens their world to LAN, you see it in Minecraft's Multiplayer screen and can join, also from another home. The host can turn that off under Friends.</li>
+      <li><b>Joining friends.</b> When two routers don't allow a direct connection, Epic Client says so instead of staying on "Connecting".</li>
+      <li><b>More FPS.</b> New instances start with fast video settings, and the title screen offers "Get more FPS" when VSync or a long view distance holds your game back.</li>
       <li><b>New: the Epic Client logo for everyone.</b> Players with a local account have it too, and Epic Client players come first in the player list.</li>
       <li><b>New: ranks.</b> Players can get a rank from Epic Studios, such as Media, Elite or Mod. Everyone on Epic Client sees it next to their name.</li>
       <li><b>New: kicks from Epic Studios.</b> Epic Studios can disconnect a player from a server. Your game always tells you when that happens.</li>

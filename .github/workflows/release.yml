@@ -110,6 +110,9 @@ jobs:
             **Add players from the server you are on, and see who uses Epic Client.**
 
             - **Players on your server**: press Right Shift in the game and open Friends. It lists who there also uses Epic Client. Press Add to send a request, also with a local account. After they accept, chat and invite them into your own world. One switch takes you off the list. Everyone needs 1.5.2
+            - **Friends' worlds in Multiplayer**: when a friend opens their world to LAN, it shows in Minecraft's Multiplayer screen, also when they live somewhere else. The host can turn that off under Friends. Both need 1.5.2
+            - **Joining friends**: when two routers don't allow a direct connection, Epic Client says so instead of staying on "Connecting". On older Minecraft versions, joining no longer hangs now and then
+            - **More FPS**: new instances start with fast video settings (VSync off, no FPS limit, 8 or 10 chunks). When VSync or a long view distance holds your game back, the title screen offers "Get more FPS"
             - **Epic Client logo for everyone**: it now also shows for players with a local account and in more versions, and Epic Client players come first in the player list
             - **Ranks**: players can get a rank from Epic Studios, such as Media, Elite or Mod. Everyone on Epic Client sees it next to their name
             - **Kicks**: Epic Studios can disconnect a player from a server. Your game always tells you when that happens
