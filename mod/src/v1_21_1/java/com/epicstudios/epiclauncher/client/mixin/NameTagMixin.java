@@ -15,6 +15,6 @@ import org.spongepowered.asm.mixin.injection.ModifyVariable;
 public class NameTagMixin {
 	@ModifyVariable(method = "renderNameTag(Lnet/minecraft/client/player/AbstractClientPlayer;Lnet/minecraft/network/chat/Component;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;IF)V", at = @At("HEAD"), argsOnly = true)
 	private Component epic$logo(Component name, @Local(argsOnly = true) AbstractClientPlayer p) {
-		return Modules.LOGO.head(p.getUUID()) ? LogoText.before(name) : name;
+		return Modules.LOGO.head(p.getUUID()) ? LogoText.before(name, p.getUUID()) : name;
 	}
 }

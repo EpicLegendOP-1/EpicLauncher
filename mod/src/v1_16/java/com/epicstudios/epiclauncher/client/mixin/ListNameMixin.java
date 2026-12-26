@@ -14,6 +14,6 @@ import org.spongepowered.asm.mixin.injection.At;
 public class ListNameMixin {
 	@ModifyReturnValue(method = "getNameForDisplay", at = @At("RETURN"))
 	private Component epic$logo(Component name, PlayerInfo info) {
-		return Modules.LOGO.listed(info.getProfile().getId()) ? LogoText.before(name) : name;
+		return Modules.LOGO.listed(info.getProfile().getId()) ? LogoText.before(name, info.getProfile().getId()) : name;
 	}
 }

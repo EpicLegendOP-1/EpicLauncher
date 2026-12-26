@@ -19,7 +19,7 @@ public class ListNameMixin {
 		MinecraftClient mc = MinecraftClient.getInstance();
 		if (mc.world != null) for (Object o : mc.world.playerEntities) {
 			PlayerEntity p = (PlayerEntity) o;
-			if (p.getTranslationKey().equals(entry.field_1679)) return Modules.LOGO.listed(p.getUuid()) ? Logo.before(shown) : shown;
+			if (p.getTranslationKey().equals(entry.field_1679)) return Modules.LOGO.listed(p.getUuid()) ? Logo.before(shown, p.getUuid()) : shown;
 		}
 		return shown;
 	}
