@@ -1,0 +1,26 @@
+// Minecraft with and without the setting, while other programs work
+require('./electron');
+const fs = require('fs'), os = require('os'), path = require('path'), { spawn } = require('child_process');
+const quiet = require('../src/main/quiet'), T = process.env.EPIC_TEST_DIR, wait = (s) => new Promise((r) => setTimeout(r, s * 1000));
+const cmd = async (...l) => { fs.rmSync(path.join(T, 'out'), { force: true }); fs.writeFileSync(path.join(T, 'c.tmp'), l.join('\n')); fs.renameSync(path.join(T, 'c.tmp'), path.join(T, 'cmd')); for (let i = 0; i < 100; i++) { await wait(0.2); try { const o = fs.readFileSync(path.join(T, 'out'), 'utf8'); if (o.trim().split('\n').length >= l.length) return o; } catch {} } return '(no answer)'; };
+const lines = () => { try { return fs.readFileSync(path.join(T, 'fps'), 'utf8').trim().split('\n').map((l) => l.split(' ').map(Number)); } catch { return []; } };
+(async () => {
+  for (let i = 0; i < 400; i++) { if (/screen=.*Title/.test(await cmd('state'))) break; await wait(2); }
+  for (const c of ['newworld', 'cheats', 'flat', 'create']) { console.log(await cmd(c)); await wait(4); }
+  for (let i = 0; i < 60 && !/level=true screen=null/.test(await cmd('state')); i++) await wait(2);
+  console.log(await cmd('chat gamemode creative', 'chat time set noon', ...Array.from({ length: 30 }, (_, i) => `chat summon mannequin ${(i % 6) * 2 - 5} ~ ${4 + Math.floor(i / 6) * 3} {immovable:1b,equipment:{mainhand:{id:"diamond_sword"},chest:{id:"diamond_chestplate"},head:{id:"iron_helmet"}}}`), 'chat tp @s 0 ~ 0 0 5'));
+  await wait(60);
+  console.log(await cmd('state'), os.cpus().length, 'processors');
+  const dir = path.join(process.env.RUNNER_TEMP, 'apps'); fs.mkdirSync(dir, { recursive: true });
+  const exe = path.join(dir, 'browser.exe'); fs.copyFileSync(process.execPath, exe);
+  const part = async (name) => { const n = lines().length; await wait(26); const l = lines().slice(n + 1); const f = l.map((x) => x[1]).sort((a, b) => a - b); console.log(`RESULT ${name.padEnd(34)} average ${Math.round(f.reduce((a, b) => a + b, 0) / f.length)} FPS, lowest 5 seconds ${f[0]}`); };
+  await part('nothing else open');
+  const c = os.cpus().length;
+  for (const [what, n, share] of [['light', c, 25], ['half', c, 50], ['heavy', c * 2, 100]]) {
+    const load = Array.from({ length: n }, () => spawn(exe, [path.join(__dirname, 'busy.js'), String(share)], { stdio: 'ignore' })); await wait(3);
+    for (const on of [false, true, false, true]) { if (on) { quiet.start({ quiet: true }, console.log); await wait(6); } else await quiet.stop(); await part(`${what} load, setting ${on ? 'on' : 'off'}`); }
+    await quiet.stop(); load.forEach((p) => p.kill()); await wait(2);
+  }
+  await part('nothing else open again');
+  await cmd('quit'); process.exit(0);
+})();
