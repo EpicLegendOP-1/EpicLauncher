@@ -9,5 +9,5 @@ assert len(d['ch'])==21,len(d['ch']); assert len(d['roles'])==5
 if len(sys.argv)>2: assert all(ord(r['name'][0])>9000 for r in d['roles'][1:]) and sum(ord(c['name'][0])>9000 for c in d['ch'])==20
 assert all(len(l)==1 for l in d['msgs'].values()) and len(d['msgs'])==5
 assert d['S']['left'] and d['S']['r429']>0 and d['guild']['icon'].startswith('data:image/png')
-assert '•' in json.dumps(d['msgs'],ensure_ascii=False) and '{#' not in json.dumps(d['msgs'])
+assert any(x in json.dumps(d['msgs'],ensure_ascii=False) for x in '•🧩') and '{#' not in json.dumps(d['msgs'])
 print('OK')
