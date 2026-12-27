@@ -654,7 +654,7 @@ const CLIENT_SHOTS = [
 ];
 const CLIENT_MODS = [
   ['monitor', 'HUD', 'FPS, ping, CPS, keystrokes, coordinates, armor, potions, inventory, block and mob info, combo, clock and more'],
-  ['image', 'Visuals', 'Zoom, freelook, fullbright, low fire, low shield, motion blur, glint colors, your own crosshair, hit color, hit marker, color filter, TNT timer, time and weather'],
+  ['image', 'Visuals', 'Zoom, freelook, fullbright, low fire, low shield, motion blur, glint colors, nametags, your own crosshair, hit color, hit marker, color filter, TNT timer, time and weather'],
   ['sliders', 'Utility', 'Toggle sprint and sneak, waypoints, auto text, streamer mode, death waypoint, and alerts for food, armor and arrows'],
   ['cpu', 'Performance', 'FPS Boost, FPS Upscaler (26.2 and newer), Dynamic FPS, adaptive distance and memory saver, plus free performance mods added for you'],
 ];
@@ -2159,7 +2159,8 @@ function newsModal() {
     <ul><li><b>New: glints.</b> A rank from Epic Studios can have a second color that moves through it, like on enchanted items. You see it above heads and in the player list.</li>
       <li><b>New: your rank in the launcher.</b> It shows next to your account, at the bottom left.</li>
       <li><b>The Owner comes first.</b> The maker of Epic Client is at the top of the player list.</li>
-      <li><b>Better colors.</b> Ranks have their real color in Minecraft 1.7.10, 1.8.9 and 1.12.2 too.</li>
+      <li><b>Better colors.</b> Ranks have their real color in Minecraft 1.7.10, 1.8.9 and 1.12.2 too, and a player's name has the color of their rank.</li>
+      <li><b>New: the Nametags mod.</b> See your own name above your head in third person (F5). It can also hide the names of all other players.</li>
       <li><b>New: players on your server.</b> Press Right Shift in the game and open Friends. It lists who there uses Epic Client. Add them with one click, also with a local account.</li>
       <li><b>New: friends' worlds in Multiplayer.</b> When a friend opens their world to LAN, you see it in Minecraft's Multiplayer screen and can join, also from another home. The host can turn that off under Friends.</li>
       <li><b>Joining friends.</b> When two routers don't allow a direct connection, Epic Client says so instead of staying on "Connecting".</li>

@@ -41,6 +41,7 @@ public final class EpicLogo extends Module {
 	private final Setting.Bool first = bool("first", "Epic Client players first in the player list", true);
 
 	private final Setting.Bool showRanks = bool("ranks", "Ranks", true);
+	private final Setting.Bool names = bool("names", "Names in the color of their rank", true);
 
 	/** When to ask about a player of this server (again). Only the game thread uses it. */
 	private final Map<UUID, Long> next = new HashMap<UUID, Long>();
@@ -93,6 +94,20 @@ public final class EpicLogo extends Module {
 
 	/** The rank to show for a player, or null. */
 	public Rank rank(UUID player) { return showRanks.on() ? ranks.get(player) : null; }
+
+	/** Where the player's name is in the text that a server or Minecraft made of it, or -1 to leave its colors alone. */
+	public int nameIn(String text, String player) {
+		if (!names.on() || player == null || player.isEmpty()) return -1;
+		for (int i = text.indexOf(player); i >= 0; i = text.indexOf(player, i + 1)) {
+			int end = i + player.length();
+			// not in the middle of another word, for example of a clan's name; \u00a7 and one letter is a color
+			boolean starts = i == 0 || !letter(text.charAt(i - 1)) || i > 1 && text.charAt(i - 2) == '\u00a7';
+			if (starts && (end == text.length() || !letter(text.charAt(end)))) return i;
+		}
+		return -1;
+	}
+
+	private static boolean letter(char c) { return c == '_' || c >= '0' && c <= '9' || c >= 'a' && c <= 'z' || c >= 'A' && c <= 'Z'; }
 
 	/** Real players have a random ID, or one made from their name on servers without accounts. The rest are NPCs. */
 	private static boolean real(UUID id) { return id.version() == 4 || id.version() == 3; }

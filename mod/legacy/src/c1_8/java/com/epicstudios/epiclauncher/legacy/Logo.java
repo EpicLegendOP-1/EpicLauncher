@@ -55,15 +55,36 @@ public final class Logo {
 		GlStateManager.color(red, green, blue, alpha);
 	}
 
-	/** The name with the logo in front of it, and the player's rank if they have one. */
-	public static String before(String name, UUID player) {
+	/** The name with the logo in front of it, and the player's rank if they have one, which colors the name too. */
+	public static String before(String name, UUID player, String plain) {
 		Rank rank = Modules.LOGO.rank(player);
 		if (rank == null) return EpicLogo.SIGN + name;
 		StringBuilder s = new StringBuilder().append(EpicLogo.SIGN);
 		for (int i = 0; i < rank.name.length(); i++) {
-			if (i == 0 || rank.glints) s.append(color(rank.colorAt(i)));
+			if (i == 0 || rank.glints) s.append(color(rank.colorAt(i, plain)));
 			s.append(rank.name.charAt(i));
 		}
-		return s.append("\u00a7r ").append(name).toString(); // the name has its usual color
+		s.append("\u00a7r ");
+		int at = Modules.LOGO.nameIn(name, plain);
+		if (at < 0) return s.append(name).toString(); // the name has its usual color
+		s.append(name, 0, at);
+		for (int i = 0; i < plain.length(); i++) {
+			if (i == 0 || rank.glintsName()) s.append(color(rank.nameColorAt(i, plain)));
+			s.append(plain.charAt(i));
+		}
+		return s.append("\u00a7r").append(codes(name, at)).append(name, at + plain.length(), name.length()).toString();
+	}
+
+	/** Minecraft's color and style codes that are on at this place. */
+	private static String codes(String s, int end) {
+		String on = "";
+		for (int i = 0; i + 1 < end; i++) {
+			if (s.charAt(i) != '\u00a7') continue;
+			char c = Character.toLowerCase(s.charAt(++i));
+			if (c == 'r') on = "";
+			else if (c >= 'k' && c <= 'o') on += "\u00a7" + c;
+			else on = "\u00a7" + c;
+		}
+		return on;
 	}
 }

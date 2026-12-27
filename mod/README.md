@@ -99,7 +99,8 @@ address itself, if the app set `EPIC_NOTICE=1`. Nothing is sent before the playe
 Some players have a rank (a name and a color), which is drawn between the logo and the name. The answer has them in `ranks`.
 A rank belongs to an install or a Microsoft account, so with `me` the launcher also sends the install's ID and secret
 (phones: `EPIC_INSTALL_FILE`); a local account of the same name gets nothing. A rank can have a `glint`, a second color
-that moves through its letters (`Rank.colorAt`). Texts in 1.7.10 to 1.12.2 only know 16 colors, so `Logo` there has 256
+that moves through its letters (`Rank.colorAt`). The player's own name inside the shown text gets the rank's plain color; the
+Owner's glint goes on through the name (`EpicLogo.nameIn` finds it, and leaves texts without the real name alone). Texts in 1.7.10 to 1.12.2 only know 16 colors, so `Logo` there has 256
 letters (from U+EC00) that draw nothing and change the color of the letters after them.
 
 The logo is one letter (U+E0EC), so names keep their place and background: a font file on 1.21 and newer, a font made

@@ -5,8 +5,8 @@ import com.google.gson.JsonObject;
 
 /** A rank that Epic Studios gave to a player, for example "Mod". */
 public final class Rank {
-	/** The glint needs this many milliseconds from one end of the name to the other, and covers so many letters to each side. */
-	private static final long ONCE = 1800;
+	/** The glint needs this many milliseconds from one end to the other, and so many more for every letter. It covers WIDE letters to each side, more on a long text. */
+	private static final long ONCE = 1400, LETTER = 60;
 	private static final float WIDE = 2.5f;
 	/** So many different colors from the rank's own to the glint. */
 	private static final int STEPS = 16;
@@ -31,11 +31,21 @@ public final class Rank {
 
 	static Rank of(JsonObject o) { return new Rank(o); }
 
-	/** The color that the letter at this place in the name has right now. */
-	public int colorAt(int letter) {
+	/** Whether the glint goes on through the name of the player. Everyone else's name has the plain color of their rank. */
+	public boolean glintsName() { return glints && top; }
+
+	/** The color that the letter at this place in the rank has right now. player: the name behind it. */
+	public int colorAt(int letter, String player) { return colorAt(letter, name.length() + (glintsName() ? 1 + player.length() : 0)); }
+
+	/** The same for a letter of the player's name. */
+	public int nameColorAt(int letter, String player) { return glintsName() ? colorAt(name.length() + 1 + letter, player) : color; }
+
+	private int colorAt(int letter, int letters) {
 		if (!glints) return color;
-		float middle = Style.now() % ONCE / (float) ONCE * (name.length() - 1 + 2 * WIDE) - WIDE;
-		float much = Math.max(0, 1 - Math.abs(letter - middle) / WIDE);
+		long once = ONCE + LETTER * letters;
+		float wide = WIDE + letters / 10f;
+		float middle = Style.now() % once / (float) once * (letters - 1 + 2 * wide) - wide;
+		float much = Math.max(0, 1 - Math.abs(letter - middle) / wide);
 		much = Math.round(much * much * (3 - 2 * much) * STEPS) / (float) STEPS;
 		return mix(16, much) << 16 | mix(8, much) << 8 | mix(0, much);
 	}

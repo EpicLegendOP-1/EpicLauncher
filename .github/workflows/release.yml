@@ -112,7 +112,8 @@ jobs:
             - **Glints**: a rank from Epic Studios can have a second color that moves through it, like on enchanted items. It shows above heads and in the player list
             - **Your rank in the launcher**: next to your account, at the bottom left
             - **The Owner comes first**: the maker of Epic Client is at the top of the player list, with a purple glint
-            - **Better colors**: ranks have their real color in Minecraft 1.7.10, 1.8.9 and 1.12.2 too
+            - **Better colors**: ranks have their real color in Minecraft 1.7.10, 1.8.9 and 1.12.2 too, and a player's name has the color of their rank
+            - **Nametags mod**: see your own name above your head in third person (F5). It can also hide the names of all other players; that is off until you turn it on
 
             **New in 1.5.2:**
 

@@ -80,6 +80,7 @@ public class DevTest implements ClientModInitializer {
 			case "key" -> {
 				for (var k : mc.options.keyMappings) if (k.getName().equals(names().getOrDefault(a[1], a[1]))) { if (a[2].equals("click")) net.minecraft.client.KeyMapping.click(com.mojang.blaze3d.platform.InputConstants.getKey(k.saveString())); else k.setDown(a[2].equals("down")); }
 			}
+			case "f5" -> Game.I.perspective(Integer.parseInt(a[1])); // 0: own eyes, 1: from behind, 2: from the front
 			case "look" -> { mc.player.yRot = Float.parseFloat(a[1]); mc.player.xRot = Float.parseFloat(a[2]); }
 			case "state" -> { return "level=" + (mc.level != null) + " screen=" + Game.I.screen() + " fps=" + Game.I.fps() + (mc.player == null ? "" : " pos=" + mc.player.position()); }
 			case "call" -> { return String.valueOf(Class.forName(a[1]).getMethod(a[2]).invoke(null)); }
