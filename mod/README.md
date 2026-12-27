@@ -75,6 +75,9 @@ The key is in the source, so this stops copying the jar, not changing the code.
 - `FastVideo` – Minecraft starts with VSync on, 120 FPS at most and up to 16 chunks. An instance without an `options.txt` gets
   fast settings in its first tick (the fastest ones with 4 processor threads or fewer). Others with VSync on or more than 12
   chunks get an offer on the title page, once per instance (`config/epic-client-video.txt` remembers the answer).
+  Laptops with graphics inside the processor (`CHIP`, by the name of the graphics card) count as small too. It also offers
+  OpenGL when Vulkan stayed below 60 FPS for a minute of playing (the game can only change after a restart), and says when
+  Minecraft draws without a graphics driver. Each question is asked once per instance (`config/epic-client-*.txt`).
 - `fast26` – the kept HUD (26.2 and newer, setting "Update the HUD 60 times a second" of FPS Boost). `FastHud` decides, `GuiMixin`
   leaves out working out the HUD, and `GuiRendererMixin` keeps the draws and their buffers and draws them again. It rests while
   a screen, a replay or an export is open, with map mods, and with the mods in `Modules.PINNED` (Waypoints only while there are some to show), whose drawings are tied to places
@@ -98,8 +101,10 @@ address itself, if the app set `EPIC_NOTICE=1`. Nothing is sent before the playe
 
 Some players have a rank (a name and a color), which is drawn between the logo and the name. The answer has them in `ranks`.
 A rank belongs to an install or a Microsoft account, so with `me` the launcher also sends the install's ID and secret
-(phones: `EPIC_INSTALL_FILE`); a local account of the same name gets nothing. 1.7.10 to 1.12.2 use the closest of
-Minecraft's 16 colors.
+(phones: `EPIC_INSTALL_FILE`); a local account of the same name gets nothing. A rank can have a `glint`, a second color
+that moves through its letters (`Rank.colorAt`). The player's own name inside the shown text gets the rank's plain color; the
+Owner's glint goes on through the name (`EpicLogo.nameIn` finds it, and leaves texts without the real name alone). Texts in 1.7.10 to 1.12.2 only know 16 colors, so `Logo` there has 256
+letters (from U+EC00) that draw nothing and change the color of the letters after them.
 
 The logo is one letter (U+E0EC), so names keep their place and background: a font file on 1.21 and newer, a font made
 in code on 1.16.5 (`LogoText`), and a hook in the text renderer on 1.7.10 to 1.12.2 (`LogoFontMixin`). The player list
@@ -110,7 +115,8 @@ launcher's activity report has `logo: true` (`wanted` in `src/main/logo.js`, `wa
 `EpicSharing.kt`), and `api/launcher/report.js` stores the account's own ID and the ID made from its name, which servers
 without a Microsoft check use. It needs `settings.activityNotice` 5. Switches: Settings > Privacy, or Epic Logo off in any version.
 
-Epic Client players also come first in the player list (`ListOrderMixin`, setting "first"). The order must not change while
+Epic Client players also come first in the player list, and a rank with `top` (the Owner) before them (`ListOrderMixin`,
+setting "first"). The order must not change while
 Java sorts, so every sorting gets its own copy of who is on top.
 
 To test without the real server: `EPIC_LOGO_API` and `EPIC_ACTIVITY_API` for the launcher.
@@ -140,6 +146,10 @@ unless it was opened through Invite (`private` in the report) or the host switch
 has the Multiplayer or Friends page open, their launcher listens on one port per joinable friend; `LanListMixin` adds
 those to Minecraft's own LAN list, and the connection starts when Minecraft connects there.
 `ConnectionMixin` also fixes a race in the older versions' network code that made about 1 join in 30 hang.
+
+Quick Kick (1.5.3): `KickPage` lists who is on a server and makes their game leave it. Only for the maker of Epic Client:
+the server wants the Microsoft account that Mojang confirmed on this PC within the last day, so changing the client or
+copying the name doesn't help. The key (K) only exists when the launcher sets `EPIC_MAKER`; that only hides it.
 
 To test without the real servers: `EPIC_FRIENDS_API` and `EPIC_SESSION_SERVER` for the launcher, and
 `-Dminecraft.api.*.host` (26.3 and newer: `minecraft.api.discovery.host`) for the game.

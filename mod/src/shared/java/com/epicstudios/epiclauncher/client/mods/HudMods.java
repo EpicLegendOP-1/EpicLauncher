@@ -241,7 +241,7 @@ public final class HudMods {
 				if (hand.on() && !Game.I.empty(Game.I.hand())) l.add(Game.I.hand());
 			}
 			if (l.isEmpty() && sample) {
-				if (sampleItems == null) {
+				if (sampleItems == null || Game.I.empty(sampleItems.get(0))) { // empty before the first world was open (26.1 and newer)
 					sampleItems = new ArrayList<Object>();
 					for (String s : new String[] {"helmet", "chestplate", "leggings", "boots"}) sampleItems.add(Game.I.item("diamond_" + s));
 				}

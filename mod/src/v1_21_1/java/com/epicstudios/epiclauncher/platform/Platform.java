@@ -4,6 +4,8 @@ import com.epicstudios.epiclauncher.Gfx;
 import com.mojang.authlib.minecraft.UserApiService;
 import com.mojang.blaze3d.platform.InputConstants;
 import java.util.List;
+import java.util.Optional;
+import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
 import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
@@ -19,6 +21,7 @@ import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.Style;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.level.Level;
@@ -106,6 +109,20 @@ public final class Platform {
 		mc.gui.setOverlayMessage(Component.literal(text), false);
 	}
 
+	public static boolean vulkan() { return false; }
+
+	public static void preferOpenGl() {}
+
+	public static boolean smoothTextures() { return false; }
+
+	/** Every piece of the text that has a style of its own, from left to right. */
+	public static void parts(Component text, BiConsumer<Style, String> each) {
+		text.visit((style, s) -> {
+			each.accept(style, s);
+			return Optional.empty();
+		}, Style.EMPTY);
+	}
+
 	public static void lowEndGraphics() {
 		Options o = Minecraft.getInstance().options;
 		o.graphicsMode().set(GraphicsStatus.FAST);
@@ -119,4 +136,7 @@ public final class Platform {
 	public static void clickSound() {
 		Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK.value(), 1.25f, 0.18f));
 	}
+
+	/** Items can always be made here; 26.1 and newer need a world first. */
+	public static boolean ready(net.minecraft.world.item.Item item) { return true; }
 }

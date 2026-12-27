@@ -57,7 +57,7 @@ public final class Style {
 		tick = now;
 	}
 
-	static long now() { return now; }
+	public static long now() { return now; }
 
 	static long tick() { return tick; }
 

@@ -46,6 +46,7 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.item.PrimedTnt;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.level.block.state.BlockState;
@@ -315,7 +316,10 @@ public final class ModernGame extends Game {
 
 	@Override public String id(Object item) { return BuiltInRegistries.ITEM.getKey(stack(item).getItem()).getPath(); }
 
-	@Override public Object item(String id) { return new ItemStack(Api.item(id)); }
+	@Override public Object item(String id) {
+		Item item = Api.item(id);
+		return Platform.ready(item) ? new ItemStack(item) : ItemStack.EMPTY;
+	}
 
 	@Override public float cooldown(Object item) { return Api.cooldown(stack(item)); }
 
@@ -528,6 +532,8 @@ public final class ModernGame extends Game {
 			case "bobbing" -> o.bobView().get() ? 1 : 0;
 			case "fps" -> o.framerateLimit().get() >= 260 ? 0 : o.framerateLimit().get();
 			case "vsync" -> o.enableVsync().get() ? 1 : 0;
+			case "vulkan" -> Platform.vulkan() ? 1 : 0;
+			case "textures" -> Platform.smoothTextures() ? 1 : 0;
 			default -> 0;
 		};
 	}
@@ -545,6 +551,7 @@ public final class ModernGame extends Game {
 			case "bobbing" -> o.bobView().set(v != 0);
 			case "fps" -> o.framerateLimit().set(v == 0 ? 260 : v);
 			case "vsync" -> o.enableVsync().set(v != 0);
+			case "vulkan" -> { if (v == 0) Platform.preferOpenGl(); }
 			default -> {}
 		}
 	}

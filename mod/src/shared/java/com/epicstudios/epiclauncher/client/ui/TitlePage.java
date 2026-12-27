@@ -45,7 +45,8 @@ public final class TitlePage extends Page {
 	private final List<Item> big = new ArrayList<Item>(), half = new ArrayList<Item>(), small = new ArrayList<Item>();
 	private Item account, credits, friends;
 	/** The offer to use faster video settings. */
-	private final Item faster = new Item("Get more FPS", "rocket", true, FastVideo::accept), later = new Item("No thanks", "x", true, FastVideo::answer);
+	private final Item later = new Item("No thanks", "x", true, FastVideo::answer);
+	private Item faster;
 
 	public TitlePage() {
 		super("Epic Client");
@@ -96,9 +97,14 @@ public final class TitlePage extends Page {
 		for (int i = 0; i < n; i++) small.get(i).at(width / 2 - n * step / 2 + i * step + 2, y, 20, 20);
 		if (account != null) account.at(6, 6, 26 + g.textWidth(g.fit(account.label, 110)), 18);
 		int c = g.textWidth(COPYRIGHT);
-		int f = g.textWidth(faster.label) + 23;
 		later.at(width - 24, 6, 18, 18);
-		faster.at(later.x0 - f - 3, 6, f, 18);
+		String button = FastVideo.slow() == null ? null : FastVideo.button();
+		if (button == null) faster = null;
+		else {
+			if (faster == null || !faster.label.equals(button)) faster = new Item(button, "rocket", true, FastVideo::accept);
+			int f = g.textWidth(button) + 23;
+			faster.at(later.x0 - f - 3, 6, f, 18);
+		}
 		if (credits != null) credits.at(width - c - 4, height - 12, c + 4, 12);
 	}
 
@@ -157,17 +163,19 @@ public final class TitlePage extends Page {
 
 	private void offer(Gfx g) {
 		String why = FastVideo.slow();
-		int x = faster.x0 - g.textWidth(why) - 12;
+		int end = faster == null ? later.x0 : faster.x0, x = end - g.textWidth(why) - 12;
 		if (account != null && x < account.x1 + 4) { // a small window has only room for the buttons
-			why = "";
-			x = faster.x0 - 3;
+			why = faster == null ? g.fit(why, end - 16 - account.x1) : "";
+			x = faster == null ? end - g.textWidth(why) - 12 : end - 3;
 		}
 		g.round(x, 3, width - 3, 27, 0xC00F1115);
 		g.roundLine(x, 3, width - 3, 27, Theme.alpha(Style.accent(), 0xA0));
 		g.text(why, x + 7, 11, 0xFFFFFFFF, false);
-		button(g, faster);
-		g.icon(faster.icon, faster.x0 + 5, faster.y0 + 4, 10, Style.accent());
-		g.text(faster.label, faster.x0 + 18, faster.y0 + 5, 0xFFFFFFFF, false);
+		if (faster != null) {
+			button(g, faster);
+			g.icon(faster.icon, faster.x0 + 5, faster.y0 + 4, 10, Style.accent());
+			g.text(faster.label, faster.x0 + 18, faster.y0 + 5, 0xFFFFFFFF, false);
+		}
 		button(g, later);
 		g.icon(later.icon, later.x0 + 4, later.y0 + 4, 10, 0xFFFFFFFF);
 	}
@@ -189,7 +197,7 @@ public final class TitlePage extends Page {
 		if (account != null) all.add(account);
 		if (credits != null) all.add(credits);
 		if (FastVideo.slow() != null) {
-			all.add(faster);
+			if (faster != null) all.add(faster);
 			all.add(later);
 		}
 		for (Item i : all) {

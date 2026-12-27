@@ -1,6 +1,12 @@
 {
   "items": [
     {
+      "version": "1.5.3",
+      "date": "2026-12-27T12:00:00Z",
+      "title": "FPS Boost",
+      "text": "Minecraft 1.18 and newer runs with better Java settings, for more FPS and fewer stutters. Laptops with Intel or AMD graphics in the processor get faster video settings: press \"Get more FPS\" on the title screen. On 26.2 and newer it also tells you when Vulkan is slow on your PC and offers OpenGL. On laptops with two graphics cards, Windows now uses the fast one for Minecraft. A rank from Epic Studios can have a glint now: a second color that moves through it, like on enchanted items. You see it above players' heads and in the player list. The Owner of Epic Client has a purple glint and is at the top of the player list. Your own rank shows in the launcher too, next to your account at the bottom left. In Minecraft 1.7.10, 1.8.9 and 1.12.2, ranks have their real color instead of the closest of 16. A player's name now has the color of their rank too. The new Nametags mod shows your own name above your head in third person (F5), and it can hide the names of all other players. You find it in the Epic Client menu under Visual. On 26.1 and newer, Edit HUD layout no longer crashes the game when you open it on the title screen."
+    },
+    {
       "version": "1.5.2",
       "date": "2026-12-26T12:00:00Z",
       "title": "Add players from your server",

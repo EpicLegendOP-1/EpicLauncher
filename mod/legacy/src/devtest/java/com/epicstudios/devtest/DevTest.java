@@ -104,6 +104,7 @@ public class DevTest implements ClientModInitializer {
 		switch (a[0]) {
 			case "menu": Game.I.show(new EpicMenu(null)); break;
 			case "friends": Game.I.show(new com.epicstudios.epiclauncher.client.ui.FriendsPage(null)); break;
+			case "kick": Game.I.show(new com.epicstudios.epiclauncher.client.ui.KickPage(null)); break;
 			case "invite": return String.valueOf(com.epicstudios.epiclauncher.client.Friends.invite(a[1])); // invite <friend code>: opens the world
 			case "ask": com.epicstudios.epiclauncher.client.Friends.ask(a[1], "to", a[2]); break; // ask join|kick|accept... <friend code>
 			case "hudedit": Game.I.show(new HudEditor(null)); break;
@@ -126,6 +127,7 @@ public class DevTest implements ClientModInitializer {
 					else KeyBinding.setKeyPressed(k.getCode(), a[2].equals("down"));
 				}
 				break;
+			case "f5": com.epicstudios.epiclauncher.client.Game.I.perspective(Integer.parseInt(a[1])); break; // 0: own eyes, 1: from behind, 2: from the front
 			case "look": mc.player.prevYaw = mc.player.yaw = Float.parseFloat(a[1]); mc.player.prevPitch = mc.player.pitch = Float.parseFloat(a[2]); break;
 			case "state": return "level=" + (mc.world != null) + " screen=" + Game.I.screen() + " fps=" + MinecraftClient.getCurrentFps() + (mc.player == null ? "" : " pos=" + mc.player.getPos());
 			case "newworld":

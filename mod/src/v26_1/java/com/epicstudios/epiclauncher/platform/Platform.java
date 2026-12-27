@@ -4,6 +4,8 @@ import com.epicstudios.epiclauncher.Gfx;
 import com.mojang.authlib.minecraft.UserApiService;
 import com.mojang.blaze3d.platform.InputConstants;
 import java.util.List;
+import java.util.Optional;
+import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
@@ -15,12 +17,14 @@ import net.minecraft.client.GraphicsPreset;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Options;
+import net.minecraft.client.TextureFilteringMethod;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.debug.DebugScreenEntries;
 import net.minecraft.client.gui.components.debug.DebugScreenEntryStatus;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.Style;
 import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
@@ -112,6 +116,23 @@ public final class Platform {
 		mc.gui.setOverlayMessage(Component.literal(text), false);
 	}
 
+	public static boolean vulkan() { return false; }
+
+	public static void preferOpenGl() {}
+
+	/** Whether far textures are smoothed, which is a lot of work for the graphics card. */
+	public static boolean smoothTextures() {
+		return Minecraft.getInstance().options.textureFiltering().get() != TextureFilteringMethod.NONE;
+	}
+
+	/** Every piece of the text that has a style of its own, from left to right. */
+	public static void parts(Component text, BiConsumer<Style, String> each) {
+		text.visit((style, s) -> {
+			each.accept(style, s);
+			return Optional.empty();
+		}, Style.EMPTY);
+	}
+
 	public static void lowEndGraphics() {
 		Options o = Minecraft.getInstance().options;
 		o.applyGraphicsPreset(GraphicsPreset.FAST);
@@ -125,4 +146,7 @@ public final class Platform {
 	public static void clickSound() {
 		Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK.value(), 1.25f, 0.18f));
 	}
+
+	/** From 26.1 on, items only know their stack size, damage and so on once a world was open; before that, making a stack crashes. */
+	public static boolean ready(net.minecraft.world.item.Item item) { return item.builtInRegistryHolder().areComponentsBound(); }
 }

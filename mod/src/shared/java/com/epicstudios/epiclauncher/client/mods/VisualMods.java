@@ -8,6 +8,7 @@ import com.epicstudios.epiclauncher.client.Setting;
 import com.epicstudios.epiclauncher.client.rewind.Seen;
 import com.epicstudios.epiclauncher.client.Waypoints;
 import com.epicstudios.epiclauncher.client.ui.WaypointsPage;
+import com.epicstudios.epiclauncher.client.rewind.Playback;
 import java.util.Locale;
 
 /** Mods that change how the game looks. The mixins ask these objects what to do. */
@@ -330,6 +331,21 @@ public final class VisualMods {
 
 		public static int colour(int ping) {
 			return ping < 0 ? 0xFF9AA1AD : ping < 80 ? 0xFF22C55E : ping < 160 ? 0xFFFACC15 : ping < 300 ? 0xFFF59E0B : 0xFFEF4444;
+		}
+	}
+
+	public static final class Nametags extends Module {
+		private final Setting.Bool own = bool("own", "Your own name in third person (F5)", true);
+		private final Setting.Bool hide = bool("hide", "Hide other players' names", false);
+
+		public Nametags() { super("nametags", "Nametags", "See your own name above your head in F5, and hide the names of other players.", Category.VISUAL, "tags", true); }
+
+		/** Whether a player's name is drawn above their head. normal: what Minecraft would do. */
+		public boolean shows(boolean normal, boolean self, boolean invisible) {
+			if (!enabled() || Playback.active() != null) return normal;
+			if (!self) return normal && !hide.on();
+			// the inventory and other screens draw the player too, without a name
+			return normal || own.on() && !invisible && Game.I.perspective() != 0 && !Game.I.hudHidden() && (Game.I.screen() == null || Game.I.chatOpen());
 		}
 	}
 

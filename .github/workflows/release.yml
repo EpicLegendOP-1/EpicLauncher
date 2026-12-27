@@ -110,10 +110,24 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v${{ steps.v.outputs.version }}
-          name: "Epic Client ${{ steps.v.outputs.version }}: Add players from your server"
+          name: "Epic Client ${{ steps.v.outputs.version }}: FPS Boost"
           make_latest: true
           body: |
-            **Add players from the server you are on, and see who uses Epic Client.**
+            **More FPS on laptops and small PCs, and ranks with a moving glint.**
+
+            - **Smoother game**: better Java settings give more FPS and fewer stutters on Minecraft 1.18 and newer. PCs with 4 or 6 GB of memory give the game an amount that fits
+            - **Laptops with Intel or AMD graphics in the processor**: new instances start with the fastest video settings. For older ones the title screen offers "Get more FPS"
+            - **Slow with Vulkan?** On 26.2 and newer, the title screen tells you when Vulkan is slow on your PC and offers OpenGL. Restart Minecraft afterwards
+            - **Laptops with two graphics cards**: Windows now uses the fast one for Minecraft. You can change that in the graphics settings of Windows
+            - **No graphics driver**: the title screen tells you when Minecraft runs without one
+            - **Glints**: a rank from Epic Studios can have a second color that moves through it, like on enchanted items. It shows above heads and in the player list
+            - **Your rank in the launcher**: next to your account, at the bottom left
+            - **The Owner comes first**: the maker of Epic Client is at the top of the player list, with a purple glint
+            - **Better colors**: ranks have their real color in Minecraft 1.7.10, 1.8.9 and 1.12.2 too, and a player's name has the color of their rank
+            - **Nametags mod**: see your own name above your head in third person (F5). It can also hide the names of all other players; that is off until you turn it on
+            - **Fixed**: on 26.1 and newer, "Edit HUD layout" on the title screen no longer crashes the game
+
+            **New in 1.5.2:**
 
             - **Players on your server**: press Right Shift in the game and open Friends. It lists who there also uses Epic Client. Press Add to send a request, also with a local account. After they accept, chat and invite them into your own world. One switch takes you off the list. Everyone needs 1.5.2
             - **Friends' worlds in Multiplayer**: when a friend opens their world to LAN, it shows in Minecraft's Multiplayer screen, also when they live somewhere else. The host can turn that off under Friends. Both need 1.5.2

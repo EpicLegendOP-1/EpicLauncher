@@ -266,7 +266,7 @@ function renderRight() {
     <div>
       
       <div class="card acct" id="acctBox">
-        ${a ? `<img src="${avatar(a)}" alt=""><div style="flex:1"><div class="n">${esc(a.name)}</div><div class="muted small">${a.type === 'msa' ? 'Microsoft account' : 'Local account'}</div></div>`
+        ${a ? `<img src="${avatar(a)}" alt=""><div style="flex:1"><div class="n">${esc(a.name)}</div>${rankLine(a)}</div>`
           : `<div class="icon-ph" style="width:36px;height:36px">${ic('user')}</div><div style="flex:1"><div class="n">Sign in</div><div class="muted small">Add a Minecraft account</div></div>`}
         ${ic('chevron')}
       </div>
@@ -299,6 +299,13 @@ function renderRight() {
   };
   for (const b of $$('[data-stop]')) b.onclick = () => call('game:stop', b.dataset.stop);
   for (const b of $$('[data-logs]')) b.onclick = () => go({ page: 'instance', id: b.dataset.logs, tab: 'logs' });
+}
+
+/** Under the name in the account box: the rank from Epic Studios, if there is one, and the kind of account. */
+function rankLine(a) {
+  const kind = a.type === 'msa' ? 'Microsoft account' : 'Local account', r = S.rank && S.rank.account === a.id && S.rank.rank;
+  if (!r) return `<div class="muted small">${kind}</div>`;
+  return `<div class="muted small rank-line" title="Your rank from Epic Studios"><b class="${r.glint ? 'glint' : ''}" style="--c:${esc(r.color)};--g:${esc(r.glint || r.color)}">${esc(r.name)}</b> · ${kind.split(' ')[0]}</div>`;
 }
 
 // ---------- modal ----------
@@ -647,7 +654,7 @@ const CLIENT_SHOTS = [
 ];
 const CLIENT_MODS = [
   ['monitor', 'HUD', 'FPS, ping, CPS, keystrokes, coordinates, armor, potions, inventory, block and mob info, combo, clock and more'],
-  ['image', 'Visuals', 'Zoom, freelook, fullbright, low fire, low shield, motion blur, glint colors, your own crosshair, hit color, hit marker, color filter, TNT timer, time and weather'],
+  ['image', 'Visuals', 'Zoom, freelook, fullbright, low fire, low shield, motion blur, glint colors, nametags, your own crosshair, hit color, hit marker, color filter, TNT timer, time and weather'],
   ['sliders', 'Utility', 'Toggle sprint and sneak, waypoints, auto text, streamer mode, death waypoint, and alerts for food, armor and arrows'],
   ['cpu', 'Performance', 'FPS Boost, FPS Upscaler (26.2 and newer), Dynamic FPS, adaptive distance and memory saver, plus free performance mods added for you'],
 ];
@@ -656,7 +663,7 @@ const CLIENT_OLD = ['1.12.2', '1.8.9', '1.7.10'];
 const isClient = (i) => CLIENT_OLD.includes(i.gameVersion) ? i.loader === 'legacyfabric' : ['fabric', 'quilt'].includes(i.loader) && (['1.21.11', '1.21.1', '1.16.5'].includes(i.gameVersion) || /^26\./.test(i.gameVersion));
 
 /** The version whose news the Home banner shows, until it is hidden or the page is opened. */
-const CLIENT_NEWS = '1.5.2';
+const CLIENT_NEWS = '1.5.3';
 const clientLoader = (ver) => CLIENT_OLD.includes(ver) ? 'legacyfabric' : 'fabric';
 
 async function pageClient() {
@@ -668,7 +675,7 @@ async function pageClient() {
   const mb = (n) => `${(n / 1048576).toFixed(1)} MB`;
   main.innerHTML = `
     <div class="cl-hero">
-      <div class="cl-hero-t"><span class="mega-tag">1.5.2 · On 10 Minecraft versions</span>
+      <div class="cl-hero-t"><span class="mega-tag">1.5.3 · On 10 Minecraft versions</span>
         <h1><b>Epic</b> Client</h1>
         <p>More than 120 mods, built into Minecraft. Press <kbd>Right Shift</kbd> in the game to open it.</p>
         <div class="row" style="flex-wrap:wrap"><select id="clVer" title="Minecraft version">${info.versions.map((v) => `<option>${v}</option>`).join('')}</select>
@@ -758,9 +765,9 @@ async function pageHome() {
       <button class="btn primary" id="heroNew">${ic('plus')} New instance</button>
     </div>
     ${S.settings.seenClient === CLIENT_NEWS ? '' : `<div class="mega card" id="mega">
-      <div class="mega-t"><span class="mega-tag">1.5.2 · New update</span>
-        <h2>Add players from your server</h2>
-        <p>Press Right Shift in the game and open Friends: it lists who on your server uses Epic Client. Add them with one click, also with a local account.</p>
+      <div class="mega-t"><span class="mega-tag">1.5.3 · New update</span>
+        <h2>FPS Boost</h2>
+        <p>Laptops and small PCs get faster settings. If the title screen of Minecraft offers "Get more FPS" or "Try OpenGL", press it. Ranks from Epic Studios can have a moving glint now, and yours shows next to your account in the launcher. To add players from your server, press Right Shift in the game and open Friends.</p>
         <div class="row"><button class="btn primary" id="megaGo">${ic('users')} Open Friends</button><button class="btn ghost" id="megaX">Hide</button></div></div>
       <img src="img/client-menu.jpg" alt="The Epic Client menu in Minecraft"></div>`}
     ${recent.length ? `<h1>Jump in</h1><div class="jump">${recent.map((i) => `
@@ -1023,7 +1030,7 @@ async function renderInstSettings(inst) {
       <label style="flex:1">Name <input id="isName" value="${esc(inst.name)}"></label></div>
     <label>Memory (RAM) <span class="muted" id="isMemLbl"></span>
       <input type="range" id="isMem" min="1024" max="${Math.max(4096, g.totalMem || 16384)}" step="256" value="${inst.memory || g.memory}">
-      <span class="muted small">Leave on the default unless you run big modpacks. Default: ${g.memory} MB.</span></label>
+      <span class="muted small">Leave on the default unless you run big modpacks. Default: ${g.fitMemory || g.memory} MB.</span></label>
     <label class="switchrow" style="font-weight:400"><span>Use the default memory from launcher settings</span><input type="checkbox" id="isMemDef" style="width:auto" ${inst.memory ? '' : 'checked'}></label>
     ${['fabric', 'quilt', 'legacyfabric'].includes(inst.loader) ? `<label class="switchrow" style="font-weight:400"><span>Epic Client in this instance (in-game mods, Epic Rewind, accounts)</span><input type="checkbox" id="isEpic" style="width:auto" ${inst.epicMod === false ? '' : 'checked'}></label>` : ''}
     <label>Extra Java arguments <input id="isJvm" placeholder="${esc(g.jvmArgs || 'e.g. -XX:+UseG1GC')}" value="${esc(inst.jvmArgs || '')}"></label>
@@ -1036,7 +1043,7 @@ async function renderInstSettings(inst) {
     <div class="row"><button class="btn primary" id="isSave">${ic('check')} Save</button><span class="spacer"></span>
       <button class="btn danger" id="isDel">${ic('trash')} Delete instance</button></div>
   </div>`;
-  const lbl = () => { $('#isMemLbl').textContent = $('#isMemDef').checked ? `(default, ${g.memory} MB)` : `${$('#isMem').value} MB`; $('#isMem').disabled = $('#isMemDef').checked; };
+  const lbl = () => { $('#isMemLbl').textContent = $('#isMemDef').checked ? `(default, ${g.fitMemory || g.memory} MB)` : `${$('#isMem').value} MB`; $('#isMem').disabled = $('#isMemDef').checked; };
   $('#isMem').oninput = lbl; $('#isMemDef').onchange = lbl; lbl();
   let icon = inst.icon;
   let iconCustom = !!inst.iconCustom;
@@ -1512,7 +1519,7 @@ async function pageSettings() {
     ${row('Epic Client logo next to my name', 'For versions without the Epic Client menu, like 1.20.1, and for Forge. In the other versions, the Epic Logo mod (Right Shift) decides. If that mod is off, the logo is off here too.', tog('logoShown', s.logoShown !== false))}
     <div class="card" style="padding:16px;margin-top:12px">${SHARE_LIST}</div>`;
   if (sec === 'java') body = `
-    ${row(`Default memory <span class="muted" id="memLbl">${s.memory} MB</span>`, `Your PC has ${Math.round((s.totalMem || 0) / 1024)} GB. 4096 MB suits most mod setups.`, `<input type="range" id="sMem" min="1024" max="${Math.max(4096, s.totalMem || 16384)}" step="256" value="${s.memory}" style="width:240px">`)}
+    ${row(`Default memory <span class="muted" id="memLbl">${s.memory} MB</span>`, `Your PC has ${Math.round((s.totalMem || 0) / 1024)} GB. ${s.fitMemory && s.fitMemory !== s.memory ? `4096 MB is too much for it, so Minecraft gets ${s.fitMemory} MB.` : '4096 MB suits most mod setups.'}`, `<input type="range" id="sMem" min="1024" max="${Math.max(4096, s.totalMem || 16384)}" step="256" value="${s.memory}" style="width:240px">`)}
     ${row('Extra Java arguments', '', `<input id="sJvm" value="${esc(s.jvmArgs)}" placeholder="-XX:+UseG1GC" style="width:260px">`)}
     ${row('Custom Java path', 'Leave empty and Epic Client downloads the right Java automatically.', `<input id="sJava" value="${esc(s.javaPath)}" placeholder="Automatic" style="width:260px">`)}`;
   if (sec === 'window') body = `
@@ -2148,8 +2155,16 @@ async function showUpdatedNote() {
 function newsModal() {
   sfx.play('success');
   const { el, close } = modal(`<div class="mm"><img src="img/client-rewind.jpg" alt="" style="height:225px;object-fit:cover">
-    <span class="mega-tag">1.5.2 · New update</span><h3>Add players from your server</h3>
-    <ul><li><b>New: players on your server.</b> Press Right Shift in the game and open Friends. It lists who there uses Epic Client. Add them with one click, also with a local account.</li>
+    <span class="mega-tag">1.5.3 · New update</span><h3>FPS Boost</h3>
+    <ul><li><b>Smoother game.</b> Better Java settings give more FPS and fewer stutters on Minecraft 1.18 and newer.</li>
+      <li><b>More FPS on laptops.</b> With Intel or AMD graphics in the processor, press "Get more FPS" on the title screen. New instances start with fast settings. With two graphics cards, Windows now uses the fast one.</li>
+      <li><b>Slow with Vulkan?</b> On 26.2 and newer, the title screen tells you and offers OpenGL.</li>
+      <li><b>New: glints.</b> A rank from Epic Studios can have a second color that moves through it, like on enchanted items. You see it above heads and in the player list.</li>
+      <li><b>New: your rank in the launcher.</b> It shows next to your account, at the bottom left.</li>
+      <li><b>The Owner comes first.</b> The maker of Epic Client is at the top of the player list.</li>
+      <li><b>Better colors.</b> Ranks have their real color in Minecraft 1.7.10, 1.8.9 and 1.12.2 too, and a player's name has the color of their rank.</li>
+      <li><b>New: the Nametags mod.</b> See your own name above your head in third person (F5). It can also hide the names of all other players.</li>
+      <li><b>New: players on your server.</b> Press Right Shift in the game and open Friends. It lists who there uses Epic Client. Add them with one click, also with a local account.</li>
       <li><b>New: friends' worlds in Multiplayer.</b> When a friend opens their world to LAN, you see it in Minecraft's Multiplayer screen and can join, also from another home. The host can turn that off under Friends.</li>
       <li><b>Joining friends.</b> When two routers don't allow a direct connection, Epic Client says so instead of staying on "Connecting".</li>
       <li><b>More FPS.</b> New instances start with fast video settings, and the title screen offers "Get more FPS" when VSync or a long view distance holds your game back. Fights cost less on 26.2 and newer.</li>
@@ -2184,6 +2199,10 @@ function splash(pct, text) {
   splash(35, 'Signing you in…');
   try { S.accounts = await api.call('accounts:list'); } catch {}
   // accounts can also change from inside Minecraft (Epic Client's in-game account switcher)
+  if (api.onRank) {
+    api.onRank((r) => { if (JSON.stringify(r) !== JSON.stringify(S.rank)) { S.rank = r; renderRight(); } });
+    try { S.rank = await api.call('rank:get'); } catch {}
+  }
   if (api.onAccounts) api.onAccounts(async () => { try { S.accounts = await api.call('accounts:list'); renderRight(); } catch {} });
   try { (await api.call('game:running')).forEach((id) => S.running.add(id)); } catch {}
   updateRest();
