@@ -378,7 +378,7 @@ function Main {
   $link = "$Api/webhooks/$($hook.id)/$($hook.token)"
   try { [void](Api GET "/webhooks/$($hook.id)/$($hook.token)") }
   catch {
-    Say 'The link for this doesn't work. Tell Claude that this happened.' Yellow
+    Say 'The link for this does not work. Tell Claude that this happened.' Yellow
     return
   }
   if ($Yes) { Say 'The link works.' Green; return }
