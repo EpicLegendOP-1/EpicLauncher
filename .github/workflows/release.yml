@@ -100,6 +100,12 @@ jobs:
         run: android/mirror-java.sh
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Is this version new?
+        # A second build of the same version must not post on Discord again.
+        id: new
+        run: gh release view "v${{ steps.v.outputs.version }}" > /dev/null 2>&1 && echo "new=false" >> "$GITHUB_OUTPUT" || echo "new=true" >> "$GITHUB_OUTPUT"
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       - name: Publish release
         uses: softprops/action-gh-release@v2
         with:
@@ -157,3 +163,10 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           OLDEST_PUBLIC: 1.4.4
+      - name: Post the new version in the updates channel on Discord
+        if: steps.new.outputs.new == 'true'
+        continue-on-error: true
+        run: node scripts/discord-update.js "${{ steps.v.outputs.version }}"
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          DISCORD_UPDATES_WEBHOOK: ${{ secrets.DISCORD_UPDATES_WEBHOOK }}
