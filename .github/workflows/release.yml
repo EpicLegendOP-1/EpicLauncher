@@ -125,6 +125,7 @@ jobs:
             - **The Owner comes first**: the maker of Epic Client is at the top of the player list, with a purple glint
             - **Better colors**: ranks have their real color in Minecraft 1.7.10, 1.8.9 and 1.12.2 too, and a player's name has the color of their rank
             - **Nametags mod**: see your own name above your head in third person (F5). It can also hide the names of all other players; that is off until you turn it on
+            - **Fixed**: on 26.1 and newer, "Edit HUD layout" on the title screen no longer crashes the game
 
             **New in 1.5.2:**
 

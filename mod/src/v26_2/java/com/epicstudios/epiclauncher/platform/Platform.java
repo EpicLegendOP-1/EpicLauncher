@@ -154,4 +154,7 @@ public final class Platform {
 	public static void clickSound() {
 		Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK.value(), 1.25f, 0.18f));
 	}
+
+	/** From 26.1 on, items only know their stack size, damage and so on once a world was open; before that, making a stack crashes. */
+	public static boolean ready(net.minecraft.world.item.Item item) { return item.builtInRegistryHolder().areComponentsBound(); }
 }

@@ -46,6 +46,7 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.item.PrimedTnt;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.level.block.state.BlockState;
@@ -315,7 +316,10 @@ public final class ModernGame extends Game {
 
 	@Override public String id(Object item) { return BuiltInRegistries.ITEM.getKey(stack(item).getItem()).getPath(); }
 
-	@Override public Object item(String id) { return new ItemStack(Api.item(id)); }
+	@Override public Object item(String id) {
+		Item item = Api.item(id);
+		return Platform.ready(item) ? new ItemStack(item) : ItemStack.EMPTY;
+	}
 
 	@Override public float cooldown(Object item) { return Api.cooldown(stack(item)); }
 
