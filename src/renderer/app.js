@@ -766,7 +766,7 @@ async function pageHome() {
     </div>
     ${S.settings.seenClient === CLIENT_NEWS ? '' : `<div class="mega card" id="mega">
       <div class="mega-t"><span class="mega-tag">1.5.3 · New update</span>
-        <h2>More FPS, and ranks that shine</h2>
+        <h2>FPS Boost</h2>
         <p>Laptops and small PCs get faster settings. If the title screen of Minecraft offers "Get more FPS" or "Try OpenGL", press it. Ranks from Epic Studios can have a moving glint now, and yours shows next to your account in the launcher. To add players from your server, press Right Shift in the game and open Friends.</p>
         <div class="row"><button class="btn primary" id="megaGo">${ic('users')} Open Friends</button><button class="btn ghost" id="megaX">Hide</button></div></div>
       <img src="img/client-menu.jpg" alt="The Epic Client menu in Minecraft"></div>`}
@@ -2155,7 +2155,7 @@ async function showUpdatedNote() {
 function newsModal() {
   sfx.play('success');
   const { el, close } = modal(`<div class="mm"><img src="img/client-rewind.jpg" alt="" style="height:225px;object-fit:cover">
-    <span class="mega-tag">1.5.3 · New update</span><h3>More FPS, and ranks that shine</h3>
+    <span class="mega-tag">1.5.3 · New update</span><h3>FPS Boost</h3>
     <ul><li><b>Smoother game.</b> Better Java settings give more FPS and fewer stutters on Minecraft 1.18 and newer.</li>
       <li><b>More FPS on laptops.</b> With Intel or AMD graphics in the processor, press "Get more FPS" on the title screen. New instances start with fast settings. With two graphics cards, Windows now uses the fast one.</li>
       <li><b>Slow with Vulkan?</b> On 26.2 and newer, the title screen tells you and offers OpenGL.</li>

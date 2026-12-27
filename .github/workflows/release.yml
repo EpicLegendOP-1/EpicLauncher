@@ -110,7 +110,7 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v${{ steps.v.outputs.version }}
-          name: "Epic Client ${{ steps.v.outputs.version }}: More FPS, and ranks that shine"
+          name: "Epic Client ${{ steps.v.outputs.version }}: FPS Boost"
           make_latest: true
           body: |
             **More FPS on laptops and small PCs, and ranks with a moving glint.**
