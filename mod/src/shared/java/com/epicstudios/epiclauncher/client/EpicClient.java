@@ -63,6 +63,7 @@ public final class EpicClient {
 		while (MENU_KEY.clicked()) open = true;
 		if (open && Game.I.screen() == null) Game.I.show(new HudEditor(null));
 		if (Stats.follow(Game.I)) Modules.DEATH_POINT.died();
+		FastVideo.playing();
 		for (Module m : Modules.ALL) if (m.enabled()) m.tick();
 	}
 

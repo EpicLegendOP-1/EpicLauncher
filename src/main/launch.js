@@ -8,6 +8,8 @@ const { download, downloadMany } = require('./net');
 const { resolveProfile, getVanillaJson } = require('./versions');
 const { ensureForge } = require('./forge');
 const { ensureJava } = require('./java');
+const { fitMemory, javaSettings } = require('./java-args');
+const { preferFast } = require('./graphics-card');
 
 const OS_NAME = process.platform === 'win32' ? 'windows' : process.platform === 'darwin' ? 'osx' : 'linux';
 const ARCH = process.arch === 'ia32' ? 'x86' : process.arch;
@@ -170,7 +172,10 @@ async function prepareLaunch(inst, account, settings, onProgress) {
   // Java
   const component = (vanillaFirst.javaVersion && vanillaFirst.javaVersion.component) || 'jre-legacy';
   let javaPath = inst.javaPath || settings.javaPath;
-  if (!javaPath) javaPath = await ensureJava(component, onProgress);
+  if (!javaPath) {
+    javaPath = await ensureJava(component, onProgress);
+    await preferFast(javaPath);
+  }
 
   // Client jar
   const vanillaJar = path.join(P.versions, vanillaFirst.id, `${vanillaFirst.id}.jar`);
@@ -249,14 +254,14 @@ async function prepareLaunch(inst, account, settings, onProgress) {
   };
   const features = { has_custom_resolution: true };
 
-  const memory = inst.memory || settings.memory || 4096;
-  const jvm = [`-Xmx${memory}M`, `-Xms${Math.min(1024, memory)}M`];
-  // Java first runs the game slowly and prepares the fast code of a method after it was used some thousand times. On
-  // PCs with few cores that kept FPS low for minutes after a start; at 0.2 it happens after a fifth of the uses.
-  // Java 8 doesn't know this option and wouldn't start with it.
-  if (((profile.javaVersion || {}).majorVersion || 8) >= 17) jvm.push('-XX:CompileThresholdScaling=0.2');
-  const extraJvm = (inst.jvmArgs || settings.jvmArgs || '').trim();
-  if (extraJvm) jvm.push(...extraJvm.split(/\s+/));
+  const totalMb = Math.round(os.totalmem() / 1048576);
+  const jvm = javaSettings({
+    major: (profile.javaVersion || {}).majorVersion || 8,
+    memory: inst.memory || fitMemory(settings.memory || 4096, totalMb),
+    totalMb,
+    own: (inst.jvmArgs || settings.jvmArgs || '').trim().split(/\s+/).filter(Boolean),
+    custom: !!(inst.javaPath || settings.javaPath),
+  });
   if (loggingArg) jvm.push(loggingArg);
 
   let jvmArgs, gameArgs;

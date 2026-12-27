@@ -104,11 +104,16 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v${{ steps.v.outputs.version }}
-          name: "Epic Client ${{ steps.v.outputs.version }}: Ranks that shine"
+          name: "Epic Client ${{ steps.v.outputs.version }}: More FPS, and ranks that shine"
           make_latest: true
           body: |
-            **Ranks have a moving glint, and yours shows in the launcher.**
+            **More FPS on laptops and small PCs, and ranks with a moving glint.**
 
+            - **Smoother game**: better Java settings give more FPS and fewer stutters on Minecraft 1.18 and newer. PCs with 4 or 6 GB of memory give the game an amount that fits
+            - **Laptops with Intel or AMD graphics in the processor**: new instances start with the fastest video settings. For older ones the title screen offers "Get more FPS"
+            - **Slow with Vulkan?** On 26.2 and newer, the title screen tells you when Vulkan is slow on your PC and offers OpenGL. Restart Minecraft afterwards
+            - **Laptops with two graphics cards**: Windows now uses the fast one for Minecraft. You can change that in the graphics settings of Windows
+            - **No graphics driver**: the title screen tells you when Minecraft runs without one
             - **Glints**: a rank from Epic Studios can have a second color that moves through it, like on enchanted items. It shows above heads and in the player list
             - **Your rank in the launcher**: next to your account, at the bottom left
             - **The Owner comes first**: the maker of Epic Client is at the top of the player list, with a purple glint

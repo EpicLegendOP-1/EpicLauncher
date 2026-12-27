@@ -42,7 +42,7 @@ public class DevTest implements ClientModInitializer {
 		t.start();
 	}
 
-	/** EPIC_FPS_LOG=seconds: writes "seconds since start, FPS, processor ms per frame, compiled methods' ms" to the file "fps". */
+	/** EPIC_FPS_LOG=seconds: writes "seconds since start, FPS, processor ms per frame, compiled methods' ms, slowest()" to the file "fps". */
 	private static void logFps() {
 		int every = Integer.parseInt(System.getenv("EPIC_FPS_LOG"));
 		Thread t = new Thread(() -> {
@@ -55,7 +55,7 @@ public class DevTest implements ClientModInitializer {
 					if (render == 0) for (Thread x : Thread.getAllStackTraces().keySet()) if (x.getName().equals("Render thread")) render = x.threadId();
 					long now = System.nanoTime(), c = threads.getThreadCpuTime(render), f = FRAMES.get(), j = jit.getTotalCompilationTime();
 					long n = Math.max(1, f - frames);
-					Files.writeString(Path.of(DIR, "fps"), String.format(java.util.Locale.ROOT, "%d %.0f %.3f %d%n", (now - start) / 1000000000L, n * 1e9 / (now - last), (c - cpu) / 1e6 / n, j - compiled),
+					Files.writeString(Path.of(DIR, "fps"), String.format(java.util.Locale.ROOT, "%d %.0f %.3f %d %s%n", (now - start) / 1000000000L, n * 1e9 / (now - last), (c - cpu) / 1e6 / n, j - compiled, slowest()),
 						java.nio.file.StandardOpenOption.CREATE, java.nio.file.StandardOpenOption.APPEND);
 					cpu = c; frames = f; last = now; compiled = j;
 				} catch (InterruptedException | java.io.IOException e) {
@@ -71,12 +71,34 @@ public class DevTest implements ClientModInitializer {
 			var event = (net.fabricmc.fabric.api.event.Event<Object>) events.getField("END_MAIN").get(null);
 			event.register(java.lang.reflect.Proxy.newProxyInstance(end.getClassLoader(), new Class<?>[] {end}, (proxy, method, args) -> {
 				FRAMES.incrementAndGet();
+				frame();
 				if (GPU_MS > 0) java.util.concurrent.locks.LockSupport.parkNanos((long) (GPU_MS * 1e6));
 				return null;
 			}));
 		} catch (ReflectiveOperationException e) {
 			System.out.println("No FPS log in this version: " + e);
 		}
+	}
+
+	private static final java.util.concurrent.ConcurrentLinkedQueue<Long> TIMES = new java.util.concurrent.ConcurrentLinkedQueue<>();
+	private static long lastFrame;
+
+	private static void frame() {
+		long now = System.nanoTime();
+		if (lastFrame != 0) TIMES.add(now - lastFrame);
+		lastFrame = now;
+	}
+
+	/** Of the frames since the last call: FPS of the slowest hundredth, the longest one in ms, and how many took over 50 ms. */
+	private static String slowest() {
+		long[] t = new long[TIMES.size()];
+		for (int i = 0; i < t.length; i++) t[i] = TIMES.poll();
+		if (t.length < 2) return "0 0 0";
+		java.util.Arrays.sort(t);
+		long sum = 0;
+		int n = Math.max(1, t.length / 100);
+		for (int i = t.length - n; i < t.length; i++) sum += t[i];
+		return String.format(java.util.Locale.ROOT, "%.0f %.1f %d", n * 1e9 / sum, t[t.length - 1] / 1e6, java.util.Arrays.stream(t).filter(x -> x > 50_000_000L).count());
 	}
 
 	/** EPIC_GPU_MS: waits this long in every frame, like for a slow graphics card. */
@@ -122,6 +144,7 @@ public class DevTest implements ClientModInitializer {
 			case "close" -> Platform.setScreen(null);
 			case "on" -> { for (Module m : Modules.ALL) if (a[1].equals("all") || m.id.equals(a[1])) m.setEnabled(true); }
 			case "off" -> { for (Module m : Modules.ALL) if (a[1].equals("all") && !m.id.equals("rewind") || m.id.equals(a[1])) m.setEnabled(false); }
+			case "defaults" -> { for (Module m : Modules.ALL) { m.reset(); if (m.enabled()) m.onEnable(); } }
 			case "chat" -> mc.getConnection().sendCommand(String.join(" ", java.util.Arrays.copyOfRange(a, 1, a.length)));
 			case "key" -> {
 				for (var k : mc.options.keyMappings) if (k.getName().equals(a[1])) { if (a[2].equals("click")) net.minecraft.client.KeyMapping.click(com.mojang.blaze3d.platform.InputConstants.getKey(k.saveString())); else k.setDown(a[2].equals("down")); }
@@ -247,6 +270,16 @@ public class DevTest implements ClientModInitializer {
 				var u = Modules.LOGO.getClass().getDeclaredField("users");
 				u.setAccessible(true);
 				u.set(Modules.LOGO, users);
+				if (a.length > 2) { // crowd <number> ranks: they all have a rank with a glint, also in their name
+					var of = com.epicstudios.epiclauncher.client.mods.Rank.class.getDeclaredMethod("of", com.google.gson.JsonObject.class);
+					of.setAccessible(true);
+					Object rank = of.invoke(null, com.google.gson.JsonParser.parseString("{\"name\":\"Owner\",\"color\":\"#8B5CF6\",\"glint\":\"#FFFFFF\",\"top\":true}"));
+					var ranks = new java.util.HashMap<java.util.UUID, Object>();
+					for (var id : users) ranks.put(id, rank);
+					var r = Modules.LOGO.getClass().getDeclaredField("ranks");
+					r.setAccessible(true);
+					r.set(Modules.LOGO, ranks);
+				}
 			}
 			case "quit" -> mc.stop();
 			default -> { return "unknown"; }

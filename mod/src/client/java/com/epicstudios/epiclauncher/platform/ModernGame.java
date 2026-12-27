@@ -528,6 +528,8 @@ public final class ModernGame extends Game {
 			case "bobbing" -> o.bobView().get() ? 1 : 0;
 			case "fps" -> o.framerateLimit().get() >= 260 ? 0 : o.framerateLimit().get();
 			case "vsync" -> o.enableVsync().get() ? 1 : 0;
+			case "vulkan" -> Platform.vulkan() ? 1 : 0;
+			case "textures" -> Platform.smoothTextures() ? 1 : 0;
 			default -> 0;
 		};
 	}
@@ -545,6 +547,7 @@ public final class ModernGame extends Game {
 			case "bobbing" -> o.bobView().set(v != 0);
 			case "fps" -> o.framerateLimit().set(v == 0 ? 260 : v);
 			case "vsync" -> o.enableVsync().set(v != 0);
+			case "vulkan" -> { if (v == 0) Platform.preferOpenGl(); }
 			default -> {}
 		}
 	}

@@ -3,7 +3,6 @@ package com.epicstudios.epiclauncher.platform;
 import com.epicstudios.epiclauncher.client.Modules;
 import com.epicstudios.epiclauncher.client.mods.EpicLogo;
 import com.epicstudios.epiclauncher.client.mods.Rank;
-import java.util.Optional;
 import java.util.UUID;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.FontDescription;
@@ -35,15 +34,14 @@ public final class LogoText {
 	private static Component colored(Component text, int at, Rank rank, String player) {
 		MutableComponent all = Component.empty();
 		int[] done = {0};
-		text.visit((style, s) -> {
+		Platform.parts(text, (style, s) -> {
 			int from = Math.min(s.length(), Math.max(0, at - done[0])), to = Math.min(s.length(), Math.max(0, at + player.length() - done[0]));
 			if (from > 0) all.append(Component.literal(s.substring(0, from)).setStyle(style));
 			if (!rank.glintsName() && from < to) all.append(colored(s.substring(from, to), style, rank.color));
 			else for (int i = from; i < to; i++) all.append(colored(s.substring(i, i + 1), style, rank.nameColorAt(done[0] + i - at, player)));
 			if (to < s.length()) all.append(Component.literal(s.substring(to)).setStyle(style));
 			done[0] += s.length();
-			return Optional.empty();
-		}, Style.EMPTY);
+		});
 		return all;
 	}
 

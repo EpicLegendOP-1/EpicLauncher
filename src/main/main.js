@@ -20,6 +20,7 @@ const instances = require('./instances');
 const modrinth = require('./modrinth');
 const auth = require('./auth');
 const { prepareLaunch, startProcess, attachProcess, killProcess, isJava } = require('./launch');
+const { fitMemory } = require('./java-args');
 const skins = require('./skins');
 const news = require('./news');
 const updaterMod = require('./updater');
@@ -113,9 +114,12 @@ handle('versions:support', () => versions.loaderSupport());
 handle('versions:loader', (loader, mc) => versions.listLoaderVersions(loader, mc));
 
 // ---- settings
-handle('settings:get', () => ({ ...getSettings(), totalMem: Math.floor(require('os').totalmem() / 1048576) }));
+handle('settings:get', () => {
+  const s = getSettings(), totalMem = Math.floor(require('os').totalmem() / 1048576);
+  return { ...s, totalMem, fitMemory: fitMemory(s.memory, totalMem) };
+});
 handle('settings:set', (s) => {
-  const n = { ...getSettings(), ...s }; delete n.totalMem; writeJson(P.settings, n);
+  const n = { ...getSettings(), ...s }; delete n.totalMem; delete n.fitMemory; writeJson(P.settings, n);
   if (n.activityNoticeSeen === true) activity.configure(true); // starts only after the player has seen the anti-cheat notice
   if (s.activityNotice) friends.again();
   if ('quiet' in s && running.size) { if (n.quiet) quiet.start({ quiet: true }); else quiet.stop(); }

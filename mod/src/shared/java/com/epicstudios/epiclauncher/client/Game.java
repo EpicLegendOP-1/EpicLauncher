@@ -296,7 +296,11 @@ public abstract class Game {
 	/** Draws the HUD; a slow version may repeat the last picture instead. */
 	public void drawHud(Runnable draw) { draw.run(); }
 
-	/** Options the mods switch: "clouds", "shadows", "distance", "blur". "fps" is the FPS limit, 0 without one; "vsync" is 0 or 1. */
+	/**
+	 * Options the mods switch: "clouds", "shadows", "distance", "blur". "fps" is the FPS limit, 0 without one; "vsync"
+	 * is 0 or 1. "vulkan" is 1 while Vulkan draws; setting it to 0 picks OpenGL for the next start. "textures" is 1
+	 * while far textures are smoothed (only to read).
+	 */
 	public abstract int option(String name);
 
 	public abstract void option(String name, int value);

@@ -3,7 +3,10 @@ package com.epicstudios.epiclauncher.platform;
 import com.epicstudios.epiclauncher.Gfx;
 import com.mojang.authlib.minecraft.UserApiService;
 import com.mojang.blaze3d.platform.InputConstants;
+import com.mojang.blaze3d.systems.RenderSystem;
 import java.util.List;
+import java.util.Optional;
+import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
@@ -15,12 +18,15 @@ import net.minecraft.client.GraphicsPreset;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Options;
+import net.minecraft.client.PreferredGraphicsApi;
+import net.minecraft.client.TextureFilteringMethod;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.debug.DebugScreenEntries;
 import net.minecraft.client.gui.components.debug.DebugScreenEntryStatus;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.Style;
 import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
@@ -110,6 +116,29 @@ public final class Platform {
 	public static void actionBar(String text) {
 		Minecraft mc = Minecraft.getInstance();
 		mc.gui.hud.setOverlayMessage(Component.literal(text), false);
+	}
+
+	/** Whether Vulkan draws the game, and not OpenGL. */
+	public static boolean vulkan() {
+		return RenderSystem.getDevice().getDeviceInfo().backendName().equals("Vulkan");
+	}
+
+	/** Counts from the next start. */
+	public static void preferOpenGl() {
+		Minecraft.getInstance().options.preferredGraphicsBackend().set(PreferredGraphicsApi.OPENGL);
+	}
+
+	/** Whether far textures are smoothed, which is a lot of work for the graphics card. */
+	public static boolean smoothTextures() {
+		return Minecraft.getInstance().options.textureFiltering().get() != TextureFilteringMethod.NONE;
+	}
+
+	/** Every piece of the text that has a style of its own, from left to right. */
+	public static void parts(Component text, BiConsumer<Style, String> each) {
+		text.visit((style, s) -> {
+			each.accept(style, s);
+			return Optional.empty();
+		}, Style.EMPTY);
 	}
 
 	public static void lowEndGraphics() {

@@ -766,8 +766,8 @@ async function pageHome() {
     </div>
     ${S.settings.seenClient === CLIENT_NEWS ? '' : `<div class="mega card" id="mega">
       <div class="mega-t"><span class="mega-tag">1.5.3 · New update</span>
-        <h2>Ranks that shine</h2>
-        <p>Ranks from Epic Studios can have a moving glint now, and yours shows next to your account in the launcher. To add players from your server, press Right Shift in the game and open Friends.</p>
+        <h2>More FPS, and ranks that shine</h2>
+        <p>Laptops and small PCs get faster settings. If the title screen of Minecraft offers "Get more FPS" or "Try OpenGL", press it. Ranks from Epic Studios can have a moving glint now, and yours shows next to your account in the launcher. To add players from your server, press Right Shift in the game and open Friends.</p>
         <div class="row"><button class="btn primary" id="megaGo">${ic('users')} Open Friends</button><button class="btn ghost" id="megaX">Hide</button></div></div>
       <img src="img/client-menu.jpg" alt="The Epic Client menu in Minecraft"></div>`}
     ${recent.length ? `<h1>Jump in</h1><div class="jump">${recent.map((i) => `
@@ -1030,7 +1030,7 @@ async function renderInstSettings(inst) {
       <label style="flex:1">Name <input id="isName" value="${esc(inst.name)}"></label></div>
     <label>Memory (RAM) <span class="muted" id="isMemLbl"></span>
       <input type="range" id="isMem" min="1024" max="${Math.max(4096, g.totalMem || 16384)}" step="256" value="${inst.memory || g.memory}">
-      <span class="muted small">Leave on the default unless you run big modpacks. Default: ${g.memory} MB.</span></label>
+      <span class="muted small">Leave on the default unless you run big modpacks. Default: ${g.fitMemory || g.memory} MB.</span></label>
     <label class="switchrow" style="font-weight:400"><span>Use the default memory from launcher settings</span><input type="checkbox" id="isMemDef" style="width:auto" ${inst.memory ? '' : 'checked'}></label>
     ${['fabric', 'quilt', 'legacyfabric'].includes(inst.loader) ? `<label class="switchrow" style="font-weight:400"><span>Epic Client in this instance (in-game mods, Epic Rewind, accounts)</span><input type="checkbox" id="isEpic" style="width:auto" ${inst.epicMod === false ? '' : 'checked'}></label>` : ''}
     <label>Extra Java arguments <input id="isJvm" placeholder="${esc(g.jvmArgs || 'e.g. -XX:+UseG1GC')}" value="${esc(inst.jvmArgs || '')}"></label>
@@ -1043,7 +1043,7 @@ async function renderInstSettings(inst) {
     <div class="row"><button class="btn primary" id="isSave">${ic('check')} Save</button><span class="spacer"></span>
       <button class="btn danger" id="isDel">${ic('trash')} Delete instance</button></div>
   </div>`;
-  const lbl = () => { $('#isMemLbl').textContent = $('#isMemDef').checked ? `(default, ${g.memory} MB)` : `${$('#isMem').value} MB`; $('#isMem').disabled = $('#isMemDef').checked; };
+  const lbl = () => { $('#isMemLbl').textContent = $('#isMemDef').checked ? `(default, ${g.fitMemory || g.memory} MB)` : `${$('#isMem').value} MB`; $('#isMem').disabled = $('#isMemDef').checked; };
   $('#isMem').oninput = lbl; $('#isMemDef').onchange = lbl; lbl();
   let icon = inst.icon;
   let iconCustom = !!inst.iconCustom;
@@ -1519,7 +1519,7 @@ async function pageSettings() {
     ${row('Epic Client logo next to my name', 'For versions without the Epic Client menu, like 1.20.1, and for Forge. In the other versions, the Epic Logo mod (Right Shift) decides. If that mod is off, the logo is off here too.', tog('logoShown', s.logoShown !== false))}
     <div class="card" style="padding:16px;margin-top:12px">${SHARE_LIST}</div>`;
   if (sec === 'java') body = `
-    ${row(`Default memory <span class="muted" id="memLbl">${s.memory} MB</span>`, `Your PC has ${Math.round((s.totalMem || 0) / 1024)} GB. 4096 MB suits most mod setups.`, `<input type="range" id="sMem" min="1024" max="${Math.max(4096, s.totalMem || 16384)}" step="256" value="${s.memory}" style="width:240px">`)}
+    ${row(`Default memory <span class="muted" id="memLbl">${s.memory} MB</span>`, `Your PC has ${Math.round((s.totalMem || 0) / 1024)} GB. ${s.fitMemory && s.fitMemory !== s.memory ? `4096 MB is too much for it, so Minecraft gets ${s.fitMemory} MB.` : '4096 MB suits most mod setups.'}`, `<input type="range" id="sMem" min="1024" max="${Math.max(4096, s.totalMem || 16384)}" step="256" value="${s.memory}" style="width:240px">`)}
     ${row('Extra Java arguments', '', `<input id="sJvm" value="${esc(s.jvmArgs)}" placeholder="-XX:+UseG1GC" style="width:260px">`)}
     ${row('Custom Java path', 'Leave empty and Epic Client downloads the right Java automatically.', `<input id="sJava" value="${esc(s.javaPath)}" placeholder="Automatic" style="width:260px">`)}`;
   if (sec === 'window') body = `
@@ -2155,8 +2155,11 @@ async function showUpdatedNote() {
 function newsModal() {
   sfx.play('success');
   const { el, close } = modal(`<div class="mm"><img src="img/client-rewind.jpg" alt="" style="height:225px;object-fit:cover">
-    <span class="mega-tag">1.5.3 · New update</span><h3>Ranks that shine</h3>
-    <ul><li><b>New: glints.</b> A rank from Epic Studios can have a second color that moves through it, like on enchanted items. You see it above heads and in the player list.</li>
+    <span class="mega-tag">1.5.3 · New update</span><h3>More FPS, and ranks that shine</h3>
+    <ul><li><b>Smoother game.</b> Better Java settings give more FPS and fewer stutters on Minecraft 1.18 and newer.</li>
+      <li><b>More FPS on laptops.</b> With Intel or AMD graphics in the processor, press "Get more FPS" on the title screen. New instances start with fast settings. With two graphics cards, Windows now uses the fast one.</li>
+      <li><b>Slow with Vulkan?</b> On 26.2 and newer, the title screen tells you and offers OpenGL.</li>
+      <li><b>New: glints.</b> A rank from Epic Studios can have a second color that moves through it, like on enchanted items. You see it above heads and in the player list.</li>
       <li><b>New: your rank in the launcher.</b> It shows next to your account, at the bottom left.</li>
       <li><b>The Owner comes first.</b> The maker of Epic Client is at the top of the player list.</li>
       <li><b>Better colors.</b> Ranks have their real color in Minecraft 1.7.10, 1.8.9 and 1.12.2 too, and a player's name has the color of their rank.</li>

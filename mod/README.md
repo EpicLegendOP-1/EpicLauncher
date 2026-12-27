@@ -75,6 +75,9 @@ The key is in the source, so this stops copying the jar, not changing the code.
 - `FastVideo` – Minecraft starts with VSync on, 120 FPS at most and up to 16 chunks. An instance without an `options.txt` gets
   fast settings in its first tick (the fastest ones with 4 processor threads or fewer). Others with VSync on or more than 12
   chunks get an offer on the title page, once per instance (`config/epic-client-video.txt` remembers the answer).
+  Laptops with graphics inside the processor (`CHIP`, by the name of the graphics card) count as small too. It also offers
+  OpenGL when Vulkan stayed below 60 FPS for a minute of playing (the game can only change after a restart), and says when
+  Minecraft draws without a graphics driver. Each question is asked once per instance (`config/epic-client-*.txt`).
 - `fast26` – the kept HUD (26.2 and newer, setting "Update the HUD 60 times a second" of FPS Boost). `FastHud` decides, `GuiMixin`
   leaves out working out the HUD, and `GuiRendererMixin` keeps the draws and their buffers and draws them again. It rests while
   a screen, a replay or an export is open, with map mods, and with the mods in `Modules.PINNED` (Waypoints only while there are some to show), whose drawings are tied to places
