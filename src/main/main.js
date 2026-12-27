@@ -291,7 +291,7 @@ async function launchGame(id) {
   logs.set(id, [`[Epic Client] Launching ${inst.name} (${inst.gameVersion} ${inst.loader}) as ${account.name}`, ...setupLog]);
   const started = Date.now();
   const serverFile = currentServer.start(id);
-  const proc = startProcess(prepared, gameLogger(id), gameExit(id, started), { EPIC_BRIDGE_FILE: bridge.FILE, EPIC_TICKET: ticket.create(), ...(noticeSeen() ? { EPIC_SERVER_FILE: serverFile } : {}) });
+  const proc = startProcess(prepared, gameLogger(id), gameExit(id, started), { EPIC_BRIDGE_FILE: bridge.FILE, EPIC_TICKET: ticket.create(), ...(friends.isMaker() ? { EPIC_MAKER: '1' } : {}), ...(noticeSeen() ? { EPIC_SERVER_FILE: serverFile } : {}) });
   running.set(id, { proc, started, mod });
   saveRunning();
   quiet.start(settings, gameLogger(id));
