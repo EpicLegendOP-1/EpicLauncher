@@ -266,7 +266,7 @@ function renderRight() {
     <div>
       
       <div class="card acct" id="acctBox">
-        ${a ? `<img src="${avatar(a)}" alt=""><div style="flex:1"><div class="n">${esc(a.name)}</div><div class="muted small">${a.type === 'msa' ? 'Microsoft account' : 'Local account'}</div></div>`
+        ${a ? `<img src="${avatar(a)}" alt=""><div style="flex:1"><div class="n">${esc(a.name)}</div>${rankLine(a)}</div>`
           : `<div class="icon-ph" style="width:36px;height:36px">${ic('user')}</div><div style="flex:1"><div class="n">Sign in</div><div class="muted small">Add a Minecraft account</div></div>`}
         ${ic('chevron')}
       </div>
@@ -299,6 +299,13 @@ function renderRight() {
   };
   for (const b of $$('[data-stop]')) b.onclick = () => call('game:stop', b.dataset.stop);
   for (const b of $$('[data-logs]')) b.onclick = () => go({ page: 'instance', id: b.dataset.logs, tab: 'logs' });
+}
+
+/** Under the name in the account box: the rank from Epic Studios, if there is one, and the kind of account. */
+function rankLine(a) {
+  const kind = a.type === 'msa' ? 'Microsoft account' : 'Local account', r = S.rank && S.rank.account === a.id && S.rank.rank;
+  if (!r) return `<div class="muted small">${kind}</div>`;
+  return `<div class="muted small rank-line" title="Your rank from Epic Studios"><b class="${r.glint ? 'glint' : ''}" style="--c:${esc(r.color)};--g:${esc(r.glint || r.color)}">${esc(r.name)}</b> · ${kind.split(' ')[0]}</div>`;
 }
 
 // ---------- modal ----------
@@ -656,7 +663,7 @@ const CLIENT_OLD = ['1.12.2', '1.8.9', '1.7.10'];
 const isClient = (i) => CLIENT_OLD.includes(i.gameVersion) ? i.loader === 'legacyfabric' : ['fabric', 'quilt'].includes(i.loader) && (['1.21.11', '1.21.1', '1.16.5'].includes(i.gameVersion) || /^26\./.test(i.gameVersion));
 
 /** The version whose news the Home banner shows, until it is hidden or the page is opened. */
-const CLIENT_NEWS = '1.5.2';
+const CLIENT_NEWS = '1.5.3';
 const clientLoader = (ver) => CLIENT_OLD.includes(ver) ? 'legacyfabric' : 'fabric';
 
 async function pageClient() {
@@ -668,7 +675,7 @@ async function pageClient() {
   const mb = (n) => `${(n / 1048576).toFixed(1)} MB`;
   main.innerHTML = `
     <div class="cl-hero">
-      <div class="cl-hero-t"><span class="mega-tag">1.5.2 · On 10 Minecraft versions</span>
+      <div class="cl-hero-t"><span class="mega-tag">1.5.3 · On 10 Minecraft versions</span>
         <h1><b>Epic</b> Client</h1>
         <p>More than 120 mods, built into Minecraft. Press <kbd>Right Shift</kbd> in the game to open it.</p>
         <div class="row" style="flex-wrap:wrap"><select id="clVer" title="Minecraft version">${info.versions.map((v) => `<option>${v}</option>`).join('')}</select>
@@ -758,9 +765,9 @@ async function pageHome() {
       <button class="btn primary" id="heroNew">${ic('plus')} New instance</button>
     </div>
     ${S.settings.seenClient === CLIENT_NEWS ? '' : `<div class="mega card" id="mega">
-      <div class="mega-t"><span class="mega-tag">1.5.2 · New update</span>
-        <h2>Add players from your server</h2>
-        <p>Press Right Shift in the game and open Friends: it lists who on your server uses Epic Client. Add them with one click, also with a local account.</p>
+      <div class="mega-t"><span class="mega-tag">1.5.3 · New update</span>
+        <h2>Ranks that shine</h2>
+        <p>Ranks from Epic Studios can have a moving glint now, and yours shows next to your account in the launcher. To add players from your server, press Right Shift in the game and open Friends.</p>
         <div class="row"><button class="btn primary" id="megaGo">${ic('users')} Open Friends</button><button class="btn ghost" id="megaX">Hide</button></div></div>
       <img src="img/client-menu.jpg" alt="The Epic Client menu in Minecraft"></div>`}
     ${recent.length ? `<h1>Jump in</h1><div class="jump">${recent.map((i) => `
@@ -2148,8 +2155,12 @@ async function showUpdatedNote() {
 function newsModal() {
   sfx.play('success');
   const { el, close } = modal(`<div class="mm"><img src="img/client-rewind.jpg" alt="" style="height:225px;object-fit:cover">
-    <span class="mega-tag">1.5.2 · New update</span><h3>Add players from your server</h3>
-    <ul><li><b>New: players on your server.</b> Press Right Shift in the game and open Friends. It lists who there uses Epic Client. Add them with one click, also with a local account.</li>
+    <span class="mega-tag">1.5.3 · New update</span><h3>Ranks that shine</h3>
+    <ul><li><b>New: glints.</b> A rank from Epic Studios can have a second color that moves through it, like on enchanted items. You see it above heads and in the player list.</li>
+      <li><b>New: your rank in the launcher.</b> It shows next to your account, at the bottom left.</li>
+      <li><b>The Owner comes first.</b> The maker of Epic Client is at the top of the player list.</li>
+      <li><b>Better colors.</b> Ranks have their real color in Minecraft 1.7.10, 1.8.9 and 1.12.2 too.</li>
+      <li><b>New: players on your server.</b> Press Right Shift in the game and open Friends. It lists who there uses Epic Client. Add them with one click, also with a local account.</li>
       <li><b>New: friends' worlds in Multiplayer.</b> When a friend opens their world to LAN, you see it in Minecraft's Multiplayer screen and can join, also from another home. The host can turn that off under Friends.</li>
       <li><b>Joining friends.</b> When two routers don't allow a direct connection, Epic Client says so instead of staying on "Connecting".</li>
       <li><b>More FPS.</b> New instances start with fast video settings, and the title screen offers "Get more FPS" when VSync or a long view distance holds your game back. Fights cost less on 26.2 and newer.</li>
@@ -2184,6 +2195,10 @@ function splash(pct, text) {
   splash(35, 'Signing you in…');
   try { S.accounts = await api.call('accounts:list'); } catch {}
   // accounts can also change from inside Minecraft (Epic Client's in-game account switcher)
+  if (api.onRank) {
+    api.onRank((r) => { if (JSON.stringify(r) !== JSON.stringify(S.rank)) { S.rank = r; renderRight(); } });
+    try { S.rank = await api.call('rank:get'); } catch {}
+  }
   if (api.onAccounts) api.onAccounts(async () => { try { S.accounts = await api.call('accounts:list'); renderRight(); } catch {} });
   try { (await api.call('game:running')).forEach((id) => S.running.add(id)); } catch {}
   updateRest();

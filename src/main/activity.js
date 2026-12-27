@@ -23,6 +23,7 @@ const FILE = path.join(P.root, 'activity.json');
 const HEARTBEAT_MS = 60 * 1000;
 const SERVER_CHECK_MS = 5 * 1000;
 const FULL_SYNC_MS = 30 * 60 * 1000;
+const RANK_MS = 5 * 60 * 1000;
 
 let timer = null;
 let serverTimer = null;
@@ -32,6 +33,9 @@ let mayShareServer = () => false;
 let lastFingerprint = null;
 let lastFull = 0;
 let onBan = () => {};
+/** The rank Epic Studios gave this player: { account: its ID, rank: { name, color, glint? } or null, at: when the server said so }. */
+let mine = { account: null, rank: null, at: 0 };
+let onRank = () => {};
 
 function identity() {
   let id = readJson(FILE, null);
@@ -79,7 +83,10 @@ async function post(body) {
 
 async function report({ offline = false, forceFull = false } = {}) {
   const { installId, secret } = identity();
-  const body = { installId, secret, launcherVersion: app.getVersion(), os: osLabel(), device: 'pc', account: account(), offline };
+  const who = account();
+  const body = { installId, secret, launcherVersion: app.getVersion(), os: osLabel(), device: 'pc', account: who, offline };
+  // not every minute, because it is one more question for the server's database
+  if (!offline && who && (who.uuid !== mine.account || Date.now() - mine.at > RANK_MS)) body.rank = true;
   if (!offline) {
     let list = [];
     try { list = instances.list(); } catch {}
@@ -98,6 +105,10 @@ async function report({ offline = false, forceFull = false } = {}) {
   }
   const r = await post(body);
   if (r && r.ok) setBan(r.banned || null);
+  if (r && r.ok && body.rank) {
+    mine = { account: who.uuid, rank: r.rank || null, at: Date.now() };
+    onRank(rank());
+  }
   if (r && r.wantInstances && !body.instances && !offline) { lastFingerprint = null; }
   return r;
 }
@@ -143,9 +154,13 @@ function checkServers() {
   safeReport();
 }
 
-function init(enabled, runningGetter, banListener, serverAllowed) {
+/** For the account box of the launcher. */
+function rank() { return { account: mine.account, rank: mine.rank }; }
+
+function init(enabled, runningGetter, banListener, serverAllowed, rankListener) {
   mayShareServer = serverAllowed;
   onBan = banListener;
+  onRank = rankListener;
   getRunning = runningGetter;
   configure(enabled);
 }
@@ -156,4 +171,4 @@ function nudge() { if (timer) safeReport(); }
 /** Launcher is closing: mark the player offline (best effort, short timeout). */
 function goingOffline() { if (timer) { clearInterval(timer); clearInterval(serverTimer); timer = null; return report({ offline: true }).catch(() => {}); } return Promise.resolve(); }
 
-module.exports = { init, identity, configure, nudge, goingOffline, banned, checkBan };
+module.exports = { init, identity, configure, nudge, goingOffline, banned, checkBan, rank };

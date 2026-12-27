@@ -60,11 +60,15 @@ public final class EpicLogo extends Module {
 
 	public boolean listed(UUID player) { return list.on() && enabled() && uses(player); }
 
-	/** The player list with everyone who uses Epic Client on top. Both groups keep their order. */
+	/** The player list with everyone who uses Epic Client on top, and the owner before them. Each group keeps its order. */
 	public <T> List<T> first(List<T> players, Function<T, UUID> id) {
 		if (!first.on() || !enabled()) return players;
-		List<T> top = new ArrayList<T>(players.size()), rest = new ArrayList<T>();
-		for (T p : players) (uses(id.apply(p)) ? top : rest).add(p);
+		List<T> top = new ArrayList<T>(players.size()), using = new ArrayList<T>(), rest = new ArrayList<T>();
+		for (T p : players) {
+			int group = group(id.apply(p), me, users, ranks);
+			(group == 0 ? top : group == 1 ? using : rest).add(p);
+		}
+		top.addAll(using);
 		top.addAll(rest);
 		return top;
 	}
@@ -72,12 +76,17 @@ public final class EpicLogo extends Module {
 	/** The same as an order to sort by. It has to be made again for every sorting, as the players change meanwhile. */
 	public <T> Comparator<T> first(Comparator<T> order, Function<T, UUID> id) {
 		if (!first.on() || !enabled()) return order;
-		final Set<UUID> top = users;
+		final Set<UUID> using = users;
+		final Map<UUID, Rank> given = ranks;
 		final UUID self = me;
-		return Comparator.<T, Boolean>comparing(p -> {
-			UUID player = id.apply(p);
-			return !(player != null && (player.equals(self) || top.contains(player)));
-		}).thenComparing(order);
+		return Comparator.<T>comparingInt(p -> group(id.apply(p), self, using, given)).thenComparing(order);
+	}
+
+	/** 0 for the owner, 1 for others who use Epic Client, 2 for the rest. */
+	private static int group(UUID player, UUID self, Set<UUID> using, Map<UUID, Rank> given) {
+		if (player == null || !player.equals(self) && !using.contains(player)) return 2;
+		Rank rank = given.get(player);
+		return rank != null && rank.top ? 0 : 1;
 	}
 
 	private boolean uses(UUID player) { return player != null && (player.equals(me) || users.contains(player)); }

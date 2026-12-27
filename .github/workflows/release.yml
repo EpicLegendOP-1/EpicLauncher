@@ -104,10 +104,17 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v${{ steps.v.outputs.version }}
-          name: "Epic Client ${{ steps.v.outputs.version }}: Add players from your server"
+          name: "Epic Client ${{ steps.v.outputs.version }}: Ranks that shine"
           make_latest: true
           body: |
-            **Add players from the server you are on, and see who uses Epic Client.**
+            **Ranks have a moving glint, and yours shows in the launcher.**
+
+            - **Glints**: a rank from Epic Studios can have a second color that moves through it, like on enchanted items. It shows above heads and in the player list
+            - **Your rank in the launcher**: next to your account, at the bottom left
+            - **The Owner comes first**: the maker of Epic Client is at the top of the player list, with a purple glint
+            - **Better colors**: ranks have their real color in Minecraft 1.7.10, 1.8.9 and 1.12.2 too
+
+            **New in 1.5.2:**
 
             - **Players on your server**: press Right Shift in the game and open Friends. It lists who there also uses Epic Client. Press Add to send a request, also with a local account. After they accept, chat and invite them into your own world. One switch takes you off the list. Everyone needs 1.5.2
             - **Friends' worlds in Multiplayer**: when a friend opens their world to LAN, it shows in Minecraft's Multiplayer screen, also when they live somewhere else. The host can turn that off under Friends. Both need 1.5.2

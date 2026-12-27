@@ -1,34 +1,47 @@
 package com.epicstudios.epiclauncher.client.mods;
 
+import com.epicstudios.epiclauncher.client.Style;
 import com.google.gson.JsonObject;
 
 /** A rank that Epic Studios gave to a player, for example "Mod". */
 public final class Rank {
-	/** Minecraft's 16 text colors, in the order of their codes 0 to f. */
-	private static final int[] COLORS = {0x000000, 0x0000AA, 0x00AA00, 0x00AAAA, 0xAA0000, 0xAA00AA, 0xFFAA00, 0xAAAAAA, 0x555555, 0x5555FF, 0x55FF55, 0x55FFFF, 0xFF5555, 0xFF55FF, 0xFFFF55, 0xFFFFFF};
+	/** The glint needs this many milliseconds from one end of the name to the other, and covers so many letters to each side. */
+	private static final long ONCE = 1800;
+	private static final float WIDE = 2.5f;
+	/** So many different colors from the rank's own to the glint. */
+	private static final int STEPS = 16;
 
 	public final String name;
 	public final int color;
+	/** Whether a second color moves through the name, like on enchanted items. */
+	public final boolean glints;
+	/** Whether this player comes before everyone else in the player list. */
+	final boolean top;
+	private final int glint;
 
-	private Rank(String name, int color) {
-		this.name = name;
-		this.color = color;
+	private Rank(JsonObject o) {
+		name = o.get("name").getAsString();
+		color = color(o, "color");
+		glints = o.has("glint");
+		glint = glints ? color(o, "glint") : color;
+		top = o.has("top") && o.get("top").getAsBoolean();
 	}
 
-	static Rank of(JsonObject o) { return new Rank(o.get("name").getAsString(), Integer.parseInt(o.get("color").getAsString().substring(1), 16)); }
+	private static int color(JsonObject o, String key) { return Integer.parseInt(o.get(key).getAsString().substring(1), 16); }
 
-	/** For versions whose texts only know the 16 colors: the rank in the closest one. What follows has its usual color. */
-	public String coded() {
-		int best = 15;
-		long least = Long.MAX_VALUE;
-		for (int i = 0; i < COLORS.length; i++) {
-			long r = (COLORS[i] >> 16) - (color >> 16), g = (COLORS[i] >> 8 & 255) - (color >> 8 & 255), b = (COLORS[i] & 255) - (color & 255);
-			long d = 2 * r * r + 4 * g * g + 3 * b * b; // eyes see green best
-			if (d < least) {
-				least = d;
-				best = i;
-			}
-		}
-		return "\u00a7" + Character.forDigit(best, 16) + name + "\u00a7r";
+	static Rank of(JsonObject o) { return new Rank(o); }
+
+	/** The color that the letter at this place in the name has right now. */
+	public int colorAt(int letter) {
+		if (!glints) return color;
+		float middle = Style.now() % ONCE / (float) ONCE * (name.length() - 1 + 2 * WIDE) - WIDE;
+		float much = Math.max(0, 1 - Math.abs(letter - middle) / WIDE);
+		much = Math.round(much * much * (3 - 2 * much) * STEPS) / (float) STEPS;
+		return mix(16, much) << 16 | mix(8, much) << 8 | mix(0, much);
+	}
+
+	private int mix(int shift, float much) {
+		int from = color >> shift & 255, to = glint >> shift & 255;
+		return Math.round(from + (to - from) * much);
 	}
 }

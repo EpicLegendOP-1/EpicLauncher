@@ -93,7 +93,7 @@ app.whenReady().then(() => {
   friends.start({ onChange: (s) => send('friends', s), launch: launchForFriend });
   updater = updaterMod.init((e) => { if (e.error) updating = false; send('update', e); });
   // Epic Studios control panel: only if the player said yes in the privacy notice
-  activity.init(getSettings().activityNoticeSeen === true, () => [...running].map(([id, r]) => ({ id, started: r.started, mod: r.mod })), (b) => send('ban', b), noticeSeen);
+  activity.init(getSettings().activityNoticeSeen === true, () => [...running].map(([id, r]) => ({ id, started: r.started, mod: r.mod })), (b) => send('ban', b), noticeSeen, (r) => send('rank', r));
 });
 app.on('window-all-closed', () => app.quit());
 
@@ -328,6 +328,7 @@ handle('friends:state', (chat) => friends.looking(chat));
 handle('friends:do', (name, body) => friends.action(name, body));
 
 handle('ban:get', () => activity.banned());
+handle('rank:get', () => activity.rank());
 handle('game:stop', (id) => { const r = running.get(id); if (r) killProcess(r.proc.pid); return true; });
 handle('game:logs', (id) => logs.get(id) || []);
 handle('game:running', () => [...running.keys()]);

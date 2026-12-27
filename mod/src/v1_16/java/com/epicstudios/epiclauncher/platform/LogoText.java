@@ -33,9 +33,22 @@ public final class LogoText {
 	public static Component before(Component name, UUID player) {
 		MutableComponent all = new TextComponent("").append(LOGO);
 		Rank rank = Modules.LOGO.rank(player);
-		if (rank != null) all.append(new TextComponent(rank.name + " ").setStyle(Style.EMPTY.withColor(TextColor.fromRgb(rank.color))));
+		if (rank != null) all.append(name(rank)).append(" ");
 		return all.append(name);
 	}
+
+	/** A glint needs a color for every letter. */
+	private static Component name(Rank rank) {
+		if (!rank.glints) return colored(rank.name, rank.color);
+		MutableComponent all = new TextComponent("");
+		for (int i = 0, end; i < rank.name.length(); i = end) {
+			end = rank.name.offsetByCodePoints(i, 1);
+			all.append(colored(rank.name.substring(i, end), rank.colorAt(i)));
+		}
+		return all;
+	}
+
+	private static Component colored(String s, int color) { return new TextComponent(s).setStyle(Style.EMPTY.withColor(TextColor.fromRgb(color))); }
 
 	public static FontSet font() {
 		if (font == null) {

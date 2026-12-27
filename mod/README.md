@@ -98,8 +98,9 @@ address itself, if the app set `EPIC_NOTICE=1`. Nothing is sent before the playe
 
 Some players have a rank (a name and a color), which is drawn between the logo and the name. The answer has them in `ranks`.
 A rank belongs to an install or a Microsoft account, so with `me` the launcher also sends the install's ID and secret
-(phones: `EPIC_INSTALL_FILE`); a local account of the same name gets nothing. 1.7.10 to 1.12.2 use the closest of
-Minecraft's 16 colors.
+(phones: `EPIC_INSTALL_FILE`); a local account of the same name gets nothing. A rank can have a `glint`, a second color
+that moves through its letters (`Rank.colorAt`). Texts in 1.7.10 to 1.12.2 only know 16 colors, so `Logo` there has 256
+letters (from U+EC00) that draw nothing and change the color of the letters after them.
 
 The logo is one letter (U+E0EC), so names keep their place and background: a font file on 1.21 and newer, a font made
 in code on 1.16.5 (`LogoText`), and a hook in the text renderer on 1.7.10 to 1.12.2 (`LogoFontMixin`). The player list
@@ -110,7 +111,8 @@ launcher's activity report has `logo: true` (`wanted` in `src/main/logo.js`, `wa
 `EpicSharing.kt`), and `api/launcher/report.js` stores the account's own ID and the ID made from its name, which servers
 without a Microsoft check use. It needs `settings.activityNotice` 5. Switches: Settings > Privacy, or Epic Logo off in any version.
 
-Epic Client players also come first in the player list (`ListOrderMixin`, setting "first"). The order must not change while
+Epic Client players also come first in the player list, and a rank with `top` (the Owner) before them (`ListOrderMixin`,
+setting "first"). The order must not change while
 Java sorts, so every sorting gets its own copy of who is on top.
 
 To test without the real server: `EPIC_LOGO_API` and `EPIC_ACTIVITY_API` for the launcher.

@@ -7,9 +7,34 @@ import com.mojang.blaze3d.platform.GlStateManager;
 import java.util.UUID;
 import org.lwjgl.opengl.GL11;
 
-/** Draws the Epic Client logo in the middle of a text. */
+/** Draws the Epic Client logo in the middle of a text, and the ranks in any color. */
 public final class Logo {
+	/**
+	 * Minecraft's own codes only know 16 colors, so these 256 letters, which draw nothing, change the color of what follows.
+	 * When all are taken, the oldest gets a new color. A text is made again for every frame, so nothing old is on the screen.
+	 */
+	private static final char FIRST = '\uEC00';
+	private static final int[] COLORS = new int[256];
+	private static int taken;
+
 	private Logo() {}
+
+	public static boolean isColor(char c) { return c >= FIRST && c < FIRST + COLORS.length; }
+
+	/** Like Minecraft's own colors, a shadow has a quarter of the brightness. */
+	public static void color(char c, boolean shadow, float alpha) {
+		int rgb = COLORS[c - FIRST];
+		if (shadow) rgb = (rgb & 0xFCFCFC) >> 2;
+		Letters.colour((rgb >> 16) / 255f, (rgb >> 8 & 255) / 255f, (rgb & 255) / 255f, alpha);
+	}
+
+	private static char color(int rgb) {
+		for (int i = Math.min(taken, COLORS.length) - 1; i >= 0; i--) if (COLORS[i] == rgb) return (char) (FIRST + i);
+		int i = taken++ % COLORS.length;
+		if (taken == 2 * COLORS.length) taken = COLORS.length;
+		COLORS[i] = rgb;
+		return (char) (FIRST + i);
+	}
 
 	/** "red" to "blue" is the color the rest of the text goes on with. The font sets its picture again for every letter. */
 	public static void draw(float x, float y, float alpha, float red, float green, float blue) {
@@ -33,6 +58,12 @@ public final class Logo {
 	/** The name with the logo in front of it, and the player's rank if they have one. */
 	public static String before(String name, UUID player) {
 		Rank rank = Modules.LOGO.rank(player);
-		return EpicLogo.SIGN + (rank == null ? name : rank.coded() + " " + name);
+		if (rank == null) return EpicLogo.SIGN + name;
+		StringBuilder s = new StringBuilder().append(EpicLogo.SIGN);
+		for (int i = 0; i < rank.name.length(); i++) {
+			if (i == 0 || rank.glints) s.append(color(rank.colorAt(i)));
+			s.append(rank.name.charAt(i));
+		}
+		return s.append("\u00a7r ").append(name).toString(); // the name has its usual color
 	}
 }

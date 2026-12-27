@@ -18,6 +18,7 @@ contextBridge.exposeInMainWorld('epic', {
   onLog: on('game:log'),
   onGameState: on('game:state'),
   onBan: on('ban'),
+  onRank: on('rank'),
   onUpdate: on('update'),
   onAccounts: on('accounts:changed'),
   onFriends: on('friends'),
