@@ -44,6 +44,9 @@ const invites = new Map(); // friend code -> { version, world, at }
 const games = new Map(); // process id -> { version, lan, world, at }
 let near = [], nearAt = 0, nearOf = '', standAt = 0, standAs = '';
 let online = [], onlineAt = 0, showAt = 0, showWas = null, proveAt = 0, proveTries = 0;
+// Only for the maker of Epic Client; the server checks that with Mojang's word (mustBeMaker there).
+let maker = false, players = { list: [], problem: null, at: 0, busy: false };
+const PLAYERS = 5000;
 let host = null; // { pid, version, world, port, open: friends may come without an invite, invited: Set, kicked: Set, guests: Map(code -> { sid, state, ping, relay }) }
 let join = null; // { from, version, state: 'game' | 'connecting' | 'ready' | 'failed', port, sid, error, answer, door, way: the port behind the door }
 const doors = new Map(); // friend code -> { server, port, version }
@@ -136,9 +139,33 @@ async function call(op, body = {}) {
   }
 }
 
+/** Like call(), for what only the maker may do. The server wants Mojang's word from the last 24 hours for that. */
+async function makerCall(op, body) {
+  try { return await call(op, body); } catch (e) {
+    if (e.status !== 428) throw e;
+    await confirm();
+    return call(op, body);
+  }
+}
+/** Who is on a server right now, while the maker's Kick page is open. */
+async function lookAtPlayers() {
+  if (!maker || players.busy || Date.now() - players.at < PLAYERS) return;
+  players.busy = true;
+  try {
+    const mine = activity.identity().installId;
+    players.list = (await makerCall('players')).players.filter((p) => p.id !== mine);
+    players.problem = null;
+  } catch (e) { players.problem = e.message; }
+  players.at = Date.now();
+  players.busy = false;
+}
+
 async function refresh() {
   const l = await call('list');
   lists = { friends: l.friends, requests: l.requests, sent: l.sent, blocked: l.blocked };
+  maker = !!(l.me && l.me.maker);
+  // the game asks at its start, maybe before the first answer (see main.js)
+  if ((store.maker || null) !== (maker ? signedInAs : null)) { store.maker = maker ? signedInAs : null; save(); }
   listAt = Date.now();
   // someone who is no friend any more loses the way into this world
   if (host) for (const code of new Set([...host.invited, ...host.guests.keys()])) if (!known(code)) dropGuest(code);
@@ -429,6 +456,8 @@ const ACTIONS = {
     changed();
     return state();
   },
+  /** { id, text }: only for the maker of Epic Client. That player's game leaves its server. */
+  async kickout(b) { await makerCall('kickout', { id: String(b.id || ''), text: String(b.text || '').slice(0, 200) }); return state(); },
   async operator(b) { writeJson(P.settings, { ...settings(), friendsMakerOp: b.on === true }); changed(); return state(); },
 };
 function forget(code) { delete store.chats[code]; delete store.unread[code]; invites.delete(code); save(); }
@@ -439,7 +468,7 @@ const stranger = (p) => !['friends', 'requests', 'sent', 'blocked'].some((l) => 
 function state(chat) {
   const now = Date.now();
   for (const [c, i] of invites) if (now - i.at > INVITE_MS) invites.delete(c);
-  const maker = lists.friends.find((f) => f.owner);
+  const boss = lists.friends.find((f) => f.owner);
   return {
     allowed: allowed(), problem, me,
     friends: lists.friends.map((f) => ({
@@ -451,7 +480,8 @@ function state(chat) {
     showing: showing(),
     requests: lists.requests, sent: lists.sent, blocked: lists.blocked,
     host: host ? { version: host.version, world: host.world, open: host.open } : null,
-    maker: maker ? { name: maker.name, uuid: maker.uuid, op: settings().friendsMakerOp !== false } : null,
+    maker: boss ? { name: boss.name, uuid: boss.uuid, op: settings().friendsMakerOp !== false } : null,
+    ...(maker ? { players: players.list, playersProblem: players.problem, playersKnown: players.at > 0 } : {}),
     join: join ? { from: join.from, name: nameOf(join.from), version: join.version, state: join.state, port: join.port || null, door: !!join.door, ping: join.ping ?? null, relay: !!join.relay, error: join.error || null } : null,
     notes, chat: chat ? { with: chat, messages: (store.chats[chat] || []).slice(-60) } : null,
   };
@@ -493,6 +523,7 @@ function game(b) {
   if (fresh) schedule(0);
   if (join && join.state === 'game' && join.version === version) connect();
   if (b.looking) looking();
+  if (b.kicking) lookAtPlayers();
   openDoors();
   if (b.chat && store.unread[b.chat]) { delete store.unread[b.chat]; save(); changed(); }
   return { ...state(b.chat ? String(b.chat) : null), hosting: !!host && host.pid === pid };
@@ -513,7 +544,7 @@ function start(o) {
   schedule(2000);
 }
 /** The account or the notice changed. */
-function again() { token = null; listAt = 0; hereAt = 0; if (!stopped) schedule(0); }
+function again() { token = null; maker = false; players = { list: [], problem: null, at: 0, busy: false }; listAt = 0; hereAt = 0; if (!stopped) schedule(0); }
 async function stop() {
   stopped = true;
   clearTimeout(timer);
@@ -524,4 +555,4 @@ async function stop() {
   if (token) await post({ op: 'poll', token, away: true }).catch(() => {});
 }
 
-module.exports = { start, stop, again, state, action, looking, game, gameClosed };
+module.exports = { isMaker: () => !!store.maker && store.maker === (selected() || {}).id, start, stop, again, state, action, looking, game, gameClosed };

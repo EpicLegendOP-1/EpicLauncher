@@ -122,18 +122,18 @@ public class HudEditor extends Page {
 		g.fill(x - r + 1, y - r + 1, x + r - 1, y + r - 1, lit ? 0xFFFFFFFF : 0xC0FFFFFF);
 	}
 
-	private static final int BIG_W = 132, BIG_H = 26, FRIENDS_H = 20, SMALL_H = 17;
+	private static final int BIG_W = 132, BIG_H = 26, FRIENDS_H = 20, SMALL_H = 17, KICK_W = 46;
 
 	/** The room the Friends button takes, with the gap below it. There are no friends without the launcher. */
 	private static int friendsH() { return Friends.available() ? FRIENDS_H + 4 : 0; }
 
-	/** 1 Epic Client, 2 Epic Rewind, 3 done, 4 friends, 0 nothing. */
+	/** 1 Epic Client, 2 Epic Rewind, 3 done, 4 friends, 5 kick (only for the maker of Epic Client), 0 nothing. */
 	private int buttonAt(double x, double y) {
 		int bx = (width - BIG_W) / 2, by = height / 2 - 20;
 		if (x < bx || x >= bx + BIG_W) return 0;
 		if (y >= by && y < by + BIG_H) return 1;
 		by += BIG_H + 4;
-		if (Friends.available() && y >= by && y < by + FRIENDS_H) return 4;
+		if (Friends.available() && y >= by && y < by + FRIENDS_H) return Friends.maker() && x >= bx + BIG_W - KICK_W ? 5 : 4;
 		by += friendsH();
 		if (y < by || y >= by + SMALL_H) return 0;
 		return Rewind.I != null && x < bx + BIG_W / 2 + 1 ? 2 : 3;
@@ -194,15 +194,20 @@ public class HudEditor extends Page {
 		g.text("Epic Client", x + 45, y + 9, 0xFFFFFFFF, true);
 		y += BIG_H + 4;
 		if (Friends.available()) {
-			int n = Friends.waiting(), w = 14 + g.textWidth("Friends"), fx = x + (BIG_W - w) / 2;
-			small(g, "", x, y, BIG_W, FRIENDS_H, over == 4 ? Style.accent() : 0x50FFFFFF, over == 4);
+			int all = BIG_W;
+			if (Friends.maker()) {
+				all -= KICK_W + 4;
+				small(g, "Kick", x + BIG_W - KICK_W, y, KICK_W, FRIENDS_H, over == 5 ? Theme.RED : 0x50FFFFFF, over == 5);
+			}
+			int n = Friends.waiting(), w = 14 + g.textWidth("Friends"), fx = x + (all - w) / 2;
+			small(g, "", x, y, all, FRIENDS_H, over == 4 ? Style.accent() : 0x50FFFFFF, over == 4);
 			g.icon("users", fx, y + 5, 10, Style.accent());
 			g.text("Friends", fx + 14, y + 6, 0xFFFFFFFF, false);
 			if (n > 0) {
 				String s = n > 9 ? "9+" : String.valueOf(n);
 				int nw = g.textWidth(s) + 8;
-				g.round(x + BIG_W - nw - 5, y + 4, x + BIG_W - 5, y + 16, Style.accent());
-				g.text(s, x + BIG_W - nw - 1, y + 6, 0xFFFFFFFF, false);
+				g.round(x + all - nw - 5, y + 4, x + all - 5, y + 16, Style.accent());
+				g.text(s, x + all - nw - 1, y + 6, 0xFFFFFFFF, false);
 			}
 			y += friendsH();
 		}
@@ -277,6 +282,7 @@ public class HudEditor extends Page {
 			if (b == 1) Game.I.show(new EpicMenu(parent));
 			else if (b == 2) Game.I.show(new RewindListPage(this));
 			else if (b == 4) Game.I.show(new FriendsPage(this));
+			else if (b == 5) Game.I.show(new KickPage(this));
 			else onClose();
 			return true;
 		}

@@ -143,6 +143,10 @@ has the Multiplayer or Friends page open, their launcher listens on one port per
 those to Minecraft's own LAN list, and the connection starts when Minecraft connects there.
 `ConnectionMixin` also fixes a race in the older versions' network code that made about 1 join in 30 hang.
 
+Quick Kick (1.5.3): `KickPage` lists who is on a server and makes their game leave it. Only for the maker of Epic Client:
+the server wants the Microsoft account that Mojang confirmed on this PC within the last day, so changing the client or
+copying the name doesn't help. The key (K) only exists when the launcher sets `EPIC_MAKER`; that only hides it.
+
 To test without the real servers: `EPIC_FRIENDS_API` and `EPIC_SESSION_SERVER` for the launcher, and
 `-Dminecraft.api.*.host` (26.3 and newer: `minecraft.api.discovery.host`) for the game.
 

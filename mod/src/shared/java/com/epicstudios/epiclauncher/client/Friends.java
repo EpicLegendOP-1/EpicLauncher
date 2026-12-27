@@ -4,6 +4,7 @@ import com.epicstudios.epiclauncher.Gfx;
 import com.epicstudios.epiclauncher.Theme;
 import com.epicstudios.epiclauncher.client.rewind.Rewind;
 import com.epicstudios.epiclauncher.client.ui.FriendsPage;
+import com.epicstudios.epiclauncher.client.ui.KickPage;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
@@ -34,6 +35,8 @@ public final class Friends {
 	}
 
 	private static Key key;
+	/** Opens the Kick page. Only on the maker's own PC, so nobody else has it in their controls. */
+	private static Key kickKey;
 	/** The launcher's last answer; null before the first one. */
 	private static volatile JsonObject state;
 	private static volatile String problem;
@@ -41,7 +44,7 @@ public final class Friends {
 	/** What the game thread last saw, for the other thread. */
 	private static volatile int port;
 	private static volatile String world = "";
-	private static volatile long lookingUntil;
+	private static volatile long lookingUntil, kickingUntil;
 	private static volatile String chat;
 
 	private static final LinkedBlockingQueue<Object[]> asks = new LinkedBlockingQueue<Object[]>();
@@ -74,6 +77,7 @@ public final class Friends {
 		String bridge = System.getenv("EPIC_BRIDGE_FILE");
 		if (bridge == null || bridge.trim().isEmpty() || !new File(bridge).isFile()) return;
 		key = Game.I.key("friends", "Open friends", 'O');
+		if ("1".equals(System.getenv("EPIC_MAKER"))) kickKey = Game.I.key("kick", "Quick Kick", 'K');
 		Thread t = new Thread(Friends::run, "Epic Client friends");
 		t.setDaemon(true);
 		t.start();
@@ -82,6 +86,14 @@ public final class Friends {
 	public static JsonObject state() { return state; }
 
 	public static Key key() { return key; }
+
+	public static Key kickKey() { return kickKey; }
+
+	/** This is the maker of Epic Client. It only decides what to show; the server checks it again before it does anything. */
+	public static boolean maker() { JsonObject s = state; return s != null && s.has("players"); }
+
+	/** The Kick page is open. */
+	public static void lookAtPlayers() { kickingUntil = System.currentTimeMillis() + 2500; }
 
 	/** What went wrong with the last thing the player asked for, or null. */
 	public static String problem() { return problem; }
@@ -216,6 +228,7 @@ public final class Friends {
 		o.addProperty("private", invitedOnly);
 		boolean looking = System.currentTimeMillis() < lookingUntil;
 		o.addProperty("looking", looking);
+		if (System.currentTimeMillis() < kickingUntil) o.addProperty("kicking", true);
 		String me = self;
 		if (me != null) {
 			o.addProperty("self", me);
@@ -263,6 +276,8 @@ public final class Friends {
 		if (key == null) return;
 		boolean open = false;
 		while (key.clicked()) open = true;
+		boolean kick = false;
+		while (kickKey != null && kickKey.clicked()) kick = true;
 		if (Rewind.playing()) {
 			port = 0;
 			self = null;
@@ -270,6 +285,7 @@ public final class Friends {
 		}
 		if (ticks % 20 == 0) around();
 		if (open && Game.I.screen() == null) Game.I.show(new FriendsPage(null));
+		else if (kick && maker() && Game.I.screen() == null) Game.I.show(new KickPage(null));
 		if (++ticks % 5 != 0) return;
 		boolean own = Game.I.inWorld() && Game.I.singleplayer();
 		port = own ? Game.I.lanPort() : 0;
