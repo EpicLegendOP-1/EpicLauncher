@@ -43,6 +43,7 @@ object EpicPhone {
                 change("renderDistance", "12", distance)
                 change("simulationDistance", "12", "6")
                 change("entityShadows", "true", "false")
+                change("textureFiltering", "1", "0") // 1.21.11 and newer: smoothing that costs a lot of FPS
             }
             file.writeText(options.entries.joinToString("") { "${it.key}:${it.value}\n" })
             mark.writeText("")
