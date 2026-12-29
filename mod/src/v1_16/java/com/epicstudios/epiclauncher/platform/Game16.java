@@ -1,5 +1,7 @@
 package com.epicstudios.epiclauncher.platform;
 
+import com.mojang.blaze3d.platform.NativeImage;
+import net.minecraft.client.renderer.texture.DynamicTexture;
 import com.epicstudios.epiclauncher.client.rewind.Playback;
 import com.epicstudios.epiclauncher.client.rewind.Seen;
 import com.epicstudios.epiclauncher.client.mixin.BreakAccessor;
@@ -605,6 +607,19 @@ public final class Game16 extends Game {
 	}
 
 	@Override public void glint(com.epicstudios.epiclauncher.client.mods.EnchantGlint m) { Glint.update(m); }
+
+	@Override public Object texture(String name, int w, int h, int[] argb) {
+		NativeImage image = new NativeImage(w, h, false);
+		for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) {
+			int c = argb[y * w + x]; // the image wants red and blue the other way round
+			image.setPixelRGBA(x, y, c & 0xFF00FF00 | c >> 16 & 255 | (c & 255) << 16);
+		}
+		ResourceLocation id = new ResourceLocation("epiclauncher", name);
+		mc.getTextureManager().register(id, new DynamicTexture(image));
+		return id;
+	}
+
+	@Override public void free(Object texture) { mc.getTextureManager().release((ResourceLocation) texture); }
 
 	@Override public boolean supports(String mod) { return !mod.equals("noblur") && !mod.equals("nodarkness") && !mod.equals("upscaler") && !mod.equals("fasthud"); }
 }

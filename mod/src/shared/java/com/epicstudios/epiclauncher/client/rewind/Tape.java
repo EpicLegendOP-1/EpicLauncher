@@ -79,6 +79,8 @@ final class Tape implements Gfx {
 		word(name);
 	}
 
+	@Override public void cape(Object texture, int x, int y, int w, int h) { g.cape(texture, x, y, w, h); }
+
 	@Override public void preview(int x, int y, int w, int h) { g.preview(x, y, w, h); }
 
 	@Override public void push(float x, float y, float scale) {

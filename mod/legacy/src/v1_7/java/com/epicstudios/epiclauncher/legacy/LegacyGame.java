@@ -1,5 +1,7 @@
 package com.epicstudios.epiclauncher.legacy;
 
+import net.minecraft.client.texture.NativeImageBackedTexture;
+import net.minecraft.util.Identifier;
 import com.epicstudios.epiclauncher.client.EpicClient;
 import com.epicstudios.epiclauncher.client.Game;
 import com.epicstudios.epiclauncher.client.Key;
@@ -573,6 +575,17 @@ public final class LegacyGame extends Game {
 		for (int i = 0; i < 25; i++) if (mc().world.getChunk(x + i % 5 - 2, z + i / 5 - 2).isEmpty()) return false;
 		return true;
 	}
+
+	@Override public Object texture(String name, int w, int h, int[] argb) {
+		Identifier id = new Identifier("epiclauncher", name);
+		NativeImageBackedTexture t = new NativeImageBackedTexture(w, h);
+		System.arraycopy(argb, 0, t.getPixels(), 0, w * h);
+		t.upload();
+		mc().getTextureManager().loadTexture(id, t);
+		return id;
+	}
+
+	@Override public void free(Object texture) { mc().getTextureManager().close((Identifier) texture); }
 
 	@Override public boolean supports(String mod) { return !Old.MISSING.contains(mod) && (!mod.equals("rewind") || Rewind.I != null); }
 }

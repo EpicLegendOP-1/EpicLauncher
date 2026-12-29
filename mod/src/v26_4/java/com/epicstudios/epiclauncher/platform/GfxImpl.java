@@ -3,6 +3,7 @@ package com.epicstudios.epiclauncher.platform;
 import com.epicstudios.epiclauncher.client.mixin.overlay.GuiStateAccessor;
 import net.minecraft.client.gui.screens.Screen;
 import com.epicstudios.epiclauncher.Gfx;
+import com.epicstudios.epiclauncher.client.mods.CapeArt;
 import java.util.HashMap;
 import java.util.Map;
 import net.minecraft.client.Minecraft;
@@ -41,6 +42,10 @@ public final class GfxImpl implements Gfx {
 	@Override public void icon(String name, int x, int y, int size, int argb) {
 		Identifier id = ICONS.computeIfAbsent(name, n -> Identifier.fromNamespaceAndPath("epiclauncher", "textures/icons/" + n + ".png"));
 		g.blit(GuiPipeline.TEXTURED, id, x, y, 0f, 0f, size, size, 64, 64, 64, 64, argb);
+	}
+
+	@Override public void cape(Object texture, int x, int y, int w, int h) {
+		g.blit(Capes.id(texture), x, y, x + w, y + h, CapeArt.U0, CapeArt.U1, CapeArt.V0, CapeArt.V1);
 	}
 
 	@Override public void preview(int x, int y, int w, int h) { Preview.draw(g, x, y, w, h); }

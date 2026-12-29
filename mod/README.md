@@ -121,6 +121,23 @@ Java sorts, so every sorting gets its own copy of who is on top.
 
 To test without the real server: `EPIC_LOGO_API` and `EPIC_ACTIVITY_API` for the launcher.
 
+## Epic Capes
+
+`EpicCapes` in `src/shared` lists the capes and `CapeArt` reads their files. `tools/make_capes.py` draws them all from formulas and
+our own logo, so nothing in them belongs to anyone else, and writes each `.cape` file for the mod and the launcher.
+A new cape needs a line in both lists. Never add pictures from other cape sites, clients or Minecraft itself.
+
+- Every frame of a moving cape is a texture of its own, uploaded the first time it is shown. After that a moving cape costs the
+  same as one that stands still, because only another texture is picked. With 40 players in capes on 26.2: 20.7 ms per frame
+  moving, 20.9 still, 19.1 without capes. Textures nobody looked at for a minute are freed.
+- `CapeMixin` (one per family of versions) puts the texture on the player, over their Minecraft cape. Elytras use it too.
+  In 1.7.10 the names in the mappings are swapped: `getSkinId` is the cape.
+- What the player wears is in `epic-cape.json` next to `epic-client.json`. The launcher's Skins page writes it as well, and the game
+  looks for changes every two seconds.
+- Others learn about it through Epic Logo's `POST /logo` (`cape` with `me`, and `capes` in the answer). It needs
+  `settings.activityNotice` 6, and like the logo nobody proves who they are for it.
+- The test driver has `capes <n> <cape|mixed|none>` (26.2) for a crowd in capes.
+
 ## Friends
 
 `Friends` and `FriendsPage` in `src/shared` are only the game's side. The launcher does the work: `src/main/friends.js`

@@ -1,1 +1,98 @@
-[{"id": "logo", "name": "Epic Logo"}, {"id": "epic", "name": "Epic"}, {"id": "crown", "name": "Royal Crown"}, {"id": "galaxy", "name": "Galaxy"}, {"id": "ender", "name": "Ender"}, {"id": "fire", "name": "Inferno"}, {"id": "diamond", "name": "Diamond"}, {"id": "creeper", "name": "Creeper"}, {"id": "sunset", "name": "Sunset"}]
+[
+ {
+  "id": "epicflow",
+  "name": "Epic Flow",
+  "animated": true
+ },
+ {
+  "id": "nebula",
+  "name": "Nebula",
+  "animated": true
+ },
+ {
+  "id": "blackhole",
+  "name": "Black Hole",
+  "animated": true
+ },
+ {
+  "id": "magma",
+  "name": "Magma",
+  "animated": true
+ },
+ {
+  "id": "wildfire",
+  "name": "Wildfire",
+  "animated": true
+ },
+ {
+  "id": "storm",
+  "name": "Thunderstorm",
+  "animated": true
+ },
+ {
+  "id": "aurora",
+  "name": "Aurora",
+  "animated": true
+ },
+ {
+  "id": "ocean",
+  "name": "Deep Ocean",
+  "animated": true
+ },
+ {
+  "id": "sakura",
+  "name": "Cherry Blossom",
+  "animated": true
+ },
+ {
+  "id": "snow",
+  "name": "Snowy Night",
+  "animated": true
+ },
+ {
+  "id": "synthwave",
+  "name": "Synthwave",
+  "animated": true
+ },
+ {
+  "id": "coderain",
+  "name": "Code Rain",
+  "animated": true
+ },
+ {
+  "id": "logo",
+  "name": "Epic Logo"
+ },
+ {
+  "id": "epic",
+  "name": "Epic"
+ },
+ {
+  "id": "crown",
+  "name": "Royal Crown"
+ },
+ {
+  "id": "galaxy",
+  "name": "Galaxy"
+ },
+ {
+  "id": "ender",
+  "name": "Ender"
+ },
+ {
+  "id": "fire",
+  "name": "Inferno"
+ },
+ {
+  "id": "diamond",
+  "name": "Diamond"
+ },
+ {
+  "id": "creeper",
+  "name": "Creeper"
+ },
+ {
+  "id": "sunset",
+  "name": "Sunset"
+ }
+]

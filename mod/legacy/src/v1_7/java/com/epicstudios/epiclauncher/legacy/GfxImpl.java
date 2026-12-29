@@ -1,6 +1,7 @@
 package com.epicstudios.epiclauncher.legacy;
 
 import com.epicstudios.epiclauncher.Gfx;
+import com.epicstudios.epiclauncher.client.mods.CapeArt;
 import com.mojang.blaze3d.platform.GlStateManager;
 import java.util.ArrayList;
 import java.util.List;
@@ -101,13 +102,15 @@ public final class GfxImpl implements Gfx {
 
 	@Override public int textWidth(String s) { return font.getStringWidth(s); }
 
-	private static void quad(int x, int y, int w, int h, float v0, float v1) {
+	private static void quad(int x, int y, int w, int h, float v0, float v1) { quad(x, y, w, h, 0, 1, v0, v1); }
+
+	private static void quad(int x, int y, int w, int h, float u0, float u1, float v0, float v1) {
 		Tessellator t = Tessellator.INSTANCE;
 		t.begin(GL11.GL_QUADS);
-		t.vertex(x, y + h, 0, 0, v1);
-		t.vertex(x + w, y + h, 0, 1, v1);
-		t.vertex(x + w, y, 0, 1, v0);
-		t.vertex(x, y, 0, 0, v0);
+		t.vertex(x, y + h, 0, u0, v1);
+		t.vertex(x + w, y + h, 0, u1, v1);
+		t.vertex(x + w, y, 0, u1, v0);
+		t.vertex(x, y, 0, u0, v0);
 		t.end();
 	}
 
@@ -123,6 +126,12 @@ public final class GfxImpl implements Gfx {
 		quad(x, y, w, h, 0, 1);
 		GlStateManager.color(1, 1, 1, 1);
 		GlStateManager.enableAlphaTest();
+	}
+
+	@Override public void cape(Object texture, int x, int y, int w, int h) {
+		GlStateManager.color(1, 1, 1, 1);
+		MinecraftClient.getInstance().getTextureManager().bindTexture((Identifier) texture);
+		quad(x, y, w, h, CapeArt.U0, CapeArt.U1, CapeArt.V0, CapeArt.V1);
 	}
 
 	@Override public void preview(int x, int y, int w, int h) {

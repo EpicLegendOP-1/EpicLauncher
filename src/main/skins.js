@@ -116,4 +116,17 @@ async function setCape(capeId) {
   return true;
 }
 
-module.exports = { list, add, addFromData, update, remove, profile, apply, resetDefault, setCape };
+// Which Epic Cape the player wears. The game reads and writes this file too, also while it runs (mod: EpicCapes.java).
+const EPIC_CAPE = path.join(P.root, 'epic-cape.json');
+
+function epicCape() {
+  if (!fs.existsSync(EPIC_CAPE)) return (readJson(P.settings, {}) || {}).epicCape || null; // where versions before the capes in the game kept it
+  return (readJson(EPIC_CAPE, {}) || {}).cape || null;
+}
+
+function wearEpicCape(id) {
+  writeJson(EPIC_CAPE, id ? { cape: String(id) } : {});
+  return true;
+}
+
+module.exports = { list, add, addFromData, update, remove, profile, apply, resetDefault, setCape, epicCape, wearEpicCape };

@@ -566,6 +566,10 @@ public final class ModernGame extends Game {
 
 	@Override public void glint(com.epicstudios.epiclauncher.client.mods.EnchantGlint m) { Glint.update(m); }
 
+	@Override public Object texture(String name, int w, int h, int[] argb) { return Capes.texture(name, w, h, argb); }
+
+	@Override public void free(Object texture) { Capes.free(texture); }
+
 	/** Only the versions that have src/up26. */
 	private static final boolean UPSCALER = ModernGame.class.getResource("/epicclient.upscale.mixins.json") != null;
 

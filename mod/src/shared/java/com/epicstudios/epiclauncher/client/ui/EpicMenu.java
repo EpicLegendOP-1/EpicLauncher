@@ -12,6 +12,8 @@ import com.epicstudios.epiclauncher.client.Module;
 import com.epicstudios.epiclauncher.client.Modules;
 import com.epicstudios.epiclauncher.client.Setting;
 import com.epicstudios.epiclauncher.client.Style;
+import com.epicstudios.epiclauncher.client.mods.CapeArt;
+import com.epicstudios.epiclauncher.client.mods.EpicCapes;
 import com.epicstudios.epiclauncher.client.rewind.Rewind;
 import com.epicstudios.epiclauncher.client.rewind.RewindListPage;
 import java.util.ArrayList;
@@ -246,6 +248,7 @@ public class EpicMenu extends Canvas {
 			y += h + 3;
 		}
 		for (Key k : m.keys) y = keyRow(g, k, y);
+		if (m == Modules.CAPES) y = capes(g, y);
 		y = settings(g, m.settings, y);
 		if (m instanceof HudModule) {
 			y = actionRow(g, y, "Position", "Move on screen", () -> Game.I.show(new HudEditor(parent)));
@@ -396,6 +399,27 @@ public class EpicMenu extends Canvas {
 			y += 24;
 		}
 		return y;
+	}
+
+	/** Every Epic Cape to pick from. The chosen one and the one under the mouse move. */
+	private int capes(Gfx g, int y) {
+		final int cols = 7, cell = (X1 - X0) / cols, w = 35, h = 56, high = h + 19;
+		for (int i = 0; i <= EpicCapes.ALL.length; i++) {
+			final CapeArt c = i == 0 ? null : EpicCapes.ALL[i - 1];
+			int x = X0 + i % cols * cell, top = y + i / cols * high;
+			if (top + high < viewTop || top > viewBottom) continue;
+			boolean on = Modules.CAPES.mine() == c, hover = inView() && over(x, top, x + cell - 3, top + high - 3);
+			g.round(x, top, x + cell - 3, top + high - 3, hover ? Style.cardHover() : Style.card());
+			if (on) g.roundLine(x, top, x + cell - 3, top + high - 3, Style.accent());
+			int cx = x + (cell - 3 - w) / 2;
+			Object picture = c == null ? null : Modules.CAPES.preview(c, on || hover);
+			if (picture != null) g.cape(picture, cx, top + 3, w, h);
+			else if (c == null) g.icon("x", cx + 9, top + 22, 16, Theme.MUTED);
+			String name = g.fit(c == null ? "No cape" : c.name, cell - 5);
+			g.text(name, x + (cell - 3 - g.textWidth(name)) / 2, top + h + 5, on ? 0xFFFFFFFF : Theme.MUTED, false);
+			hitIn(x, top, x + cell - 3, top + high - 3, b -> Modules.CAPES.wear(c));
+		}
+		return y + (EpicCapes.ALL.length + cols) / cols * high + 1;
 	}
 
 	private void slider(Gfx g, final Setting.Num n, int y) {

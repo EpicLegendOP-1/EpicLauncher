@@ -367,6 +367,8 @@ handle('skins:profile', () => skins.profile());
 handle('skins:apply', (id) => skins.apply(id));
 handle('skins:reset', () => skins.resetDefault());
 handle('skins:cape', (id) => skins.setCape(id));
+handle('skins:epicCape', () => skins.epicCape());
+handle('skins:wearEpicCape', (id) => skins.wearEpicCape(id));
 
 // ---- updates
 handle('update:check', () => (updater ? updater.check() : { state: 'none' }));

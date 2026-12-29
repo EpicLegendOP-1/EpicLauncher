@@ -26,13 +26,16 @@ public final class ClientConfig {
 	/** Mods this version doesn't have, kept so another version finds them again. */
 	private static JsonObject others = new JsonObject();
 
-	private static Path file() {
+	private static Path file() { return beside("epic-client.json"); }
+
+	/** A file in the folder that all instances share. */
+	public static Path beside(String name) {
 		String bridge = System.getenv("EPIC_BRIDGE_FILE");
 		if (bridge != null && !bridge.trim().isEmpty()) {
 			Path dir = Paths.get(bridge).getParent();
-			if (dir != null && Files.isDirectory(dir)) return dir.resolve("epic-client.json");
+			if (dir != null && Files.isDirectory(dir)) return dir.resolve(name);
 		}
-		return Paths.get(Game.I.config()).resolve("epic-client.json");
+		return Paths.get(Game.I.config()).resolve(name);
 	}
 
 	private static void readSettings(JsonObject o, Iterable<Setting<?>> settings) {

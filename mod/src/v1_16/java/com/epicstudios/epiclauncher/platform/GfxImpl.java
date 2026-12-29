@@ -1,6 +1,8 @@
 package com.epicstudios.epiclauncher.platform;
 
+import net.minecraft.resources.ResourceLocation;
 import com.epicstudios.epiclauncher.Gfx;
+import com.epicstudios.epiclauncher.client.mods.CapeArt;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
@@ -83,14 +85,16 @@ public final class GfxImpl implements Gfx {
 
 	@Override public int textWidth(String s) { return font.width(s); }
 
-	private static void quad(int x, int y, int w, int h, float v0, float v1) {
+	private static void quad(int x, int y, int w, int h, float v0, float v1) { quad(x, y, w, h, 0, 1, v0, v1); }
+
+	private static void quad(int x, int y, int w, int h, float u0, float u1, float v0, float v1) {
 		Tesselator t = Tesselator.getInstance();
 		BufferBuilder b = t.getBuilder();
 		b.begin(GL11.GL_QUADS, DefaultVertexFormat.POSITION_TEX);
-		b.vertex(x, y + h, 0).uv(0, v1).endVertex();
-		b.vertex(x + w, y + h, 0).uv(1, v1).endVertex();
-		b.vertex(x + w, y, 0).uv(1, v0).endVertex();
-		b.vertex(x, y, 0).uv(0, v0).endVertex();
+		b.vertex(x, y + h, 0).uv(u0, v1).endVertex();
+		b.vertex(x + w, y + h, 0).uv(u1, v1).endVertex();
+		b.vertex(x + w, y, 0).uv(u1, v0).endVertex();
+		b.vertex(x, y, 0).uv(u0, v0).endVertex();
 		t.end();
 	}
 
@@ -106,6 +110,12 @@ public final class GfxImpl implements Gfx {
 		quad(x, y, w, h, 0, 1);
 		RenderSystem.color4f(1, 1, 1, 1);
 		RenderSystem.enableAlphaTest();
+	}
+
+	@Override public void cape(Object texture, int x, int y, int w, int h) {
+		RenderSystem.color4f(1, 1, 1, 1);
+		Minecraft.getInstance().getTextureManager().bind((ResourceLocation) texture);
+		quad(x, y, w, h, CapeArt.U0, CapeArt.U1, CapeArt.V0, CapeArt.V1);
 	}
 
 	@Override public void preview(int x, int y, int w, int h) {

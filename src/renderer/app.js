@@ -323,6 +323,7 @@ const SHARE_LIST = `<div class="small"><b>What Epic Client sends</b>
   <div style="margin-bottom:10px"><b>Epic Client logo:</b> while you play on a server, your player ID is shared so other Epic Client players see the logo next to your name and see you first in the player list.
   This also works in versions without the Epic Client menu and with Forge. The IDs of the players on your server are checked for the same reason and are not kept.
   You can turn this off with the Epic Logo mod (Right Shift) or in Settings, Privacy.</div>
+  <div style="margin-bottom:10px"><b>Epic Capes:</b> when you wear one, its name is shared together with your player ID so other Epic Client players see it on you. It is deleted a few minutes after you stop playing. Wear no cape to share nothing.</div>
   <div style="margin-bottom:10px"><b>Friends:</b> your friend code, friends, requests and blocked players are kept on our server. Your friends see your name, whether you are online,
   your Minecraft version and whether your world is open. Messages and invites wait on our server until your friend's Epic Client has them, at most 14 days, and are then deleted there. They are not end-to-end encrypted.
   When you open one of your worlds to LAN, your friends see its name and can join without an invite. You can turn that off on the Friends page.
@@ -343,11 +344,11 @@ function banNotice(ban) {
     <div style="margin-top:10px">You can't start Minecraft from Epic Client while you are banned. If you think this is a mistake, contact Epic Studios.</div>
     <div class="actions"><button class="btn primary" data-close>OK</button></div>`);
 }
-const NOTICE = 5; // goes up when Epic Client sends something new; main.js and the game wait for it
+const NOTICE = 6; // goes up when Epic Client sends something new; main.js and the game wait for it
 function privacyNotice(then = () => {}) {
   const again = S.settings.activityNoticeSeen;
   const m = modal(`<h3><span style="display:flex;align-items:center;gap:10px">${ic('shield')} ${again ? 'What Epic Client shares has changed' : 'Epic Client anti-cheat'}</span></h3>
-    <div>${again ? '<b>New:</b> players who are on the same Minecraft server as you and also use Epic Client can send you a friend request, also when you use a local account. Microsoft accounts are on the list of who is online too. One switch on the Friends page turns both off. Friends can join worlds you open to LAN, unless you turn that off. Players also see your rank, if Epic Studios gave you one. Epic Studios can disconnect you from a server. Here is the full list.' : 'To help catch players who use hacked clients, Epic Client shares your activity with the Epic Studios developer.'}</div>
+    <div>${again ? '<b>New:</b> other Epic Client players see the Epic Cape you wear. Players who are on the same Minecraft server as you and also use Epic Client can send you a friend request, also when you use a local account. Microsoft accounts are on the list of who is online too. One switch on the Friends page turns both off. Friends can join worlds you open to LAN, unless you turn that off. Players also see your rank, if Epic Studios gave you one. Epic Studios can disconnect you from a server. Here is the full list.' : 'To help catch players who use hacked clients, Epic Client shares your activity with the Epic Studios developer.'}</div>
     <div class="card" style="padding:14px;margin-top:10px">${SHARE_LIST}</div>
     <div class="actions"><button class="btn primary" id="shareOk">OK</button></div>`);
   $('#modalRoot').onclick = null; // read it and press OK; clicking outside doesn't close it
@@ -1628,6 +1629,66 @@ async function epicCapes() {
   return CAPES;
 }
 
+/** Reads a .cape file (mod/tools/make_capes.py): { frames: [canvas of 40 x 64], ms }. */
+const capeFiles = new Map();
+function capeFile(id) {
+  if (!capeFiles.has(id)) capeFiles.set(id, (async () => {
+    const packed = (await fetch(`capes/${id}.cape`)).body.pipeThrough(new DecompressionStream('gzip'));
+    const b = new Uint8Array(await new Response(packed).arrayBuffer());
+    const w = 40, h = 64, frames = [];
+    for (let f = 0; f < b[3]; f++) {
+      const c = document.createElement('canvas'); c.width = w; c.height = h;
+      const g = c.getContext('2d'), img = g.createImageData(w, h);
+      for (let i = 0; i < w * h; i++) {
+        const p = 6 + 3 * b[6 + 768 + f * w * h + i];
+        img.data.set([b[p], b[p + 1], b[p + 2], 255], i * 4);
+      }
+      g.putImageData(img, 0, 0);
+      frames.push(c);
+    }
+    return { frames, ms: b[4] << 8 | b[5] };
+  })());
+  return capeFiles.get(id);
+}
+/** Paints a frame the way Minecraft's cape model wants it: the outside, a darker inside, and the edges. */
+function paintCape(c, face) {
+  c.width = 256; c.height = 128;
+  const g = c.getContext('2d');
+  g.imageSmoothingEnabled = false;
+  g.drawImage(face, 0, 0, 1, 64, 0, 4, 4, 64); g.drawImage(face, 39, 0, 1, 64, 44, 4, 4, 64);
+  g.drawImage(face, 0, 0, 40, 1, 4, 0, 40, 4); g.drawImage(face, 0, 63, 40, 1, 44, 0, 40, 4);
+  g.save(); g.translate(88, 4); g.scale(-1, 1); g.drawImage(face, 0, 0); g.restore();
+  g.globalCompositeOperation = 'source-atop'; g.fillStyle = 'rgba(0,0,0,.38)'; g.fillRect(0, 0, 256, 128);
+  g.globalCompositeOperation = 'source-over'; g.drawImage(face, 4, 4);
+  return c;
+}
+let capeTimer = 0;
+/** Moves the capes on the Skins page. worn: the one on the 3D player. It rests with the other animations (updateRest). */
+function moveCapes(shown, worn) {
+  clearInterval(capeTimer);
+  const big = document.createElement('canvas'), last = new Map();
+  let on = null;
+  const step = () => {
+    if (S.route.page !== 'skins' || !document.contains(shown[0] && shown[0].canvas)) return clearInterval(capeTimer);
+    const now = Date.now();
+    for (const s of shown) {
+      if (!s.file) continue;
+      const i = Math.floor(now / s.file.ms) % s.file.frames.length;
+      if (last.get(s) !== i) { s.canvas.getContext('2d').drawImage(s.file.frames[i], 0, 0); last.set(s, i); }
+      if (s.id !== worn() || !skinViewer) continue;
+      const fresh = !on || !on.startsWith(s.id + ':') || skinViewer.capeCanvas.width !== big.width || !skinViewer.capeTexture;
+      if (!fresh && on === s.id + ':' + i) continue;
+      paintCape(big, s.file.frames[i]);
+      if (fresh) skinViewer.loadCape(big);
+      else { skinViewer.capeCanvas.getContext('2d').drawImage(big, 0, 0); skinViewer.capeTexture.needsUpdate = true; }
+      on = s.id + ':' + i;
+    }
+    if (!worn()) on = null;
+  };
+  Promise.all(shown.map(async (s) => { s.file = await capeFile(s.id).catch(() => null); })).then(step);
+  capeTimer = setInterval(() => { if (!document.body.classList.contains('calm')) step(); }, 45);
+}
+
 async function toDataUrl(url) {
   const b = await (await fetch(url)).blob();
   return new Promise((res) => { const fr = new FileReader(); fr.onload = () => res(fr.result); fr.readAsDataURL(b); });
@@ -1808,25 +1869,29 @@ async function pageSkins() {
 
   // Epic Capes (free)
   const capes = await epicCapes();
-  const eq = S.settings.epicCape || null;
+  let eq = await api.call('skins:epicCape').catch(() => null);
+  const card = (c) => `<div class="cape ecape ${eq === c.id ? 'sel' : ''}" data-ecape="${c.id}" title="${esc(c.name)}"><canvas width="40" height="64"></canvas><span class="ecn">${esc(c.name)}</span></div>`;
   $('#epicCapes').innerHTML = `<div class="sec-title">${ic('sparkles')} Epic Capes <span class="chip" style="color:var(--green);border-color:rgba(34,197,94,.4)">FREE</span></div>
-    <div class="muted small" style="margin:-4px 0 10px">Free capes made for Epic Client players. Click one to preview it, then Equip it.</div>
+    <div class="muted small" style="margin:-4px 0 10px">Click one to preview it, then Equip it. It goes over your Minecraft cape. You see it in Minecraft (press F5), and so do other Epic Client players on your server. You can also change it in the game with Right Shift, Epic Capes.</div>
+    <div class="cape-sub">Animated <span class="chip">NEW</span></div>
     <div class="cape-row">
       <div class="cape ecape ${!eq ? 'sel' : ''}" data-ecape="">None</div>
-      ${capes.map((c) => `<div class="cape ecape ${eq === c.id ? 'sel' : ''}" data-ecape="${c.id}" title="${esc(c.name)}"
-        style="background-image:url('capes/${c.id}.png');background-size:409.6px 204.8px;background-position:-6.4px -6.4px"><span class="ecn">${esc(c.name)}</span></div>`).join('')}
+      ${capes.filter((c) => c.animated).map(card).join('')}
     </div>
-    <div class="row" style="margin-top:12px"><button class="btn sm play hidden" id="equipCape">${ic('check')} Equip cape</button><span class="muted small" id="capeNote"></span></div>`;
+    <div class="cape-sub" style="margin-top:34px">Classic</div>
+    <div class="cape-row">${capes.filter((c) => !c.animated).map(card).join('')}</div>
+    <div class="row" style="margin-top:34px"><button class="btn sm play hidden" id="equipCape">${ic('check')} Equip cape</button></div>`;
   let pick = eq;
-  if (eq && skinViewer) skinViewer.loadCape(`capes/${eq}.png`).catch(() => {});
+  moveCapes($$('#epicCapes canvas').map((canvas) => ({ canvas, id: canvas.parentElement.dataset.ecape })), () => pick);
   for (const cp of $$('[data-ecape]')) cp.onclick = () => {
     pick = cp.dataset.ecape || null;
     $$('[data-ecape]').forEach((x) => x.classList.toggle('sel', x === cp));
-    if (skinViewer) { if (pick) skinViewer.loadCape(`capes/${pick}.png`).catch(() => {}); else skinViewer.loadCape(null); }
-    $('#equipCape').classList.toggle('hidden', pick === (S.settings.epicCape || null));
+    if (skinViewer && !pick) skinViewer.loadCape(null);
+    $('#equipCape').classList.toggle('hidden', pick === eq);
   };
   $('#equipCape').onclick = async () => {
-    await saveSetting({ epicCape: pick });
+    await api.call('skins:wearEpicCape', pick);
+    eq = pick;
     $('#equipCape').classList.add('hidden');
     toast(pick ? `Equipped the ${capes.find((c) => c.id === pick).name} cape!` : 'Cape removed', 'ok');
   };
