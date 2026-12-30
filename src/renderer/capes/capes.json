@@ -222,6 +222,81 @@
   "animated": true
  },
  {
+  "id": "waterfall",
+  "name": "Waterfall",
+  "animated": true
+ },
+ {
+  "id": "volcano",
+  "name": "Volcano",
+  "animated": true
+ },
+ {
+  "id": "jellyfish",
+  "name": "Jellyfish",
+  "animated": true
+ },
+ {
+  "id": "autumn",
+  "name": "Autumn Leaves",
+  "animated": true
+ },
+ {
+  "id": "ufo",
+  "name": "UFO",
+  "animated": true
+ },
+ {
+  "id": "circuit",
+  "name": "Circuit",
+  "animated": true
+ },
+ {
+  "id": "butterfly",
+  "name": "Butterfly",
+  "animated": true
+ },
+ {
+  "id": "lighthouse",
+  "name": "Lighthouse",
+  "animated": true
+ },
+ {
+  "id": "torii",
+  "name": "Red Sun",
+  "animated": true
+ },
+ {
+  "id": "meteor",
+  "name": "Meteor Shower",
+  "animated": true
+ },
+ {
+  "id": "fireflies",
+  "name": "Fireflies",
+  "animated": true
+ },
+ {
+  "id": "saturn",
+  "name": "Ringed Planet",
+  "animated": true
+ },
+ {
+  "id": "equalizer",
+  "name": "Equalizer",
+  "animated": true
+ },
+ {
+  "id": "desert",
+  "name": "Desert",
+  "animated": true
+ },
+ {
+  "id": "hourglass",
+  "name": "Hourglass",
+  "animated": true
+ },
+ {
   "id": "logo",
   "name": "Epic Logo"
  },

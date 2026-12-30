@@ -25,7 +25,8 @@ public final class Epyc {
 	private static final Map<String, Integer> PRICES = new HashMap<String, Integer>();
 	static {
 		for (String id : new String[] {"coderain", "magma", "blackhole", "storm"}) PRICES.put(id, 150);
-		for (String id : new String[] {"epicflow", "nebula", "wildfire", "aurora", "ocean", "sakura", "snow", "synthwave", "koi", "city", "lavalamp", "fireworks", "moonsea"}) PRICES.put(id, 100);
+		for (String id : new String[] {"epicflow", "nebula", "wildfire", "aurora", "ocean", "sakura", "snow", "synthwave", "koi", "city", "lavalamp", "fireworks", "moonsea",
+			"waterfall", "volcano", "jellyfish", "autumn", "ufo", "circuit", "butterfly", "lighthouse", "torii", "meteor", "fireflies", "saturn", "equalizer", "desert", "hourglass"}) PRICES.put(id, 100);
 		String[] auras = {"arcane", "angel", "phoenix", "dragoneye", "rift", "prism", "frostfire", "soul", "plasma", "solar", "crystal", "portal", "spiral", "heart", "toxic"};
 		int[] cost = {167, 160, 155, 150, 145, 140, 135, 130, 125, 120, 115, 112, 110, 105, 100};
 		for (int i = 0; i < cost.length; i++) PRICES.put(auras[i], cost[i]);
