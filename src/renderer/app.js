@@ -245,26 +245,40 @@ function renderRunningPill() {
   $('#runningText').textContent = n === 0 ? 'No instances running' : n === 1 ? `${(S.instances.find((i) => S.running.has(i.id)) || {}).name || '1 instance'} running` : `${n} instances running`;
 }
 
+// ---------- update button in the top bar ----------
+// It lives in the title bar because that is the one place no window size or open panel can push off the screen.
+function renderUpdate() {
+  const U = S.update, el = $('#updPill');
+  const on = !!U && ['ready', 'available', 'downloading', 'installing'].includes(U.state);
+  el.classList.toggle('hidden', !on);
+  if (!on) return;
+  const v = esc(U.version || '');
+  const pct = Math.round(U.percent || 0);
+  const busy = U.state === 'downloading' || U.state === 'installing';
+  el.disabled = busy;
+  el.classList.toggle('busy', busy);
+  el.style.setProperty('--p', (U.state === 'downloading' ? pct : 100) + '%');
+  el.innerHTML = U.state === 'downloading' ? `${ic('download')}<span>Downloading ${v} · ${pct}%</span>`
+    : U.state === 'installing' ? `${ic('refresh')}<span>Installing ${v}…</span>`
+    : U.state === 'ready' ? `${ic('refresh')}<span>Restart to update to ${v}</span>`
+    : `${ic('download')}<span>Download update ${v}</span>`;
+  el.title = U.state === 'ready' ? `Epic Client ${U.version} is ready.${S.running.size ? ' Minecraft keeps running while the launcher updates.' : ''}` : '';
+  el.onclick = () => (U.state === 'ready' ? api.call('update:install') : api.call('shell:openRelease', U.url));
+}
+
 // ---------- right panel ----------
 function renderRight() {
+  renderUpdate();
   const a = S.accounts.accounts.find((x) => x.id === S.accounts.selected);
   const tasks = [...S.tasks.entries()].filter(([k]) => !k.startsWith('launch:'));
-  const U = S.update;
   const runningInst = S.instances.filter((i) => S.running.has(i.id));
   $('#rightPanel').innerHTML = `
     ${tasks.length ? `<div><div class="rp-title">Downloads</div><div style="display:grid;gap:8px">${tasks.map(([, t]) => `
       <div class="card task"><div class="l"><span>${esc(t.label)}</span><span class="muted">${t.total > 1 ? `${t.done}/${t.total}` : ''}</span></div>
       <div class="bar ${t.total > 1 ? '' : 'indet'}"><div style="width:${t.total ? (100 * t.done / t.total).toFixed(1) : 0}%"></div></div></div>`).join('')}</div></div>` : ''}
     ${runningInst.length ? `<div><div class="rp-title">Running</div>${runningInst.map((i) => `
-      <div class="card run-item">${instIcon(i, 32)}<div style="flex:1;font-weight:700">${esc(i.name)}</div>
+      <div class="card run-item">${instIcon(i, 32)}<div class="run-name" title="${esc(i.name)}">${esc(i.name)}</div>
       <button class="iconbtn" data-logs="${i.id}" title="Logs">${ic('log')}</button><button class="iconbtn" data-stop="${i.id}" title="Stop">${ic('stop')}</button></div>`).join('')}</div>` : ''}
-    ${U && ['ready', 'available', 'downloading', 'installing'].includes(U.state) ? `<div class="card update-card">
-      <b>${ic('sparkles')} Epic Client ${esc(U.version)} ${U.state === 'downloading' ? 'is downloading' : U.state === 'installing' ? 'is installing' : 'is ready'}</b>
-      ${U.state === 'downloading' ? `<div class="bar"><div style="width:${U.percent || 0}%"></div></div>`
-        : U.state === 'installing' ? `<div class="muted small">Closing the launcher to install. It reopens by itself when done.</div><div class="bar indet"><div></div></div>`
-        : U.state === 'ready' ? `${S.running.size ? '<div class="muted small">Minecraft keeps running while the launcher updates.</div>' : ''}<button class="btn sm play" id="updInstall">${ic('refresh')} Restart to update</button>`
-        : `<button class="btn sm play" id="updGet">${ic('download')} Download update</button>`}
-    </div>` : ''}
     ${!a ? `<div class="tipbox small"><b>Welcome!</b> Sign in below, create an instance, then add mods from Discover.</div>` : ''}
     <div>
       
@@ -281,8 +295,6 @@ function renderRight() {
     </div>
   `;
   $('#acctBox').onclick = () => { S.acctOpen = !S.acctOpen; renderRight(); };
-  if ($('#updInstall')) $('#updInstall').onclick = async () => { await api.call('update:install'); };
-  if ($('#updGet')) $('#updGet').onclick = () => api.call('shell:openRelease', S.update.url);
   const am = $('#addMs');
   if (am) am.onclick = async () => {
     am.disabled = true;

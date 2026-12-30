@@ -369,9 +369,19 @@ h1, h2, h3, .inst-head .t, .brand, .rp-title, .sec-title { font-family: var(--fo
 .lightbox { position: fixed; inset: 0; z-index: 150; background: rgba(0,0,0,.85); display: grid; place-items: center; animation: fadeIn .2s; }
 .lightbox img { max-width: 92vw; max-height: 88vh; border-radius: 10px; animation: modalIn .3s; }
 
-/* update banner */
-.update-card { padding: 12px 14px; border: 1px solid color-mix(in srgb, var(--green) 45%, var(--line)); background: color-mix(in srgb, var(--green) 10%, var(--panel)); display: grid; gap: 8px; }
-.update-card b { display: flex; align-items: center; gap: 8px; }
+/* update button in the title bar */
+#updPill { display: flex; align-items: center; gap: 8px; flex: none; padding: 7px 14px; border-radius: 999px; font-size: 13px; font-weight: 800; white-space: nowrap; color: #fff;
+  background: #15803d; border: 1px solid #22c55e; }
+#updPill:hover:not(:disabled) { background: #166534; }
+#updPill svg.i { width: 16px; height: 16px; }
+#updPill.busy { color: var(--text); border-color: var(--line); background: linear-gradient(90deg, color-mix(in srgb, var(--green) 32%, var(--panel)) var(--p, 100%), var(--panel) 0); }
+#crumbs { min-width: 0; flex: 0 1 auto; }
+#crumbs > * { overflow: hidden; text-overflow: ellipsis; }
+#crumbs .sep { flex: none; }
+.brand { flex: none; } .navbtn { flex: none; }
+#runningPill { min-width: 0; flex: 0 1 auto; }
+#runningPill .dot { flex: none; }
+#runningText { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 /* =================== 1.1.1: Epic layout (labeled sidebar, bigger controls) =================== */
 #sidebar { width: 250px; align-items: stretch; padding: 14px 12px; gap: 4px; overflow: hidden; }
@@ -388,7 +398,9 @@ h1, h2, h3, .inst-head .t, .brand, .rp-title, .sec-title { font-family: var(--fo
 .sbtn.active { background: var(--accent-soft); color: var(--text); }
 .sbtn.active svg { color: var(--accent); }
 .side-label { font-size: 11px; font-weight: 800; letter-spacing: 1px; text-transform: uppercase; color: var(--muted); margin: 16px 8px 6px; }
-#sideInstances { flex: 1; min-height: 60px; overflow-y: auto; display: grid; align-content: start; gap: 2px; align-items: stretch; }
+#sideScroll { flex: 1 1 0; min-height: 120px; overflow-y: auto; margin: 0 -8px; padding: 0 8px; }
+.new-inst { flex: none; }
+#sideInstances { display: grid; align-content: start; gap: 2px; align-items: stretch; }
 .side-inst { display: flex; align-items: center; gap: 10px; padding: 7px 10px; border-radius: 12px; text-align: left; position: relative; transition: background .15s, transform .12s; }
 .side-inst:hover { background: var(--panel); }
 .side-inst:active { transform: scale(.97); }
@@ -398,8 +410,20 @@ h1, h2, h3, .inst-head .t, .brand, .rp-title, .sec-title { font-family: var(--fo
 .side-inst .nm b { font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .side-inst .nm small { color: var(--muted); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .side-inst .live { width: 9px; height: 9px; border-radius: 50%; background: var(--green); box-shadow: 0 0 8px var(--green); flex: none; }
-#rightPanel { width: auto; border: 0; background: none !important; padding: 10px 0 0; border-top: 1px solid var(--line); overflow: visible; gap: 10px; flex: none; max-height: 45%; overflow-y: auto; }
-#rightPanel > div:last-child { display: flex; flex-direction: column-reverse; gap: 6px; }
+#rightPanel { width: auto; border: 0; background: none !important; padding: 10px 0 0; border-top: 1px solid var(--line); overflow: visible; gap: 10px; flex: 0 1 auto; min-height: 0; max-height: 50%; overflow-y: auto; }
+#rightPanel > div:last-child { display: flex; flex-direction: column-reverse; gap: 6px; position: sticky; bottom: 0; z-index: 1; }
+#acctBox, #rightPanel .acct-menu { background: var(--bg2); }
+#rightPanel:has(.acct-menu) { max-height: 70%; }
+.run-name { flex: 1; min-width: 0; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* short windows: a denser sidebar, so more of it fits before it has to scroll */
+@media (max-height: 720px) {
+  #sidebar { padding: 10px 12px; }
+  .new-inst { padding: 10px; margin-bottom: 6px; }
+  .sbtn { height: 38px; }
+  .side-label { margin-top: 10px; }
+  #rightPanel .run-item { padding: 4px 10px; }
+  #rightPanel .acct { padding: 7px 12px; }
+}
 #rightPanel .rp-title { font-size: 11px; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); margin: 0 4px 6px; }
 .acct { padding: 10px 12px; border-radius: 14px; }
 .tipbox.small { padding: 10px 12px; font-size: 13px; }
