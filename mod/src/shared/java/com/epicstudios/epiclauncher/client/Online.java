@@ -25,7 +25,7 @@ public final class Online {
 
 	private Online() {}
 
-	/** what: "logo" or "messages". asInstall: the answer depends on which install asks. */
+	/** what: "logo", "messages" or "shop". asInstall: the answer depends on which install asks. */
 	public static JsonObject send(String what, JsonObject body, boolean asInstall) throws IOException {
 		if (Rewind.I != null && Rewind.I.launcher()) return Rewind.I.send("/" + what, bytes(body), "application/json");
 		if (!"1".equals(System.getenv("EPIC_NOTICE"))) throw new IOException("Open Epic Client and try again.");

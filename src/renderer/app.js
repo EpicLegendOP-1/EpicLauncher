@@ -6,6 +6,7 @@ const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '
 
 // ---------- icons (lucide-style paths) ----------
 const ICONS = {
+  epyc: '<path d="M12 2.5l8.2 4.7v9.6L12 21.5l-8.2-4.7V7.2z"/><path d="M15.5 8.5h-6v7h6M9.5 12h5"/>',
   play: '<path d="M6 4l14 8-14 8z"/>',
   stop: '<rect x="6" y="6" width="12" height="12" rx="2"/>',
   home: '<path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/>',
@@ -192,7 +193,7 @@ function setupChrome() {
   $('#fwdBtn').innerHTML = ic('right');
   $('#backBtn').onclick = () => { if (S.back.length) { S.fwd.push(S.route); S.route = S.back.pop(); render(); } };
   $('#fwdBtn').onclick = () => { if (S.fwd.length) { S.back.push(S.route); S.route = S.fwd.pop(); render(); } };
-  const nav = { home: ['home', 'Home'], client: ['rocket', 'In-game mods'], friends: ['users', 'Friends'], discover: ['compass', 'Discover'], skins: ['shirt', 'Skins'], settings: ['gear', 'Settings'] };
+  const nav = { home: ['home', 'Home'], client: ['rocket', 'In-game mods'], friends: ['users', 'Friends'], discover: ['compass', 'Discover'], skins: ['shirt', 'Skins'], shop: ['epyc', 'Shop'], settings: ['gear', 'Settings'] };
   for (const b of $$('[data-nav]')) {
     const [i, t] = nav[b.dataset.nav];
     b.innerHTML = ic(i) + `<span class="lbl">${t}</span>${b.dataset.nav === 'friends' ? '<span class="fr-n hidden" id="friendsBadge"></span>' : ''}`;
@@ -221,6 +222,7 @@ function renderCrumbs() {
   let parts = [];
   if (r.page === 'home') parts = [['Home']];
   if (r.page === 'settings') parts = [['Settings']];
+  if (r.page === 'shop') parts = [['Shop']];
   if (r.page === 'skins') parts = [['Skins']];
   if (r.page === 'friends') parts = [['Friends']];
   if (r.page === 'client') parts = [['In-game mods']];
@@ -324,6 +326,7 @@ const SHARE_LIST = `<div class="small"><b>What Epic Client sends</b>
   This also works in versions without the Epic Client menu and with Forge. The IDs of the players on your server are checked for the same reason and are not kept.
   You can turn this off with the Epic Logo mod (Right Shift) or in Settings, Privacy.</div>
   <div style="margin-bottom:10px"><b>Epic Capes:</b> when you wear one, its name is shared together with your player ID so other Epic Client players see it on you. It is deleted a few minutes after you stop playing. Wear no cape to share nothing.</div>
+  <div style="margin-bottom:10px"><b>Epyc:</b> your balance, finished tasks and purchases are kept on our server. If you do the Discord task, your Discord account's ID is kept too, so that it counts only once.</div>
   <div style="margin-bottom:10px"><b>Friends:</b> your friend code, friends, requests and blocked players are kept on our server. Your friends see your name, whether you are online,
   your Minecraft version and whether your world is open. Messages and invites wait on our server until your friend's Epic Client has them, at most 14 days, and are then deleted there. They are not end-to-end encrypted.
   When you open one of your worlds to LAN, your friends see its name and can join without an invite. You can turn that off on the Friends page.
@@ -664,7 +667,7 @@ const CLIENT_OLD = ['1.12.2', '1.8.9', '1.7.10'];
 const isClient = (i) => CLIENT_OLD.includes(i.gameVersion) ? i.loader === 'legacyfabric' : ['fabric', 'quilt'].includes(i.loader) && (['1.21.11', '1.21.1', '1.16.5'].includes(i.gameVersion) || /^26\./.test(i.gameVersion));
 
 /** The version whose news the Home banner shows, until it is hidden or the page is opened. */
-const CLIENT_NEWS = '1.5.5';
+const CLIENT_NEWS = '1.6.0';
 const clientLoader = (ver) => CLIENT_OLD.includes(ver) ? 'legacyfabric' : 'fabric';
 
 async function pageClient() {
@@ -676,7 +679,7 @@ async function pageClient() {
   const mb = (n) => `${(n / 1048576).toFixed(1)} MB`;
   main.innerHTML = `
     <div class="cl-hero">
-      <div class="cl-hero-t"><span class="mega-tag">1.5.5 · On 10 Minecraft versions</span>
+      <div class="cl-hero-t"><span class="mega-tag">1.6.0 · On 10 Minecraft versions</span>
         <h1><b>Epic</b> Client</h1>
         <p>More than 120 mods, built into Minecraft. Press <kbd>Right Shift</kbd> in the game to open it.</p>
         <div class="row" style="flex-wrap:wrap"><select id="clVer" title="Minecraft version">${info.versions.map((v) => `<option>${v}</option>`).join('')}</select>
@@ -766,10 +769,10 @@ async function pageHome() {
       <button class="btn primary" id="heroNew">${ic('plus')} New instance</button>
     </div>
     ${S.settings.seenClient === CLIENT_NEWS ? '' : `<div class="mega card" id="mega">
-      <div class="mega-t"><span class="mega-tag">1.5.5 · New update</span>
-        <h2>Animated Capes</h2>
-        <p>12 new Epic Capes that move, all free. You now see your cape in Minecraft too, and so do other Epic Client players on your server. Pick one here, or press Right Shift in the game and open Epic Capes.</p>
-        <div class="row"><button class="btn primary" id="megaGo">${ic('sparkles')} Pick a cape</button><button class="btn ghost" id="megaX">Hide</button></div></div>
+      <div class="mega-t"><span class="mega-tag">1.6.0 · New update</span>
+        <h2>Epyc and the Shop</h2>
+        <p>Earn Epyc by joining our Discord server, downloading Sarhad Siege and coming back every day. Spend it on animated capes and the Elite rank. The animated capes were free before and cost Epyc now. The 9 classic ones stay free.</p>
+        <div class="row"><button class="btn primary" id="megaGo">${ic('epyc')} Open the Shop</button><button class="btn ghost" id="megaX">Hide</button></div></div>
       <img src="img/client-menu.jpg" alt="The Epic Client menu in Minecraft"></div>`}
     ${recent.length ? `<h1>Jump in</h1><div class="jump">${recent.map((i) => `
       <div class="card"> ${instIcon(i, 56)}
@@ -799,7 +802,7 @@ async function pageHome() {
   $('#newBtn').onclick = newInstanceModal;
   $('#heroNew').onclick = newInstanceModal;
   if ($('#mega')) {
-    $('#megaGo').onclick = () => { saveSetting({ seenClient: CLIENT_NEWS }); go({ page: 'skins', capes: true }); };
+    $('#megaGo').onclick = () => { saveSetting({ seenClient: CLIENT_NEWS }); go({ page: 'shop' }); };
     $('#megaX').onclick = () => { saveSetting({ seenClient: CLIENT_NEWS }); $('#mega').remove(); };
   }
   renderNews();
@@ -1669,13 +1672,13 @@ function moveCapes(shown, worn) {
   const big = document.createElement('canvas'), last = new Map();
   let on = null;
   const step = () => {
-    if (S.route.page !== 'skins' || !document.contains(shown[0] && shown[0].canvas)) return clearInterval(capeTimer);
+    if (!['skins', 'shop'].includes(S.route.page) || !document.contains(shown[0] && shown[0].canvas)) return clearInterval(capeTimer);
     const now = Date.now();
     for (const s of shown) {
       if (!s.file) continue;
       const i = Math.floor(now / s.file.ms) % s.file.frames.length;
       if (last.get(s) !== i) { s.canvas.getContext('2d').drawImage(s.file.frames[i], 0, 0); last.set(s, i); }
-      if (s.id !== worn() || !skinViewer) continue;
+      if (!skinViewer || s.id !== worn()) continue;
       const fresh = !on || !on.startsWith(s.id + ':') || skinViewer.capeCanvas.width !== big.width || !skinViewer.capeTexture;
       if (!fresh && on === s.id + ':' + i) continue;
       paintCape(big, s.file.frames[i]);
@@ -1695,6 +1698,132 @@ async function toDataUrl(url) {
   return new Promise((res) => { const fr = new FileReader(); fr.onload = () => res(fr.result); fr.readAsDataURL(b); });
 }
 function loadImg(src) { return new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = src; }); }
+
+// ---------- Epyc and the shop ----------
+/** state: what the server said last (src/main/shop.js). codes: the tasks started since the launcher opened. */
+const E = { state: null, codes: {}, timer: 0, until: 0 };
+const TASK_TEXT = {
+  discord: ['users', 'Join the Epic Client Discord server', 'Open Discord'],
+  sarhad: ['download', 'Download Sarhad Siege', 'Open the download page'],
+};
+const fmtEpyc = (n) => `${Number(n || 0).toLocaleString('en-US')} Epyc`;
+/** The same prices as on the server, for when it never answered. */
+const PRICES = { coderain: 150, magma: 150, blackhole: 150, storm: 150, epicflow: 100, nebula: 100, wildfire: 100, aurora: 100, ocean: 100, sakura: 100, snow: 100, synthwave: 100 };
+const capePrice = (id) => (E.state ? E.state.prices : PRICES)[id] || 0;
+const ownsCape = (id) => !capePrice(id) || !!(E.state && E.state.owned.includes(id));
+async function shopDo(body) { E.state = await api.call('shop:do', body); return E.state; }
+
+async function buyModal(item, name, price, then) {
+  if (!E.state) { try { await shopDo({ op: 'state' }); } catch (e) { return toast(e.message, 'err'); } }
+  const have = E.state.balance, short = price - have;
+  if (short > 0) {
+    const m = modal(`<h3>${esc(name)}</h3><div>This costs <b>${fmtEpyc(price)}</b>. You have ${fmtEpyc(have)}, so you need ${fmtEpyc(short)} more.</div>
+      <div class="actions"><button class="btn" data-close>Close</button>${S.route.page === 'shop' ? '' : `<button class="btn primary" id="buyGo">${ic('epyc')} Earn Epyc</button>`}</div>`);
+    if ($('#buyGo', m.el)) $('#buyGo', m.el).onclick = () => { m.close(); go({ page: 'shop' }); };
+    return;
+  }
+  const m = modal(`<h3>Buy ${esc(name)}?</h3><div>It costs <b>${fmtEpyc(price)}</b>. You have ${fmtEpyc(have)} and keep ${fmtEpyc(have - price)}.</div>
+    <div class="actions"><button class="btn" data-close>Cancel</button><button class="btn primary" id="buyOk">${ic('epyc')} Buy</button></div>`);
+  $('#buyOk', m.el).onclick = async () => {
+    $('#buyOk', m.el).disabled = true;
+    try {
+      await shopDo({ op: 'buy', item });
+      if (item !== 'elite') await api.call('skins:wearEpicCape', item);
+      toast(item === 'elite' ? 'You have the Elite rank now! Others see it within a few minutes.' : `The ${name} cape is yours, and you wear it now!`, 'ok');
+    } catch (e) { toast(e.message, 'err'); }
+    m.close();
+    then();
+  };
+}
+
+async function pageShop() {
+  const main = $('#main');
+  if (!(S.settings.activityNotice >= NOTICE)) {
+    main.innerHTML = `<div><h1>Shop</h1><div class="card" style="padding:20px">Read what Epic Client shares first.<div style="margin-top:12px"><button class="btn primary" id="shNotice">Show the notice</button></div></div></div>`;
+    $('#shNotice').onclick = () => privacyNotice(() => setTimeout(render, 300));
+    return;
+  }
+  if (!E.state) E.state = await api.call('shop:last').catch(() => null);
+  E.capes = await epicCapes();
+  E.worn = await api.call('skins:epicCape').catch(() => null);
+  if (S.route.page !== 'shop') return;
+  main.innerHTML = '<div class="shop" id="shop"></div>';
+  drawShop();
+  refreshShop();
+}
+async function refreshShop() {
+  const before = E.state ? E.state.balance : null;
+  try { await shopDo({ op: 'state' }); E.problem = null; } catch (e) { E.problem = e.message; }
+  for (const t of Object.keys(E.codes)) if (E.state && E.state.tasks[t].done) {
+    delete E.codes[t];
+    if (before != null && E.state.balance > before) toast(`You got ${fmtEpyc(E.state.balance - before)}!`, 'ok');
+  }
+  if (S.route.page === 'shop') drawShop();
+}
+/** While a task is open in the browser, looks every 5 seconds whether it is done, for at most 10 minutes. */
+function watchTasks() {
+  E.until = Date.now() + 600000;
+  clearInterval(E.timer);
+  E.timer = setInterval(() => {
+    if (Date.now() > E.until || !Object.keys(E.codes).length) return clearInterval(E.timer);
+    if (S.route.page === 'shop') refreshShop();
+  }, 5000);
+}
+function drawShop() {
+  const box = $('#shop'), s = E.state;
+  if (!box) return;
+  // the same picture again would only make the capes flicker
+  const now = JSON.stringify([s, E.codes, E.problem, E.worn]);
+  if (box.dataset.shown === now) return;
+  box.dataset.shown = now;
+  if (!s) {
+    box.innerHTML = `<h1>Shop</h1><div class="card" style="padding:20px">${E.problem ? `${esc(E.problem)}<div style="margin-top:12px"><button class="btn primary" id="shAgain">${ic('refresh')} Try again</button></div>` : 'Loading…'}</div>`;
+    if (E.problem) $('#shAgain').onclick = () => { E.problem = null; drawShop(); refreshShop(); };
+    return;
+  }
+  const task = ([id, t]) => {
+    const [icon, title, open] = TASK_TEXT[id] || ['epyc', id, 'Start'], code = E.codes[id];
+    return `<div class="card sh-task ${t.done ? 'done' : ''}">${ic(t.done ? 'check' : icon)}<div class="sh-t"><b>${title}</b>
+      ${t.done ? '<div class="muted small">Done</div>' : !code ? '' : id === 'discord'
+        ? `<div class="small">Join, type <kbd>/epyc</kbd> in any channel, and paste this code: <b class="sh-code">${esc(code)}</b> <button class="btn sm" data-copy="${esc(code)}">${ic('copy')} Copy</button></div>`
+        : '<div class="small">Press a download button on the page that opened in your browser.</div>'}</div>
+      <span class="sh-n">+${t.epyc}</span>${t.done ? '' : `<button class="btn ${code ? '' : 'primary'}" data-task="${id}">${code ? 'Open again' : open}</button>`}</div>`;
+  };
+  const d = s.daily, priced = E.capes.filter((c) => s.prices[c.id]);
+  const cape = (c) => { const own = ownsCape(c.id), on = own && E.worn === c.id; return `<div class="card sh-cape"><canvas width="40" height="64" data-cape-id="${c.id}"></canvas><b>${esc(c.name)}</b>
+    <button class="btn sm ${own ? '' : 'primary'}" data-buy="${c.id}" ${on ? 'disabled' : ''}>${on ? 'Wearing' : own ? 'Wear' : `${ic('epyc')} ${s.prices[c.id]}`}</button></div>`; };
+  const mine = S.rank && S.rank.rank;
+  box.innerHTML = `<div class="sh-head"><div><h1>Shop</h1><div class="muted">Earn Epyc, and spend it on capes and the Elite rank.</div></div>
+      <div class="card sh-bal">${ic('epyc')}<div><div class="muted small">You have</div><b>${fmtEpyc(s.balance)}</b></div></div></div>
+    ${E.problem ? `<div class="card tipbox">${esc(E.problem)}</div>` : ''}
+    <h2>Earn Epyc</h2>
+    <div class="sh-tasks">${Object.entries(s.tasks).map(task).join('')}
+      ${d ? `<div class="card sh-task ${d.ready ? '' : 'done'}">${ic(d.ready ? 'clock' : 'check')}<div class="sh-t"><b>Daily reward</b><div class="muted small">${d.ready ? 'Ready' : `Next one ${new Date(d.next).toLocaleString([], { weekday: 'short', hour: '2-digit', minute: '2-digit' })}`}</div></div>
+        <span class="sh-n">+${d.epyc}</span>${d.ready ? '<button class="btn primary" id="shDaily">Get it</button>' : ''}</div>` : ''}</div>
+    <h2>Rank</h2>
+    <div class="card sh-task"><b class="sh-elite">Elite</b><div class="sh-t"><div class="muted small">Every Epic Client player sees it next to your name in Minecraft.</div></div>
+      ${s.elite.owned ? '<span class="chip">Yours</span>' : mine ? `<span class="muted small">You already have the ${esc(mine.name)} rank</span>` : `<button class="btn primary" id="shElite">${ic('epyc')} ${s.elite.price}</button>`}</div>
+    <h2>Animated capes</h2>
+    <div class="sh-capes">${priced.map(cape).join('')}</div>`;
+  moveCapes($$('#shop canvas').map((canvas) => ({ canvas, id: canvas.dataset.capeId })), () => null);
+  const busy = (b, f) => async () => { b.disabled = true; try { await f(); } catch (e) { toast(e.message, 'err'); } box.dataset.shown = ''; drawShop(); };
+  for (const b of $$('[data-task]', box)) b.onclick = busy(b, async () => {
+    const r = await shopDo({ op: 'task', task: b.dataset.task });
+    E.codes[b.dataset.task] = r.code;
+    watchTasks();
+  });
+  for (const b of $$('[data-copy]', box)) b.onclick = () => { navigator.clipboard.writeText(b.dataset.copy); toast('Copied', 'ok'); };
+  if ($('#shDaily')) $('#shDaily').onclick = busy($('#shDaily'), async () => { const n = s.daily.epyc; await shopDo({ op: 'daily' }); toast(`You got ${fmtEpyc(n)}!`, 'ok'); });
+  if ($('#shElite')) $('#shElite').onclick = () => buyModal('elite', 'the Elite rank', s.elite.price, drawShop);
+  for (const b of $$('[data-buy]', box)) b.onclick = async () => {
+    const c = E.capes.find((x) => x.id === b.dataset.buy);
+    const again = async () => { E.worn = await api.call('skins:epicCape').catch(() => null); drawShop(); };
+    if (!ownsCape(c.id)) return buyModal(c.id, c.name, s.prices[c.id], again);
+    try { await api.call('skins:wearEpicCape', c.id); toast(`You wear the ${c.name} cape now!`, 'ok'); } catch (e) { toast(e.message, 'err'); }
+    again();
+  };
+}
+window.addEventListener('focus', () => { if (S.route.page === 'shop' && Object.keys(E.codes).length) refreshShop(); });
 
 let skinViewer = null;
 async function pageSkins() {
@@ -1868,24 +1997,30 @@ async function pageSkins() {
     };
   };
 
-  // Epic Capes (free)
+  // Epic Capes
   const capes = await epicCapes();
+  if (!E.state) E.state = await api.call('shop:last').catch(() => null);
   let worn = await api.call('skins:epicCape').catch(() => null);
-  const card = (c) => `<div class="cape ecape ${worn === c.id ? 'sel' : ''}" data-ecape="${c.id}" title="${esc(c.name)}"><canvas width="40" height="64"></canvas><span class="ecn">${esc(c.name)}</span></div>`;
-  $('#epicCapes').innerHTML = `<div class="sec-title">${ic('sparkles')} Epic Capes <span class="chip" style="color:var(--green);border-color:rgba(34,197,94,.4)">FREE</span></div>
-    <div class="muted small" style="margin:-4px 0 10px">Click one to wear it. It goes over your Minecraft cape. You see it in Minecraft (press F5), and so do other Epic Client players on your server. You can also change it in the game with Right Shift, Epic Capes.</div>
-    <div class="cape-sub">Animated <span class="chip">NEW</span></div>
+  if (worn && !ownsCape(worn)) worn = null; // from when all capes were free
+  const card = (c) => `<div class="cape ecape ${worn === c.id ? 'sel' : ''}" data-ecape="${c.id}" title="${esc(c.name)}"><canvas width="40" height="64"></canvas>${ownsCape(c.id) ? '' : `<span class="ecp">${ic('epyc')}${capePrice(c.id)}</span>`}<span class="ecn">${esc(c.name)}</span></div>`;
+  $('#epicCapes').innerHTML = `<div class="sec-title">${ic('sparkles')} Epic Capes <button class="btn sm" id="skShop">${ic('epyc')} ${E.state ? fmtEpyc(E.state.balance) : 'Shop'}</button></div>
+    <div class="muted small" style="margin:-4px 0 10px">Click one to wear it. Capes with a price cost Epyc, which you earn in the Shop. It goes over your Minecraft cape. You see it in Minecraft (press F5), and so do other Epic Client players on your server. You can also change it in the game with Right Shift, Epic Capes.</div>
+    <div class="cape-sub">Animated</div>
     <div class="cape-row">
       <div class="cape ecape ${!worn ? 'sel' : ''}" data-ecape="">None</div>
       ${capes.filter((c) => c.animated).map(card).join('')}
     </div>
-    <div class="cape-sub" style="margin-top:34px">Classic</div>
+    <div class="cape-sub" style="margin-top:34px">Classic <span class="chip" style="color:var(--green);border-color:rgba(34,197,94,.4)">FREE</span></div>
     <div class="cape-row">${capes.filter((c) => !c.animated).map(card).join('')}</div><div style="height:34px"></div>`;
+  $('#skShop').onclick = () => go({ page: 'shop' });
+  const knew = JSON.stringify(E.state);
+  shopDo({ op: 'state' }).then((s) => { if (JSON.stringify(s) !== knew && S.route.page === 'skins' && document.contains($('#skShop'))) render(); }).catch(() => {});
   if (S.route.capes) $('#epicCapes').scrollIntoView({ block: 'start' }); // from the news
   const move = moveCapes($$('#epicCapes canvas').map((canvas) => ({ canvas, id: canvas.parentElement.dataset.ecape })), () => worn);
   for (const cp of $$('[data-ecape]')) cp.onclick = async () => {
     const id = cp.dataset.ecape || null;
     if (id === worn) return;
+    if (id && !ownsCape(id)) return buyModal(id, capes.find((c) => c.id === id).name, capePrice(id), () => render());
     worn = id;
     $$('[data-ecape]').forEach((x) => x.classList.toggle('sel', x === cp));
     if (skinViewer && !id) skinViewer.loadCape(null);
@@ -2059,11 +2194,15 @@ async function render() {
   else if (p === 'discover') await pageDiscover();
   else if (p === 'settings') await pageSettings();
   else if (p === 'skins') await pageSkins();
+  else if (p === 'shop') await pageShop();
   else if (p === 'client') await pageClient();
   else if (p === 'friends') await pageFriends();
   stagger($('#main'));
   renderCrumbs();
 }
+
+// the game's Epic Capes menu buys things too
+api.onShop((s) => { E.state = s; });
 
 api.onProgress((p) => {
   if (p.task.startsWith('launch:') && S.launch && 'launch:' + S.launch.id === p.task) {
@@ -2220,10 +2359,13 @@ async function showUpdatedNote() {
 function newsModal() {
   sfx.play('success');
   const { el, close } = modal(`<div class="mm"><img src="img/client-rewind.jpg" alt="" style="height:225px;object-fit:cover">
-    <span class="mega-tag">1.5.5 · New update</span><h3>Animated Capes</h3>
-    <ul><li><b>Capes always move.</b> In the launcher they no longer stop while Minecraft runs, and in the game's Epic Capes menu all of them move.</li>
+    <span class="mega-tag">1.6.0 · New update</span><h3>Epyc and the Shop</h3>
+    <ul><li><b>New: Epyc.</b> The currency of Epic Client. Get 100 for joining our Discord server, 100 for downloading Sarhad Siege, and 10 every day.</li>
+      <li><b>New: the Shop.</b> Animated capes cost 100 Epyc. Code Rain, Magma, Black Hole and Thunderstorm cost 150. The Elite rank costs 300, and everyone on Epic Client sees it next to your name.</li>
+      <li><b>Animated capes were free before.</b> They cost Epyc now. The 9 classic capes stay free.</li>
+      <li><b>Capes always move.</b> In the launcher they no longer stop while Minecraft runs, and in the game's Epic Capes menu all of them move.</li>
       <li><b>One click to wear a cape.</b> No Equip button anymore. In a running game it changes at once, and other players see it within about 20 seconds.</li>
-      <li><b>New: 12 animated Epic Capes.</b> Nebula, Black Hole, Magma, Thunderstorm, Cherry Blossom and more. All free.</li>
+      <li><b>New: 12 animated Epic Capes.</b> Nebula, Black Hole, Magma, Thunderstorm, Cherry Blossom and more.</li>
       <li><b>New: Epic Capes in Minecraft.</b> Until now they only showed in the launcher. Now you wear them in the game, on elytras too, and other Epic Client players on your server see yours.</li>
       <li><b>Pick one anywhere.</b> On the Skins page, or press Right Shift in the game and open Epic Capes. There you can also hide the capes of other players.</li>
       <li><b>Moving capes cost no more FPS than still ones.</b></li>
@@ -2252,9 +2394,9 @@ function newsModal() {
       <li><b>Downloads that don't get stuck.</b> On slow internet they continue where they stopped, and you see the MB.</li>
       <li><b>Messages from the maker.</b> They show on your screen while you play on a server. Write back with /admin and your message.</li></ul>
     <div class="muted small">For Minecraft 1.7.10, 1.8.9, 1.12.2, 1.16.5, 1.21.1, 1.21.11 and 26.1 to 26.4.</div>
-    <div class="actions"><button class="btn" data-x>Later</button><button class="btn primary" data-go>${ic('sparkles')} Pick a cape</button></div></div>`);
+    <div class="actions"><button class="btn" data-x>Later</button><button class="btn primary" data-go>${ic('epyc')} Open the Shop</button></div></div>`);
   $('[data-x]', el).onclick = close;
-  $('[data-go]', el).onclick = () => { close(); go({ page: 'skins', capes: true }); };
+  $('[data-go]', el).onclick = () => { close(); go({ page: 'shop' }); };
 }
 
 function splash(pct, text) {

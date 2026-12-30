@@ -4,6 +4,7 @@ import com.epicstudios.epiclauncher.Gfx;
 import com.epicstudios.epiclauncher.Theme;
 import com.epicstudios.epiclauncher.client.ClientConfig;
 import com.epicstudios.epiclauncher.client.EpicClient;
+import com.epicstudios.epiclauncher.client.Epyc;
 import com.epicstudios.epiclauncher.client.Friends;
 import com.epicstudios.epiclauncher.client.Game;
 import com.epicstudios.epiclauncher.client.HudModule;
@@ -248,7 +249,7 @@ public class EpicMenu extends Canvas {
 			y += h + 3;
 		}
 		for (Key k : m.keys) y = keyRow(g, k, y);
-		if (m == Modules.CAPES) y = capes(g, y);
+		if (m == Modules.CAPES) y = capes(g, shop(g, y));
 		y = settings(g, m.settings, y);
 		if (m instanceof HudModule) {
 			y = actionRow(g, y, "Position", "Move on screen", () -> Game.I.show(new HudEditor(parent)));
@@ -401,6 +402,31 @@ public class EpicMenu extends Canvas {
 		return y;
 	}
 
+	/** The balance, how to get more Epyc, and the Elite rank. */
+	private int shop(Gfx g, int y) {
+		Epyc.look();
+		final int daily = Epyc.daily(), elite = Epyc.elite();
+		String have = Epyc.known() ? "You have " + Epyc.balance() + " Epyc" : "Epyc: waiting for Epic Studios";
+		if (daily > 0) y = actionRow(g, y, have, "Get " + daily + " for today", Epyc::takeDaily);
+		else {
+			rowBack(g, y, 21, have);
+			y += 24;
+		}
+		y = task(g, y, "discord", "Join the Epic Client Discord server");
+		y = task(g, y, "sarhad", "Download Sarhad Siege");
+		if (elite > 0) y = actionRow(g, y, "Elite rank, everyone on Epic Client sees it", Epyc.sure("elite") ? "Click to buy" : elite + " Epyc", () -> Epyc.buy("elite", null, elite));
+		if (Epyc.note() != null) {
+			g.text(g.fit(Epyc.note(), X1 - X0 - 8), X0 + 7, y + 3, Epyc.bad() ? 0xFFFCA5A5 : Theme.GREEN, false);
+			y += 16;
+		}
+		return y;
+	}
+
+	private int task(Gfx g, int y, final String id, String label) {
+		int epyc = Epyc.task(id);
+		return epyc == 0 ? y : actionRow(g, y, label, "Get " + epyc + " Epyc", () -> Epyc.start(id));
+	}
+
 	/** Every Epic Cape to pick from. */
 	private int capes(Gfx g, int y) {
 		final int cols = 7, cell = (X1 - X0) / cols, w = 35, h = 56, high = h + 19;
@@ -417,7 +443,18 @@ public class EpicMenu extends Canvas {
 			else if (c == null) g.icon("x", cx + 9, top + 22, 16, Theme.MUTED);
 			String name = g.fit(c == null ? "No cape" : c.name, cell - 5);
 			g.text(name, x + (cell - 3 - g.textWidth(name)) / 2, top + h + 5, on ? 0xFFFFFFFF : Theme.MUTED, false);
-			hitIn(x, top, x + cell - 3, top + high - 3, b -> Modules.CAPES.wear(c));
+			final boolean own = c == null || Epyc.owns(c.id);
+			if (!own) {
+				String price = Epyc.sure(c.id) ? "Buy?" : Epyc.price(c.id) + " Epyc";
+				int pw = g.textWidth(price), px = x + (cell - 3 - pw) / 2;
+				g.layer();
+				g.round(px - 4, top + h - 12, px + pw + 4, top + h + 1, Epyc.sure(c.id) ? Style.accent() : 0xE60B0C10);
+				g.text(price, px, top + h - 9, 0xFFFFFFFF, false);
+			}
+			hitIn(x, top, x + cell - 3, top + high - 3, b -> {
+				if (own) Modules.CAPES.wear(c);
+				else Epyc.buy(c.id, c, Epyc.price(c.id));
+			});
 		}
 		return y + (EpicCapes.ALL.length + cols) / cols * high + 1;
 	}

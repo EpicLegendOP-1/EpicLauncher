@@ -20,6 +20,7 @@ public final class EpicClient {
 		MENU_KEY = Game.I.key("menu", "Open Epic Client", Game.RSHIFT);
 		Friends.init();
 		ClientConfig.load();
+		Epyc.update();
 		Modules.CAPES.update();
 		FastVideo.init();
 		Watermark.nameB = " Client";

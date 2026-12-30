@@ -110,10 +110,17 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v${{ steps.v.outputs.version }}
-          name: "Epic Client ${{ steps.v.outputs.version }}: Faster Capes"
+          name: "Epic Client ${{ steps.v.outputs.version }}: Epyc and the Shop"
           make_latest: true
           body: |
-            **Epic Capes always move now, and you put one on with a single click.**
+            **Earn Epyc, the new currency of Epic Client, and spend it on animated capes and the Elite rank.**
+
+            - **Earn Epyc**: 100 for joining our Discord server, 100 for downloading Sarhad Siege, and 10 every day. It can't be bought with money
+            - **The Shop**: animated capes cost 100 Epyc. Code Rain, Magma, Black Hole and Thunderstorm cost 150. It is in the launcher, and in the game under Right Shift, Epic Capes
+            - **The Elite rank**: 300 Epyc. Everyone on Epic Client sees it next to your name
+            - **Changed**: the animated capes were free before and cost Epyc now. The 9 classic capes stay free
+
+            **New in 1.5.5:**
 
             - **Capes no longer stand still**: in the launcher they keep moving while Minecraft runs, and in the game's Epic Capes menu all of them move
             - **One click**: click a cape to wear it. The Equip button is gone
@@ -121,7 +128,7 @@ jobs:
 
             **New in 1.5.4:**
 
-            - **Animated Epic Capes**: Epic Flow, Nebula, Black Hole, Magma, Wildfire, Thunderstorm, Aurora, Deep Ocean, Cherry Blossom, Snowy Night, Synthwave and Code Rain. All free
+            - **Animated Epic Capes**: Epic Flow, Nebula, Black Hole, Magma, Wildfire, Thunderstorm, Aurora, Deep Ocean, Cherry Blossom, Snowy Night, Synthwave and Code Rain
             - **Epic Capes in the game**: until now they only showed in the launcher. Now you wear them in Minecraft, on elytras too, and other Epic Client players on your server see yours. Both need 1.5.4 or newer
             - **Pick one anywhere**: on the Skins page of the launcher, or press Right Shift in the game and open Epic Capes. There you can also hide the capes of other players
             - **Light on your PC**: moving capes cost no more FPS than still ones

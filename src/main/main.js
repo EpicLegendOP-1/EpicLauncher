@@ -33,6 +33,7 @@ const activity = require('./activity');
 const currentServer = require('./current-server');
 const friends = require('./friends');
 const quiet = require('./quiet');
+const shop = require('./shop');
 let accountBridge = null;
 let updater = null;
 
@@ -91,6 +92,7 @@ app.whenReady().then(() => {
   createWindow();
   // lets the in-game account switcher (Epic Client mod) use the launcher's accounts
   accountBridge = bridge.start({ onChange: () => { send('accounts:changed'); accountChanged(); } });
+  shop.listen((s) => send('shop', s));
   friends.start({ onChange: (s) => send('friends', s), launch: launchForFriend });
   updater = updaterMod.init((e) => { if (e.error) updating = false; send('update', e); });
   // Epic Studios control panel: only if the player said yes in the privacy notice
@@ -369,6 +371,10 @@ handle('skins:reset', () => skins.resetDefault());
 handle('skins:cape', (id) => skins.setCape(id));
 handle('skins:epicCape', () => skins.epicCape());
 handle('skins:wearEpicCape', (id) => skins.wearEpicCape(id));
+
+// ---- shop
+handle('shop:last', () => shop.last());
+handle('shop:do', (body) => shop.ask(body || {}));
 
 // ---- updates
 handle('update:check', () => (updater ? updater.check() : { state: 'none' }));
