@@ -414,7 +414,9 @@ h1, h2, h3, .inst-head .t, .brand, .rp-title, .sec-title { font-family: var(--fo
 #rightPanel > div:last-child { display: flex; flex-direction: column-reverse; gap: 6px; position: sticky; bottom: 0; z-index: 1; }
 #acctBox, #rightPanel .acct-menu { background: var(--bg2); }
 #rightPanel:has(.acct-menu) { max-height: 70%; }
-.run-name { flex: 1; min-width: 0; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#rightPanel .run-item { gap: 6px; }
+#rightPanel .run-item .iconbtn { width: 32px; }
+.run-name { flex: 1; margin-left: 4px; min-width: 0; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 /* short windows: a denser sidebar, so more of it fits before it has to scroll */
 @media (max-height: 720px) {
   #sidebar { padding: 10px 12px; }
