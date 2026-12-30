@@ -313,6 +313,11 @@ public abstract class Game {
 	/** Recolors the enchantment glint when needed; versions that get the color while drawing have nothing to do. */
 	public void glint(com.epicstudios.epiclauncher.client.mods.EnchantGlint m) {}
 
+	/** Makes a texture for the mods (colors as ARGB), and gives it back. Only between or before the draws of a frame. */
+	public abstract Object texture(String name, int w, int h, int[] argb);
+
+	public abstract void free(Object texture);
+
 	/** False for mods this Minecraft version has no use for. */
 	public abstract boolean supports(String mod);
 }

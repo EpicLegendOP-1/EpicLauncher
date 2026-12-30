@@ -2,6 +2,7 @@ package com.epicstudios.epiclauncher.client.mods;
 
 import com.epicstudios.epiclauncher.client.Game;
 import com.epicstudios.epiclauncher.client.Module;
+import com.epicstudios.epiclauncher.client.Modules;
 import com.epicstudios.epiclauncher.client.Online;
 import com.epicstudios.epiclauncher.client.Setting;
 import com.google.gson.JsonArray;
@@ -16,6 +17,7 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Function;
@@ -49,6 +51,9 @@ public final class EpicLogo extends Module {
 	private final Set<UUID> asked = new HashSet<UUID>();
 	private volatile Set<UUID> users = Collections.emptySet();
 	private volatile Map<UUID, Rank> ranks = Collections.emptyMap();
+	/** The capes of others, by their names in EpicCapes. */
+	private volatile Map<UUID, String> capes = Collections.emptyMap();
+	private String toldCape;
 	private volatile boolean busy;
 	private volatile long pause;
 	private volatile long told;
@@ -95,6 +100,9 @@ public final class EpicLogo extends Module {
 	/** The rank to show for a player, or null. */
 	public Rank rank(UUID player) { return showRanks.on() ? ranks.get(player) : null; }
 
+	/** The name of the cape another player wears, or null. */
+	String cape(UUID player) { return capes.get(player); }
+
 	/** Where the player's name is in the text that a server or Minecraft made of it, or -1 to leave its colors alone. */
 	public int nameIn(String text, String player) {
 		if (!names.on() || player == null || player.isEmpty()) return -1;
@@ -117,6 +125,7 @@ public final class EpicLogo extends Module {
 		asked.clear();
 		users = Collections.emptySet();
 		ranks = Collections.emptyMap();
+		capes = Collections.emptyMap();
 		told = 0;
 	}
 
@@ -140,13 +149,18 @@ public final class EpicLogo extends Module {
 			if (at == null) next.put(id, now + FIRST);
 			else if (at <= now && due.size() < MOST) due.add(id);
 		}
+		String cape = Modules.CAPES.worn();
+		if (!Objects.equals(cape, toldCape)) told = 0;
 		boolean tell = now - told > AGAIN && real(self) && (others || !Game.I.singleplayer());
 		if (busy || now < pause || !tell && due.isEmpty()) return;
 		for (UUID id : due) next.put(id, now + (asked.add(id) ? SOON : users.contains(id) ? AGAIN : OTHERS));
-		if (tell) told = now;
+		if (tell) {
+			told = now;
+			toldCape = cape;
+		}
 		pause = now + GAP;
 		busy = true;
-		ask(tell ? self : null, due);
+		ask(tell ? self : null, cape, due);
 	}
 
 	/** Drops players who left, so they are asked about again when they come back. */
@@ -156,9 +170,10 @@ public final class EpicLogo extends Module {
 		asked.retainAll(now);
 	}
 
-	private void ask(final UUID self, final List<UUID> ids) {
+	private void ask(final UUID self, final String cape, final List<UUID> ids) {
 		JsonObject o = new JsonObject();
 		if (self != null) o.addProperty("me", self.toString());
+		if (self != null && cape != null) o.addProperty("cape", cape);
 		JsonArray a = new JsonArray();
 		for (UUID id : ids) a.add(new com.google.gson.JsonPrimitive(id.toString()));
 		o.add("ask", a);
@@ -169,11 +184,15 @@ public final class EpicLogo extends Module {
 				Map<UUID, Rank> given = new HashMap<UUID, Rank>(ranks);
 				given.keySet().removeAll(ids);
 				if (self != null) given.remove(self);
+				Map<UUID, String> worn = new HashMap<UUID, String>(capes);
+				worn.keySet().removeAll(ids);
 				// a rank belongs to an install, so the one that says "me" has to show which it is
 				JsonObject answer = Online.send("logo", o, self != null);
 				for (JsonElement e : answer.getAsJsonArray("users")) now.add(UUID.fromString(e.getAsString()));
 				if (answer.has("ranks")) for (Map.Entry<String, JsonElement> e : answer.getAsJsonObject("ranks").entrySet()) given.put(UUID.fromString(e.getKey()), Rank.of(e.getValue().getAsJsonObject()));
+				if (answer.has("capes")) for (Map.Entry<String, JsonElement> e : answer.getAsJsonObject("capes").entrySet()) worn.put(UUID.fromString(e.getKey()), e.getValue().getAsString());
 				if (enabled()) {
+					capes = worn;
 					users = now;
 					ranks = given;
 				}

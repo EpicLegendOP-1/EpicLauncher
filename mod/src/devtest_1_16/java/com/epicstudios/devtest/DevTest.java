@@ -64,7 +64,7 @@ public class DevTest implements ClientModInitializer {
 
 	private String run(Minecraft mc, String[] a) throws Exception {
 		switch (a[0]) {
-			case "menu" -> Game.I.show(new EpicMenu(null));
+			case "menu" -> Game.I.show(new EpicMenu(null, a.length > 1 ? Modules.find(a[1]) : null));
 			case "lan" -> { return "port " + Game.I.openLan(); } // like Open to LAN
 			case "friends" -> Game.I.show(new com.epicstudios.epiclauncher.client.ui.FriendsPage(null));
 			case "kick" -> Game.I.show(new com.epicstudios.epiclauncher.client.ui.KickPage(null));

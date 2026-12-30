@@ -19,6 +19,9 @@ public interface Gfx {
 	/** Draws the newest picture of a running video export. */
 	void preview(int x, int y, int w, int h);
 
+	/** Draws the outside of a cape (client/mods/CapeArt.java); texture is from Game.texture. */
+	void cape(Object texture, int x, int y, int w, int h);
+
 	/** Moves the origin to (x, y) and scales everything drawn until pop(). */
 	void push(float x, float y, float scale);
 

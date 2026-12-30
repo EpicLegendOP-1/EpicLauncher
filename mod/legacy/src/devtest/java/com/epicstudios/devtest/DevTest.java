@@ -102,7 +102,7 @@ public class DevTest implements ClientModInitializer {
 
 	private String run(MinecraftClient mc, String[] a) throws Exception {
 		switch (a[0]) {
-			case "menu": Game.I.show(new EpicMenu(null)); break;
+			case "menu": Game.I.show(new EpicMenu(null, a.length > 1 ? Modules.find(a[1]) : null)); break;
 			case "friends": Game.I.show(new com.epicstudios.epiclauncher.client.ui.FriendsPage(null)); break;
 			case "kick": Game.I.show(new com.epicstudios.epiclauncher.client.ui.KickPage(null)); break;
 			case "invite": return String.valueOf(com.epicstudios.epiclauncher.client.Friends.invite(a[1])); // invite <friend code>: opens the world

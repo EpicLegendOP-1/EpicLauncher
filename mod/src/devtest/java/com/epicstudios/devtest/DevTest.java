@@ -128,6 +128,28 @@ public class DevTest implements ClientModInitializer {
 	private String run(Minecraft mc, String[] a) throws Exception {
 		switch (a[0]) {
 			case "menu" -> Game.I.show(new EpicMenu(null, a.length > 1 ? Modules.find(a[1]) : null)); // menu [id]: with the page of this mod
+			case "capes" -> { // capes <n> <cape|mixed|none>: so many players around you who wear this cape (only on this side)
+				var capes = new java.util.HashMap<java.util.UUID, String>();
+				var all = com.epicstudios.epiclauncher.client.mods.EpicCapes.ALL;
+				for (int i = 0; i < Integer.parseInt(a[1]); i++) {
+					var id = new java.util.UUID(0x4000L, i);
+					if (!a[2].equals("none")) capes.put(id, a[2].equals("mixed") ? all[i % all.length].id : a[2]);
+					if (mc.level.getEntity(9000 + i) != null) continue;
+					var p = new net.minecraft.client.player.RemotePlayer(mc.level, new com.mojang.authlib.GameProfile(id, "Crowd" + i));
+					p.setId(9000 + i);
+					p.setUUID(id);
+					p.setPos(mc.player.getX() - 7 + i % 8 * 2, mc.player.getY(), mc.player.getZ() + 4 + i / 8 * 2);
+					for (Class<?> c = p.getClass(); c != null; c = c.getSuperclass()) for (var part : c.getDeclaredFields()) if (part.getName().equals("DATA_PLAYER_MODE_CUSTOMISATION")) { // shows the cape
+						part.setAccessible(true);
+						@SuppressWarnings("unchecked") var parts = (net.minecraft.network.syncher.EntityDataAccessor<Byte>) part.get(null);
+						p.getEntityData().set(parts, (byte) 127);
+					}
+					mc.level.addEntity(p);
+				}
+				var f = com.epicstudios.epiclauncher.client.mods.EpicLogo.class.getDeclaredField("capes");
+				f.setAccessible(true);
+				f.set(Modules.LOGO, capes);
+			}
 			case "lan" -> { return "port " + Game.I.openLan(); } // like Open to LAN
 			case "friends" -> Game.I.show(new com.epicstudios.epiclauncher.client.ui.FriendsPage(null));
 			case "kick" -> Game.I.show(new com.epicstudios.epiclauncher.client.ui.KickPage(null));

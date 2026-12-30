@@ -1130,7 +1130,7 @@ index 9096a44..0ca0c97 100644
          finish();
      }
 diff --git a/app_pojavlauncher/src/main/java/net/kdt/pojavlaunch/Tools.java b/app_pojavlauncher/src/main/java/net/kdt/pojavlaunch/Tools.java
-index bf198fa..1a5953e 100644
+index bf198fa..e7fad95 100644
 --- a/app_pojavlauncher/src/main/java/net/kdt/pojavlaunch/Tools.java
 +++ b/app_pojavlauncher/src/main/java/net/kdt/pojavlaunch/Tools.java
 @@ -114,7 +114,7 @@ import java.util.Map;
@@ -1150,7 +1150,15 @@ index bf198fa..1a5953e 100644
          javaArgList.add("-cp"); javaArgList.add(launchClasspath);
  
          // Some modloaders (babric) don't fully respect java.libary.path and only use the native lib dir
-@@ -849,6 +850,7 @@ public final class Tools {
+@@ -544,6 +545,7 @@ public final class Tools {
+         // ctx.appendlnToLog("full args: "+javaArgList.toString());
+         String args = LauncherPreferences.PREF_CUSTOM_JAVA_ARGS;
+         if(Tools.isValidString(minecraftProfile.javaArgs)) args = minecraftProfile.javaArgs;
++        javaArgList.addAll(0, com.epicstudios.epicclient.EpicPhone.javaArguments(runtime.javaVersion, args));
+         FFmpegPlugin.discover(activity);
+         JREUtils.launchJavaVM(activity, runtime, gamedir, javaArgList, args);
+         // If we returned, this means that the JVM exit dialog has been shown and we don't need to be active anymore.
+@@ -849,6 +851,7 @@ public final class Tools {
                  versionInfo.minecraftArguments;
  
          if(profile.isDemo()) mcArguments += " --demo";
@@ -1375,7 +1383,7 @@ index 566f87a..aa5d691 100644
  
      /**
 diff --git a/app_pojavlauncher/src/main/java/net/kdt/pojavlaunch/prefs/LauncherPreferences.java b/app_pojavlauncher/src/main/java/net/kdt/pojavlaunch/prefs/LauncherPreferences.java
-index f73aaf6..0b0d9c1 100644
+index f73aaf6..18cdb27 100644
 --- a/app_pojavlauncher/src/main/java/net/kdt/pojavlaunch/prefs/LauncherPreferences.java
 +++ b/app_pojavlauncher/src/main/java/net/kdt/pojavlaunch/prefs/LauncherPreferences.java
 @@ -31,6 +31,7 @@ public class LauncherPreferences {
@@ -1394,6 +1402,43 @@ index f73aaf6..0b0d9c1 100644
          PREF_BUTTONSIZE = DEFAULT_PREF.getInt("buttonscale", 100);
          PREF_MOUSESCALE = DEFAULT_PREF.getInt("mousescale", 100)/100f;
          PREF_MOUSESPEED = ((float)DEFAULT_PREF.getInt("mousespeed",100))/100f;
+@@ -93,18 +95,18 @@ public class LauncherPreferences {
+         PREF_DISABLE_SWAP_HAND = DEFAULT_PREF.getBoolean("disableDoubleTap", false);
+         PREF_RAM_ALLOCATION = DEFAULT_PREF.getInt("allocation", findBestRAMAllocation(ctx));
+         PREF_CUSTOM_JAVA_ARGS = DEFAULT_PREF.getString("javaArgs", "");
+-        PREF_SUSTAINED_PERFORMANCE = DEFAULT_PREF.getBoolean("sustainedPerformance", isDevicePowerful);
++        PREF_SUSTAINED_PERFORMANCE = DEFAULT_PREF.getBoolean("sustainedPerformance", false);
+         PREF_VIRTUAL_MOUSE_START = DEFAULT_PREF.getBoolean("mouse_start", false);
+         PREF_ARC_CAPES = DEFAULT_PREF.getBoolean("arc_capes",false);
+         PREF_USE_ALTERNATE_SURFACE = DEFAULT_PREF.getBoolean("alternate_surface", isDevicePowerful);
+-        PREF_SCALE_FACTOR = DEFAULT_PREF.getInt("resolutionRatio", findBestResolution(ctx, isDevicePowerful))/100f;
++        PREF_SCALE_FACTOR = DEFAULT_PREF.getInt("resolutionRatio", findBestResolution(ctx))/100f;
+         PREF_ENABLE_GYRO = DEFAULT_PREF.getBoolean("enableGyro", false);
+         PREF_GYRO_SENSITIVITY = ((float)DEFAULT_PREF.getInt("gyroSensitivity", 100))/100f;
+         PREF_GYRO_SAMPLE_RATE = DEFAULT_PREF.getInt("gyroSampleRate", 16);
+         PREF_GYRO_SMOOTHING = DEFAULT_PREF.getBoolean("gyroSmoothing", true);
+         PREF_GYRO_INVERT_X = DEFAULT_PREF.getBoolean("gyroInvertX", false);
+         PREF_GYRO_INVERT_Y = DEFAULT_PREF.getBoolean("gyroInvertY", false);
+-        PREF_FORCE_VSYNC = DEFAULT_PREF.getBoolean("force_vsync", isDevicePowerful);
++        PREF_FORCE_VSYNC = DEFAULT_PREF.getBoolean("force_vsync", false);
+         PREF_BUTTON_ALL_CAPS = DEFAULT_PREF.getBoolean("buttonAllCaps", true);
+         PREF_DUMP_SHADERS = DEFAULT_PREF.getBoolean("dump_shaders", false);
+         PREF_DEADZONE_SCALE = ((float) DEFAULT_PREF.getInt("gamepad_deadzone_scale", 100))/100f;
+@@ -169,11 +171,11 @@ public class LauncherPreferences {
+     /// Find a correct resolution for the device
+     ///
+     /// Some devices are shipped with a ridiculously high resolution, which can cause performance issues
+-    /// This function will try to find a resolution that is good enough for the device
+-    private static int findBestResolution(Context context, boolean isDevicePowerful) {
++    /// Phone screens have so many pixels that drawing them all costs more than anything else; 720 lines look fine
++    private static int findBestResolution(Context context) {
+         DisplayMetrics metrics = context.getResources().getDisplayMetrics();
+         int minSide = Math.min(metrics.widthPixels, metrics.heightPixels);
+-        int targetSide = isDevicePowerful ? 1080 : 720;
++        int targetSide = 720;
+         if (minSide <= targetSide) return 100; // No need to scale down
+ 
+         float ratio = (100f * targetSide / minSide);
 diff --git a/app_pojavlauncher/src/main/java/net/kdt/pojavlaunch/tasks/AsyncAssetManager.java b/app_pojavlauncher/src/main/java/net/kdt/pojavlaunch/tasks/AsyncAssetManager.java
 index 8a24841..2a66bac 100644
 --- a/app_pojavlauncher/src/main/java/net/kdt/pojavlaunch/tasks/AsyncAssetManager.java
@@ -1666,7 +1711,7 @@ index 0f3bc3e..9c87a15 100644
          urlConnection.setDoOutput(false);
          urlConnection.connect();
 diff --git a/app_pojavlauncher/src/main/java/net/kdt/pojavlaunch/utils/JREUtils.java b/app_pojavlauncher/src/main/java/net/kdt/pojavlaunch/utils/JREUtils.java
-index 5c7e51d..efb3007 100644
+index 5c7e51d..496eea7 100644
 --- a/app_pojavlauncher/src/main/java/net/kdt/pojavlaunch/utils/JREUtils.java
 +++ b/app_pojavlauncher/src/main/java/net/kdt/pojavlaunch/utils/JREUtils.java
 @@ -182,6 +182,14 @@ public class JREUtils {

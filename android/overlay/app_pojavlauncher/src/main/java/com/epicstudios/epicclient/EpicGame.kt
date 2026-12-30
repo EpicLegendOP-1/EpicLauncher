@@ -376,6 +376,7 @@ object EpicGame {
             it.lastUsed = "%015d".format(System.currentTimeMillis())
         }
         EpicMods.prepare(instance, online, activity) { status(it, null) }
+        EpicPhone.videoSettings(instance, activity)
         val id = instance.versionId
         Log.i(TAG, "Starting $id with $java")
         val finished = CompletableDeferred<Unit>()

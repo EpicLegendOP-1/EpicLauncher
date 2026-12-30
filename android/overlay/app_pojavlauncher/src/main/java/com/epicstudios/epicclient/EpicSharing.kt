@@ -44,7 +44,7 @@ private const val TAG = "EpicSharing"
  */
 object EpicSharing {
     /** Goes up when Epic Client sends something new, so players see the notice again first. */
-    private const val NOTICE = 5
+    private const val NOTICE = 6
     private const val API = "https://epicstudios.vercel.app/api/launcher/report"
     private const val REPORT_EVERY = 60_000L
     private const val CHECK_SERVER_EVERY = 5_000L
@@ -310,6 +310,11 @@ object EpicSharing {
         Text(
             "While you play on a server, your player ID is shared so other Epic Client players see the logo next to your name and see you first in the player list. " +
                 "This also works in versions without the Epic Client menu and with Forge. The IDs of the players on your server are checked for the same reason and are not kept. You can turn this off with the Epic Logo mod, on the Mods page.",
+            style = MaterialTheme.typography.bodySmall
+        )
+        Text("Epic Capes", style = MaterialTheme.typography.titleSmall)
+        Text(
+            "When you wear one, its name is shared together with your player ID so other Epic Client players see it on you. It is deleted a few minutes after you stop playing. Wear no cape to share nothing.",
             style = MaterialTheme.typography.bodySmall
         )
         Text("Messages from Epic Studios", style = MaterialTheme.typography.titleSmall)
