@@ -15,6 +15,7 @@ import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -69,17 +70,14 @@ public final class EpicLogo extends Module {
 
 	public boolean listed(UUID player) { return list.on() && enabled() && uses(player); }
 
-	/** The player list with everyone who uses Epic Client on top, and the owner before them. Each group keeps its order. */
+	/** The player list with everyone who uses Epic Client on top, and among them the ranks from the highest on. Each group keeps its order. */
 	public <T> List<T> first(List<T> players, Function<T, UUID> id) {
 		if (!first.on() || !enabled()) return players;
-		List<T> top = new ArrayList<T>(players.size()), using = new ArrayList<T>(), rest = new ArrayList<T>();
-		for (T p : players) {
-			int group = group(id.apply(p), me, users, ranks);
-			(group == 0 ? top : group == 1 ? using : rest).add(p);
-		}
-		top.addAll(using);
-		top.addAll(rest);
-		return top;
+		final Map<T, Integer> groups = new IdentityHashMap<T, Integer>();
+		for (T p : players) groups.put(p, group(id.apply(p), me, users, ranks));
+		List<T> sorted = new ArrayList<T>(players);
+		Collections.sort(sorted, Comparator.<T>comparingInt(groups::get));
+		return sorted;
 	}
 
 	/** The same as an order to sort by. It has to be made again for every sorting, as the players change meanwhile. */
@@ -91,17 +89,26 @@ public final class EpicLogo extends Module {
 		return Comparator.<T>comparingInt(p -> group(id.apply(p), self, using, given)).thenComparing(order);
 	}
 
-	/** 0 for the owner, 1 for others who use Epic Client, 2 for the rest. */
+	/** The place of their rank for players with one, 100 for others who use Epic Client, 101 for the rest. */
 	private static int group(UUID player, UUID self, Set<UUID> using, Map<UUID, Rank> given) {
-		if (player == null || !player.equals(self) && !using.contains(player)) return 2;
+		if (player == null || !player.equals(self) && !using.contains(player)) return 101;
 		Rank rank = given.get(player);
-		return rank != null && rank.top ? 0 : 1;
+		return rank == null ? 100 : Math.min(99, rank.order);
 	}
+
+	/** Asks for the own rank again, because it may have changed. */
+	public void soon() { told = 0; }
 
 	private boolean uses(UUID player) { return player != null && (player.equals(me) || users.contains(player)); }
 
 	/** The rank to show for a player, or null. */
 	public Rank rank(UUID player) { return showRanks.on() ? ranks.get(player) : null; }
+
+	/** Everyone else here who uses Epic Client. Never changed, only replaced. */
+	Set<UUID> users() { return users; }
+
+	/** Who else wears which cape. Never changed, only replaced. */
+	Map<UUID, String> capes() { return capes; }
 
 	/** The name of the cape another player wears, or null. */
 	String cape(UUID player) { return capes.get(player); }

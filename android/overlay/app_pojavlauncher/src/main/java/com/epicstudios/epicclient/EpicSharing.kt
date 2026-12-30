@@ -314,7 +314,7 @@ object EpicSharing {
         )
         Text("Epyc", style = MaterialTheme.typography.titleSmall)
         Text(
-            "Your Epyc balance, finished tasks and purchases are kept on our server. If you do the Discord task, your Discord account's ID is kept too, so that it counts only once.",
+            "Your Epyc balance, finished tasks, purchases and crate prizes are kept on our server. When you open a crate, a scrambled form of your internet address is kept for one day, so that nobody opens crates without end. If you do the Discord task, your Discord account's ID is kept too, so that it counts only once.",
             style = MaterialTheme.typography.bodySmall
         )
         Text("Epic Capes", style = MaterialTheme.typography.titleSmall)

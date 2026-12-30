@@ -36,6 +36,39 @@ public final class Old {
 
 	private static MinecraftClient mc() { return MinecraftClient.getInstance(); }
 
+	/** Looks like the spark of a firework, for auras: it glows, also at night. */
+	private static final class Spark extends net.minecraft.client.particle.Particle {
+		Spark(double x, double y, double z, int rgb, float size) {
+			super(mc().world, x, y, z);
+			velocityX = velocityZ = 0;
+			velocityY = 0.03;
+			setColor((rgb >> 16 & 255) / 255f, (rgb >> 8 & 255) / 255f, (rgb & 255) / 255f);
+			scale(size * 0.7f);
+			maxAge = 18;
+			setMiscTexture(167);
+		}
+
+		@Override public void tick() {
+			prevX = x;
+			prevY = y;
+			prevZ = z;
+			if (age++ >= maxAge) {
+				remove();
+				return;
+			}
+			if (age > maxAge / 2) setColorAlpha(1 - (age - maxAge / 2f) / maxAge);
+			setMiscTexture(160 + Math.max(0, 7 - age * 8 / maxAge));
+			velocityY = (velocityY - 0.004) * 0.91;
+			updatePosition(x, y + velocityY, z);
+		}
+
+		@Override public int getLightmapCoordinates(float delta) { return 0xF000F0; }
+
+		@Override public float getBrightnessAtEyes(float delta) { return 1; }
+	}
+
+	static void spark(double x, double y, double z, int rgb, float size) { mc().particleManager.addParticle(new Spark(x, y, z, rgb, size)); }
+
 	static Entity vehicle(Entity e) { return e.vehicle; }
 
 	static boolean ridden(Entity e) { return e.rider != null; }

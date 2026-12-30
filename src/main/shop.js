@@ -14,12 +14,12 @@ let onChange = () => {};
 
 const last = () => readJson(FILE, null);
 
-/** body: { op: "state" | "buy" | "daily" | "task", item?, task? }. A task also opens its page in the browser. */
+/** body: { op: "state" | "buy" | "daily" | "crate" | "show" | "task", item?, task?, n?, rank? }. A task also opens its page in the browser. */
 async function ask(body) {
   if (!(((readJson(P.settings, {}) || {}).activityNotice || 0) >= NOTICE)) throw new Error('Accept the privacy notice in Epic Client first.');
   const { installId, secret } = activity.identity();
   const send = { installId, secret, op: String(body.op || 'state') };
-  for (const k of ['item', 'task']) if (body[k] != null) send[k] = String(body[k]);
+  for (const k of ['item', 'task', 'n', 'rank']) if (body[k] != null) send[k] = String(body[k]);
   let r;
   try {
     // net.fetch = Chromium networking: follows the PC's proxy and certificate settings
@@ -27,7 +27,8 @@ async function ask(body) {
   } catch { throw new Error('Could not reach the shop. Check your internet.'); }
   const j = await r.json().catch(() => ({}));
   if (!r.ok || !j.prices) throw new Error(j.error || `The shop answered ${r.status}.`);
-  const { code, url, ...state } = j;
+  const { code, url, won, ...state } = j, before = last();
+  if (before && JSON.stringify(before.ranks) !== JSON.stringify(state.ranks)) activity.rankChanged();
   writeJson(FILE, state);
   onChange(state);
   if (url && /^https:\/\/(discord\.gg|epicstudios\.vercel\.app)\//.test(url)) shell.openExternal(url);

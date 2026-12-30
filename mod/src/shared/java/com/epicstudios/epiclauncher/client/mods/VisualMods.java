@@ -358,7 +358,7 @@ public final class VisualMods {
 
 	public static final class WaypointsMod extends Module {
 		private static final int[] COLOURS = {0xFF8B5CF6, 0xFFEC4899, 0xFFF59E0B, 0xFF22C55E, 0xFF3B82F6, 0xFFEF4444};
-		private final Key add = key("waypoint", "Add a waypoint here", 'B');
+		private final Key add = key("waypoint", "Add a waypoint here", 'N');
 		private final Setting.Num distance = num("distance", "Show within", 5000, 100, 10000, 100, " blocks");
 		private final Setting.Bool beside = bool("names", "Always show names", true);
 

@@ -6,6 +6,7 @@ const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '
 
 // ---------- icons (lucide-style paths) ----------
 const ICONS = {
+  crown: '<path d="M3 7l4.5 4L12 4l4.5 7L21 7l-2 12H5z"/>',
   epyc: '<path d="M12 2.5l8.2 4.7v9.6L12 21.5l-8.2-4.7V7.2z"/><path d="M15.5 8.5h-6v7h6M9.5 12h5"/>',
   play: '<path d="M6 4l14 8-14 8z"/>',
   stop: '<rect x="6" y="6" width="12" height="12" rx="2"/>',
@@ -326,7 +327,7 @@ const SHARE_LIST = `<div class="small"><b>What Epic Client sends</b>
   This also works in versions without the Epic Client menu and with Forge. The IDs of the players on your server are checked for the same reason and are not kept.
   You can turn this off with the Epic Logo mod (Right Shift) or in Settings, Privacy.</div>
   <div style="margin-bottom:10px"><b>Epic Capes:</b> when you wear one, its name is shared together with your player ID so other Epic Client players see it on you. It is deleted a few minutes after you stop playing. Wear no cape to share nothing.</div>
-  <div style="margin-bottom:10px"><b>Epyc:</b> your balance, finished tasks and purchases are kept on our server. If you do the Discord task, your Discord account's ID is kept too, so that it counts only once.</div>
+  <div style="margin-bottom:10px"><b>Epyc:</b> your balance, finished tasks, purchases and crate prizes are kept on our server. When you open a crate, a scrambled form of your internet address is kept for one day, so that nobody opens crates without end. If you do the Discord task, your Discord account's ID is kept too, so that it counts only once.</div>
   <div style="margin-bottom:10px"><b>Friends:</b> your friend code, friends, requests and blocked players are kept on our server. Your friends see your name, whether you are online,
   your Minecraft version and whether your world is open. Messages and invites wait on our server until your friend's Epic Client has them, at most 14 days, and are then deleted there. They are not end-to-end encrypted.
   When you open one of your worlds to LAN, your friends see its name and can join without an invite. You can turn that off on the Friends page.
@@ -667,7 +668,7 @@ const CLIENT_OLD = ['1.12.2', '1.8.9', '1.7.10'];
 const isClient = (i) => CLIENT_OLD.includes(i.gameVersion) ? i.loader === 'legacyfabric' : ['fabric', 'quilt'].includes(i.loader) && (['1.21.11', '1.21.1', '1.16.5'].includes(i.gameVersion) || /^26\./.test(i.gameVersion));
 
 /** The version whose news the Home banner shows, until it is hidden or the page is opened. */
-const CLIENT_NEWS = '1.6.0';
+const CLIENT_NEWS = '1.6.1';
 const clientLoader = (ver) => CLIENT_OLD.includes(ver) ? 'legacyfabric' : 'fabric';
 
 async function pageClient() {
@@ -679,7 +680,7 @@ async function pageClient() {
   const mb = (n) => `${(n / 1048576).toFixed(1)} MB`;
   main.innerHTML = `
     <div class="cl-hero">
-      <div class="cl-hero-t"><span class="mega-tag">1.6.0 · On 10 Minecraft versions</span>
+      <div class="cl-hero-t"><span class="mega-tag">1.6.1 · On 10 Minecraft versions</span>
         <h1><b>Epic</b> Client</h1>
         <p>More than 120 mods, built into Minecraft. Press <kbd>Right Shift</kbd> in the game to open it.</p>
         <div class="row" style="flex-wrap:wrap"><select id="clVer" title="Minecraft version">${info.versions.map((v) => `<option>${v}</option>`).join('')}</select>
@@ -769,9 +770,9 @@ async function pageHome() {
       <button class="btn primary" id="heroNew">${ic('plus')} New instance</button>
     </div>
     ${S.settings.seenClient === CLIENT_NEWS ? '' : `<div class="mega card" id="mega">
-      <div class="mega-t"><span class="mega-tag">1.6.0 · New update</span>
-        <h2>Epyc and the Shop</h2>
-        <p>Earn Epyc by joining our Discord server, downloading Sarhad Siege and coming back every day. Spend it on animated capes and the Elite rank. The animated capes were free before and cost Epyc now. The 9 classic ones stay free.</p>
+      <div class="mega-t"><span class="mega-tag">1.6.1 · New update</span>
+        <h2>Crates, Auras and Emotes</h2>
+        <p>Press B in the game for 5 new emotes, wear one of 15 new capes with an aura, and open a free crate every day. It can hold Epyc, a cape, or even the Elite rank or the new glowing Epyc rank.</p>
         <div class="row"><button class="btn primary" id="megaGo">${ic('epyc')} Open the Shop</button><button class="btn ghost" id="megaX">Hide</button></div></div>
       <img src="img/client-menu.jpg" alt="The Epic Client menu in Minecraft"></div>`}
     ${recent.length ? `<h1>Jump in</h1><div class="jump">${recent.map((i) => `
@@ -1708,10 +1709,63 @@ const TASK_TEXT = {
 };
 const fmtEpyc = (n) => `${Number(n || 0).toLocaleString('en-US')} Epyc`;
 /** The same prices as on the server, for when it never answered. */
-const PRICES = { coderain: 150, magma: 150, blackhole: 150, storm: 150, epicflow: 100, nebula: 100, wildfire: 100, aurora: 100, ocean: 100, sakura: 100, snow: 100, synthwave: 100 };
-const capePrice = (id) => (E.state ? E.state.prices : PRICES)[id] || 0;
+const PRICES = { coderain: 150, magma: 150, blackhole: 150, storm: 150, epicflow: 100, nebula: 100, wildfire: 100, aurora: 100, ocean: 100, sakura: 100, snow: 100, synthwave: 100, koi: 100, city: 100, lavalamp: 100, fireworks: 100, moonsea: 100,
+  arcane: 167, angel: 160, phoenix: 155, dragoneye: 150, rift: 145, prism: 140, frostfire: 135, soul: 130, plasma: 125, solar: 120, crystal: 115, portal: 112, spiral: 110, heart: 105, toxic: 100 };
+const capePrice = (id) => (E.state ? E.state.prices[id] : PRICES[id]) || 0;
+const RANK_NAMES = { elite: 'Elite', epyc: 'Epyc' };
+const auraStyle = (c) => (c.aura ? `style="--a:${c.aura[0]};--b:${c.aura[c.aura.length - 1]}"` : '');
 const ownsCape = (id) => !capePrice(id) || !!(E.state && E.state.owned.includes(id));
 async function shopDo(body) { E.state = await api.call('shop:do', body); return E.state; }
+
+const crateName = (p) => p.rank ? `${RANK_NAMES[p.rank] || p.rank} rank` : p.cape ? (E.capes.find((c) => c.id === p.cape) || { name: p.cape }).name : fmtEpyc(p.epyc);
+const crateTile = (p, more = '') => `<div class="cr-tile ${p.rank ? `rank-${p.rank}` : ''}">${p.cape ? `<canvas width="40" height="64" data-cape-id="${p.cape}"></canvas>` : `<div class="cr-pic">${ic(p.rank ? 'crown' : 'epyc')}</div>`}<b>${esc(crateName(p))}</b>${more}</div>`;
+const moveShopCapes = () => moveCapes($$('#shop canvas[data-cape-id], .cr-reel canvas').map((canvas) => ({ canvas, id: canvas.dataset.capeId })), () => null);
+const samePrize = (a, b) => (b.rank ? a.rank === b.rank : b.cape ? a.cape === b.cape : !a.cape && !a.rank && a.epyc === b.epyc);
+const wonText = (w) => (w.again ? `${fmtEpyc(w.epyc)}, because you already have ${w.rank ? 'a rank' : `the ${crateName(w)} cape`}` : w.rank ? `the ${crateName(w)}` : w.cape ? `the ${crateName(w)} cape` : fmtEpyc(w.epyc));
+/** Opens n crates of today at the same time. The server has decided before the prizes start to move; they only stop at what it said. */
+async function openCrates(n) {
+  const { won, ...state } = await api.call('shop:do', { op: 'crate', n });
+  const prizes = state.crate.prizes, draw = () => { let r = Math.random() * 100; return prizes.find((p) => (r -= p.chance) < 0) || prizes[0]; };
+  const STOP = 32, still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const m = modal(`<h3>${won.length > 1 ? `${won.length} daily crates` : 'Daily crate'}</h3>${won.map((w) => `<div class="cr-reel"><div class="cr-strip">${Array.from({ length: STOP + 5 }, (_, i) => crateTile(i === STOP ? prizes.find((p) => samePrize(p, w)) || w : draw())).join('')}</div></div>`).join('')}<div class="cr-won"></div>
+    <div class="actions"><button class="btn" data-close>Close</button></div>`);
+  moveShopCapes();
+  await Promise.all($$('.cr-strip', m.el).map(async (strip, i) => {
+    const at = strip.children[STOP], x = at.offsetLeft + at.offsetWidth / 2 - strip.parentElement.clientWidth / 2;
+    if (!still) await strip.animate([{ transform: 'none' }, { transform: `translateX(${-x}px)` }], { duration: 3800 + i * 700, easing: 'cubic-bezier(.12,.75,.15,1)', fill: 'forwards' }).finished.catch(() => {});
+    strip.style.transform = `translateX(${-x}px)`;
+    at.classList.add('won');
+  }));
+  E.state = state;
+  const cape = won.find((w) => w.cape && !w.again), rank = won.find((w) => w.rank && !w.again);
+  if (!document.contains(m.el)) return toast(`You won ${won.map(wonText).join(', and ')}!`, 'ok'); // closed before they stopped
+  sfx.play('success');
+  $('.cr-won', m.el).innerHTML = `${won.map((w) => `<b>You won ${esc(wonText(w))}!</b>`).join('')}${rank ? `<div>Others see your rank within a few minutes. You get ${state.crate.max} crates a day and ${fmtEpyc(state.daily ? state.daily.epyc : 0)} as your daily reward now.</div>` : ''}`;
+  if (cape) {
+    $('.actions', m.el).insertAdjacentHTML('beforeend', '<button class="btn primary" id="crWear">Wear the cape</button>');
+    $('#crWear', m.el).onclick = async () => {
+      try { await api.call('skins:wearEpicCape', cape.cape); E.worn = cape.cape; toast(`You wear the ${crateName(cape)} cape now!`, 'ok'); } catch (e) { toast(e.message, 'err'); }
+      m.close(); drawShop();
+    };
+  }
+}
+/** What each rank brings, side by side. */
+function rankTable(s) {
+  const of = (id) => s.perks[id] || { times: 1, crates: 1 }, base = s.daily ? s.daily.epyc / Math.max(1, ...Object.values(s.perks).filter((p) => p.crates === s.crate.max).map((p) => p.times)) : 10;
+  const has = (id) => s.ranks.mine.some((r) => r.id === id), col = (f) => ['', 'elite', 'epyc'].map((id) => `<td>${f(id, of(id))}</td>`).join('');
+  const get = (id) => !id ? '' : has(id) ? '<span class="chip">Yours</span>' : has('mod') || has('owner') || has('media') || (s.ranks.mine.length && id === 'elite') ? '<span class="muted small">You have another rank</span>'
+    : !s[id].price ? '<span class="muted small">From crates</span>' : `<button class="btn sm primary" data-rank="${id}">${ic('epyc')} ${s[id].price}</button>`;
+  const tags = { '': '<span class="muted">No rank</span>', elite: '<span class="rk rank-elite">Elite</span>', epyc: '<span class="rk rank-epyc">Epyc</span>' };
+  return `<div class="card rk-box"><table class="rk-t"><thead><tr><th></th>${['', 'elite', 'epyc'].map((id) => `<th>${tags[id]}</th>`).join('')}</tr></thead><tbody>
+      <tr><td>Daily reward</td>${col((id, p) => fmtEpyc(base * p.times))}</tr>
+      <tr><td>Each task</td>${col((id, p) => fmtEpyc(100 * p.times))}</tr>
+      <tr><td>Crates a day</td>${col((id, p) => p.crates)}</tr>
+      <tr><td>Open all crates at once</td>${col((id, p) => (p.crates > 1 ? ic('check') : '–'))}</tr>
+      <tr><td>Your name in Minecraft</td>${col((id) => ({ '': 'Plain', elite: 'Gold, with the rank', epyc: 'Lime, with a rank that glows' }[id]))}</tr>
+      <tr><td>Place in the Tab list</td>${col((id) => ({ '': 'After all ranks', elite: 'After Epyc', epyc: 'After Mod' }[id]))}</tr>
+      <tr><td></td>${['', 'elite', 'epyc'].map((id) => `<td>${get(id)}</td>`).join('')}</tr></tbody></table>
+    ${s.ranks.mine.length > 1 ? `<div class="rk-show"><span>Others see you as</span>${s.ranks.mine.map((r) => `<button class="btn sm ${r.id === s.ranks.shown ? 'on' : ''}" data-show="${esc(r.id)}" style="color:${esc(r.color)}" ${r.id === s.ranks.shown ? 'disabled' : ''}>${esc(r.name)}</button>`).join('')}<span class="muted small">You keep everything your highest rank brings.</span></div>` : ''}</div>`;
+}
 
 async function buyModal(item, name, price, then) {
   if (!E.state) { try { await shopDo({ op: 'state' }); } catch (e) { return toast(e.message, 'err'); } }
@@ -1728,12 +1782,26 @@ async function buyModal(item, name, price, then) {
     $('#buyOk', m.el).disabled = true;
     try {
       await shopDo({ op: 'buy', item });
-      if (item !== 'elite') await api.call('skins:wearEpicCape', item);
-      toast(item === 'elite' ? 'You have the Elite rank now! Others see it within a few minutes.' : `The ${name} cape is yours, and you wear it now!`, 'ok');
+      const emote = item.startsWith('emote:');
+      if (!RANK_NAMES[item] && !emote) await api.call('skins:wearEpicCape', item);
+      toast(emote ? `${name} is yours! Press B in Minecraft to use it.` : RANK_NAMES[item] ? `You have the ${RANK_NAMES[item]} rank now! Others see it within a few minutes.` : `The ${name} cape is yours, and you wear it now!`, 'ok');
     } catch (e) { toast(e.message, 'err'); }
     m.close();
     then();
   };
+}
+
+let emoteTimer = 0;
+/** Moves the figures of the emotes. Like the capes, they rest while the launcher isn't in front. */
+function moveEmotes() {
+  clearInterval(emoteTimer);
+  const all = $$('#shop [data-emote-id]').map((canvas) => ({ canvas, e: Emotes.ALL.find((x) => x.id === canvas.dataset.emoteId) }));
+  const step = () => {
+    if (!all.length || !document.contains(all[0].canvas)) return clearInterval(emoteTimer);
+    for (const { canvas, e } of all) Emotes.draw(canvas, e, performance.now() / 1000);
+  };
+  step();
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) emoteTimer = setInterval(() => { if (!away) step(); }, 45);
 }
 
 async function pageShop() {
@@ -1790,22 +1858,33 @@ function drawShop() {
       <span class="sh-n">+${t.epyc}</span>${t.done ? '' : `<button class="btn ${code ? '' : 'primary'}" data-task="${id}">${code ? 'Open again' : open}</button>`}</div>`;
   };
   const d = s.daily, priced = E.capes.filter((c) => s.prices[c.id]);
-  const cape = (c) => { const own = ownsCape(c.id), on = own && E.worn === c.id; return `<div class="card sh-cape"><canvas width="40" height="64" data-cape-id="${c.id}"></canvas><b>${esc(c.name)}</b>
+  const cape = (c) => { const own = ownsCape(c.id), on = own && E.worn === c.id; return `<div class="card sh-cape ${c.aura ? 'aura' : ''}" ${auraStyle(c)}><canvas width="40" height="64" data-cape-id="${c.id}"></canvas><b>${esc(c.name)}</b>
     <button class="btn sm ${own ? '' : 'primary'}" data-buy="${c.id}" ${on ? 'disabled' : ''}>${on ? 'Wearing' : own ? 'Wear' : `${ic('epyc')} ${s.prices[c.id]}`}</button></div>`; };
-  const mine = S.rank && S.rank.rank;
-  box.innerHTML = `<div class="sh-head"><div><h1>Shop</h1><div class="muted">Earn Epyc, and spend it on capes and the Elite rank.</div></div>
+  const cr = s.crate;
+  const when = (t) => new Date(t).toLocaleString([], { weekday: 'short', hour: '2-digit', minute: '2-digit' });
+  box.innerHTML = `<div class="sh-head"><div><h1>Shop</h1><div class="muted">Earn Epyc, and spend it on capes, emotes and ranks.</div></div>
       <div class="card sh-bal">${ic('epyc')}<div><div class="muted small">You have</div><b>${fmtEpyc(s.balance)}</b></div></div></div>
     ${E.problem ? `<div class="card tipbox">${esc(E.problem)}</div>` : ''}
     <h2>Earn Epyc</h2>
     <div class="sh-tasks">${Object.entries(s.tasks).map(task).join('')}
-      ${d ? `<div class="card sh-task ${d.ready ? '' : 'done'}">${ic(d.ready ? 'clock' : 'check')}<div class="sh-t"><b>Daily reward</b><div class="muted small">${d.ready ? 'Ready' : `Next one ${new Date(d.next).toLocaleString([], { weekday: 'short', hour: '2-digit', minute: '2-digit' })}`}</div></div>
+      ${d ? `<div class="card sh-task ${d.ready ? '' : 'done'}">${ic(d.ready ? 'clock' : 'check')}<div class="sh-t"><b>Daily reward</b><div class="muted small">${d.ready ? 'Ready' : `Next one ${when(d.next)}`}</div></div>
         <span class="sh-n">+${d.epyc}</span>${d.ready ? '<button class="btn primary" id="shDaily">Get it</button>' : ''}</div>` : ''}</div>
-    <h2>Rank</h2>
-    <div class="card sh-task"><b class="sh-elite">Elite</b><div class="sh-t"><div class="muted small">Every Epic Client player sees it next to your name in Minecraft.</div></div>
-      ${s.elite.owned ? '<span class="chip">Yours</span>' : mine ? `<span class="muted small">You already have the ${esc(mine.name)} rank</span>` : `<button class="btn primary" id="shElite">${ic('epyc')} ${s.elite.price}</button>`}</div>
+    ${cr ? `<h2>Daily crate</h2>
+    <div class="card cr-box"><div class="sh-task">${ic('box')}<div class="sh-t"><b>${cr.left ? `${cr.left} ${cr.left === 1 ? 'crate' : 'crates'} to open` : 'All opened for today'}</b>
+        <div class="muted small">${cr.left ? (cr.left > 1 ? 'One of these is inside each. They cost nothing.' : 'One of these is inside. It costs nothing.') : `Next one ${when(cr.next)}`}${cr.max > 1 ? ` You get ${cr.max} a day with your rank.` : ` You get ${s.perks.elite.crates} a day with the Elite rank, and ${s.perks.epyc.crates} with Epyc.`}</div></div>
+        ${cr.left > 1 ? '<button class="btn" data-crates="1">Open one</button>' : ''}${cr.left ? `<button class="btn primary" data-crates="${cr.left}">${cr.left > 1 ? `Open all ${cr.left}` : 'Open crate'}</button>` : ''}</div>
+      <div class="cr-in">${cr.prizes.map((p) => crateTile(p, `<span class="cr-ch">${p.chance}%</span>`)).join('')}</div>
+      <div class="muted small cr-note">Already have the cape? You get ${fmtEpyc(cr.again.cape)} instead. Already have a rank? You get ${fmtEpyc(cr.again.elite)} instead of Elite, and ${fmtEpyc(cr.again.epyc)} instead of Epyc. With Elite you can still win the Epyc rank.</div></div>` : ''}
+    ${s.ranks ? `<h2>Ranks</h2>${rankTable(s)}` : ''}
+    ${s.emotes ? `<h2>Emotes</h2><div class="muted small sh-sub">Press B in Minecraft and pick one. Other Epic Client players see it too.</div>
+    <div class="sh-capes">${Emotes.ALL.filter((e) => s.emotes.prices[e.id]).map((e) => { const own = s.emotes.owned.includes(e.id); return `<div class="card sh-cape sh-emote"><canvas width="220" height="224" data-emote-id="${e.id}"></canvas><b>${esc(e.name)}</b>
+      <button class="btn sm ${own ? '' : 'primary'}" data-emote="${e.id}" ${own ? 'disabled' : ''}>${own ? 'Yours' : `${ic('epyc')} ${s.emotes.prices[e.id]}`}</button></div>`; }).join('')}</div>` : ''}
+    <h2>Capes with an aura</h2><div class="muted small sh-sub">In Minecraft, light in the color of the cape moves around you. Other Epic Client players see it too.</div>
+    <div class="sh-capes">${priced.filter((c) => c.aura).sort((a, b) => s.prices[b.id] - s.prices[a.id]).map(cape).join('')}</div>
     <h2>Animated capes</h2>
-    <div class="sh-capes">${priced.map(cape).join('')}</div>`;
-  moveCapes($$('#shop canvas').map((canvas) => ({ canvas, id: canvas.dataset.capeId })), () => null);
+    <div class="sh-capes">${priced.filter((c) => !c.aura).map(cape).join('')}</div>`;
+  moveShopCapes();
+  moveEmotes();
   const busy = (b, f) => async () => { b.disabled = true; try { await f(); } catch (e) { toast(e.message, 'err'); } box.dataset.shown = ''; drawShop(); };
   for (const b of $$('[data-task]', box)) b.onclick = busy(b, async () => {
     const r = await shopDo({ op: 'task', task: b.dataset.task });
@@ -1814,7 +1893,13 @@ function drawShop() {
   });
   for (const b of $$('[data-copy]', box)) b.onclick = () => { navigator.clipboard.writeText(b.dataset.copy); toast('Copied', 'ok'); };
   if ($('#shDaily')) $('#shDaily').onclick = busy($('#shDaily'), async () => { const n = s.daily.epyc; await shopDo({ op: 'daily' }); toast(`You got ${fmtEpyc(n)}!`, 'ok'); });
-  if ($('#shElite')) $('#shElite').onclick = () => buyModal('elite', 'the Elite rank', s.elite.price, drawShop);
+  for (const b of $$('[data-crates]', box)) b.onclick = busy(b, () => openCrates(+b.dataset.crates));
+  for (const b of $$('[data-rank]', box)) b.onclick = () => buyModal(b.dataset.rank, `the ${RANK_NAMES[b.dataset.rank]} rank`, s[b.dataset.rank].price, drawShop);
+  for (const b of $$('[data-emote]', box)) {
+    const e = Emotes.ALL.find((x) => x.id === b.dataset.emote);
+    b.onclick = () => buyModal(`emote:${e.id}`, e.name, s.emotes.prices[e.id], drawShop);
+  }
+  for (const b of $$('[data-show]', box)) b.onclick = busy(b, async () => { await shopDo({ op: 'show', rank: b.dataset.show }); toast('Changed. Others see it within a few minutes.', 'ok'); });
   for (const b of $$('[data-buy]', box)) b.onclick = async () => {
     const c = E.capes.find((x) => x.id === b.dataset.buy);
     const again = async () => { E.worn = await api.call('skins:epicCape').catch(() => null); drawShop(); };
@@ -1998,18 +2083,20 @@ async function pageSkins() {
   };
 
   // Epic Capes
-  const capes = await epicCapes();
+  const capes = E.capes = await epicCapes();
   if (!E.state) E.state = await api.call('shop:last').catch(() => null);
   let worn = await api.call('skins:epicCape').catch(() => null);
   if (worn && !ownsCape(worn)) worn = null; // from when all capes were free
-  const card = (c) => `<div class="cape ecape ${worn === c.id ? 'sel' : ''}" data-ecape="${c.id}" title="${esc(c.name)}"><canvas width="40" height="64"></canvas>${ownsCape(c.id) ? '' : `<span class="ecp">${ic('epyc')}${capePrice(c.id)}</span>`}<span class="ecn">${esc(c.name)}</span></div>`;
+  const card = (c) => `<div class="cape ecape ${worn === c.id ? 'sel' : ''} ${c.aura ? 'aura' : ''}" ${auraStyle(c)} data-ecape="${c.id}" title="${esc(c.name)}"><canvas width="40" height="64"></canvas>${ownsCape(c.id) ? '' : `<span class="ecp">${ic('epyc')}${capePrice(c.id)}</span>`}<span class="ecn">${esc(c.name)}</span></div>`;
   $('#epicCapes').innerHTML = `<div class="sec-title">${ic('sparkles')} Epic Capes <button class="btn sm" id="skShop">${ic('epyc')} ${E.state ? fmtEpyc(E.state.balance) : 'Shop'}</button></div>
     <div class="muted small" style="margin:-4px 0 10px">Click one to wear it. Capes with a price cost Epyc, which you earn in the Shop. It goes over your Minecraft cape. You see it in Minecraft (press F5), and so do other Epic Client players on your server. You can also change it in the game with Right Shift, Epic Capes.</div>
     <div class="cape-sub">Animated</div>
     <div class="cape-row">
       <div class="cape ecape ${!worn ? 'sel' : ''}" data-ecape="">None</div>
-      ${capes.filter((c) => c.animated).map(card).join('')}
+      ${capes.filter((c) => c.animated && !c.aura).map(card).join('')}
     </div>
+    <div class="cape-sub" style="margin-top:34px">With an aura</div>
+    <div class="cape-row">${capes.filter((c) => c.aura).map(card).join('')}</div>
     <div class="cape-sub" style="margin-top:34px">Classic <span class="chip" style="color:var(--green);border-color:rgba(34,197,94,.4)">FREE</span></div>
     <div class="cape-row">${capes.filter((c) => !c.animated).map(card).join('')}</div><div style="height:34px"></div>`;
   $('#skShop').onclick = () => go({ page: 'shop' });
@@ -2359,8 +2446,14 @@ async function showUpdatedNote() {
 function newsModal() {
   sfx.play('success');
   const { el, close } = modal(`<div class="mm"><img src="img/client-rewind.jpg" alt="" style="height:225px;object-fit:cover">
-    <span class="mega-tag">1.6.0 · New update</span><h3>Epyc and the Shop</h3>
-    <ul><li><b>New: Epyc.</b> The currency of Epic Client. Get 100 for joining our Discord server, 100 for downloading Sarhad Siege, and 10 every day.</li>
+    <span class="mega-tag">1.6.1 · New update</span><h3>Crates, Auras and Emotes</h3>
+    <ul><li><b>New: 5 emotes.</b> Press B in the game. Meditate, Cheer, Groove and Dab cost 200 Epyc, The L costs 250. Other Epic Client players see them.</li>
+      <li><b>New: 20 animated capes.</b> 15 of them have an aura of light that moves around you, for 100 to 167 Epyc. The other 5 cost 100.</li>
+      <li><b>New: a free crate every day.</b> Win Epyc, a cape, or even the Elite or Epyc rank. The Shop shows every prize and its chance.</li>
+      <li><b>New: the Epyc rank.</b> Glowing lime, for 600 Epyc. It brings 30 Epyc and three crates a day. Elite now brings 20 Epyc and two crates a day.</li>
+      <li><b>Pick the rank others see,</b> if you have more than one. In the player list, Owner comes first, then Mod, Epyc and Elite.</li>
+      <li><b>Waypoints moved to N.</b> B opens the emotes now. You can change both keys in the menu.</li>
+      <li><b>New: Epyc.</b> The currency of Epic Client. Get 100 for joining our Discord server, 100 for downloading Sarhad Siege, and 10 every day.</li>
       <li><b>New: the Shop.</b> Animated capes cost 100 Epyc. Code Rain, Magma, Black Hole and Thunderstorm cost 150. The Elite rank costs 300, and everyone on Epic Client sees it next to your name.</li>
       <li><b>Animated capes were free before.</b> They cost Epyc now. The 9 classic capes stay free.</li>
       <li><b>Capes always move.</b> In the launcher they no longer stop while Minecraft runs, and in the game's Epic Capes menu all of them move.</li>

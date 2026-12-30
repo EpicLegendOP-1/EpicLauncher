@@ -38,6 +38,25 @@ final class Old {
 
 	private static MinecraftClient mc() { return MinecraftClient.getInstance(); }
 
+	static int parts(net.minecraft.entity.player.PlayerEntity p) { return p.getDataTracker().get(com.epicstudios.epiclauncher.legacy.mixin.PartsAccessor.epic$parts()) & 255; }
+
+	static net.minecraft.network.Packet<?> parts(net.minecraft.client.option.GameOptions o, int bits) {
+		return new net.minecraft.network.packet.c2s.play.ClientSettingsC2SPacket(o.language, o.viewDistance, o.chatVisibilityType, o.chatColor, bits, o.field_13289);
+	}
+
+	/** The spark of a firework, for auras: it glows, also at night. */
+	private static final class Spark extends net.minecraft.client.particle.FireworksSparkParticle.Explosion {
+		Spark(double x, double y, double z, int rgb, float size) {
+			super(mc().world, x, y, z, 0, 0.03, 0, mc().particleManager);
+			setColor((rgb >> 16 & 255) / 255f, (rgb >> 8 & 255) / 255f, (rgb & 255) / 255f);
+			scale(size * 0.9f);
+			maxAge = 18;
+			field_14950 = false; // no search for blocks in its way
+		}
+	}
+
+	static void spark(double x, double y, double z, int rgb, float size) { mc().particleManager.method_12256(new Spark(x, y, z, rgb, size)); }
+
 	static Entity vehicle(Entity e) { return e.getVehicle(); }
 
 	static boolean ridden(Entity e) { return e.hasPassengers(); }

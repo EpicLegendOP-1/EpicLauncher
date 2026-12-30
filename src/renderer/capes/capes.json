@@ -60,6 +60,168 @@
   "animated": true
  },
  {
+  "id": "phoenix",
+  "name": "Phoenix",
+  "animated": true,
+  "aura": [
+   "#ff8a1a",
+   "#ffd23f"
+  ]
+ },
+ {
+  "id": "frostfire",
+  "name": "Frostfire",
+  "animated": true,
+  "aura": [
+   "#5fd4ff",
+   "#ffffff"
+  ]
+ },
+ {
+  "id": "rift",
+  "name": "Void Rift",
+  "animated": true,
+  "aura": [
+   "#a24bff",
+   "#12d6d0"
+  ]
+ },
+ {
+  "id": "dragoneye",
+  "name": "Dragon Eye",
+  "animated": true,
+  "aura": [
+   "#ff5a0a",
+   "#ffd21f"
+  ]
+ },
+ {
+  "id": "spiral",
+  "name": "Spiral Galaxy",
+  "animated": true,
+  "aura": [
+   "#8a5cff",
+   "#ff9ad8"
+  ]
+ },
+ {
+  "id": "plasma",
+  "name": "Plasma Orb",
+  "animated": true,
+  "aura": [
+   "#c86bff",
+   "#5aa8ff"
+  ]
+ },
+ {
+  "id": "toxic",
+  "name": "Toxic",
+  "animated": true,
+  "aura": [
+   "#8cff2e",
+   "#2f9e12"
+  ]
+ },
+ {
+  "id": "solar",
+  "name": "Solar Flare",
+  "animated": true,
+  "aura": [
+   "#ffb02a",
+   "#fff0a0"
+  ]
+ },
+ {
+  "id": "soul",
+  "name": "Lost Soul",
+  "animated": true,
+  "aura": [
+   "#1fd0c8",
+   "#b8fff4"
+  ]
+ },
+ {
+  "id": "crystal",
+  "name": "Crystal Cave",
+  "animated": true,
+  "aura": [
+   "#c9a4ff",
+   "#7ae4ff"
+  ]
+ },
+ {
+  "id": "portal",
+  "name": "Portal",
+  "animated": true,
+  "aura": [
+   "#16b4d8",
+   "#a4fbff"
+  ]
+ },
+ {
+  "id": "heart",
+  "name": "Neon Heart",
+  "animated": true,
+  "aura": [
+   "#ff3a90",
+   "#ffb0d8"
+  ]
+ },
+ {
+  "id": "prism",
+  "name": "Prism",
+  "animated": true,
+  "aura": [
+   "#ff5a5a",
+   "#5aff8a",
+   "#5a9aff"
+  ]
+ },
+ {
+  "id": "angel",
+  "name": "Angel Wings",
+  "animated": true,
+  "aura": [
+   "#fff0a0",
+   "#ffffff"
+  ]
+ },
+ {
+  "id": "arcane",
+  "name": "Arcane Circle",
+  "animated": true,
+  "aura": [
+   "#7c5cff",
+   "#38e0ff",
+   "#ffd36a"
+  ]
+ },
+ {
+  "id": "koi",
+  "name": "Koi Pond",
+  "animated": true
+ },
+ {
+  "id": "city",
+  "name": "Neon City",
+  "animated": true
+ },
+ {
+  "id": "lavalamp",
+  "name": "Lava Lamp",
+  "animated": true
+ },
+ {
+  "id": "fireworks",
+  "name": "Fireworks",
+  "animated": true
+ },
+ {
+  "id": "moonsea",
+  "name": "Moonlit Sea",
+  "animated": true
+ },
+ {
   "id": "logo",
   "name": "Epic Logo"
  },

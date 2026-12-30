@@ -1,9 +1,7 @@
 package com.epicstudios.epiclauncher.platform;
 
-import com.epicstudios.epiclauncher.client.mixin.look.LookInvoker;
-import net.minecraft.client.renderer.PostChain;
-import net.minecraft.client.gui.screens.ChatScreen;
 import com.epicstudios.epiclauncher.Bridge;
+import com.epicstudios.epiclauncher.client.mixin.look.LookInvoker;
 import java.util.Optional;
 import java.util.UUID;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenMouseEvents;
@@ -13,10 +11,12 @@ import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.User;
 import net.minecraft.client.gui.components.AbstractButton;
+import net.minecraft.client.gui.screens.ChatScreen;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.client.player.Input;
 import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.client.renderer.PostChain;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.protocol.game.ClientboundSetTimePacket;
@@ -139,4 +139,9 @@ public final class Api {
 	}
 
 	public static Object profile(UUID uuid) { return mc.getMinecraftSessionService().fetchProfile(uuid, true); }
+
+	/** The same settings, but with these parts of the skin. */
+	public static net.minecraft.server.level.ClientInformation parts(net.minecraft.server.level.ClientInformation i, int bits) {
+		return new net.minecraft.server.level.ClientInformation(i.language(), i.viewDistance(), i.chatVisibility(), i.chatColors(), bits, i.mainHand(), i.textFilteringEnabled(), i.allowsListing());
+	}
 }

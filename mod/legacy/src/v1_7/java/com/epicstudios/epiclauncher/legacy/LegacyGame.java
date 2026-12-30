@@ -169,6 +169,18 @@ public final class LegacyGame extends Game {
 		return ids;
 	}
 
+	@Override public double[] body(UUID player) {
+		PlayerEntity p = mc().world == null || mc().isPaused() ? null : mc().world.getPlayerByUuid(player);
+		return p == null || p.isInvisible() ? null : new double[] {p.x, p.boundingBox.minY, p.z};
+	}
+
+	/** This version has a switch for the cape only. */
+	@Override public int parts(UUID player) { return -1; }
+
+	@Override public void parts(int bits) {}
+
+	@Override public void dust(double x, double y, double z, int rgb, float size) { if (mc().world != null) Old.spark(x, y, z, rgb, size); }
+
 	@Override public boolean singleplayer() { return Playback.active() != null ? Playback.active().recording.meta.server == null : mc().getServer() != null; }
 
 	@Override public String server() {

@@ -102,6 +102,17 @@ public class DevTest implements ClientModInitializer {
 
 	private String run(MinecraftClient mc, String[] a) throws Exception {
 		switch (a[0]) {
+			case "emote": Modules.EMOTES.play(com.epicstudios.epiclauncher.client.mods.Emotes.ALL[Integer.parseInt(a[1])]); break;
+			case "emotes": Game.I.show(new com.epicstudios.epiclauncher.client.ui.EmotePage()); break;
+			case "aura": { // aura <cape>: two seconds of it around the player at once
+				try {
+					java.lang.reflect.Method m = com.epicstudios.epiclauncher.client.mods.Aura.class.getDeclaredMethod("tick", double.class, double.class, double.class, int.class);
+					m.setAccessible(true);
+					double[] at = Game.I.body(Game.I.playerId());
+					for (com.epicstudios.epiclauncher.client.mods.CapeArt c : com.epicstudios.epiclauncher.client.mods.EpicCapes.ALL) if (c.id.equals(a[1])) for (int i = 0; i < 40; i++) m.invoke(c.aura, at[0], at[1], at[2], i);
+				} catch (ReflectiveOperationException e) { throw new IllegalStateException(e); }
+				break;
+			}
 			case "menu": Game.I.show(new EpicMenu(null, a.length > 1 ? Modules.find(a[1]) : null)); break;
 			case "friends": Game.I.show(new com.epicstudios.epiclauncher.client.ui.FriendsPage(null)); break;
 			case "kick": Game.I.show(new com.epicstudios.epiclauncher.client.ui.KickPage(null)); break;

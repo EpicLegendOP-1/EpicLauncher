@@ -118,6 +118,18 @@ public abstract class Game {
 	 */
 	public abstract boolean operator(UUID player, boolean on);
 
+	/** Where a player stands: x, y of the feet and z. Null when they aren't near, are invisible, or the game is paused. */
+	public abstract double[] body(UUID player);
+
+	/** One glowing speck, for the aura of a cape. Must not be called while the game is paused. */
+	public abstract void dust(double x, double y, double z, int rgb, float size);
+
+	/** The switches for the parts of a player's skin (cape, jacket, sleeves...) as a number with 8 bits, or -1 when they aren't near. */
+	public abstract int parts(UUID player);
+
+	/** Tells the server other switches than the ones in the settings; -1 tells the real ones again. */
+	public abstract void parts(int bits);
+
 	/** Tells worlds and servers apart for waypoints. */
 	public abstract String world();
 

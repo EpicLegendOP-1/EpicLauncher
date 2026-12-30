@@ -150,6 +150,52 @@ public class DevTest implements ClientModInitializer {
 				f.setAccessible(true);
 				f.set(Modules.LOGO, capes);
 			}
+			case "emote" -> Modules.EMOTES.play(com.epicstudios.epiclauncher.client.mods.Emotes.ALL[Integer.parseInt(a[1])]); // emote <index>: the player's own
+			case "cost" -> { // cost: milliseconds of the game thread for capes, auras and emotes
+				var out = new StringBuilder();
+				var auras = java.util.Arrays.stream(com.epicstudios.epiclauncher.client.mods.EpicCapes.ALL).filter(c -> c.aura != null).toList();
+				var tick = com.epicstudios.epiclauncher.client.mods.Aura.class.getDeclaredMethod("tick", double.class, double.class, double.class, int.class); tick.setAccessible(true);
+				for (int round = 0; round < 3; round++) {
+					long t = System.nanoTime();
+					for (int k = 0; k < 40; k++) for (int i = 0; i < 8; i++) tick.invoke(auras.get(i).aura, mc.player.getX(), mc.player.getY(), mc.player.getZ(), k);
+					out.append(String.format("8 auras/tick %.3f; ", (System.nanoTime() - t) / 1e6 / 40));
+					t = System.nanoTime();
+					for (int k = 0; k < 10; k++) mc.particleEngine.tick();
+					out.append(String.format("particles/tick %.3f; ", (System.nanoTime() - t) / 1e6 / 10));
+					for (int k = 0; k < 20; k++) mc.particleEngine.tick();
+					t = System.nanoTime();
+					for (int k = 0; k < 2000; k++) com.epicstudios.epiclauncher.client.mods.Emotes.ALL[k % 5].pose(k / 20f);
+					out.append(String.format("pose %.5f; ", (System.nanoTime() - t) / 1e6 / 2000));
+					t = System.nanoTime();
+					for (int k = 0; k < 200; k++) Modules.EMOTES.tick();
+					out.append(String.format("emotes tick %.4f; ", (System.nanoTime() - t) / 1e6 / 200));
+				}
+				var c = com.epicstudios.epiclauncher.client.mods.EpicCapes.ALL[12];
+				var paint = c.getClass().getDeclaredMethod("paint", int.class); paint.setAccessible(true);
+				for (int round = 0; round < 3; round++) {
+					long t = System.nanoTime();
+					for (int k = 0; k < 10; k++) paint.invoke(c, k);
+					out.append(String.format("cape picture %.3f; ", (System.nanoTime() - t) / 1e6 / 10));
+				}
+				long t = System.nanoTime();
+				for (int k = 0; k < 10; k++) Game.I.texture("cape/test/" + k, 64, 32, new int[2048]);
+				return out.append(String.format("upload %.3f", (System.nanoTime() - t) / 1e6 / 10)).toString();
+			}
+			case "emotes" -> Game.I.show(new com.epicstudios.epiclauncher.client.ui.EmotePage());
+			case "emotesign" -> { // emotesign <number|mixed>: the players from "capes" start an emote, told by their skin parts like a server would
+				var users = new java.util.HashSet<java.util.UUID>();
+				for (int i = 0; mc.level.getEntity(9000 + i) instanceof net.minecraft.client.player.RemotePlayer p; i++) {
+					users.add(p.getUUID());
+					p.getEntityData().set(com.epicstudios.epiclauncher.client.mixin.PartsAccessor.epic$parts(), (byte) (a[1].equals("rest") ? 127 : 0x80 | 0x78 | (a[1].equals("mixed") ? i % 5 + 1 : Integer.parseInt(a[1]))));
+				}
+				var u = Modules.LOGO.getClass().getDeclaredField("users");
+				u.setAccessible(true);
+				u.set(Modules.LOGO, users);
+			}
+			case "parts" -> { // the skin parts that the server has for the player, which others get too
+				var sp = mc.getSingleplayerServer().getPlayerList().getPlayer(mc.player.getUUID());
+				return String.valueOf(sp.getEntityData().get(com.epicstudios.epiclauncher.client.mixin.PartsAccessor.epic$parts()) & 255);
+			}
 			case "lan" -> { return "port " + Game.I.openLan(); } // like Open to LAN
 			case "friends" -> Game.I.show(new com.epicstudios.epiclauncher.client.ui.FriendsPage(null));
 			case "kick" -> Game.I.show(new com.epicstudios.epiclauncher.client.ui.KickPage(null));
@@ -297,7 +343,10 @@ public class DevTest implements ClientModInitializer {
 					of.setAccessible(true);
 					Object rank = of.invoke(null, com.google.gson.JsonParser.parseString("{\"name\":\"Owner\",\"color\":\"#8B5CF6\",\"glint\":\"#FFFFFF\",\"top\":true}"));
 					var ranks = new java.util.HashMap<java.util.UUID, Object>();
-					for (var id : users) ranks.put(id, rank);
+					String[] each = {"{\"name\":\"Elite\",\"color\":\"#FFB52E\",\"order\":3}", "{\"name\":\"Owner\",\"color\":\"#8B5CF6\",\"glint\":\"#FFFFFF\",\"top\":true,\"order\":0}",
+						"{\"name\":\"Epyc\",\"color\":\"#A3FF12\",\"glint\":\"#F4FFD6\",\"order\":2}", "{\"name\":\"Mod\",\"color\":\"#34D399\",\"glint\":\"#D4FFE6\",\"order\":1}"};
+					int at = 0;
+					for (var id : users) ranks.put(id, a[2].equals("each") ? of.invoke(null, com.google.gson.JsonParser.parseString(each[at++ % 4])) : rank); // crowd <number> each: one of every rank, mixed
 					var r = Modules.LOGO.getClass().getDeclaredField("ranks");
 					r.setAccessible(true);
 					r.set(Modules.LOGO, ranks);

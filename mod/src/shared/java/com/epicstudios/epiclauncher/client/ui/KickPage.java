@@ -14,8 +14,8 @@ import java.util.Map;
 /** For the maker of Epic Client: everyone who is on a server right now, with a button that makes their game leave it. */
 public class KickPage extends Canvas {
 	private static final int W = 320, H = 250, X0 = 10, X1 = W - 10, TOP = 58, ROW = 30;
-	/** Their game asks twice a minute, so it is done by then. */
-	private static final long TAKES_MS = 40_000;
+	/** How long "Sent" shows after a click. The button stays, so the same player can be kicked again right away. */
+	private static final long SENT_MS = 3_000;
 
 	private final Object parent;
 	/** Told to the player who is kicked next; stays for the ones after. */
@@ -73,10 +73,10 @@ public class KickPage extends Canvas {
 		if (y > viewBottom || next < viewTop) return next;
 		final String id = Friends.text(p, "id"), server = Friends.text(p, "server");
 		Long at = kicked.get(id);
-		boolean waiting = at != null && System.currentTimeMillis() - at < TAKES_MS, can = Friends.yes(p, "can");
+		boolean sent = at != null && System.currentTimeMillis() - at < SENT_MS, can = Friends.yes(p, "can");
 		g.round(X0, y, right, y + ROW - 3, inView() && over(X0, y, right, y + ROW - 3) ? Style.cardHover() : Style.card());
 		int r = right - 5;
-		if (can && !waiting) {
+		if (can) {
 			button(g, "Kick", r - 40, y + 6, 40, 15, true);
 			hitIn(r - 40, y + 6, r, y + 21, b -> {
 				kicked.put(id, System.currentTimeMillis());
@@ -86,8 +86,12 @@ public class KickPage extends Canvas {
 				Friends.send("kickout", o);
 			});
 			r -= 46;
+			if (sent) {
+				g.text("Sent", r - g.textWidth("Sent"), y + 10, Theme.MUTED, false);
+				r -= g.textWidth("Sent") + 6;
+			}
 		} else {
-			String t = can ? "Kicking..." : "Has " + Friends.text(p, "version") + ", needs 1.5.2";
+			String t = "Has " + Friends.text(p, "version") + ", needs 1.5.2";
 			g.text(t, r - g.textWidth(t), y + 10, Theme.MUTED, false);
 			r -= g.textWidth(t) + 6;
 		}

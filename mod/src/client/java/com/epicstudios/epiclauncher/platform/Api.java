@@ -1,8 +1,7 @@
 package com.epicstudios.epiclauncher.platform;
 
-import com.epicstudios.epiclauncher.client.mixin.look.LookInvoker;
-import net.minecraft.client.gui.screens.ChatScreen;
 import com.epicstudios.epiclauncher.Bridge;
+import com.epicstudios.epiclauncher.client.mixin.look.LookInvoker;
 import com.mojang.authlib.minecraft.UserApiService;
 import java.util.Optional;
 import java.util.UUID;
@@ -13,6 +12,7 @@ import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.User;
 import net.minecraft.client.gui.components.AbstractButton;
+import net.minecraft.client.gui.screens.ChatScreen;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.MouseButtonInfo;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -115,4 +115,9 @@ public final class Api {
 	public static User user(Bridge.Credentials c, UUID uuid, String token) { return new User(c.name(), uuid, token, Optional.empty(), Optional.empty()); }
 
 	public static Object profile(UUID uuid) { return mc.services().sessionService().fetchProfile(uuid, true); }
+
+	/** The same settings, but with these parts of the skin. */
+	public static net.minecraft.server.level.ClientInformation parts(net.minecraft.server.level.ClientInformation i, int bits) {
+		return new net.minecraft.server.level.ClientInformation(i.language(), i.viewDistance(), i.chatVisibility(), i.chatColors(), bits, i.mainHand(), i.textFilteringEnabled(), i.allowsListing(), i.particleStatus());
+	}
 }
