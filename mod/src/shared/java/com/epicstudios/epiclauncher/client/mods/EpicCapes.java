@@ -45,6 +45,9 @@ public final class EpicCapes extends Module {
 		new CapeArt("angel", "Angel Wings", new Aura(Aura.Kind.HALO, 0xFFF0A0, 0xFFFFFF)),
 		new CapeArt("arcane", "Arcane Circle", new Aura(Aura.Kind.CIRCLE, 0x7C5CFF, 0x38E0FF, 0xFFD36A)),
 		new CapeArt("koi", "Koi Pond"), new CapeArt("city", "Neon City"), new CapeArt("lavalamp", "Lava Lamp"), new CapeArt("fireworks", "Fireworks"), new CapeArt("moonsea", "Moonlit Sea"),
+		new CapeArt("waterfall", "Waterfall"), new CapeArt("volcano", "Volcano"), new CapeArt("jellyfish", "Jellyfish"), new CapeArt("autumn", "Autumn Leaves"), new CapeArt("ufo", "UFO"),
+		new CapeArt("circuit", "Circuit"), new CapeArt("butterfly", "Butterfly"), new CapeArt("lighthouse", "Lighthouse"), new CapeArt("torii", "Red Sun"), new CapeArt("meteor", "Meteor Shower"),
+		new CapeArt("fireflies", "Fireflies"), new CapeArt("saturn", "Ringed Planet"), new CapeArt("equalizer", "Equalizer"), new CapeArt("desert", "Desert"), new CapeArt("hourglass", "Hourglass"),
 		new CapeArt("logo", "Epic Logo"), new CapeArt("epic", "Epic"), new CapeArt("crown", "Royal Crown"), new CapeArt("galaxy", "Galaxy"),
 		new CapeArt("ender", "Ender"), new CapeArt("fire", "Inferno"), new CapeArt("diamond", "Diamond"), new CapeArt("creeper", "Creeper"), new CapeArt("sunset", "Sunset"),
 	};

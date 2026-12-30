@@ -194,7 +194,7 @@ function setupChrome() {
   $('#fwdBtn').innerHTML = ic('right');
   $('#backBtn').onclick = () => { if (S.back.length) { S.fwd.push(S.route); S.route = S.back.pop(); render(); } };
   $('#fwdBtn').onclick = () => { if (S.fwd.length) { S.back.push(S.route); S.route = S.fwd.pop(); render(); } };
-  const nav = { home: ['home', 'Home'], client: ['rocket', 'In-game mods'], friends: ['users', 'Friends'], discover: ['compass', 'Discover'], skins: ['shirt', 'Skins'], shop: ['epyc', 'Shop'], settings: ['gear', 'Settings'] };
+  const nav = { home: ['home', 'Home'], client: ['rocket', 'In-game mods'], friends: ['users', 'Friends'], discover: ['compass', 'Discover'], skins: ['shirt', 'Skins & Capes'], shop: ['epyc', 'Shop'], settings: ['gear', 'Settings'] };
   for (const b of $$('[data-nav]')) {
     const [i, t] = nav[b.dataset.nav];
     b.innerHTML = ic(i) + `<span class="lbl">${t}</span>${b.dataset.nav === 'friends' ? '<span class="fr-n hidden" id="friendsBadge"></span>' : ''}`;
@@ -224,7 +224,7 @@ function renderCrumbs() {
   if (r.page === 'home') parts = [['Home']];
   if (r.page === 'settings') parts = [['Settings']];
   if (r.page === 'shop') parts = [['Shop']];
-  if (r.page === 'skins') parts = [['Skins']];
+  if (r.page === 'skins') parts = [['Skins & Capes']];
   if (r.page === 'friends') parts = [['Friends']];
   if (r.page === 'client') parts = [['In-game mods']];
   if (r.page === 'instance' && inst) parts = [[inst.name]];
@@ -772,7 +772,7 @@ async function pageHome() {
     ${S.settings.seenClient === CLIENT_NEWS ? '' : `<div class="mega card" id="mega">
       <div class="mega-t"><span class="mega-tag">1.6.1 · New update</span>
         <h2>Crates, Auras and Emotes</h2>
-        <p>Press B in the game for 5 new emotes, wear one of 15 new capes with an aura, and open a free crate every day. It can hold Epyc, a cape, or even the Elite rank or the new glowing Epyc rank.</p>
+        <p>Press B in the game for 5 new emotes, wear one of 35 new animated capes, 15 of them with an aura, and open a free crate every day. It can hold Epyc, a cape, or even the Elite rank or the new glowing Epyc rank.</p>
         <div class="row"><button class="btn primary" id="megaGo">${ic('epyc')} Open the Shop</button><button class="btn ghost" id="megaX">Hide</button></div></div>
       <img src="img/client-menu.jpg" alt="The Epic Client menu in Minecraft"></div>`}
     ${recent.length ? `<h1>Jump in</h1><div class="jump">${recent.map((i) => `
@@ -1504,7 +1504,7 @@ async function pageSettings() {
     <div class="sec-title">Try them</div>
     <div class="row" style="flex-wrap:wrap">${[['click', 'Click'], ['toggleOn', 'Toggle'], ['page', 'Page'], ['install', 'Install'], ['success', 'Success'], ['error', 'Error'], ['launch', 'Launch']].map(([k, n]) => `<button class="btn sm" data-sfx="1" data-try="${k}">${ic('volume')} ${n}</button>`).join('')}</div>`;
   if (sec === 'sidebar') body = `
-    ${row('Show skins button', 'Adds the skin selector to the left sidebar.', tog('sidebarSkins', s.sidebarSkins !== false))}
+    ${row('Show Skins & Capes button', 'Adds the Skins & Capes page to the left sidebar.', tog('sidebarSkins', s.sidebarSkins !== false))}
     ${row('Recent instances in sidebar', 'How many instance shortcuts to show.', `<select id="sideRecent">${[0, 3, 5, 8, 10].map((n) => `<option ${s.sidebarRecent == n ? 'selected' : ''}>${n}</option>`).join('')}</select>`)}`;
   if (sec === 'behavior') body = `
     ${row('When the game starts', 'What the launcher window does while you play.', `<select id="onLaunch"><option value="keep">Keep it open</option><option value="minimize">Minimize it</option><option value="hide">Hide it</option></select>`)}
@@ -1709,7 +1709,7 @@ const TASK_TEXT = {
 };
 const fmtEpyc = (n) => `${Number(n || 0).toLocaleString('en-US')} Epyc`;
 /** The same prices as on the server, for when it never answered. */
-const PRICES = { coderain: 150, magma: 150, blackhole: 150, storm: 150, epicflow: 100, nebula: 100, wildfire: 100, aurora: 100, ocean: 100, sakura: 100, snow: 100, synthwave: 100, koi: 100, city: 100, lavalamp: 100, fireworks: 100, moonsea: 100,
+const PRICES = { coderain: 150, magma: 150, blackhole: 150, storm: 150, epicflow: 100, nebula: 100, wildfire: 100, aurora: 100, ocean: 100, sakura: 100, snow: 100, synthwave: 100, koi: 100, city: 100, lavalamp: 100, fireworks: 100, moonsea: 100, waterfall: 100, volcano: 100, jellyfish: 100, autumn: 100, ufo: 100, circuit: 100, butterfly: 100, lighthouse: 100, torii: 100, meteor: 100, fireflies: 100, saturn: 100, equalizer: 100, desert: 100, hourglass: 100,
   arcane: 167, angel: 160, phoenix: 155, dragoneye: 150, rift: 145, prism: 140, frostfire: 135, soul: 130, plasma: 125, solar: 120, crystal: 115, portal: 112, spiral: 110, heart: 105, toxic: 100 };
 const capePrice = (id) => (E.state ? E.state.prices[id] : PRICES[id]) || 0;
 const RANK_NAMES = { elite: 'Elite', epyc: 'Epyc' };
@@ -1879,10 +1879,8 @@ function drawShop() {
     ${s.emotes ? `<h2>Emotes</h2><div class="muted small sh-sub">Press B in Minecraft and pick one. Other Epic Client players see it too.</div>
     <div class="sh-capes">${Emotes.ALL.filter((e) => s.emotes.prices[e.id]).map((e) => { const own = s.emotes.owned.includes(e.id); return `<div class="card sh-cape sh-emote"><canvas width="220" height="224" data-emote-id="${e.id}"></canvas><b>${esc(e.name)}</b>
       <button class="btn sm ${own ? '' : 'primary'}" data-emote="${e.id}" ${own ? 'disabled' : ''}>${own ? 'Yours' : `${ic('epyc')} ${s.emotes.prices[e.id]}`}</button></div>`; }).join('')}</div>` : ''}
-    <h2>Capes with an aura</h2><div class="muted small sh-sub">In Minecraft, light in the color of the cape moves around you. Other Epic Client players see it too.</div>
-    <div class="sh-capes">${priced.filter((c) => c.aura).sort((a, b) => s.prices[b.id] - s.prices[a.id]).map(cape).join('')}</div>
-    <h2>Animated capes</h2>
-    <div class="sh-capes">${priced.filter((c) => !c.aura).map(cape).join('')}</div>`;
+    <h2>Animated capes</h2><div class="muted small sh-sub">The glowing ones have an aura: in Minecraft, light in their color moves around you. Other Epic Client players see it too.</div>
+    <div class="sh-capes">${[...priced].sort((a, b) => s.prices[b.id] - s.prices[a.id]).map(cape).join('')}</div>`;
   moveShopCapes();
   moveEmotes();
   const busy = (b, f) => async () => { b.disabled = true; try { await f(); } catch (e) { toast(e.message, 'err'); } box.dataset.shown = ''; drawShop(); };
@@ -1916,7 +1914,7 @@ async function pageSkins() {
   const saved = await api.call('skins:list').catch(() => []);
   const st = S.skinState || (S.skinState = { sel: null, anim: 'idle', rotate: true });
   $('#main').innerHTML = `
-    <div class="row" style="margin-bottom:14px"><h1 style="margin:0;flex:1">Skin selector</h1>
+    <div class="row" style="margin-bottom:14px"><h1 style="margin:0;flex:1">Skins &amp; Capes</h1>
       <button class="btn primary" id="addSkin">${ic('plus')} Add skin</button></div>
     <div class="skins">
       <div class="card skin-stage">
@@ -2022,11 +2020,11 @@ async function pageSkins() {
         if (!st.sel) showSkin(profile.skin.data, profile.skin.variant);
         $('#curCard').onclick = () => { st.sel = null; $$('[data-sk]').forEach((k) => k.classList.remove('sel')); showSkin(profile.skin.data, profile.skin.variant); actions(); };
       }
-      $('#skCapes').innerHTML = `<div class="sec-title">${ic('sparkles')} Capes</div>
+      $('#skCapes').innerHTML = `<div class="sec-title">${ic('sparkles')} Minecraft capes <span class="muted small">on ${esc(profile.name)}</span></div>
         <div class="cape-row"><div class="cape ${profile.capes.some((c) => c.active) ? '' : 'sel'}" data-cape="">No cape</div>
         ${profile.capes.map((c, i) => `<div class="cape ${c.active ? 'sel' : ''}" data-cape="${esc(c.id)}" data-ci="${i}" title="${esc(c.alias)}"
           style="background-image:url('${c.data || ''}');background-size:409.6px 204.8px;background-position:-6.4px -6.4px"></div>`).join('')}</div>
-        ${profile.capes.length ? '' : '<div class="muted small" style="margin-top:6px">You don\'t own any capes yet.</div>'}`;
+        ${profile.capes.length ? '' : '<div class="muted small" style="margin-top:6px">This account has no Minecraft capes yet.</div>'}`;
       for (const cp of $$('[data-cape]')) cp.onclick = async () => {
         try {
           await api.call('skins:cape', cp.dataset.cape || null);
@@ -2089,14 +2087,12 @@ async function pageSkins() {
   if (worn && !ownsCape(worn)) worn = null; // from when all capes were free
   const card = (c) => `<div class="cape ecape ${worn === c.id ? 'sel' : ''} ${c.aura ? 'aura' : ''}" ${auraStyle(c)} data-ecape="${c.id}" title="${esc(c.name)}"><canvas width="40" height="64"></canvas>${ownsCape(c.id) ? '' : `<span class="ecp">${ic('epyc')}${capePrice(c.id)}</span>`}<span class="ecn">${esc(c.name)}</span></div>`;
   $('#epicCapes').innerHTML = `<div class="sec-title">${ic('sparkles')} Epic Capes <button class="btn sm" id="skShop">${ic('epyc')} ${E.state ? fmtEpyc(E.state.balance) : 'Shop'}</button></div>
-    <div class="muted small" style="margin:-4px 0 10px">Click one to wear it. Capes with a price cost Epyc, which you earn in the Shop. It goes over your Minecraft cape. You see it in Minecraft (press F5), and so do other Epic Client players on your server. You can also change it in the game with Right Shift, Epic Capes.</div>
+    <div class="muted small" style="margin:-4px 0 10px">Click one to wear it. Capes with a price cost Epyc, which you earn in the Shop. A glowing cape also has an aura in Minecraft. It goes over your Minecraft cape. You see it in Minecraft (press F5), and so do other Epic Client players on your server. You can also change it in the game with Right Shift, Epic Capes.</div>
     <div class="cape-sub">Animated</div>
     <div class="cape-row">
       <div class="cape ecape ${!worn ? 'sel' : ''}" data-ecape="">None</div>
-      ${capes.filter((c) => c.animated && !c.aura).map(card).join('')}
+      ${capes.filter((c) => c.animated).sort((a, b) => capePrice(b.id) - capePrice(a.id)).map(card).join('')}
     </div>
-    <div class="cape-sub" style="margin-top:34px">With an aura</div>
-    <div class="cape-row">${capes.filter((c) => c.aura).map(card).join('')}</div>
     <div class="cape-sub" style="margin-top:34px">Classic <span class="chip" style="color:var(--green);border-color:rgba(34,197,94,.4)">FREE</span></div>
     <div class="cape-row">${capes.filter((c) => !c.animated).map(card).join('')}</div><div style="height:34px"></div>`;
   $('#skShop').onclick = () => go({ page: 'shop' });
@@ -2448,7 +2444,8 @@ function newsModal() {
   const { el, close } = modal(`<div class="mm"><img src="img/client-rewind.jpg" alt="" style="height:225px;object-fit:cover">
     <span class="mega-tag">1.6.1 · New update</span><h3>Crates, Auras and Emotes</h3>
     <ul><li><b>New: 5 emotes.</b> Press B in the game. Meditate, Cheer, Groove and Dab cost 200 Epyc, The L costs 250. Other Epic Client players see them.</li>
-      <li><b>New: 20 animated capes.</b> 15 of them have an aura of light that moves around you, for 100 to 167 Epyc. The other 5 cost 100.</li>
+      <li><b>New: 35 animated capes.</b> 15 of them have an aura of light that moves around you, for 100 to 167 Epyc. The other 20, such as Volcano, UFO and Jellyfish, cost 100.</li>
+      <li><b>The Skins page is now Skins &amp; Capes.</b> Your skins, your Minecraft capes, the animated capes and the free classic ones are all there.</li>
       <li><b>New: a free crate every day.</b> Win Epyc, a cape, or even the Elite or Epyc rank. The Shop shows every prize and its chance.</li>
       <li><b>New: the Epyc rank.</b> Glowing lime, for 600 Epyc. It brings 30 Epyc and three crates a day. Elite now brings 20 Epyc and two crates a day.</li>
       <li><b>Pick the rank others see,</b> if you have more than one. In the player list, Owner comes first, then Mod, Epyc and Elite.</li>
@@ -2460,7 +2457,7 @@ function newsModal() {
       <li><b>One click to wear a cape.</b> No Equip button anymore. In a running game it changes at once, and other players see it within about 20 seconds.</li>
       <li><b>New: 12 animated Epic Capes.</b> Nebula, Black Hole, Magma, Thunderstorm, Cherry Blossom and more.</li>
       <li><b>New: Epic Capes in Minecraft.</b> Until now they only showed in the launcher. Now you wear them in the game, on elytras too, and other Epic Client players on your server see yours.</li>
-      <li><b>Pick one anywhere.</b> On the Skins page, or press Right Shift in the game and open Epic Capes. There you can also hide the capes of other players.</li>
+      <li><b>Pick one anywhere.</b> On the Skins &amp; Capes page, or press Right Shift in the game and open Epic Capes. There you can also hide the capes of other players.</li>
       <li><b>Moving capes cost no more FPS than still ones.</b></li>
       <li><b>Smoother game.</b> Better Java settings give more FPS and fewer stutters on Minecraft 1.18 and newer.</li>
       <li><b>More FPS on laptops.</b> With Intel or AMD graphics in the processor, press "Get more FPS" on the title screen. New instances start with fast settings. With two graphics cards, Windows now uses the fast one.</li>
