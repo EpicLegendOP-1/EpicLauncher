@@ -78,7 +78,7 @@ public final class UtilityMods {
 		}
 
 		public boolean dropParticle() {
-			if (!enabled() || particles.i() >= 100) return false;
+			if (Aura.drawing || !enabled() || particles.i() >= 100) return false;
 			// cheap repeating pattern instead of a random number
 			seed += 61;
 			return seed % 100 >= particles.i();

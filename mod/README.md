@@ -129,14 +129,30 @@ A new cape needs a line in both lists. Never add pictures from other cape sites,
 
 - Every frame of a moving cape is a texture of its own, uploaded the first time it is shown. After that a moving cape costs the
   same as one that stands still, because only another texture is picked. With 40 players in capes on 26.2: 20.7 ms per frame
-  moving, 20.9 still, 19.1 without capes. Textures nobody looked at for a minute are freed.
+  moving, 20.9 still, 19.1 without capes. Textures nobody looked at for 15 seconds are freed.
 - `CapeMixin` (one per family of versions) puts the texture on the player, over their Minecraft cape. Elytras use it too.
   In 1.7.10 the names in the mappings are swapped: `getSkinId` is the cape.
 - What the player wears is in `epic-cape.json` next to `epic-client.json`. The launcher's Skins page writes it as well, and the game
   looks for changes four times a second. Others see a new one within about 20 seconds (`EpicLogo.USERS`).
 - Others learn about it through Epic Logo's `POST /logo` (`cape` with `me`, and `capes` in the answer). It needs
   `settings.activityNotice` 6, and like the logo nobody proves who they are for it.
+- 15 capes have an `Aura`: a few of Minecraft's firework sparks around the player every tick, drawn by each Epic Client for itself.
+  Only the 8 nearest players have one, fewer below 90 and 45 FPS. The sparks don't look for blocks in their way
+  (`ParticleAccessor`), which was most of their cost.
 - The test driver has `capes <n> <cape|mixed|none>` (26.2) for a crowd in capes.
+
+## Emotes
+
+`Emote` in `src/shared` has the moves and sparks, `Emotes` starts and stops them, `EmotePage` is the menu (B). `EmoteMixin` (one per
+family of versions) moves the parts of the player model after Minecraft did, and puts them back before its next turn. The launcher's
+shop draws the same moves with `src/renderer/emotes.js`, so change both.
+
+- Others see an emote without any request to our server. Minecraft tells everyone nearby which parts of a skin a player shows, as a
+  byte of which it uses 7 bits. For 6 ticks the game sends that byte with the eighth bit on and the emote's number in the first
+  three (`Game.parts`), and then the real one again. Emote 0 means stop. Only players who the Epic Logo knows are looked at.
+  1.7.10 has no such byte, so there only the player sees their own.
+- An emote ends after its time, or when the player moves. It turns the view to the front and back again.
+- `mod/src/devtest` has `emote`, `emotes`, `emotesign`, `parts` and `cost` (milliseconds of the game thread) for tests on 26.2.
 
 ## Epyc and the shop
 
@@ -144,7 +160,8 @@ A new cape needs a line in both lists. Never add pictures from other cape sites,
 the launcher's Shop page. The server decides about everything (`api/launcher/_epyc.js` in the EpicStudios repo has the prices and
 rewards; both apps have a copy of the cape prices for when it never answered). Its last answer is in `epyc.json` next to
 `epic-client.json`. Someone who changes that file only sees the cape themselves: `logo.js` on the server leaves out capes that
-the install hasn't bought. Players earn Epyc, it is not sold: Mojang's rules forbid making money from a mod, or selling capes.
+the install hasn't bought. The daily crate comes from there too: its
+prizes and chances are in the server's answer, and the server draws before the light in the menu starts to run. Players earn Epyc, it is not sold: Mojang's rules forbid making money from a mod, or selling capes.
 To test without the real server: `EPIC_SHOP_API` for the launcher.
 
 ## Friends

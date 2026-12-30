@@ -15,8 +15,10 @@ public final class Rank {
 	public final int color;
 	/** Whether a second color moves through the name, like on enchanted items. */
 	public final boolean glints;
-	/** Whether this player comes before everyone else in the player list. */
+	/** The owner. */
 	final boolean top;
+	/** The place in the player list: 0 comes first. */
+	final int order;
 	private final int glint;
 
 	private Rank(JsonObject o) {
@@ -25,6 +27,7 @@ public final class Rank {
 		glints = o.has("glint");
 		glint = glints ? color(o, "glint") : color;
 		top = o.has("top") && o.get("top").getAsBoolean();
+		order = o.has("order") ? o.get("order").getAsInt() : top ? 0 : 99;
 	}
 
 	private static int color(JsonObject o, String key) { return Integer.parseInt(o.get(key).getAsString().substring(1), 16); }

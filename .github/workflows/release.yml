@@ -110,10 +110,23 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v${{ steps.v.outputs.version }}
-          name: "Epic Client ${{ steps.v.outputs.version }}: Epyc and the Shop"
+          name: "Epic Client ${{ steps.v.outputs.version }}: Crates, Auras and Emotes"
           make_latest: true
           body: |
-            **Earn Epyc, the new currency of Epic Client, and spend it on animated capes and the Elite rank.**
+            **Free crates every day, 5 emotes, 20 new animated capes and the glowing Epyc rank.**
+
+            - **Emotes**: press B in the game. Meditate, Cheer, Groove and Dab cost 200 Epyc each, The L costs 250. Other players with Epic Client 1.6.1 see them. On Minecraft 1.7.10 only you see yours
+            - **20 new animated capes**: 15 have an aura of light that moves around you, for 100 to 167 Epyc. 5 more cost 100
+            - **Daily crate**: 10 Epyc (40.5%), the Magma cape (25%), the Thunderstorm cape (10%), 50 Epyc (10%), the Elite rank (10%), the Code Rain cape (2.5%), the Epyc rank (1%) or 670 Epyc (1%). You see all prizes and chances before you open it
+            - **Already have it?** You get 30 Epyc instead of a cape, 100 instead of Elite and 200 instead of Epyc
+            - **New rank: Epyc**, above Elite, in lime with a glint, for 600 Epyc. It brings 30 Epyc every day, 300 for each task and three crates a day, which you can open all at once
+            - **Elite brings more**: 20 Epyc every day, 200 for each task and two crates a day. The Shop shows both ranks side by side
+            - **Pick your rank**: if you have more than one, choose which one others see
+            - **Player list**: Owner first, then Mod, Epyc and Elite. The Mod rank has a glint now
+            - **Light on your PC**: auras and emotes hold back by themselves when your FPS are low, and you can turn both off
+            - **Changed**: the key for a new waypoint is N now, because B opens the emotes. You can change both in the menu
+
+            **New in 1.6.0:**
 
             - **Earn Epyc**: 100 for joining our Discord server, 100 for downloading Sarhad Siege, and 10 every day. It can't be bought with money
             - **The Shop**: animated capes cost 100 Epyc. Code Rain, Magma, Black Hole and Thunderstorm cost 150. It is in the launcher, and in the game under Right Shift, Epic Capes

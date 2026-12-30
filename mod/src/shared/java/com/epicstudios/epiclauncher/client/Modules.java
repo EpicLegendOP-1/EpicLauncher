@@ -1,5 +1,6 @@
 package com.epicstudios.epiclauncher.client;
 
+import com.epicstudios.epiclauncher.client.mods.Emotes;
 import com.epicstudios.epiclauncher.client.mods.EnchantGlint;
 import com.epicstudios.epiclauncher.client.mods.EpicCapes;
 import com.epicstudios.epiclauncher.client.mods.EpicLogo;
@@ -52,6 +53,7 @@ public final class Modules {
 	public static final VisualMods.TabEditor TAB = add(new VisualMods.TabEditor());
 	public static final EpicLogo LOGO = add(new EpicLogo());
 	public static final EpicCapes CAPES = add(new EpicCapes());
+	public static final Emotes EMOTES = add(new Emotes());
 	public static final VisualMods.Nametags NAMETAGS = add(new VisualMods.Nametags());
 	public static final VisualMods.CleanView CLEAN_VIEW = add(new VisualMods.CleanView());
 	public static final VisualMods.WaypointsMod WAYPOINTS = add(new VisualMods.WaypointsMod());
@@ -95,7 +97,7 @@ public final class Modules {
 		LIST.add(new MoreMods.DistanceKeys());
 		MoreMods.addOptions(LIST);
 		MOTION_BLUR.fresh = SHIELD_FIX.fresh = GLINT.fresh = UPSCALER.fresh = true;
-		LOGO.fresh = NAMETAGS.fresh = CAPES.fresh = true;
+		LOGO.fresh = NAMETAGS.fresh = CAPES.fresh = EMOTES.fresh = true;
 		// some mods make no sense in some Minecraft versions, for example elytras in 1.8.9
 		for (int i = LIST.size() - 1; i >= 0; i--) if (!Game.I.supports(LIST.get(i).id)) LIST.remove(i);
 	}

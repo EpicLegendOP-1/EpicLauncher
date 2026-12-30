@@ -17,8 +17,8 @@ public final class CapeArt {
 	public static final int W = 64 * SCALE, H = 32 * SCALE;
 	/** Where the outside is in the texture (0 to 1), for menus. */
 	public static final float U0 = 1 / 64f, U1 = 11 / 64f, V0 = 1 / 32f, V1 = 17 / 32f;
-	/** Textures nobody has looked at for this long are given back. */
-	private static final long UNUSED = 60_000;
+	/** Textures nobody has looked at for this long are given back. Short, because the menu shows many capes one after the other. */
+	private static final long UNUSED = 15_000;
 
 	public final String id, name;
 	private boolean asked;
@@ -29,9 +29,15 @@ public final class CapeArt {
 	private int shown;
 	private long used;
 
-	CapeArt(String id, String name) {
+	/** The aura around whoever wears it, or null. */
+	public final Aura aura;
+
+	CapeArt(String id, String name) { this(id, name, null); }
+
+	CapeArt(String id, String name, Aura aura) {
 		this.id = id;
 		this.name = name;
+		this.aura = aura;
 	}
 
 	/** The picture to show at this time, or null while the file is still being read. now: whether this frame may not be left out, as in a video. */

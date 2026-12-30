@@ -17,6 +17,8 @@ import com.epicstudios.epiclauncher.client.mods.CapeArt;
 import com.epicstudios.epiclauncher.client.mods.EpicCapes;
 import com.epicstudios.epiclauncher.client.rewind.Rewind;
 import com.epicstudios.epiclauncher.client.rewind.RewindListPage;
+import com.google.gson.JsonArray;
+import com.google.gson.JsonObject;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.IdentityHashMap;
@@ -249,7 +251,7 @@ public class EpicMenu extends Canvas {
 			y += h + 3;
 		}
 		for (Key k : m.keys) y = keyRow(g, k, y);
-		if (m == Modules.CAPES) y = capes(g, shop(g, y));
+		if (m == Modules.CAPES) y = shop(g, y);
 		y = settings(g, m.settings, y);
 		if (m instanceof HudModule) {
 			y = actionRow(g, y, "Position", "Move on screen", () -> Game.I.show(new HudEditor(parent)));
@@ -402,24 +404,114 @@ public class EpicMenu extends Canvas {
 		return y;
 	}
 
-	/** The balance, how to get more Epyc, and the Elite rank. */
+	/** The balance, and below it one of the shelves. */
 	private int shop(Gfx g, int y) {
 		Epyc.look();
-		final int daily = Epyc.daily(), elite = Epyc.elite();
+		final int daily = Epyc.daily();
 		String have = Epyc.known() ? "You have " + Epyc.balance() + " Epyc" : "Epyc: waiting for Epic Studios";
 		if (daily > 0) y = actionRow(g, y, have, "Get " + daily + " for today", Epyc::takeDaily);
 		else {
 			rowBack(g, y, 21, have);
 			y += 24;
 		}
-		y = task(g, y, "discord", "Join the Epic Client Discord server");
-		y = task(g, y, "sarhad", "Download Sarhad Siege");
-		if (elite > 0) y = actionRow(g, y, "Elite rank, everyone on Epic Client sees it", Epyc.sure("elite") ? "Click to buy" : elite + " Epyc", () -> Epyc.buy("elite", null, elite));
 		if (Epyc.note() != null) {
-			g.text(g.fit(Epyc.note(), X1 - X0 - 8), X0 + 7, y + 3, Epyc.bad() ? 0xFFFCA5A5 : Theme.GREEN, false);
+			String note = Epyc.note();
+			// a long one, as after three crates, goes over two lines
+			String one = g.fit(note, X1 - X0 - 14);
+			int cut = one.length() < note.length() ? note.lastIndexOf(' ', Math.max(1, one.length() - 4)) : -1;
+			g.text(cut < 0 ? one : note.substring(0, cut), X0 + 7, y + 3, Epyc.bad() ? 0xFFFCA5A5 : Theme.GREEN, false);
+			if (cut >= 0) g.text(g.fit(note.substring(cut + 1), X1 - X0 - 14), X0 + 7, y + 13, Epyc.bad() ? 0xFFFCA5A5 : Theme.GREEN, false);
+			y += cut < 0 ? 16 : 26;
+		} else {
+			// always a line here, so that "Click again" doesn't move the button away
+			g.text(g.fit(HINTS[shelf], X1 - X0 - 14), X0 + 7, y + 3, Theme.MUTED, false);
 			y += 16;
 		}
-		return y;
+		int left = Epyc.crates(), wide = (X1 - X0 + 3) / SHELVES.length;
+		for (int i = 0; i < SHELVES.length; i++) {
+			final int to = i;
+			int x = X0 + i * wide;
+			button(g, i == 1 && left > 0 ? SHELVES[i] + " (" + left + ")" : SHELVES[i], x, y, wide - 3, 16, shelf == i);
+			hitIn(x, y, x + wide - 3, y + 16, b -> shelf = to);
+		}
+		y += 20;
+		if (shelf == 0) return capes(g, y);
+		if (shelf == 1) return crate(g, y);
+		if (shelf == 2) return ranks(g, y);
+		y = task(g, y, "discord", "Join the Epic Client Discord server");
+		y = task(g, y, "sarhad", "Download Sarhad Siege");
+		if (Epyc.task("discord") + Epyc.task("sarhad") > 0) return y;
+		rowBack(g, y, 21, "You have done all tasks. Come back every day for your reward and your crate.");
+		return y + 24;
+	}
+
+	/** The parts of the Epic Capes page. The capes come first, so that changing one needs no scrolling. */
+	private static final String[] SHELVES = {"Capes", "Daily crate", "Ranks", "Tasks"};
+	private static final String[] HINTS = {"Click a cape to wear it. Capes with a colored frame have an aura.", "A new crate every day. All chances are listed below.",
+			"Your best rank counts, whichever one you show.", "Every task pays once."};
+	private static int shelf;
+
+	/** What each rank brings, how to get it, and which one others see. */
+	private int ranks(Gfx g, int y) {
+		int[] at = {X0 + 190, X0 + 275, X0 + 360};
+		String[][] rows = {{"What ranks bring", "No rank", "Elite", "Epyc"}, {"Daily reward", "10 Epyc", "20 Epyc", "30 Epyc"}, {"Each task", "100 Epyc", "200 Epyc", "300 Epyc"}, {"Crates a day", "1", "2", "3"},
+			{"Name in the game", "Plain", "Gold", "Lime, glows"}, {"Place in the Tab list", "After ranks", "After Epyc", "After Mod"}};
+		g.round(X0, y, X1, y + 7 + rows.length * 12, Style.card());
+		for (int r = 0; r < rows.length; r++) {
+			g.text(rows[r][0], X0 + 7, y + 5 + r * 12, r == 0 ? Theme.TEXT : Theme.MUTED, false);
+			for (int c = 0; c < 3; c++) g.text(rows[r][c + 1], at[c], y + 5 + r * 12, c == 1 ? 0xFFFFB52E : c == 2 ? 0xFFA3FF12 : Theme.MUTED, false);
+		}
+		y += 10 + rows.length * 12;
+		y = rank(g, y, "epyc", "Epyc rank");
+		y = rank(g, y, "elite", "Elite rank");
+		JsonObject ranks = Epyc.ranks();
+		JsonArray mine = ranks == null ? new JsonArray() : ranks.getAsJsonArray("mine");
+		if (mine.size() < 2) return y;
+		int shown = 0;
+		for (int i = 0; i < mine.size(); i++) if (mine.get(i).getAsJsonObject().get("id").equals(ranks.get("shown"))) shown = i;
+		final JsonObject next = mine.get((shown + 1) % mine.size()).getAsJsonObject();
+		return actionRow(g, y, "Others see your " + mine.get(shown).getAsJsonObject().get("name").getAsString() + " rank", "Show " + next.get("name").getAsString(), () -> Epyc.show(next.get("id").getAsString()));
+	}
+
+	private int rank(Gfx g, int y, final String id, String label) {
+		final int price = Epyc.rank(id);
+		return price == 0 ? y : actionRow(g, y, label, Epyc.sure(id) ? "Click to buy" : price + " Epyc", () -> Epyc.buy(id, null, price));
+	}
+
+	/** The daily crate, with everything that can be inside and how likely it is. */
+	private int crate(Gfx g, int y) {
+		JsonObject crate = Epyc.crate();
+		if (crate == null) return y;
+		final int left = Epyc.crates();
+		if (left > 0) {
+			y = actionRow(g, y, left == 1 ? "Daily crate: one of these is inside" : left + " daily crates: one of these is in each", left == 1 ? "Open crate" : "Open all " + left, () -> Epyc.openCrates(left));
+			if (left > 1) y = actionRow(g, y, "Or open them one by one", "Open one", () -> Epyc.openCrates(1));
+		}
+		else {
+			rowBack(g, y, 21, "Daily crate: all opened for today, come back tomorrow");
+			y += 24;
+		}
+		JsonArray prizes = crate.getAsJsonArray("prizes");
+		int n = prizes.size(), cell = (X1 - X0) / Math.max(1, n), w = 25, h = 40, high = h + 29;
+		for (int i = 0; i < n; i++) {
+			JsonObject p = prizes.get(i).getAsJsonObject();
+			int x = X0 + i * cell, mid = x + (cell - 3) / 2;
+			g.round(x, y, x + cell - 3, y + high - 3, Style.card());
+			if (Epyc.lit(i, n)) g.roundLine(x, y, x + cell - 3, y + high - 3, Style.accent());
+			String rank = !p.has("rank") ? null : p.get("rank").getAsString().equals("epyc") ? "Epyc" : "Elite";
+			int color = rank == null ? Theme.TEXT : rank.equals("Epyc") ? 0xFFA3FF12 : 0xFFFFB52E;
+			CapeArt cape = null;
+			if (p.has("cape")) for (CapeArt c : EpicCapes.ALL) if (c.id.equals(p.get("cape").getAsString())) cape = c;
+			Object picture = cape == null ? null : Modules.CAPES.preview(cape);
+			if (picture != null) g.cape(picture, mid - w / 2, y + 3, w, h);
+			else g.icon(rank != null ? "sparkles" : "package", mid - 8, y + 15, 16, rank != null ? color : Style.accent());
+			String name = g.fit(rank != null ? rank + " rank" : cape != null ? cape.name : p.has("epyc") ? p.get("epyc").getAsInt() + " Epyc" : "Cape", cell - 5);
+			g.text(name, mid - g.textWidth(name) / 2, y + h + 6, color, false);
+			double chance = p.get("chance").getAsDouble();
+			String odds = (chance == Math.rint(chance) ? String.valueOf((int) chance) : String.valueOf(chance)) + "%";
+			g.text(odds, mid - g.textWidth(odds) / 2, y + h + 16, Theme.MUTED, false);
+		}
+		return y + high;
 	}
 
 	private int task(Gfx g, int y, final String id, String label) {
@@ -436,6 +528,7 @@ public class EpicMenu extends Canvas {
 			if (top + high < viewTop || top > viewBottom) continue;
 			boolean on = Modules.CAPES.mine() == c, hover = inView() && over(x, top, x + cell - 3, top + high - 3);
 			g.round(x, top, x + cell - 3, top + high - 3, hover ? Style.cardHover() : Style.card());
+			if (c != null && c.aura != null) g.roundLine(x, top, x + cell - 3, top + high - 3, c.aura.color(System.currentTimeMillis()) & 0xFFFFFF | 0xB0000000);
 			if (on) g.roundLine(x, top, x + cell - 3, top + high - 3, Style.accent());
 			int cx = x + (cell - 3 - w) / 2;
 			Object picture = c == null ? null : Modules.CAPES.preview(c);

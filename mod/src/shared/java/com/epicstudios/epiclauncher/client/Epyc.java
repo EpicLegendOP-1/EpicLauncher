@@ -1,7 +1,9 @@
 package com.epicstudios.epiclauncher.client;
 
 import com.epicstudios.epiclauncher.client.mods.CapeArt;
+import com.epicstudios.epiclauncher.client.mods.EpicCapes;
 import com.epicstudios.epiclauncher.client.rewind.Rewind;
+import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
@@ -23,8 +25,13 @@ public final class Epyc {
 	private static final Map<String, Integer> PRICES = new HashMap<String, Integer>();
 	static {
 		for (String id : new String[] {"coderain", "magma", "blackhole", "storm"}) PRICES.put(id, 150);
-		for (String id : new String[] {"epicflow", "nebula", "wildfire", "aurora", "ocean", "sakura", "snow", "synthwave"}) PRICES.put(id, 100);
+		for (String id : new String[] {"epicflow", "nebula", "wildfire", "aurora", "ocean", "sakura", "snow", "synthwave", "koi", "city", "lavalamp", "fireworks", "moonsea"}) PRICES.put(id, 100);
+		String[] auras = {"arcane", "angel", "phoenix", "dragoneye", "rift", "prism", "frostfire", "soul", "plasma", "solar", "crystal", "portal", "spiral", "heart", "toxic"};
+		int[] cost = {167, 160, 155, 150, 145, 140, 135, 130, 125, 120, 115, 112, 110, 105, 100};
+		for (int i = 0; i < cost.length; i++) PRICES.put(auras[i], cost[i]);
 	}
+	/** How long the light runs over the prizes of a crate before it stops. */
+	public static final int SPIN = 2600;
 	private static final long AGAIN = 30_000, SURE = 6_000;
 
 	/** The server's last answer, or null. Never changed, only replaced. */
@@ -33,6 +40,9 @@ public final class Epyc {
 	private static volatile String note;
 	private static volatile boolean bad, busy;
 	private static volatile CapeArt bought;
+	/** Which prizes the last crates had, and when the light started to run. */
+	private static volatile int[] wonAt = {};
+	private static volatile long spinAt;
 	private static long read = -1, asked;
 	/** What was clicked once. Buying needs a second click. */
 	private static String sure;
@@ -49,6 +59,7 @@ public final class Epyc {
 			bought = null;
 			Modules.CAPES.wear(c);
 		}
+		if (spinning()) return; // the launcher has written it already, but the player shouldn't see the prize yet
 		Path f = file();
 		try {
 			long at = Files.isRegularFile(f) ? Files.getLastModifiedTime(f).toMillis() : 0;
@@ -56,7 +67,7 @@ public final class Epyc {
 			read = at;
 			if (at == 0) return;
 			JsonObject o = new JsonParser().parse(new String(Files.readAllBytes(f), StandardCharsets.UTF_8)).getAsJsonObject();
-			if (o.has("prices") && o.has("owned")) state = o;
+			if (o.has("prices") && o.has("owned")) know(o);
 		} catch (IOException | RuntimeException e) {
 			Game.I.warn("could not read the purchases", e);
 		}
@@ -82,9 +93,18 @@ public final class Epyc {
 		return false;
 	}
 
-	/** What the Elite rank costs, or 0 when the player has it. */
-	public static int elite() {
-		JsonObject e = state == null ? null : state.getAsJsonObject("elite");
+	/** What this emote costs, or 0 when the player has it. */
+	public static int emote(String id) {
+		JsonObject s = state == null ? null : state.getAsJsonObject("emotes");
+		if (s == null) return id.equals("l") ? 250 : 200;
+		for (JsonElement e : s.getAsJsonArray("owned")) if (e.getAsString().equals(id)) return 0;
+		JsonElement p = s.getAsJsonObject("prices").get(id);
+		return p == null ? 0 : p.getAsInt();
+	}
+
+	/** What this rank ("elite" or "epyc") costs, or 0 when the player has it or it isn't for sale. */
+	public static int rank(String id) {
+		JsonObject e = state == null ? null : state.getAsJsonObject(id);
 		return e == null || e.get("owned").getAsBoolean() ? 0 : e.get("price").getAsInt();
 	}
 
@@ -98,6 +118,59 @@ public final class Epyc {
 	public static int daily() {
 		JsonObject d = state == null ? null : state.getAsJsonObject("daily");
 		return d == null || !d.get("ready").getAsBoolean() && System.currentTimeMillis() < d.get("next").getAsLong() ? 0 : d.get("epyc").getAsInt();
+	}
+
+	/** The daily crate: { left, max, next, prizes: [{ epyc | cape | rank, chance }], again }, or null. */
+	public static JsonObject crate() { return state == null ? null : state.getAsJsonObject("crate"); }
+
+	/** How many crates can be opened now. */
+	public static int crates() {
+		JsonObject c = crate();
+		if (c == null) return 0;
+		return System.currentTimeMillis() < c.get("next").getAsLong() ? c.get("left").getAsInt() : c.get("max").getAsInt();
+	}
+
+	/** Opens this many crates at the same time. */
+	public static void openCrates(int n) { if (!busy) send("crate", "n", String.valueOf(n), null); }
+
+	private static boolean spinning() { return System.currentTimeMillis() - spinAt < SPIN; }
+
+	/** Whether this prize, of so many, is lit. After crates were opened, one light per crate runs, gets slower and stops at its prize. */
+	public static boolean lit(int prize, int prizes) {
+		int[] at = wonAt;
+		double left = Math.max(0, 1 - (System.currentTimeMillis() - spinAt) / (double) SPIN);
+		for (int i = 0; i < at.length; i++) if (Math.floorMod(at[i] - (i % 2 == 0 ? 1 : -1) * (int) (left * left * prizes * (3 + i)), prizes) == prize) return true;
+		return false;
+	}
+
+	private static String rankName(String id) { return id.equals("epyc") ? "Epyc" : id.equals("elite") ? "Elite" : id; }
+
+	/** Lets the lights run to the prizes and waits for them. Returns what to tell the player. */
+	private static String reveal(JsonArray all, JsonObject crate) {
+		int[] at = new int[all.size()];
+		StringBuilder text = new StringBuilder("You won ");
+		for (int n = 0; n < at.length; n++) {
+			JsonObject won = all.get(n).getAsJsonObject();
+			String key = won.has("rank") ? "rank" : won.has("cape") ? "cape" : "epyc", what = won.get(key).getAsString();
+			JsonArray prizes = crate.getAsJsonArray("prizes");
+			for (int i = 0; i < prizes.size(); i++) {
+				JsonObject p = prizes.get(i).getAsJsonObject();
+				if (p.has(key) && p.get(key).getAsString().equals(what)) at[n] = i;
+			}
+			if (n > 0) text.append(n == at.length - 1 ? " and " : ", ");
+			if (won.has("again")) text.append(won.get("epyc").getAsInt()).append(" Epyc (you had the ").append(key.equals("cape") ? "cape" : "rank").append(")");
+			else if (key.equals("rank")) text.append("the ").append(rankName(what)).append(" rank");
+			else if (key.equals("cape")) text.append("the ").append(EpicCapes.name(what)).append(" cape");
+			else text.append(what).append(" Epyc");
+		}
+		spinAt = System.currentTimeMillis();
+		wonAt = at;
+		try {
+			Thread.sleep(SPIN);
+		} catch (InterruptedException e) {
+			Thread.currentThread().interrupt();
+		}
+		return text.append("!").toString();
 	}
 
 	public static String note() { return note; }
@@ -114,7 +187,7 @@ public final class Epyc {
 	/** True once this was clicked a moment ago, so that nobody buys something by accident. */
 	public static boolean sure(String item) { return item.equals(sure) && System.currentTimeMillis() - sureAt < SURE; }
 
-	/** The first click asks, the second one buys. cape: null for the Elite rank. */
+	/** The first click asks, the second one buys. cape: null for a rank or an emote. */
 	public static void buy(String item, CapeArt cape, int price) {
 		if (busy) return;
 		if (known() && balance() < price) {
@@ -135,6 +208,17 @@ public final class Epyc {
 
 	public static void start(String task) { if (!busy) send("task", "task", task, null); }
 
+	private static void know(JsonObject now) {
+		JsonObject before = state;
+		state = now;
+		if (before != null && now.has("ranks") && !now.get("ranks").equals(before.get("ranks"))) Modules.LOGO.soon();
+	}
+
+	/** The ranks the player can pick from for others to see: { shown, mine: [{ id, name, color, glint }] }, or null. */
+	public static JsonObject ranks() { return state == null ? null : state.getAsJsonObject("ranks"); }
+
+	public static void show(String rank) { if (!busy) send("show", "rank", rank, null); }
+
 	private static void say(String text, boolean problem) {
 		note = text;
 		bad = problem;
@@ -150,7 +234,9 @@ public final class Epyc {
 				if (key != null) o.addProperty(key, value);
 				JsonObject a = Online.send("shop", o, true);
 				if (!a.has("prices") || !a.has("owned")) throw new IOException("The shop sent an unexpected reply.");
-				state = a;
+				JsonElement won = a.remove("won");
+				String prize = op.equals("crate") && won != null ? reveal(won.getAsJsonArray(), a.getAsJsonObject("crate")) : null;
+				know(a);
 				boolean launcher = Rewind.I != null && Rewind.I.launcher(); // it has written the file and opened the browser
 				if (!launcher) Files.write(file(), a.toString().getBytes(StandardCharsets.UTF_8));
 				if (op.equals("task")) {
@@ -160,8 +246,10 @@ public final class Epyc {
 						: "Press a download button on the page that opened in your browser.", false);
 				} else if (op.equals("buy")) {
 					if (cape != null) bought = cape;
-					say(cape == null ? "You have the Elite rank now!" : "The " + cape.name + " cape is yours, and you wear it now!", false);
-				} else if (op.equals("daily")) say("See you tomorrow for the next one!", false);
+					say(value.startsWith("emote:") ? "The emote is yours!" : cape == null ? "You have the " + (value.equals("epyc") ? "Epyc" : "Elite") + " rank now!" : "The " + cape.name + " cape is yours, and you wear it now!", false);
+				} else if (prize != null) say(prize, false);
+				else if (op.equals("show")) say("Others see your new rank in about 20 seconds.", false);
+				else if (op.equals("daily")) say("See you tomorrow for the next one!", false);
 				else if (bad) say(null, false);
 			} catch (IOException | RuntimeException e) {
 				say(e instanceof IOException && e.getMessage() != null ? e.getMessage() : "That did not work. Try again.", true);

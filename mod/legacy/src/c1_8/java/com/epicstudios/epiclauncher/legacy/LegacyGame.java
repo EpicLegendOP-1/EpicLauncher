@@ -1,6 +1,5 @@
 package com.epicstudios.epiclauncher.legacy;
 
-import net.minecraft.client.texture.NativeImageBackedTexture;
 import com.epicstudios.epiclauncher.client.EpicClient;
 import com.epicstudios.epiclauncher.client.Game;
 import com.epicstudios.epiclauncher.client.Key;
@@ -10,8 +9,8 @@ import com.epicstudios.epiclauncher.client.rewind.Playback;
 import com.epicstudios.epiclauncher.client.rewind.Rewind;
 import com.epicstudios.epiclauncher.client.rewind.Seen;
 import com.epicstudios.epiclauncher.legacy.mixin.CameraAccessor;
-import com.epicstudios.epiclauncher.legacy.mixin.InteractionAccessor;
 import com.epicstudios.epiclauncher.legacy.mixin.ClientTickAccessor;
+import com.epicstudios.epiclauncher.legacy.mixin.InteractionAccessor;
 import com.epicstudios.epiclauncher.legacy.mixin.LanAccessor;
 import com.epicstudios.epiclauncher.legacy.mixin.LanPortAccessor;
 import java.nio.FloatBuffer;
@@ -39,6 +38,7 @@ import net.minecraft.client.option.KeyBinding;
 import net.minecraft.client.render.Camera;
 import net.minecraft.client.resource.ResourcePackLoader;
 import net.minecraft.client.resource.language.I18n;
+import net.minecraft.client.texture.NativeImageBackedTexture;
 import net.minecraft.client.util.Window;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.ItemEntity;
@@ -167,6 +167,24 @@ public final class LegacyGame extends Game {
 		if (mc().getNetworkHandler() != null) for (PlayerListEntry p : mc().getNetworkHandler().getPlayerList()) ids.add(p.getProfile().getId());
 		return ids;
 	}
+
+	@Override public double[] body(UUID player) {
+		PlayerEntity p = mc().world == null || mc().isPaused() ? null : mc().world.getPlayerByUuid(player);
+		return p == null || p.isInvisible() || p.isSpectator() ? null : new double[] {p.x, p.getBoundingBox().minY, p.z};
+	}
+
+	@Override public int parts(UUID player) {
+		PlayerEntity p = mc().world == null || player == null ? null : mc().world.getPlayerByUuid(player);
+		return p == null ? -1 : Old.parts(p);
+	}
+
+	@Override public void parts(int bits) {
+		if (mc().getNetworkHandler() == null) return;
+		if (bits < 0) options().onPlayerModelPartChange();
+		else mc().getNetworkHandler().sendPacket(Old.parts(options(), bits));
+	}
+
+	@Override public void dust(double x, double y, double z, int rgb, float size) { if (mc().world != null) Old.spark(x, y, z, rgb, size); }
 
 	@Override public boolean singleplayer() { return Playback.active() != null ? Playback.active().recording.meta.server == null : mc().getServer() != null; }
 

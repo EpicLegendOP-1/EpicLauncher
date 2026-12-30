@@ -1,13 +1,13 @@
 package com.epicstudios.epiclauncher.platform;
 
-import com.epicstudios.epiclauncher.client.rewind.Playback;
-import com.epicstudios.epiclauncher.client.rewind.Seen;
 import com.epicstudios.epiclauncher.EpicLauncherMod;
 import com.epicstudios.epiclauncher.client.EpicClient;
 import com.epicstudios.epiclauncher.client.Game;
 import com.epicstudios.epiclauncher.client.Key;
 import com.epicstudios.epiclauncher.client.Page;
 import com.epicstudios.epiclauncher.client.mods.HudMods;
+import com.epicstudios.epiclauncher.client.rewind.Playback;
+import com.epicstudios.epiclauncher.client.rewind.Seen;
 import com.mojang.blaze3d.platform.InputConstants;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -18,6 +18,13 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
 import net.fabricmc.loader.api.FabricLoader;
+import com.epicstudios.epiclauncher.client.mixin.ParticleAccessor;
+import com.epicstudios.epiclauncher.client.mixin.PartsAccessor;
+import net.minecraft.network.protocol.common.ServerboundClientInformationPacket;
+import net.minecraft.server.level.ClientInformation;
+import net.minecraft.client.particle.Particle;
+import net.minecraft.client.particle.SimpleAnimatedParticle;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.client.Camera;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.CloudStatus;
@@ -173,6 +180,32 @@ public final class ModernGame extends Game {
 
 	@Override public Collection<UUID> playerIds() {
 		return mc.getConnection() == null ? Collections.emptySet() : mc.getConnection().getOnlinePlayerIds();
+	}
+
+	@Override public double[] body(UUID player) {
+		Player p = mc.level == null || mc.isPaused() ? null : mc.level.getPlayerByUUID(player);
+		return p == null || p.isInvisible() || p.isSpectator() ? null : new double[] {p.getX(), p.getY(), p.getZ()};
+	}
+
+	@Override public int parts(UUID player) {
+		Player p = mc.level == null || player == null ? null : mc.level.getPlayerByUUID(player);
+		return p == null ? -1 : p.getEntityData().get(PartsAccessor.epic$parts()) & 255;
+	}
+
+	@Override public void parts(int bits) {
+		if (mc.getConnection() == null) return;
+		ClientInformation i = mc.options.buildPlayerInformation();
+		mc.getConnection().send(new ServerboundClientInformationPacket(bits < 0 ? i : Api.parts(i, bits)));
+	}
+
+	/** The spark of a firework: it glows, also at night. */
+	@Override public void dust(double x, double y, double z, int rgb, float size) {
+		Particle p = mc.particleEngine.createParticle(ParticleTypes.FIREWORK, x, y, z, 0, 0.03, 0);
+		if (!(p instanceof SimpleAnimatedParticle)) return;
+		((SimpleAnimatedParticle) p).setColor(rgb);
+		p.scale(size * 0.9f);
+		p.setLifetime(18);
+		((ParticleAccessor) p).epic$physics(false);
 	}
 
 	@Override public boolean singleplayer() {
