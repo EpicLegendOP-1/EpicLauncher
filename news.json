@@ -1,6 +1,12 @@
 {
   "items": [
     {
+      "version": "1.5.5",
+      "date": "2026-12-30T10:30:00Z",
+      "title": "Faster capes",
+      "text": "Epic Capes no longer stand still in the launcher while Minecraft runs, and in the game's Epic Capes menu all of them move. One click puts a cape on, without an Equip button. In a running game your cape changes at once, and other Epic Client players see it within about 20 seconds instead of up to 5 minutes."
+    },
+    {
       "version": "1.5.4",
       "date": "2026-12-30T09:00:00Z",
       "title": "Animated Capes",

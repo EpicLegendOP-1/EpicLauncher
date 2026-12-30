@@ -401,7 +401,7 @@ public class EpicMenu extends Canvas {
 		return y;
 	}
 
-	/** Every Epic Cape to pick from. The chosen one and the one under the mouse move. */
+	/** Every Epic Cape to pick from. */
 	private int capes(Gfx g, int y) {
 		final int cols = 7, cell = (X1 - X0) / cols, w = 35, h = 56, high = h + 19;
 		for (int i = 0; i <= EpicCapes.ALL.length; i++) {
@@ -412,7 +412,7 @@ public class EpicMenu extends Canvas {
 			g.round(x, top, x + cell - 3, top + high - 3, hover ? Style.cardHover() : Style.card());
 			if (on) g.roundLine(x, top, x + cell - 3, top + high - 3, Style.accent());
 			int cx = x + (cell - 3 - w) / 2;
-			Object picture = c == null ? null : Modules.CAPES.preview(c, on || hover);
+			Object picture = c == null ? null : Modules.CAPES.preview(c);
 			if (picture != null) g.cape(picture, cx, top + 3, w, h);
 			else if (c == null) g.icon("x", cx + 9, top + 22, 16, Theme.MUTED);
 			String name = g.fit(c == null ? "No cape" : c.name, cell - 5);

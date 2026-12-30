@@ -110,13 +110,19 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v${{ steps.v.outputs.version }}
-          name: "Epic Client ${{ steps.v.outputs.version }}: Animated Capes"
+          name: "Epic Client ${{ steps.v.outputs.version }}: Faster Capes"
           make_latest: true
           body: |
-            **12 new capes that move, now in Minecraft too, and more FPS on phones.**
+            **Epic Capes always move now, and you put one on with a single click.**
+
+            - **Capes no longer stand still**: in the launcher they keep moving while Minecraft runs, and in the game's Epic Capes menu all of them move
+            - **One click**: click a cape to wear it. The Equip button is gone
+            - **No more waiting**: in a running game your cape changes at once. Other Epic Client players see it within about 20 seconds instead of up to 5 minutes. They need 1.5.5 for that
+
+            **New in 1.5.4:**
 
             - **Animated Epic Capes**: Epic Flow, Nebula, Black Hole, Magma, Wildfire, Thunderstorm, Aurora, Deep Ocean, Cherry Blossom, Snowy Night, Synthwave and Code Rain. All free
-            - **Epic Capes in the game**: until now they only showed in the launcher. Now you wear them in Minecraft, on elytras too, and other Epic Client players on your server see yours. Both need 1.5.4
+            - **Epic Capes in the game**: until now they only showed in the launcher. Now you wear them in Minecraft, on elytras too, and other Epic Client players on your server see yours. Both need 1.5.4 or newer
             - **Pick one anywhere**: on the Skins page of the launcher, or press Right Shift in the game and open Epic Capes. There you can also hide the capes of other players
             - **Light on your PC**: moving capes cost no more FPS than still ones
             - **More FPS on phones**: VSync is no longer forced on, the game is drawn at 720 lines (you can change that in Settings) and new instances start with fast video settings. Your older instances get them once too, except for what you changed yourself

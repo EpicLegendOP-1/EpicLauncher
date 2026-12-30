@@ -133,7 +133,7 @@ A new cape needs a line in both lists. Never add pictures from other cape sites,
 - `CapeMixin` (one per family of versions) puts the texture on the player, over their Minecraft cape. Elytras use it too.
   In 1.7.10 the names in the mappings are swapped: `getSkinId` is the cape.
 - What the player wears is in `epic-cape.json` next to `epic-client.json`. The launcher's Skins page writes it as well, and the game
-  looks for changes every two seconds.
+  looks for changes four times a second. Others see a new one within about 20 seconds (`EpicLogo.USERS`).
 - Others learn about it through Epic Logo's `POST /logo` (`cape` with `me`, and `capes` in the answer). It needs
   `settings.activityNotice` 6, and like the logo nobody proves who they are for it.
 - The test driver has `capes <n> <cape|mixed|none>` (26.2) for a crowd in capes.
