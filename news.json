@@ -1,6 +1,12 @@
 {
   "items": [
     {
+      "version": "1.6.2",
+      "date": "2026-12-30T18:00:00Z",
+      "title": "Media Rank and Better Crates",
+      "text": "New rank: Media, between Elite and Epyc, for players who promote Epic Client. It brings 25 Epyc and two crates a day. Make a video about Epic Client, wait for 5,000 views on a Short or 250 on a long video, and open a ticket in our Discord server with Get the Media rank. A Mod or the owner checks it. Crates now shake, burst open with light, and spin for 10 seconds, in the launcher and in the game. You can skip it. The ranks Elite and Epyc can't be bought anymore, only won in crates. If you already have one, you keep it. Tasks pay 100 Epyc for everybody. All capes look better: the 9 free ones are redrawn with four times the detail, Thunderstorm has real lightning, and the Lighthouse, Hourglass, Ringed Planet, Fireflies and Moonlit Sea capes got more life. The update button is now at the top of the launcher, where it always fits. In small windows the sidebar scrolls."
+    },
+    {
       "version": "1.6.1",
       "date": "2026-12-30T16:00:00Z",
       "title": "Crates, Auras and Emotes",

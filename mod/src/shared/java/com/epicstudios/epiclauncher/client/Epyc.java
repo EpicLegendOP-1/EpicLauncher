@@ -13,6 +13,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Random;
 
 /**
  * Epyc, the currency of Epic Client: the balance, what costs how much, and what the player owns. The server decides all of
@@ -31,8 +32,10 @@ public final class Epyc {
 		int[] cost = {167, 160, 155, 150, 145, 140, 135, 130, 125, 120, 115, 112, 110, 105, 100};
 		for (int i = 0; i < cost.length; i++) PRICES.put(auras[i], cost[i]);
 	}
-	/** How long the light runs over the prizes of a crate before it stops. */
-	public static final int SPIN = 2600;
+	/** Milliseconds until a crate is open, and that its prizes spin after that. */
+	public static final int OPEN = 1700, SPIN = 10_000;
+	/** So many prizes go past before the right one. */
+	public static final int STOP = 52;
 	private static final long AGAIN = 30_000, SURE = 6_000;
 
 	/** The server's last answer, or null. Never changed, only replaced. */
@@ -41,7 +44,7 @@ public final class Epyc {
 	private static volatile String note;
 	private static volatile boolean bad, busy;
 	private static volatile CapeArt bought;
-	/** Which prizes the last crates had, and when the light started to run. */
+	/** Which prizes the last crates had, and when they started to open (0: put away). */
 	private static volatile int[] wonAt = {};
 	private static volatile long spinAt;
 	private static long read = -1, asked;
@@ -103,12 +106,6 @@ public final class Epyc {
 		return p == null ? 0 : p.getAsInt();
 	}
 
-	/** What this rank ("elite" or "epyc") costs, or 0 when the player has it or it isn't for sale. */
-	public static int rank(String id) {
-		JsonObject e = state == null ? null : state.getAsJsonObject(id);
-		return e == null || e.get("owned").getAsBoolean() ? 0 : e.get("price").getAsInt();
-	}
-
 	/** What this task ("discord" or "sarhad") still brings, or 0. */
 	public static int task(String id) {
 		JsonObject all = state == null ? null : state.getAsJsonObject("tasks"), t = all == null ? null : all.getAsJsonObject(id);
@@ -134,19 +131,39 @@ public final class Epyc {
 	/** Opens this many crates at the same time. */
 	public static void openCrates(int n) { if (!busy) send("crate", "n", String.valueOf(n), null); }
 
-	private static boolean spinning() { return System.currentTimeMillis() - spinAt < SPIN; }
+	private static boolean spinning() { return System.currentTimeMillis() - spinAt < OPEN + SPIN; }
 
-	/** Whether this prize, of so many, is lit. After crates were opened, one light per crate runs, gets slower and stops at its prize. */
-	public static boolean lit(int prize, int prizes) {
-		int[] at = wonAt;
-		double left = Math.max(0, 1 - (System.currentTimeMillis() - spinAt) / (double) SPIN);
-		for (int i = 0; i < at.length; i++) if (Math.floorMod(at[i] - (i % 2 == 0 ? 1 : -1) * (int) (left * left * prizes * (3 + i)), prizes) == prize) return true;
-		return false;
+	/** Milliseconds since the crates on the screen started to open, or -1 when there are none. */
+	public static long opening() {
+		long t = System.currentTimeMillis() - spinAt;
+		// somebody who closed the menu meanwhile only needs the text below their balance later
+		if (t > OPEN + SPIN + 60_000) spinAt = 0;
+		return spinAt == 0 || t < 0 ? -1 : t;
 	}
+
+	/** How many crates are opening. */
+	public static int reels() { return wonAt.length; }
+
+	/** How many prizes have gone past the middle, slower and slower until it is STOP. */
+	public static double passed() {
+		double left = 1 - Math.max(0, Math.min(1, (System.currentTimeMillis() - spinAt - OPEN) / (double) SPIN));
+		return STOP * (1 - left * left * left);
+	}
+
+	/** Which prize lies at this place of the row. The one at STOP is what the server said, the others follow the chances. */
+	public static int prize(int reel, int place, JsonArray prizes) {
+		if (place == STOP) return wonAt[reel];
+		double r = new Random(spinAt * 31 + reel * 7919L + place * 104729L).nextDouble() * 100;
+		for (int i = 0; i < prizes.size(); i++) if ((r -= prizes.get(i).getAsJsonObject().get("chance").getAsDouble()) < 0) return i;
+		return 0;
+	}
+
+	/** Goes straight to the end, or puts the opened crates away. */
+	public static void skip() { spinAt = spinning() ? System.currentTimeMillis() - OPEN - SPIN : 0; }
 
 	private static String rankName(String id) { return id.equals("epyc") ? "Epyc" : id.equals("elite") ? "Elite" : id; }
 
-	/** Lets the lights run to the prizes and waits for them. Returns what to tell the player. */
+	/** Opens the crates on the screen and waits until they stop. Returns what to tell the player. */
 	private static String reveal(JsonArray all, JsonObject crate) {
 		int[] at = new int[all.size()];
 		StringBuilder text = new StringBuilder("You won ");
@@ -164,10 +181,10 @@ public final class Epyc {
 			else if (key.equals("cape")) text.append("the ").append(EpicCapes.name(what)).append(" cape");
 			else text.append(what).append(" Epyc");
 		}
-		spinAt = System.currentTimeMillis();
 		wonAt = at;
+		spinAt = System.currentTimeMillis();
 		try {
-			Thread.sleep(SPIN);
+			while (spinning()) Thread.sleep(50);
 		} catch (InterruptedException e) {
 			Thread.currentThread().interrupt();
 		}
@@ -188,7 +205,7 @@ public final class Epyc {
 	/** True once this was clicked a moment ago, so that nobody buys something by accident. */
 	public static boolean sure(String item) { return item.equals(sure) && System.currentTimeMillis() - sureAt < SURE; }
 
-	/** The first click asks, the second one buys. cape: null for a rank or an emote. */
+	/** The first click asks, the second one buys. cape: null for an emote. */
 	public static void buy(String item, CapeArt cape, int price) {
 		if (busy) return;
 		if (known() && balance() < price) {
@@ -208,6 +225,9 @@ public final class Epyc {
 	public static void takeDaily() { if (!busy) send("daily", null, null, null); }
 
 	public static void start(String task) { if (!busy) send("task", "task", task, null); }
+
+	/** Opens the Discord server, where a ticket asks for the Media rank. */
+	public static void media() { if (!busy) send("media", null, null, null); }
 
 	private static void know(JsonObject now) {
 		JsonObject before = state;
@@ -240,14 +260,18 @@ public final class Epyc {
 				know(a);
 				boolean launcher = Rewind.I != null && Rewind.I.launcher(); // it has written the file and opened the browser
 				if (!launcher) Files.write(file(), a.toString().getBytes(StandardCharsets.UTF_8));
-				if (op.equals("task")) {
+				if (op.equals("media")) {
+					String url = a.get("url").getAsString();
+					if (!launcher) browse(url);
+					say("Join " + url.replace("https://", "") + " and open a ticket with the link to your video.", false);
+				} else if (op.equals("task")) {
 					String url = a.get("url").getAsString();
 					if (!launcher) browse(url);
 					say(value.equals("discord") ? "Join " + url.replace("https://", "") + " and type /epyc there with the code " + a.get("code").getAsString()
 						: "Press a download button on the page that opened in your browser.", false);
 				} else if (op.equals("buy")) {
 					if (cape != null) bought = cape;
-					say(value.startsWith("emote:") ? "The emote is yours!" : cape == null ? "You have the " + (value.equals("epyc") ? "Epyc" : "Elite") + " rank now!" : "The " + cape.name + " cape is yours, and you wear it now!", false);
+					say(cape == null ? "The emote is yours!" : "The " + cape.name + " cape is yours, and you wear it now!", false);
 				} else if (prize != null) say(prize, false);
 				else if (op.equals("show")) say("Others see your new rank in about 20 seconds.", false);
 				else if (op.equals("daily")) say("See you tomorrow for the next one!", false);

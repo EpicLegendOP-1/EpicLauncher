@@ -77,6 +77,8 @@
       noise({ dur: 0.5, vol: 0.07, from: 300, to: 5000 });
       [659, 880, 1046].forEach((f, i) => tone({ freq: f, type: 'triangle', dur: 0.2, vol: 0.22, delay: 0.35 + i * 0.08 }));
     },
+    tick: () => { tone({ freq: 980, to: 700, type: 'triangle', dur: 0.03, vol: 0.13 }); },
+    crate: () => { tone({ freq: 120, to: 60, type: 'triangle', dur: 0.25, vol: 0.4 }); noise({ dur: 0.6, vol: 0.1, from: 400, to: 6000 }); [784, 988, 1175, 1568].forEach((f, i) => tone({ freq: f, type: 'sine', dur: 0.35, vol: 0.16, delay: 0.08 + i * 0.07 })); },
     install: () => { tone({ freq: 880, type: 'sine', dur: 0.08, vol: 0.25 }); tone({ freq: 1320, type: 'sine', dur: 0.14, vol: 0.22, delay: 0.07 }); },
   };
 

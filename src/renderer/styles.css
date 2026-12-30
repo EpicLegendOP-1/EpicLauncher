@@ -650,13 +650,33 @@ kbd { font: inherit; font-size: .9em; font-weight: 700; padding: 1px 8px; border
 .cr-pic .i { width: 40px; height: 40px; }
 .rank-elite .cr-pic, .rank-elite b, .rk.rank-elite { color: #ffb52e; }
 .rank-epyc .cr-pic, .rank-epyc b { color: #a3ff12; }
+.rk.rank-media { color: #ff5c5c; }
+.md-steps { margin: 12px 0 0; padding-left: 20px; line-height: 1.6; }
+.md-steps li { margin: 8px 0; }
 .cr-ch { padding: 2px 10px; border-radius: 99px; background: rgba(255,255,255,.08); font-weight: 700; font-size: 12px; }
 .cr-note { padding: 12px 18px 16px; }
-.cr-reel { position: relative; overflow: hidden; margin: 14px 0; padding: 6px 0; }
+/* opening a crate: it shakes, the lid flies off, light comes out, and the prizes spin */
+.cr-stage { --c: #ff8a1f; position: relative; overflow: hidden; margin: 14px 0; border-radius: 14px; background: radial-gradient(circle at 50% 50%, #1c1230, #0b0a12 75%); min-height: 230px; display: grid; grid-template-columns: minmax(0, 1fr); align-items: center; }
+.cr-rays { position: absolute; left: 50%; top: 50%; width: 1100px; height: 1100px; margin: -550px; opacity: 0; transition: opacity .6s; background: repeating-conic-gradient(color-mix(in srgb, var(--c) 34%, transparent) 0 8deg, transparent 8deg 24deg); -webkit-mask-image: radial-gradient(circle, #000 5%, transparent 55%); mask-image: radial-gradient(circle, #000 5%, transparent 55%); animation: crrays 22s linear infinite; }
+.lit .cr-rays { opacity: 1; }
+.spin .cr-rays { opacity: .4; }
+.done .cr-rays { opacity: 1; }
+@keyframes crrays { to { transform: rotate(360deg); } }
+.cr-glow { position: absolute; left: 50%; top: 50%; width: 460px; height: 460px; margin: -230px; border-radius: 50%; opacity: 0; background: radial-gradient(circle, #fff, color-mix(in srgb, var(--c) 70%, transparent) 22%, transparent 66%); }
+.cr-crates { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: 40px; transition: opacity .35s, transform .45s; }
+.spin .cr-crates { opacity: 0; transform: scale(1.35); }
+.cr-crate { width: 170px; height: 170px; overflow: visible; transform-origin: 50% 90%; filter: drop-shadow(0 12px 18px rgba(0,0,0,.55)); }
+.cr-lid { transform-box: fill-box; transform-origin: center; }
+.cr-spark { position: absolute; z-index: 3; border-radius: 1px; pointer-events: none; }
+.cr-reels { position: relative; opacity: 0; transition: opacity .4s; }
+.spin .cr-reels { opacity: 1; }
+.cr-reel { position: relative; overflow: hidden; margin: 10px 0; padding: 14px 0; -webkit-mask-image: linear-gradient(90deg, transparent, #000 16% 84%, transparent); mask-image: linear-gradient(90deg, transparent, #000 16% 84%, transparent); }
 .cr-reel::after { content: ''; position: absolute; top: 0; bottom: 0; left: 50%; width: 2px; margin-left: -1px; background: var(--accent); }
+.done .cr-reel::after { display: none; }
 .cr-strip { display: flex; gap: 10px; width: max-content; }
-.cr-strip .cr-tile { width: 104px; flex: none; }
-.cr-tile.won { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.cr-strip .cr-tile { width: 104px; flex: none; background: rgba(20,16,32,.9); }
+.cr-tile.won { border-color: var(--c); box-shadow: 0 0 0 1px var(--c), 0 0 22px 3px var(--c); animation: crwon .55s cubic-bezier(.2,1.6,.4,1) both; }
+@keyframes crwon { from { transform: scale(.94); } to { transform: scale(1.08); } }
 .cr-won { min-height: 48px; text-align: center; line-height: 1.5; }
 .cr-won > b { display: block; font-size: 17px; }
 @media (max-width: 1180px) { .cr-in { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
@@ -674,4 +694,4 @@ kbd { font: inherit; font-size: .9em; font-weight: 700; padding: 1px 8px; border
 .rk-show .btn.on { opacity: 1; border-color: currentColor; }
 .sh-sub { margin: -4px 0 12px; }
 .sh-cape.aura canvas, .ecape.aura canvas { box-shadow: 0 0 14px 2px var(--a), 0 0 26px 5px color-mix(in srgb, var(--b) 45%, transparent); }
-@media (prefers-reduced-motion: reduce) { .rk.rank-epyc { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .rk.rank-epyc, .cr-rays, .cr-tile.won { animation: none; } }
