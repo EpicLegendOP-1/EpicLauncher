@@ -312,6 +312,11 @@ object EpicSharing {
                 "This also works in versions without the Epic Client menu and with Forge. The IDs of the players on your server are checked for the same reason and are not kept. You can turn this off with the Epic Logo mod, on the Mods page.",
             style = MaterialTheme.typography.bodySmall
         )
+        Text("Epyc", style = MaterialTheme.typography.titleSmall)
+        Text(
+            "Your Epyc balance, finished tasks and purchases are kept on our server. If you do the Discord task, your Discord account's ID is kept too, so that it counts only once.",
+            style = MaterialTheme.typography.bodySmall
+        )
         Text("Epic Capes", style = MaterialTheme.typography.titleSmall)
         Text(
             "When you wear one, its name is shared together with your player ID so other Epic Client players see it on you. It is deleted a few minutes after you stop playing. Wear no cape to share nothing.",
