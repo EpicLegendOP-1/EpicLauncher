@@ -1,4 +1,4 @@
-const { app, BrowserWindow, ipcMain, dialog, shell, Menu, protocol, net } = require('electron');
+const { app, BrowserWindow, ipcMain, dialog, shell, Menu, protocol, net, screen } = require('electron');
 const { pathToFileURL } = require('url');
 protocol.registerSchemesAsPrivileged([{ scheme: 'epic-file', privileges: { standard: true, secure: true, supportFetchAPI: true } }]);
 const path = require('path');
@@ -58,8 +58,11 @@ function progress(task) {
 
 function createWindow() {
   Menu.setApplicationMenu(null);
+  // Never open bigger than the screen: with Windows display scaling a laptop can have less than 620 px of height.
+  const area = screen.getPrimaryDisplay().workAreaSize;
   win = new BrowserWindow({
-    width: 1280, height: 800, minWidth: 980, minHeight: 620,
+    width: Math.min(1280, area.width), height: Math.min(800, area.height),
+    minWidth: Math.min(980, area.width), minHeight: Math.min(480, area.height),
     title: 'Epic Client', backgroundColor: '#111317', show: false,
     icon: path.join(__dirname, '..', 'renderer', 'icon.png'),
     titleBarStyle: 'hidden',

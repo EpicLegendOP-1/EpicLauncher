@@ -110,11 +110,21 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v${{ steps.v.outputs.version }}
-          name: "Epic Client ${{ steps.v.outputs.version }}: Crates, Auras and Emotes"
+          name: "Epic Client ${{ steps.v.outputs.version }}: Media Rank and Better Crates"
           make_latest: true
           draft: false
           body: |
-            **Free crates every day, 5 emotes, 35 new animated capes and the glowing Epyc rank.**
+            **The new Media rank, crates that burst open with light, and better looking capes.**
+
+            - **New rank: Media**, between Elite and Epyc, for players who promote Epic Client. It brings 25 Epyc and two crates every day, which you can open at once
+            - **How to get Media**: make a video about Epic Client. When a Short has 5,000 views or a long video has 250, open a ticket in our Discord server with "Get the Media rank". A Mod or the owner checks it
+            - **Better crates**: they shake, burst open with light, and spin for 10 seconds, in the launcher and in the game. You can skip it
+            - **Changed**: the ranks Elite and Epyc can't be bought anymore. You win them in crates. If you already have one, you keep it
+            - **Changed**: each task pays 100 Epyc for everybody. Ranks still bring more Epyc every day
+            - **Better capes**: the 9 free ones are redrawn with four times the detail, Thunderstorm has real lightning, and Lighthouse, Hourglass, Ringed Planet, Fireflies and Moonlit Sea got more life
+            - **Fixed**: the update button was cut off in small windows. It is at the top of the launcher now, and the sidebar scrolls
+
+            **New in 1.6.1:**
 
             - **Emotes**: press B in the game. Meditate, Cheer, Groove and Dab cost 200 Epyc each, The L costs 250. Other players with Epic Client 1.6.1 see them. On Minecraft 1.7.10 only you see yours
             - **35 new animated capes**: 15 have an aura of light that moves around you, for 100 to 167 Epyc. 20 more, such as Volcano, UFO and Jellyfish, cost 100

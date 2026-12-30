@@ -22,11 +22,13 @@
     <button class="navbtn" id="fwdBtn" title="Forward"></button>
     <div id="crumbs"></div>
     <div class="spacer"></div>
+    <button id="updPill" class="hidden"></button>
     <div id="runningPill" class="no-drag"><span class="dot"></span><span id="runningText">No instances running</span></div>
   </div>
   <div id="app">
     <nav id="sidebar">
       <button class="new-inst" id="sideNew"></button>
+      <div id="sideScroll">
       <div class="nav-group">
         <button class="sbtn" data-nav="home"></button>
         <button class="sbtn" data-nav="client"></button>
@@ -38,6 +40,7 @@
       </div>
       <div class="side-label">My instances</div>
       <div id="sideInstances"></div>
+      </div>
       <div id="rightPanel"></div>
     </nav>
     <main id="main"></main>

@@ -92,6 +92,10 @@ public class EpicMenu extends Canvas {
 		g.round(-1, -1, W + 1, H + 1, Theme.alpha(Style.accent(), 0x50));
 		g.round(0, 0, W, H, Style.bg());
 		header(g);
+		if (Epyc.opening() >= 0) {
+			crates(g);
+			return;
+		}
 		if (open != null) modulePage(g);
 		else if (appearance) appearancePage(g);
 		else grid(g);
@@ -453,17 +457,17 @@ public class EpicMenu extends Canvas {
 
 	/** What each rank brings, how to get it, and which one others see. */
 	private int ranks(Gfx g, int y) {
-		int[] at = {X0 + 190, X0 + 275, X0 + 360};
-		String[][] rows = {{"What ranks bring", "No rank", "Elite", "Epyc"}, {"Daily reward", "10 Epyc", "20 Epyc", "30 Epyc"}, {"Each task", "100 Epyc", "200 Epyc", "300 Epyc"}, {"Crates a day", "1", "2", "3"},
-			{"Name in the game", "Plain", "Gold", "Lime, glows"}, {"Place in the Tab list", "After ranks", "After Epyc", "After Mod"}};
+		int[] at = {X0 + 144, X0 + 222, X0 + 298, X0 + 374}, colors = {Theme.MUTED, 0xFFFFB52E, 0xFFFF5C5C, 0xFFA3FF12};
+		String[][] rows = {{"What ranks bring", "No rank", "Elite", "Media", "Epyc"}, {"Daily reward", "10 Epyc", "20 Epyc", "25 Epyc", "30 Epyc"}, {"Crates a day", "1", "2", "2", "3"},
+			{"Open all at once", "-", "Yes", "Yes", "Yes"}, {"Name in the game", "Plain", "Gold", "Red", "Lime, glows"}, {"Place in the Tab list", "After ranks", "After Media", "After Epyc", "After Mod"},
+			{"How to get it", "", "Crates", "Videos", "Crates"}};
 		g.round(X0, y, X1, y + 7 + rows.length * 12, Style.card());
 		for (int r = 0; r < rows.length; r++) {
 			g.text(rows[r][0], X0 + 7, y + 5 + r * 12, r == 0 ? Theme.TEXT : Theme.MUTED, false);
-			for (int c = 0; c < 3; c++) g.text(rows[r][c + 1], at[c], y + 5 + r * 12, c == 1 ? 0xFFFFB52E : c == 2 ? 0xFFA3FF12 : Theme.MUTED, false);
+			for (int c = 0; c < at.length; c++) g.text(rows[r][c + 1], at[c], y + 5 + r * 12, colors[c], false);
 		}
 		y += 10 + rows.length * 12;
-		y = rank(g, y, "epyc", "Epyc rank");
-		y = rank(g, y, "elite", "Elite rank");
+		y = actionRow(g, y, "Media: promote Epic Client. Short 5,000+ or video 250+ views", "Open Discord", Epyc::media);
 		JsonObject ranks = Epyc.ranks();
 		JsonArray mine = ranks == null ? new JsonArray() : ranks.getAsJsonArray("mine");
 		if (mine.size() < 2) return y;
@@ -471,11 +475,6 @@ public class EpicMenu extends Canvas {
 		for (int i = 0; i < mine.size(); i++) if (mine.get(i).getAsJsonObject().get("id").equals(ranks.get("shown"))) shown = i;
 		final JsonObject next = mine.get((shown + 1) % mine.size()).getAsJsonObject();
 		return actionRow(g, y, "Others see your " + mine.get(shown).getAsJsonObject().get("name").getAsString() + " rank", "Show " + next.get("name").getAsString(), () -> Epyc.show(next.get("id").getAsString()));
-	}
-
-	private int rank(Gfx g, int y, final String id, String label) {
-		final int price = Epyc.rank(id);
-		return price == 0 ? y : actionRow(g, y, label, Epyc.sure(id) ? "Click to buy" : price + " Epyc", () -> Epyc.buy(id, null, price));
 	}
 
 	/** The daily crate, with everything that can be inside and how likely it is. */
@@ -492,26 +491,169 @@ public class EpicMenu extends Canvas {
 			y += 24;
 		}
 		JsonArray prizes = crate.getAsJsonArray("prizes");
-		int n = prizes.size(), cell = (X1 - X0) / Math.max(1, n), w = 25, h = 40, high = h + 29;
+		int n = prizes.size(), cell = (X1 - X0) / Math.max(1, n), high = 69;
 		for (int i = 0; i < n; i++) {
 			JsonObject p = prizes.get(i).getAsJsonObject();
 			int x = X0 + i * cell, mid = x + (cell - 3) / 2;
-			g.round(x, y, x + cell - 3, y + high - 3, Style.card());
-			if (Epyc.lit(i, n)) g.roundLine(x, y, x + cell - 3, y + high - 3, Style.accent());
-			String rank = !p.has("rank") ? null : p.get("rank").getAsString().equals("epyc") ? "Epyc" : "Elite";
-			int color = rank == null ? Theme.TEXT : rank.equals("Epyc") ? 0xFFA3FF12 : 0xFFFFB52E;
-			CapeArt cape = null;
-			if (p.has("cape")) for (CapeArt c : EpicCapes.ALL) if (c.id.equals(p.get("cape").getAsString())) cape = c;
-			Object picture = cape == null ? null : Modules.CAPES.preview(cape);
-			if (picture != null) g.cape(picture, mid - w / 2, y + 3, w, h);
-			else g.icon(rank != null ? "sparkles" : "package", mid - 8, y + 15, 16, rank != null ? color : Style.accent());
-			String name = g.fit(rank != null ? rank + " rank" : cape != null ? cape.name : p.has("epyc") ? p.get("epyc").getAsInt() + " Epyc" : "Cape", cell - 5);
-			g.text(name, mid - g.textWidth(name) / 2, y + h + 6, color, false);
+			prize(g, p, x, y, cell - 3, high - 3, 1);
 			double chance = p.get("chance").getAsDouble();
 			String odds = (chance == Math.rint(chance) ? String.valueOf((int) chance) : String.valueOf(chance)) + "%";
-			g.text(odds, mid - g.textWidth(odds) / 2, y + h + 16, Theme.MUTED, false);
+			g.text(odds, mid - g.textWidth(odds) / 2, y + 56, Theme.MUTED, false);
 		}
 		return y + high;
+	}
+
+	private static int prizeColor(JsonObject p) {
+		return p.has("rank") ? p.get("rank").getAsString().equals("epyc") ? 0xFFA3FF12 : 0xFFFFB52E : p.has("cape") ? 0xFFC084FC : 0xFFFF8A1F;
+	}
+
+	/** A box with a prize of the crate: its picture and its name. */
+	private void prize(Gfx g, JsonObject p, int x, int y, int wide, int high, float light) {
+		int mid = x + wide / 2, w = 25, h = 40;
+		g.round(x, y, x + wide, y + high, Theme.mix(0xFF0E0C16, Style.card() | 0xFF000000, light));
+		String rank = !p.has("rank") ? null : p.get("rank").getAsString().equals("epyc") ? "Epyc" : "Elite";
+		CapeArt cape = null;
+		if (p.has("cape")) for (CapeArt c : EpicCapes.ALL) if (c.id.equals(p.get("cape").getAsString())) cape = c;
+		Object picture = cape == null ? null : Modules.CAPES.preview(cape);
+		if (picture != null) g.cape(picture, mid - w / 2, y + 3, w, h);
+		else g.icon(rank != null ? "sparkles" : "package", mid - 8, y + 15, 16, rank != null ? prizeColor(p) : Style.accent());
+		String name = g.fit(rank != null ? rank + " rank" : cape != null ? cape.name : p.has("epyc") ? p.get("epyc").getAsInt() + " Epyc" : "Cape", wide - 2);
+		g.text(name, mid - g.textWidth(name) / 2, y + h + 6, rank == null ? Theme.TEXT : prizeColor(p), false);
+	}
+
+	private int heard;
+
+	/** Crates that open: they shake, the lid flies off, light comes out, and the prizes spin until they stop. */
+	private void crates(Gfx g) {
+		long t = Epyc.opening();
+		final JsonObject crate = Epyc.crate();
+		if (t < 0 || crate == null) return;
+		JsonArray prizes = crate.getAsJsonArray("prizes");
+		int n = Math.max(1, Epyc.reels()), mid = W / 2, top = HEAD, bottom = H - 1, cy = (top + H - 44) / 2;
+		boolean done = t >= Epyc.OPEN + Epyc.SPIN;
+		int color = 0xFFFF8A1F;
+		if (done) for (int i = 0; i < n; i++) {
+			JsonObject p = prizes.get(Epyc.prize(i, Epyc.STOP, prizes)).getAsJsonObject();
+			if (!p.has("epyc")) color = prizeColor(p);
+		}
+		g.clip(1, top, W - 1, bottom);
+		g.fill(1, top, W - 1, bottom, 0xFF0B0912);
+		int pop = Epyc.OPEN - 700; // when the lid comes off
+		float lit = Math.max(0, Math.min(1, (t - pop) / 500f)), calm = Math.max(0, Math.min(1, (t - Epyc.OPEN + 150) / 300f));
+		if (lit > 0) light(g, mid, cy, color, lit * (done ? 1 : 1 - 0.5f * calm), t);
+		if (calm < 1) for (int i = 0; i < n; i++) {
+			int x = mid + Math.round((i - (n - 1) / 2f) * 110);
+			if (lit > 0) beam(g, x, cy, lit * (1 - calm));
+			box(g, x, cy + 6, t + 130 * i, pop + 130 * i, 1 - calm);
+			sparks(g, x, cy - 6, color, t - pop);
+		}
+		if (t >= Epyc.OPEN) {
+			int wide = 58, step = wide + 5, high = 58, y = cy - n * (high + 5) / 2;
+			double at = Epyc.passed();
+			int first = (int) Math.floor(at);
+			for (int r = 0; r < n; r++, y += high + 5) {
+				for (int k = first - 4; k <= first + 5; k++) {
+					int x = (int) Math.round(mid - wide / 2.0 + (k - at) * step);
+					if (x > W || x + wide < 0) continue;
+					JsonObject p = prizes.get(Epyc.prize(r, k, prizes)).getAsJsonObject();
+					boolean won = done && k == Epyc.STOP;
+					if (won) for (int e = 5; e > 0; e--) g.round(x - e, y - e, x + wide + e, y + high + e, Theme.alpha(prizeColor(p), 0x26));
+					prize(g, p, x, y, wide, high, won || !done ? 1 : 0.3f);
+					if (won) g.roundLine(x - 1, y - 1, x + wide + 1, y + high + 1, prizeColor(p));
+				}
+			}
+			if (!done) g.fill(mid, cy - n * (high + 5) / 2 - 3, mid + 1, cy + n * (high + 5) / 2, 0xFFFFFFFF);
+			// a click for every prize that passes, once they are slow enough to hear them one by one
+			int beat = (int) Math.floor(at + 0.5);
+			if (beat != heard && t > Epyc.OPEN + Epyc.SPIN * 0.45) click();
+			heard = beat;
+		}
+		if (done) sparks(g, mid, cy, color, t - Epyc.OPEN - Epyc.SPIN);
+		String note = Epyc.note();
+		if (done && note != null && !Epyc.bad()) {
+			String one = g.fit(note, W - 40);
+			int cut = one.length() < note.length() ? note.lastIndexOf(' ', Math.max(1, one.length() - 4)) : -1;
+			g.centeredText(cut < 0 ? one : note.substring(0, cut), mid, H - (cut < 0 ? 38 : 44), 0xFFFFFFFF);
+			if (cut >= 0) g.centeredText(g.fit(note.substring(cut + 1), W - 40), mid, H - 33, 0xFFFFFFFF);
+		}
+		g.endClip();
+		button(g, done ? "Continue" : "Skip", mid - 40, H - 21, 80, 16, done);
+		hit(mid - 40, H - 21, mid + 40, H - 5, b -> Epyc.skip());
+	}
+
+	/** Rays that turn slowly and a glow, made of small boxes because every Minecraft version can draw those. */
+	private static void light(Gfx g, int cx, int cy, int color, float power, long t) {
+		int rays = 14;
+		for (int i = 0; i < rays; i++) {
+			double a = i * Math.PI * 2 / rays + t / 5200.0, sx = Math.cos(a), sy = Math.sin(a);
+			for (int d = 10; d < 270; d += 6) {
+				int x = cx + (int) (sx * d), y = cy + (int) (sy * d), half = 2 + d / 14;
+				int alpha = (int) (0x58 * power * (1 - d / 270f));
+				if (alpha > 0) g.fill(x - half, y - half, x + half, y + half, Theme.alpha(color, alpha));
+			}
+		}
+		for (int r = 78; r > 4; r -= 6) {
+			int c = Theme.mix(0xFFFFFFFF, color, Math.min(1, r / 50f));
+			// a circle of rows
+			for (int y = -r; y < r; y += 4) {
+				int half = (int) Math.sqrt(r * r - (y + 2) * (y + 2));
+				g.fill(cx - half, cy + y, cx + half, cy + y + 4, Theme.alpha(c, (int) (0x1C * power)));
+			}
+		}
+	}
+
+	/** Light out of an open crate, wider at the top. */
+	private static void beam(Gfx g, int cx, int cy, float power) {
+		for (int half = 46; half > 6; half -= 8)
+			for (int i = 0; i < 12; i++) {
+				int wide = 14 + (half - 14) * i / 11 + 8, y = cy - i * 9;
+				if (wide > 0) g.fill(cx - wide, y - 9, cx + wide, y, Theme.alpha(Theme.mix(0xFFFFF3D6, 0xFFFFB347, i / 11f), (int) (0x26 * power * (1 - i / 12f))));
+			}
+	}
+
+	private static void sparks(Gfx g, int cx, int cy, int color, long t) {
+		if (t < 0 || t > 1500) return;
+		int[] colors = {0xFFFFFFFF, color, 0xFFFFD08A, 0xFFC4B5FD, 0xFFA3FF12};
+		float s = t / 1500f, out = 1 - (1 - s) * (1 - s) * (1 - s);
+		for (int i = 0; i < 70; i++) {
+			double a = i * 2.39996, far = 60 + i * 73 % 150;
+			int x = cx + (int) (Math.cos(a) * far * out), y = cy + (int) (Math.sin(a) * far * 0.75 * out + 50 * s * s), size = 1 + i % 3;
+			g.fill(x, y, x + size + 1, y + size + 1, Theme.alpha(colors[i % colors.length], (int) (255 * (1 - s))));
+		}
+	}
+
+	/** One crate, 60 wide. It shakes until `pop`, then its lid flies away. */
+	private static void box(Gfx g, int cx, int cy, long t, int pop, float show) {
+		int a = (int) (255 * show);
+		if (a < 8) return;
+		double wild = Math.min(1, t / (double) pop);
+		int x = cx - 30 + (t < pop ? (int) Math.round(Math.sin(t / 22.0) * 3 * wild) : 0), y = cy - 8 - (t < pop ? (int) Math.round(Math.abs(Math.sin(t / 90.0)) * 4 * wild) : 0);
+		int gold = Theme.alpha(0xFF8A1F, a), shine = Theme.alpha(0xFFD08A, a), dark = Theme.alpha(0x2E1065, a);
+		g.gradient(x, y, x + 60, y + 38, Theme.alpha(0x8B5CF6, a), Theme.alpha(0x4C1D95, a));
+		g.fill(x, y, x + 60, y + 4, Theme.alpha(t < pop ? 0x1B0B3A : 0xFFF3D6, a));
+		g.fill(x, y + 16, x + 60, y + 17, dark);
+		g.fill(x, y + 26, x + 60, y + 27, dark);
+		g.fill(x + 20, y + 4, x + 21, y + 34, dark);
+		g.fill(x + 39, y + 4, x + 40, y + 34, dark);
+		g.fill(x, y, x + 6, y + 38, gold);
+		g.fill(x + 54, y, x + 60, y + 38, gold);
+		g.fill(x, y + 33, x + 60, y + 38, gold);
+		g.fill(x, y + 33, x + 60, y + 34, shine);
+		g.fill(x, y, x + 1, y + 38, shine);
+		float fly = Math.max(0, Math.min(1, (t - pop) / 550f));
+		a = (int) (a * (1 - fly));
+		if (a < 8) return;
+		x += Math.round(fly * 24);
+		y -= 14 + Math.round((1 - (1 - fly) * (1 - fly)) * 60);
+		gold = Theme.alpha(0xFF8A1F, a);
+		shine = Theme.alpha(0xFFD08A, a);
+		g.gradient(x - 3, y, x + 63, y + 15, Theme.alpha(0xA78BFA, a), Theme.alpha(0x7C3AED, a));
+		g.fill(x - 3, y, x + 63, y + 2, Theme.alpha(0xDDD6FE, a));
+		g.fill(x - 3, y, x + 5, y + 15, gold);
+		g.fill(x + 55, y, x + 63, y + 15, gold);
+		g.fill(x + 23, y + 6, x + 37, y + 21, gold);
+		g.fill(x + 23, y + 6, x + 37, y + 8, shine);
+		g.fill(x + 28, y + 11, x + 32, y + 17, Theme.alpha(0x3B0764, a));
 	}
 
 	private int task(Gfx g, int y, final String id, String label) {
