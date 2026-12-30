@@ -664,7 +664,7 @@ const CLIENT_OLD = ['1.12.2', '1.8.9', '1.7.10'];
 const isClient = (i) => CLIENT_OLD.includes(i.gameVersion) ? i.loader === 'legacyfabric' : ['fabric', 'quilt'].includes(i.loader) && (['1.21.11', '1.21.1', '1.16.5'].includes(i.gameVersion) || /^26\./.test(i.gameVersion));
 
 /** The version whose news the Home banner shows, until it is hidden or the page is opened. */
-const CLIENT_NEWS = '1.5.3';
+const CLIENT_NEWS = '1.5.4';
 const clientLoader = (ver) => CLIENT_OLD.includes(ver) ? 'legacyfabric' : 'fabric';
 
 async function pageClient() {
@@ -676,7 +676,7 @@ async function pageClient() {
   const mb = (n) => `${(n / 1048576).toFixed(1)} MB`;
   main.innerHTML = `
     <div class="cl-hero">
-      <div class="cl-hero-t"><span class="mega-tag">1.5.3 · On 10 Minecraft versions</span>
+      <div class="cl-hero-t"><span class="mega-tag">1.5.4 · On 10 Minecraft versions</span>
         <h1><b>Epic</b> Client</h1>
         <p>More than 120 mods, built into Minecraft. Press <kbd>Right Shift</kbd> in the game to open it.</p>
         <div class="row" style="flex-wrap:wrap"><select id="clVer" title="Minecraft version">${info.versions.map((v) => `<option>${v}</option>`).join('')}</select>
@@ -766,10 +766,10 @@ async function pageHome() {
       <button class="btn primary" id="heroNew">${ic('plus')} New instance</button>
     </div>
     ${S.settings.seenClient === CLIENT_NEWS ? '' : `<div class="mega card" id="mega">
-      <div class="mega-t"><span class="mega-tag">1.5.3 · New update</span>
-        <h2>FPS Boost</h2>
-        <p>Laptops and small PCs get faster settings. If the title screen of Minecraft offers "Get more FPS" or "Try OpenGL", press it. Ranks from Epic Studios can have a moving glint now, and yours shows next to your account in the launcher. To add players from your server, press Right Shift in the game and open Friends.</p>
-        <div class="row"><button class="btn primary" id="megaGo">${ic('users')} Open Friends</button><button class="btn ghost" id="megaX">Hide</button></div></div>
+      <div class="mega-t"><span class="mega-tag">1.5.4 · New update</span>
+        <h2>Animated Capes</h2>
+        <p>12 new Epic Capes that move, all free. You now see your cape in Minecraft too, and so do other Epic Client players on your server. Pick one here, or press Right Shift in the game and open Epic Capes.</p>
+        <div class="row"><button class="btn primary" id="megaGo">${ic('sparkles')} Pick a cape</button><button class="btn ghost" id="megaX">Hide</button></div></div>
       <img src="img/client-menu.jpg" alt="The Epic Client menu in Minecraft"></div>`}
     ${recent.length ? `<h1>Jump in</h1><div class="jump">${recent.map((i) => `
       <div class="card"> ${instIcon(i, 56)}
@@ -799,7 +799,7 @@ async function pageHome() {
   $('#newBtn').onclick = newInstanceModal;
   $('#heroNew').onclick = newInstanceModal;
   if ($('#mega')) {
-    $('#megaGo').onclick = () => { saveSetting({ seenClient: CLIENT_NEWS }); go({ page: 'friends' }); };
+    $('#megaGo').onclick = () => { saveSetting({ seenClient: CLIENT_NEWS }); go({ page: 'skins', capes: true }); };
     $('#megaX').onclick = () => { saveSetting({ seenClient: CLIENT_NEWS }); $('#mega').remove(); };
   }
   renderNews();
@@ -1882,6 +1882,7 @@ async function pageSkins() {
     <div class="cape-row">${capes.filter((c) => !c.animated).map(card).join('')}</div>
     <div class="row" style="margin-top:34px"><button class="btn sm play hidden" id="equipCape">${ic('check')} Equip cape</button></div>`;
   let pick = eq;
+  if (S.route.capes) $('#epicCapes').scrollIntoView({ block: 'start' }); // from the news
   moveCapes($$('#epicCapes canvas').map((canvas) => ({ canvas, id: canvas.parentElement.dataset.ecape })), () => pick);
   for (const cp of $$('[data-ecape]')) cp.onclick = () => {
     pick = cp.dataset.ecape || null;
@@ -2220,8 +2221,12 @@ async function showUpdatedNote() {
 function newsModal() {
   sfx.play('success');
   const { el, close } = modal(`<div class="mm"><img src="img/client-rewind.jpg" alt="" style="height:225px;object-fit:cover">
-    <span class="mega-tag">1.5.3 · New update</span><h3>FPS Boost</h3>
-    <ul><li><b>Smoother game.</b> Better Java settings give more FPS and fewer stutters on Minecraft 1.18 and newer.</li>
+    <span class="mega-tag">1.5.4 · New update</span><h3>Animated Capes</h3>
+    <ul><li><b>New: 12 animated Epic Capes.</b> Nebula, Black Hole, Magma, Thunderstorm, Cherry Blossom and more. All free.</li>
+      <li><b>New: Epic Capes in Minecraft.</b> Until now they only showed in the launcher. Now you wear them in the game, on elytras too, and other Epic Client players on your server see yours.</li>
+      <li><b>Pick one anywhere.</b> On the Skins page, or press Right Shift in the game and open Epic Capes. There you can also hide the capes of other players.</li>
+      <li><b>Moving capes cost no more FPS than still ones.</b></li>
+      <li><b>Smoother game.</b> Better Java settings give more FPS and fewer stutters on Minecraft 1.18 and newer.</li>
       <li><b>More FPS on laptops.</b> With Intel or AMD graphics in the processor, press "Get more FPS" on the title screen. New instances start with fast settings. With two graphics cards, Windows now uses the fast one.</li>
       <li><b>Slow with Vulkan?</b> On 26.2 and newer, the title screen tells you and offers OpenGL.</li>
       <li><b>New: glints.</b> A rank from Epic Studios can have a second color that moves through it, like on enchanted items. You see it above heads and in the player list.</li>
@@ -2246,9 +2251,9 @@ function newsModal() {
       <li><b>Downloads that don't get stuck.</b> On slow internet they continue where they stopped, and you see the MB.</li>
       <li><b>Messages from the maker.</b> They show on your screen while you play on a server. Write back with /admin and your message.</li></ul>
     <div class="muted small">For Minecraft 1.7.10, 1.8.9, 1.12.2, 1.16.5, 1.21.1, 1.21.11 and 26.1 to 26.4.</div>
-    <div class="actions"><button class="btn" data-x>Later</button><button class="btn primary" data-go>${ic('users')} Add friends</button></div></div>`);
+    <div class="actions"><button class="btn" data-x>Later</button><button class="btn primary" data-go>${ic('sparkles')} Pick a cape</button></div></div>`);
   $('[data-x]', el).onclick = close;
-  $('[data-go]', el).onclick = () => { close(); go({ page: 'friends' }); };
+  $('[data-go]', el).onclick = () => { close(); go({ page: 'skins', capes: true }); };
 }
 
 function splash(pct, text) {

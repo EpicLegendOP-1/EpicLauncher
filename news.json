@@ -1,6 +1,12 @@
 {
   "items": [
     {
+      "version": "1.5.4",
+      "date": "2026-12-30T09:00:00Z",
+      "title": "Animated Capes",
+      "text": "12 new Epic Capes that move, such as Nebula, Black Hole, Magma, Thunderstorm and Cherry Blossom. All of them are free. Until now Epic Capes only showed in the launcher. Now you wear them in Minecraft too, on elytras as well, and other Epic Client players on your server see yours. Pick one on the Skins page, or press Right Shift in the game and open Epic Capes. There you can also hide the capes of other players. Moving capes cost no more FPS than still ones. On phones, Epic Client now runs the game with faster settings: VSync is no longer forced on, the game is drawn at 720 lines and new instances start with fast video settings. Settings you changed yourself stay as they are."
+    },
+    {
       "version": "1.5.3",
       "date": "2026-12-27T12:00:00Z",
       "title": "FPS Boost",

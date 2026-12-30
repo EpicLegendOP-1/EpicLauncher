@@ -110,10 +110,18 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v${{ steps.v.outputs.version }}
-          name: "Epic Client ${{ steps.v.outputs.version }}: FPS Boost"
+          name: "Epic Client ${{ steps.v.outputs.version }}: Animated Capes"
           make_latest: true
           body: |
-            **More FPS on laptops and small PCs, and ranks with a moving glint.**
+            **12 new capes that move, now in Minecraft too, and more FPS on phones.**
+
+            - **Animated Epic Capes**: Epic Flow, Nebula, Black Hole, Magma, Wildfire, Thunderstorm, Aurora, Deep Ocean, Cherry Blossom, Snowy Night, Synthwave and Code Rain. All free
+            - **Epic Capes in the game**: until now they only showed in the launcher. Now you wear them in Minecraft, on elytras too, and other Epic Client players on your server see yours. Both need 1.5.4
+            - **Pick one anywhere**: on the Skins page of the launcher, or press Right Shift in the game and open Epic Capes. There you can also hide the capes of other players
+            - **Light on your PC**: moving capes cost no more FPS than still ones
+            - **More FPS on phones**: VSync is no longer forced on, the game is drawn at 720 lines (you can change that in Settings) and new instances start with fast video settings. Your older instances get them once too, except for what you changed yourself
+
+            **New in 1.5.3:**
 
             - **Smoother game**: better Java settings give more FPS and fewer stutters on Minecraft 1.18 and newer. PCs with 4 or 6 GB of memory give the game an amount that fits
             - **Laptops with Intel or AMD graphics in the processor**: new instances start with the fastest video settings. For older ones the title screen offers "Get more FPS"
@@ -169,7 +177,7 @@ jobs:
 
             If Windows shows "Windows protected your PC", click More info, then Run anyway. The app isn't code-signed.
 
-            Your Microsoft account name is on the list of online players while your launcher is open, and Epic Client players on the same server can see that you use it and add you, unless you turn that off. Anti-cheat: Epic Client on PC and on phones shares your Minecraft name, online status, what you play, the server you are on right now, your instances and their mods with the Epic Studios developer. No passwords, files or worlds, and no list of past servers. For Friends on PC, your friend code, friends and requests are kept on our server, messages wait there until your friend has them, and friends who play together see each other's IP address. What you write after /admin is kept for 30 days. Epic Client shows the full list before it sends this. You find it again under Settings, Privacy.
+            Your Microsoft account name is on the list of online players while your launcher is open, and Epic Client players on the same server can see that you use it and add you, unless you turn that off. Anti-cheat: Epic Client on PC and on phones shares your Minecraft name, online status, what you play, the server you are on right now, your instances and their mods with the Epic Studios developer. No passwords, files or worlds, and no list of past servers. For Friends on PC, your friend code, friends and requests are kept on our server, messages wait there until your friend has them, and friends who play together see each other's IP address. The Epic Cape you wear is shared with Epic Client players on the same server. What you write after /admin is kept for 30 days. Epic Client shows the full list before it sends this. You find it again under Settings, Privacy.
           files: |
             out/*
       - name: Hide the versions from before player bans
