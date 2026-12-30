@@ -51,8 +51,8 @@ public final class EpicCapes extends Module {
 		return c == null ? null : c.at(moving.on() ? Style.now() : 0, Exporter.running() != null);
 	}
 
-	/** For the menu. A cape only moves there while it is looked at, so that not all of them have to be loaded. */
-	public Object preview(CapeArt c, boolean moves) { return moves ? c.at(System.currentTimeMillis(), false) : c.still(); }
+	/** For the menu. */
+	public Object preview(CapeArt c) { return moving.on() ? c.at(System.currentTimeMillis(), false) : c.still(); }
 
 	public CapeArt mine() { return mine; }
 
@@ -89,10 +89,10 @@ public final class EpicCapes extends Module {
 		}
 	}
 
-	/** Once a second, also in menus and while the mod is off. */
-	public void second() {
-		if (++ticks % 2 == 0) update();
-		if (ticks % 10 == 0) for (CapeArt c : ALL) c.clean();
+	/** Every tick, also in menus and while the mod is off. */
+	public void clock() {
+		if (++ticks % 5 == 0) update();
+		if (ticks % 200 == 0) for (CapeArt c : ALL) c.clean();
 	}
 
 	@Override public String status() {

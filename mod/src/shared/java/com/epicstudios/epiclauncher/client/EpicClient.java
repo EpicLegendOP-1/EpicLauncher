@@ -41,8 +41,8 @@ public final class EpicClient {
 			AppMods.update();
 			ServerFile.update();
 			ClientConfig.saveIfChanged();
-			Modules.CAPES.second();
 		}
+		Modules.CAPES.clock();
 		Friends.tick();
 		AdminMessages.tick();
 		if (Game.I.inWorld()) Game.I.glint(Modules.GLINT); // also when it is off, and in replays with their own mods

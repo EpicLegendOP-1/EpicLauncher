@@ -664,7 +664,7 @@ const CLIENT_OLD = ['1.12.2', '1.8.9', '1.7.10'];
 const isClient = (i) => CLIENT_OLD.includes(i.gameVersion) ? i.loader === 'legacyfabric' : ['fabric', 'quilt'].includes(i.loader) && (['1.21.11', '1.21.1', '1.16.5'].includes(i.gameVersion) || /^26\./.test(i.gameVersion));
 
 /** The version whose news the Home banner shows, until it is hidden or the page is opened. */
-const CLIENT_NEWS = '1.5.4';
+const CLIENT_NEWS = '1.5.5';
 const clientLoader = (ver) => CLIENT_OLD.includes(ver) ? 'legacyfabric' : 'fabric';
 
 async function pageClient() {
@@ -676,7 +676,7 @@ async function pageClient() {
   const mb = (n) => `${(n / 1048576).toFixed(1)} MB`;
   main.innerHTML = `
     <div class="cl-hero">
-      <div class="cl-hero-t"><span class="mega-tag">1.5.4 · On 10 Minecraft versions</span>
+      <div class="cl-hero-t"><span class="mega-tag">1.5.5 · On 10 Minecraft versions</span>
         <h1><b>Epic</b> Client</h1>
         <p>More than 120 mods, built into Minecraft. Press <kbd>Right Shift</kbd> in the game to open it.</p>
         <div class="row" style="flex-wrap:wrap"><select id="clVer" title="Minecraft version">${info.versions.map((v) => `<option>${v}</option>`).join('')}</select>
@@ -766,7 +766,7 @@ async function pageHome() {
       <button class="btn primary" id="heroNew">${ic('plus')} New instance</button>
     </div>
     ${S.settings.seenClient === CLIENT_NEWS ? '' : `<div class="mega card" id="mega">
-      <div class="mega-t"><span class="mega-tag">1.5.4 · New update</span>
+      <div class="mega-t"><span class="mega-tag">1.5.5 · New update</span>
         <h2>Animated Capes</h2>
         <p>12 new Epic Capes that move, all free. You now see your cape in Minecraft too, and so do other Epic Client players on your server. Pick one here, or press Right Shift in the game and open Epic Capes.</p>
         <div class="row"><button class="btn primary" id="megaGo">${ic('sparkles')} Pick a cape</button><button class="btn ghost" id="megaX">Hide</button></div></div>
@@ -1663,7 +1663,7 @@ function paintCape(c, face) {
   return c;
 }
 let capeTimer = 0;
-/** Moves the capes on the Skins page. worn: the one on the 3D player. It rests with the other animations (updateRest). */
+/** Moves the capes on the Skins page. worn: the one on the 3D player. It rests while the launcher isn't in front. */
 function moveCapes(shown, worn) {
   clearInterval(capeTimer);
   const big = document.createElement('canvas'), last = new Map();
@@ -1686,7 +1686,8 @@ function moveCapes(shown, worn) {
     if (!worn()) on = null;
   };
   Promise.all(shown.map(async (s) => { s.file = await capeFile(s.id).catch(() => null); })).then(step);
-  capeTimer = setInterval(() => { if (!document.body.classList.contains('calm')) step(); }, 45);
+  capeTimer = setInterval(() => { if (!away) step(); }, 45);
+  return step;
 }
 
 async function toDataUrl(url) {
@@ -1869,32 +1870,30 @@ async function pageSkins() {
 
   // Epic Capes (free)
   const capes = await epicCapes();
-  let eq = await api.call('skins:epicCape').catch(() => null);
-  const card = (c) => `<div class="cape ecape ${eq === c.id ? 'sel' : ''}" data-ecape="${c.id}" title="${esc(c.name)}"><canvas width="40" height="64"></canvas><span class="ecn">${esc(c.name)}</span></div>`;
+  let worn = await api.call('skins:epicCape').catch(() => null);
+  const card = (c) => `<div class="cape ecape ${worn === c.id ? 'sel' : ''}" data-ecape="${c.id}" title="${esc(c.name)}"><canvas width="40" height="64"></canvas><span class="ecn">${esc(c.name)}</span></div>`;
   $('#epicCapes').innerHTML = `<div class="sec-title">${ic('sparkles')} Epic Capes <span class="chip" style="color:var(--green);border-color:rgba(34,197,94,.4)">FREE</span></div>
-    <div class="muted small" style="margin:-4px 0 10px">Click one to preview it, then Equip it. It goes over your Minecraft cape. You see it in Minecraft (press F5), and so do other Epic Client players on your server. You can also change it in the game with Right Shift, Epic Capes.</div>
+    <div class="muted small" style="margin:-4px 0 10px">Click one to wear it. It goes over your Minecraft cape. You see it in Minecraft (press F5), and so do other Epic Client players on your server. You can also change it in the game with Right Shift, Epic Capes.</div>
     <div class="cape-sub">Animated <span class="chip">NEW</span></div>
     <div class="cape-row">
-      <div class="cape ecape ${!eq ? 'sel' : ''}" data-ecape="">None</div>
+      <div class="cape ecape ${!worn ? 'sel' : ''}" data-ecape="">None</div>
       ${capes.filter((c) => c.animated).map(card).join('')}
     </div>
     <div class="cape-sub" style="margin-top:34px">Classic</div>
-    <div class="cape-row">${capes.filter((c) => !c.animated).map(card).join('')}</div>
-    <div class="row" style="margin-top:34px"><button class="btn sm play hidden" id="equipCape">${ic('check')} Equip cape</button></div>`;
-  let pick = eq;
+    <div class="cape-row">${capes.filter((c) => !c.animated).map(card).join('')}</div><div style="height:34px"></div>`;
   if (S.route.capes) $('#epicCapes').scrollIntoView({ block: 'start' }); // from the news
-  moveCapes($$('#epicCapes canvas').map((canvas) => ({ canvas, id: canvas.parentElement.dataset.ecape })), () => pick);
-  for (const cp of $$('[data-ecape]')) cp.onclick = () => {
-    pick = cp.dataset.ecape || null;
+  const move = moveCapes($$('#epicCapes canvas').map((canvas) => ({ canvas, id: canvas.parentElement.dataset.ecape })), () => worn);
+  for (const cp of $$('[data-ecape]')) cp.onclick = async () => {
+    const id = cp.dataset.ecape || null;
+    if (id === worn) return;
+    worn = id;
     $$('[data-ecape]').forEach((x) => x.classList.toggle('sel', x === cp));
-    if (skinViewer && !pick) skinViewer.loadCape(null);
-    $('#equipCape').classList.toggle('hidden', pick === eq);
-  };
-  $('#equipCape').onclick = async () => {
-    await api.call('skins:wearEpicCape', pick);
-    eq = pick;
-    $('#equipCape').classList.add('hidden');
-    toast(pick ? `Equipped the ${capes.find((c) => c.id === pick).name} cape!` : 'Cape removed', 'ok');
+    if (skinViewer && !id) skinViewer.loadCape(null);
+    move();
+    try {
+      await api.call('skins:wearEpicCape', id);
+      toast(id ? `You wear the ${capes.find((c) => c.id === id).name} cape now!` : 'Cape removed', 'ok');
+    } catch (e) { toast(e.message, 'err'); }
   };
   actions();
   loadProfile();
@@ -2221,8 +2220,10 @@ async function showUpdatedNote() {
 function newsModal() {
   sfx.play('success');
   const { el, close } = modal(`<div class="mm"><img src="img/client-rewind.jpg" alt="" style="height:225px;object-fit:cover">
-    <span class="mega-tag">1.5.4 · New update</span><h3>Animated Capes</h3>
-    <ul><li><b>New: 12 animated Epic Capes.</b> Nebula, Black Hole, Magma, Thunderstorm, Cherry Blossom and more. All free.</li>
+    <span class="mega-tag">1.5.5 · New update</span><h3>Animated Capes</h3>
+    <ul><li><b>Capes always move.</b> In the launcher they no longer stop while Minecraft runs, and in the game's Epic Capes menu all of them move.</li>
+      <li><b>One click to wear a cape.</b> No Equip button anymore. In a running game it changes at once, and other players see it within about 20 seconds.</li>
+      <li><b>New: 12 animated Epic Capes.</b> Nebula, Black Hole, Magma, Thunderstorm, Cherry Blossom and more. All free.</li>
       <li><b>New: Epic Capes in Minecraft.</b> Until now they only showed in the launcher. Now you wear them in the game, on elytras too, and other Epic Client players on your server see yours.</li>
       <li><b>Pick one anywhere.</b> On the Skins page, or press Right Shift in the game and open Epic Capes. There you can also hide the capes of other players.</li>
       <li><b>Moving capes cost no more FPS than still ones.</b></li>

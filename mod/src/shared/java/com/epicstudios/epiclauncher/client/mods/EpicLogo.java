@@ -34,8 +34,8 @@ public final class EpicLogo extends Module {
 	/** Stands for the logo in a text. */
 	public static final char SIGN = '\uE0EC';
 
-	/** The server forgets a player after 7 minutes. */
-	private static final long AGAIN = 5 * 60_000, OTHERS = 2 * 60_000, SOON = 30_000, FIRST = 3_000, GAP = 15_000, AFTER_ERROR = 2 * 60_000;
+	/** The server forgets a player after 7 minutes. USERS is short, so that a new cape shows soon; one question covers all of them. */
+	private static final long AGAIN = 5 * 60_000, USERS = 20_000, OTHERS = 2 * 60_000, SOON = 30_000, FIRST = 3_000, GAP = 15_000, AFTER_ERROR = 2 * 60_000;
 	private static final int MOST = 200;
 
 	private final Setting.Bool heads = bool("heads", "Above players' heads", true);
@@ -58,6 +58,9 @@ public final class EpicLogo extends Module {
 	private volatile long pause;
 	private volatile long told;
 	private UUID me;
+	private String lastCape;
+	/** The next question waits until then. */
+	private long gap;
 	private int ticks;
 
 	public EpicLogo() { super("logo", "Epic Logo", "Shows the Epic Client logo next to players who use Epic Client. They see it next to your name too.", Category.VISUAL, "box", true); }
@@ -150,15 +153,19 @@ public final class EpicLogo extends Module {
 			else if (at <= now && due.size() < MOST) due.add(id);
 		}
 		String cape = Modules.CAPES.worn();
-		if (!Objects.equals(cape, toldCape)) told = 0;
+		boolean changed = !Objects.equals(cape, toldCape);
+		if (changed) told = 0;
+		// a new cape doesn't wait for the gap, only until the player has stopped clicking through them
+		boolean hurry = changed && Objects.equals(cape, lastCape);
+		lastCape = cape;
 		boolean tell = now - told > AGAIN && real(self) && (others || !Game.I.singleplayer());
-		if (busy || now < pause || !tell && due.isEmpty()) return;
-		for (UUID id : due) next.put(id, now + (asked.add(id) ? SOON : users.contains(id) ? AGAIN : OTHERS));
+		if (busy || now < pause || now < gap && !(hurry && tell) || !tell && due.isEmpty()) return;
+		for (UUID id : due) next.put(id, now + (asked.add(id) ? SOON : users.contains(id) ? USERS : OTHERS));
 		if (tell) {
 			told = now;
 			toldCape = cape;
 		}
-		pause = now + GAP;
+		gap = now + GAP;
 		busy = true;
 		ask(tell ? self : null, cape, due);
 	}
