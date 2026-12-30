@@ -138,6 +138,15 @@ A new cape needs a line in both lists. Never add pictures from other cape sites,
   `settings.activityNotice` 6, and like the logo nobody proves who they are for it.
 - The test driver has `capes <n> <cape|mixed|none>` (26.2) for a crowd in capes.
 
+## Epyc and the shop
+
+`Epyc` in `src/shared` shows the balance, the tasks and the prices on the Epic Capes page, and `src/main/shop.js` does the same for
+the launcher's Shop page. The server decides about everything (`api/launcher/_epyc.js` in the EpicStudios repo has the prices and
+rewards; both apps have a copy of the cape prices for when it never answered). Its last answer is in `epyc.json` next to
+`epic-client.json`. Someone who changes that file only sees the cape themselves: `logo.js` on the server leaves out capes that
+the install hasn't bought. Players earn Epyc, it is not sold: Mojang's rules forbid making money from a mod, or selling capes.
+To test without the real server: `EPIC_SHOP_API` for the launcher.
+
 ## Friends
 
 `Friends` and `FriendsPage` in `src/shared` are only the game's side. The launcher does the work: `src/main/friends.js`

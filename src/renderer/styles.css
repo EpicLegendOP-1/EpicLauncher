@@ -618,3 +618,26 @@ kbd { font: inherit; font-size: .9em; font-weight: 700; padding: 1px 8px; border
 .fr-invite { display: grid; justify-items: center; gap: 6px; text-align: center; }
 .fr-invite h3 { margin: 8px 0 0; }
 @media (max-width: 1080px) { .fr-cols { grid-template-columns: 1fr; } #frChat { height: 380px; } }
+
+/* =================== 1.6: Epyc and the shop =================== */
+.ecape .ecp { position: absolute; bottom: 4px; left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 3px; padding: 1px 6px; border-radius: 99px; background: rgba(10,10,14,.86); color: #fff; font-size: 11px; font-weight: 700; }
+.ecape .ecp .i { width: 11px; height: 11px; }
+.shop h2 { margin-top: 26px; }
+.sh-head { display: flex; align-items: center; justify-content: space-between; gap: 20px; }
+.sh-head h1 { margin-bottom: 4px; }
+.sh-bal { display: flex; align-items: center; gap: 12px; padding: 12px 20px; border-color: var(--accent); }
+.sh-bal .i { width: 30px; height: 30px; color: var(--accent); }
+.sh-bal b { font-size: 22px; }
+.sh-tasks { display: grid; gap: 10px; }
+.sh-task { display: flex; align-items: center; gap: 14px; padding: 14px 18px; min-height: 66px; }
+.sh-task > .i { width: 20px; height: 20px; color: var(--accent); flex: none; }
+.sh-task.done { opacity: .65; }
+.sh-task.done > .i { color: var(--green); }
+.sh-t { flex: 1; min-width: 0; }
+.sh-t .small { margin-top: 4px; line-height: 1.7; }
+.sh-n { font-weight: 800; color: var(--accent); }
+.sh-code { letter-spacing: .08em; user-select: text; }
+.sh-elite { color: #ffb52e; font-size: 18px; }
+.sh-capes { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 12px; }
+.sh-cape { display: grid; justify-items: center; gap: 10px; padding: 16px 10px; }
+.sh-cape canvas { width: 70px; height: 112px; border-radius: 6px; image-rendering: pixelated; }

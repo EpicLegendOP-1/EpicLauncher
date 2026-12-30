@@ -1,6 +1,7 @@
 package com.epicstudios.epiclauncher.client.mods;
 
 import com.epicstudios.epiclauncher.client.ClientConfig;
+import com.epicstudios.epiclauncher.client.Epyc;
 import com.epicstudios.epiclauncher.client.Game;
 import com.epicstudios.epiclauncher.client.Module;
 import com.epicstudios.epiclauncher.client.Modules;
@@ -16,7 +17,7 @@ import java.nio.file.Path;
 import java.util.UUID;
 
 /**
- * Free capes for everyone who uses Epic Client, many of them moving. Which one a player wears is in epic-cape.json, which
+ * Capes for everyone who uses Epic Client. The moving ones cost Epyc. Which one a player wears is in epic-cape.json, which
  * the launcher's Skins page writes too, also while the game runs. Epic Logo tells the others on a server about it.
  */
 @SuppressWarnings("deprecation") // the parser call that also exists in the Gson of Minecraft 1.8.9
@@ -37,7 +38,7 @@ public final class EpicCapes extends Module {
 	private long read = -1;
 	private int ticks;
 
-	public EpicCapes() { super("capes", "Epic Capes", "Free capes, many of them animated. Other Epic Client players see yours too.", Category.VISUAL, "shirt", true); }
+	public EpicCapes() { super("capes", "Epic Capes", "Wear a cape that other Epic Client players see too. The animated ones cost Epyc.", Category.VISUAL, "shirt", true); }
 
 	static CapeArt find(String id) {
 		for (CapeArt c : ALL) if (c.id.equals(id)) return c;
@@ -47,17 +48,21 @@ public final class EpicCapes extends Module {
 	/** The picture for this player's cape right now, or null to leave the player as they are. */
 	public Object on(UUID player) {
 		if (player == null || !enabled()) return null;
-		CapeArt c = player.equals(Game.I.playerId()) ? mine : others.on() ? find(Modules.LOGO.cape(player)) : null;
+		CapeArt c = player.equals(Game.I.playerId()) ? mine() : others.on() ? find(Modules.LOGO.cape(player)) : null;
 		return c == null ? null : c.at(moving.on() ? Style.now() : 0, Exporter.running() != null);
 	}
 
 	/** For the menu. */
 	public Object preview(CapeArt c) { return moving.on() ? c.at(System.currentTimeMillis(), false) : c.still(); }
 
-	public CapeArt mine() { return mine; }
+	/** The cape the player wears, or null. One that isn't paid for doesn't count: all of them were free before 1.6.0. */
+	public CapeArt mine() { return mine != null && Epyc.owns(mine.id) ? mine : null; }
 
 	/** What the others are told: the name of the cape, or null. */
-	String worn() { return mine != null && switchedOn() ? mine.id : null; }
+	String worn() {
+		CapeArt c = switchedOn() ? mine() : null;
+		return c == null ? null : c.id;
+	}
 
 	public void wear(CapeArt c) {
 		mine = c;
@@ -91,12 +96,15 @@ public final class EpicCapes extends Module {
 
 	/** Every tick, also in menus and while the mod is off. */
 	public void clock() {
-		if (++ticks % 5 == 0) update();
+		if (++ticks % 5 == 0) {
+			Epyc.update();
+			update();
+		}
 		if (ticks % 200 == 0) for (CapeArt c : ALL) c.clean();
 	}
 
 	@Override public String status() {
-		if (mine == null) return "Click a cape to wear it.";
+		if (mine() == null) return mine == null ? "Click a cape to wear it." : "The " + mine.name + " cape costs " + Epyc.price(mine.id) + " Epyc now.";
 		return Modules.LOGO.switchedOn() ? "Press F5 in a world to see your cape." : "Turn on Epic Logo as well, or other players can't see your cape.";
 	}
 }
