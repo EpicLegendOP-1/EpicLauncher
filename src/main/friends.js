@@ -9,11 +9,13 @@
  *
  * A world that is open to LAN can be joined by friends without an invite, unless the player turned that off. The game
  * lists such worlds in its own Multiplayer screen, like worlds in the home network. Each has a port on this PC (a
- * "door"); the way to the friend is only made when Minecraft connects there.
+ * "door"). The way to the friend is made as soon as the player looks at that screen or at the Friends page, so joining is
+ * instant (see wayTo and warmUp); until Minecraft uses it, the host sees nobody in their world.
  *
  * Nothing is sent before the player accepted the notice that explains this (settings.activityNotice 3; being on the
  * public list of who is online came with 4,
- * being found by the players of the same server, and letting friends in without an invite, with 5).
+ * being found by the players of the same server, and letting friends in without an invite, with 5; friends seeing the
+ * server the player is on with 7).
  */
 const path = require('path');
 const crypto = require('crypto');
@@ -26,11 +28,15 @@ const link = require('./friends-link');
 
 const API = process.env.EPIC_FRIENDS_API || 'https://epicstudios.vercel.app/api/launcher/friends';
 const MOJANG = process.env.EPIC_SESSION_SERVER || 'https://sessionserver.mojang.com';
-const NOTICE = 3, SHOWN_NOTICE = 4, NEAR_NOTICE = 5;
+const NOTICE = 3, SHOWN_NOTICE = 4, NEAR_NOTICE = 5, SERVER_NOTICE = 7;
 const FILE = path.join(P.root, 'friends.json');
 const KEEP_CHAT = 200, KEEP_NOTES = 20, INVITE_MS = 2 * 3600 * 1000, GAME_GONE_MS = 60000;
 // How often to ask for news, in ms. Asking costs the server something, so it is only quick when it matters.
 const FAST = 1500, OPEN = 4000, HOSTING = 5000, WAITING = 8000, FRIENDS = 20000, ALONE = 60000;
+// While two players find each other. This only asks for that, which costs the server a single command.
+const DIALING = 800, KNOCKS = 3000;
+// Ways to friends that wait for the player to press Join: how many, how long after the last look, and when to try again.
+const WARM = 3, WARM_MS = 2 * 60000, AGAIN_MS = 60000, ICE_MS = 20 * 60000;
 // How often to say that this player is on the public list (the server forgets them after 5.5 minutes), and to read it.
 const SHOW = 150000, ONLINE = 30000;
 // How often to say which player of a server this is (the server forgets it after 7 minutes), and to ask about the others.
@@ -48,11 +54,15 @@ let online = [], onlineAt = 0, showAt = 0, showWas = null, proveAt = 0, proveTri
 let maker = false, players = { list: [], problem: null, at: 0, busy: false };
 const PLAYERS = 5000;
 let host = null; // { pid, version, world, port, open: friends may come without an invite, invited: Set, kicked: Set, guests: Map(code -> { sid, state, ping, relay }) }
-let join = null; // { from, version, state: 'game' | 'connecting' | 'ready' | 'failed', port, sid, error, answer, door, way: the port behind the door }
+let join = null; // { from, version, state: 'game' | 'connecting' | 'ready' | 'failed', port, error, door, way }
+const ways = new Map(); // friend code -> { code, version, state: 'connecting' | 'ready' | 'failed', sid, port, ping, relay, error, at, done, answer }
+let visit = null; // { from, address, version, at }: a server that a game which is starting has to go to
 const doors = new Map(); // friend code -> { server, port, version }
 const notes = []; let noteId = 0;
 let timer = null, stopped = true, busyUntil = 0, lookingUntil = 0, talkUntil = 0, listAt = 0, hereAt = 0, hereWas = '';
-let onChange = () => {}, launch = async () => {};
+let ice = null, iceAt = 0, relay = null; // relay: what the server says about it, only for the maker
+let fullAt = 0, onlyKnocks = false, placeWas = '';
+let onChange = () => {}, launch = async () => {}, place = () => null;
 let running = Promise.resolve();
 
 const settings = () => readJson(P.settings, {}) || {};
@@ -62,6 +72,10 @@ const showing = () => { const s = settings(); return s.activityNotice >= SHOWN_N
 const nearby = () => { const s = settings(); return s.activityNotice >= NEAR_NOTICE && s.friendsHidden !== true; };
 /** Friends may join a world that is open to LAN without an invite. */
 const welcome = () => { const s = settings(); return s.activityNotice >= NEAR_NOTICE && s.friendsJoin !== false; };
+/** The server the player is on, when their friends may see it: { address, version } */
+const myPlace = () => { const s = settings(); return s.activityNotice >= SERVER_NOTICE && s.friendsServer !== false ? place() : null; };
+/** Two launchers may connect while the friend only looks at the open world. */
+const mayWarm = () => settings().activityNotice >= SERVER_NOTICE;
 const known = (code) => lists.friends.find((f) => f.code === code);
 const nameOf = (code) => (known(code) || lists.requests.find((f) => f.code === code) || { name: 'A player' }).name;
 function save() { try { writeJson(FILE, store); } catch (e) { console.warn('friends file', e.message); } }
@@ -171,6 +185,7 @@ async function refresh() {
   if (host) for (const code of new Set([...host.invited, ...host.guests.keys()])) if (!known(code)) dropGuest(code);
   for (const code of [...invites.keys()]) if (!known(code)) invites.delete(code);
   if (join && !known(join.from)) endJoin();
+  for (const code of [...ways.keys()]) if (!known(code)) dropWay(code);
 }
 
 // ---- news
@@ -178,28 +193,48 @@ function interval() {
   const now = Date.now();
   if (now < busyUntil) return FAST;
   if (now < lookingUntil || now < talkUntil) return OPEN;
+  if (hears()) return FRIENDS; // whoever knocks is heard in between
   if (host && (host.invited.size || host.guests.size)) return HOSTING;
   if (host && host.open && lists.friends.length) return WAITING; // someone can knock at any time
   return lists.friends.length || lists.sent.length ? FRIENDS : ALONE;
 }
-function schedule(ms = interval()) {
+/** Friends who are online can come into this world. */
+const hears = () => !!host && (host.invited.size > 0 || (host.open && lists.friends.some((f) => f.online)));
+/** Someone may want to reach this player, or the other way round: how often to look for that in between, or 0. */
+function knocks() {
+  if ([...ways.values()].some((w) => w.state === 'connecting')) return DIALING;
+  return hears() ? KNOCKS : 0;
+}
+function schedule(ms) {
   clearTimeout(timer);
+  onlyKnocks = false;
+  if (ms === undefined) {
+    ms = Math.max(0, fullAt + interval() - Date.now());
+    const k = knocks();
+    if (k && k < ms) { ms = k; onlyKnocks = true; }
+  }
   if (!stopped) timer = setTimeout(tick, ms);
 }
 /** Ask right away and stay quick for a while. */
 function hurry(ms = 30000) { busyUntil = Math.max(busyUntil, Date.now() + ms); schedule(0); }
 
 function tick() {
-  running = running.then(work, work);
+  const quick = onlyKnocks;
+  running = running.then(() => work(quick), () => work(quick));
   return running;
 }
-async function work() {
+function hear(signals) { for (const s of signals) signal(s).catch((e) => console.warn('friends: signal', e.message)); }
+async function work(quick) {
   try {
     if (!allowed() || !selected()) return;
     const now = Date.now();
+    if (quick && token && (selected() || {}).id === signedInAs) return hear((await call('poll', { quick: true })).signals);
+    fullAt = now;
     for (const [pid, g] of games) if (now - g.at > GAME_GONE_MS) { games.delete(pid); if (host && host.pid === pid) endHost(); }
-    const here = { version: ([...games.values()][0] || {}).version || null, open: !!host, ...(host && host.open ? { join: true, world: host.world } : {}) };
-    const body = { ack: store.ack, signals: !!(host || (join && join.state === 'connecting')) };
+    tidyWays();
+    const at0 = games.size ? myPlace() : null;
+    const here = { version: (at0 && at0.version) || ([...games.values()][0] || {}).version || null, open: !!host, ...(host && mayWarm() ? { early: true } : {}), ...(host && host.open ? { join: true, world: host.world } : {}), ...(at0 ? { server: at0.address } : {}) };
+    const body = { ack: store.ack, signals: !!(host || knocks()) };
     if (now - hereAt > 60000 || JSON.stringify(here) !== hereWas) { body.here = here; hereAt = now; hereWas = JSON.stringify(here); }
     const show = showing() && !!me && me.proved;
     if (show ? now - showAt > SHOW : showWas) body.show = show;
@@ -209,7 +244,9 @@ async function work() {
     const r = await call('poll', body);
     if (body.at || body.left) { standAs = at || ''; standAt = now; }
     if (body.show !== undefined) { showWas = body.show; showAt = now; }
-    let stale = now - listAt > (now < lookingUntil ? 15000 : 5 * 60000);
+    if (listAt) hear(r.signals); // nobody waits longer than needed
+    const first = !listAt;
+    let stale = now - listAt > (now < lookingUntil ? 10000 : host ? 2 * 60000 : 5 * 60000);
     for (const e of r.events) { if (event(e)) stale = true; store.ack = e.id; }
     if (r.events.length) save();
     if (stale) await refresh();
@@ -218,12 +255,13 @@ async function work() {
     await lookAround(now);
     // names of new requests are only known after the refresh
     for (const e of r.events) announce(e);
-    for (const s of r.signals) signal(s).catch((e) => console.warn('friends: signal', e.message));
+    if (first) hear(r.signals);
+    warmUp();
     problem = null;
     changed();
   } catch (e) {
     if (problem !== e.message) { problem = e.message; changed(); }
-  } finally { schedule(problem ? Math.max(interval(), 15000) : interval()); }
+  } finally { schedule(problem ? Math.max(interval(), 15000) : undefined); }
 }
 
 /** While the game's Friends page is open on a server: who there uses Epic Client. */
@@ -284,10 +322,10 @@ async function signal({ from, data }) {
     if (!host || !known(from) || !(host.invited.has(from) || (host.open && !host.kicked.has(from)))) return call('signal', { to: from, data: { kind: 'no', sid: d.sid } });
     const h = host, old = h.guests.get(from);
     if (old) link.close(old.sid); // they try again
-    const g = { sid: d.sid, state: 'connecting', ping: null, relay: false };
+    const g = { sid: d.sid, state: 'connecting', ping: null, relay: false, early: d.early === true, playing: false };
     h.guests.set(from, g);
     changed();
-    const { iceServers } = await call('ice', { to: from });
+    const iceServers = await iceFor(from);
     const sdp = await link.answer(d.sid, iceServers, d.sdp, h.port, (s) => {
       if (h.guests.get(from) !== g) return;
       if (s.state === 'closed') h.guests.delete(from); else Object.assign(g, s);
@@ -296,27 +334,108 @@ async function signal({ from, data }) {
     if (host !== h) return link.close(d.sid);
     return call('signal', { to: from, data: { kind: 'answer', sid: d.sid, sdp } });
   }
-  if (!join || join.sid !== d.sid) return;
-  if (d.kind === 'answer') join.answer(d.sdp);
-  if (d.kind === 'no') failJoin(`${nameOf(from)}'s world isn't open to you any more. Ask for an invite.`, from);
+  const w = ways.get(from);
+  if (!w || w.sid !== d.sid) return;
+  if (d.kind === 'answer') w.answer(d.sdp);
+  if (d.kind === 'no') { invites.delete(from); endWay(w, `${nameOf(from)}'s world isn't open to you any more. Ask for an invite.`); }
+}
+
+/** The servers that help two PCs find each other. They are the same for every friend. */
+async function iceFor(code) {
+  if (!ice || Date.now() - iceAt > ICE_MS) { ice = (await call('ice', { to: code })).iceServers; iceAt = Date.now(); }
+  return ice;
+}
+
+// ---- ways to friends
+function dropWay(code) {
+  const w = ways.get(code);
+  if (!w) return;
+  ways.delete(code);
+  link.close(w.sid);
+}
+function endWay(w, error) {
+  if (ways.get(w.code) !== w || w.state !== 'connecting') return;
+  link.close(w.sid);
+  Object.assign(w, { state: 'failed', error, at: Date.now() });
+  w.end();
+}
+/** The connection to a friend's world: the one that is there already, or a new one. early: the player hasn't pressed Join. */
+function wayTo(code, version, early) {
+  const old = ways.get(code);
+  if (old && old.state !== 'failed') return old;
+  const w = { code, version, state: 'connecting', sid: null, port: 0, ping: null, relay: false, error: null, at: Date.now(), early };
+  w.done = new Promise((r) => { w.end = r; });
+  ways.set(code, w);
+  reach(w).catch((e) => endWay(w, e.message));
+  return w;
+}
+async function reach(w) {
+  const from = w.code, on = () => ways.get(from) === w && w.state === 'connecting';
+  const iceServers = await iceFor(from);
+  for (let round = 0; on(); round++) {
+    const sid = w.sid = crypto.randomBytes(12).toString('hex');
+    const answered = new Promise((res) => { w.answer = res; });
+    const sdp = await link.offer(sid, iceServers, (s) => {
+      if (ways.get(from) !== w || w.sid !== sid) return;
+      if (s.state === 'closed' && w.state === 'ready') {
+        ways.delete(from);
+        if (join && join.way === w) { join = null; note('left', from, 'The connection to their world has ended'); }
+      } else { w.ping = s.ping ?? w.ping; w.relay = s.relay ?? w.relay; }
+      changed();
+    });
+    if (!on()) return link.close(sid);
+    await call('signal', { to: from, data: { kind: 'offer', sid, sdp, ...(w.early ? { early: true } : {}) } });
+    schedule();
+    const got = await Promise.race([answered, w.done, new Promise((r) => setTimeout(r, 30000))]);
+    if (!on()) return;
+    if (!got) return endWay(w, `${nameOf(from)} did not answer. Is their world still open?`);
+    const port = await link.finish(sid, got);
+    if (!on()) return link.close(sid);
+    if (port) { Object.assign(w, { port, state: 'ready', at: Date.now() }); w.end(); return changed(); }
+    link.close(sid);
+    if (round) {
+      console.warn('friends: no way to the friend', way(sdp), way(got), JSON.stringify(iceServers).includes('turn:') ? 'with relay' : 'no relay');
+      return endWay(w, `Your internet and ${nameOf(from)}'s can't connect directly (yours: ${way(sdp)}, theirs: ${way(got)}).`);
+    }
+  }
+}
+/** Connects to the worlds this player can join right now, while they look at them. */
+function warmUp() {
+  if (Date.now() > lookingUntil || host || !mayWarm()) return;
+  let n = [...ways.values()].filter((w) => w.state !== 'failed').length;
+  for (const f of lists.friends) {
+    const w = invites.get(f.code) || openWorld(f.code);
+    if (n >= WARM || !w || !f.early || !f.open || ways.has(f.code) || !gameFor(w.version)) continue;
+    n++;
+    wayTo(f.code, w.version, true);
+  }
+}
+/** Closes what nobody uses any more. */
+function tidyWays() {
+  const now = Date.now();
+  for (const [code, w] of ways) {
+    if (join && join.from === code && join.state !== 'failed') continue;
+    if (w.state === 'failed' ? now - w.at > AGAIN_MS : now > lookingUntil + WARM_MS || !(invites.has(code) || openWorld(code))) dropWay(code);
+  }
 }
 
 // ---- going to a friend's world
 function endJoin() {
-  if (join && join.sid) link.close(join.sid);
-  join = null;
-}
-function failJoin(error, forget) {
   if (!join) return;
-  if (join.sid) link.close(join.sid);
+  const w = ways.get(join.from);
+  join = null;
+  // a host before 1.6.3 sees whoever is connected as being in the world, so there it ends now
+  if (w && !(known(w.code) || {}).early) dropWay(w.code);
+}
+function failJoin(error) {
+  if (!join) return;
   join = { from: join.from, version: join.version, state: 'failed', error };
-  if (forget) invites.delete(forget);
   note('failed', join.from, error);
   changed();
 }
 /** What the addresses that WebRTC found say about someone's internet. A strict router uses another port for everyone it talks to. */
 function way(sdp) {
-  const seen = [...String(sdp).matchAll(/^a=candidate:.* (\S+) (\d+) typ srflx raddr (\S+) rport (\d+)/gm)];
+  const seen = [...String(sdp).replace(/^a=candidate:7777 .*$/gm, '').matchAll(/^a=candidate:.* (\S+) (\d+) typ srflx raddr (\S+) rport (\d+)/gm)];
   if (!seen.length) return / typ relay /.test(sdp) ? 'relay only' : /^a=candidate:.* [0-9a-f]*:[0-9a-f:]+ \d+ typ host/im.test(sdp) ? 'IPv6 only' : 'blocked';
   const ports = new Map();
   for (const [, , port, , own] of seen) ports.set(own, (ports.get(own) || new Set()).add(port));
@@ -337,9 +456,12 @@ async function accept(from, instance) {
   endJoin();
   join = { from, version: inv.version, state: 'game' };
   changed();
-  if (gameFor(inv.version)) connect();
-  else {
-    // starts Minecraft; its mod reports in when it is ready, and then the connection is made
+  const w = wayTo(from, inv.version, !!known(from).early);
+  if (gameFor(inv.version)) {
+    const c = connect();
+    if (w.state === 'ready') await c;
+  } else {
+    // starts Minecraft; meanwhile the way to the friend is made, and its mod reports in when it is ready
     const j = join;
     try { await launch(inv.version, instance); } catch (e) { if (join === j) join = null; changed(); throw e; }
   }
@@ -347,37 +469,27 @@ async function accept(from, instance) {
 }
 
 async function connect() {
-  const j = join, from = j.from;
+  const j = join;
   j.state = 'connecting';
+  j.way = wayTo(j.from, j.version, !!(known(j.from) || {}).early);
   changed();
-  try {
-    const { iceServers } = await call('ice', { to: from });
-    for (let round = 0; ; round++) {
-      if (join !== j) return;
-      const sid = crypto.randomBytes(12).toString('hex');
-      j.sid = sid;
-      const answered = new Promise((res) => { j.answer = res; });
-      const sdp = await link.offer(sid, iceServers, (s) => {
-        if (join !== j || j.sid !== sid) return;
-        if (s.state === 'closed' && j.state === 'ready') { join = null; note('left', from, 'The connection to their world has ended'); }
-        else Object.assign(j, { ping: s.ping ?? j.ping, relay: s.relay ?? j.relay });
-        changed();
-      });
-      await call('signal', { to: from, data: { kind: 'offer', sid, sdp } });
-      hurry(40000);
-      const got = await Promise.race([answered, new Promise((r) => setTimeout(r, 30000))]);
-      if (join !== j) return;
-      if (!got) return failJoin(`${nameOf(from)} did not answer. Is their world still open?`);
-      const port = await link.finish(sid, got);
-      if (join !== j) return link.close(sid);
-      if (port) { Object.assign(j, { port: j.door || port, way: port, state: 'ready' }); note('ready', from, 'Joining their world'); return changed(); }
-      link.close(sid);
-      if (round) {
-        console.warn('friends: no way to the friend', way(sdp), way(got), JSON.stringify(iceServers).includes('turn:') ? 'with relay' : 'no relay');
-        return failJoin(`Your internet and ${nameOf(from)}'s can't connect directly (yours: ${way(sdp)}, theirs: ${way(got)}).`);
-      }
-    }
-  } catch (e) { if (join === j) failJoin(e.message); }
+  await j.way.done;
+  if (join !== j) return;
+  if (j.way.state !== 'ready') return failJoin(j.way.error || 'The connection stopped.');
+  Object.assign(j, { port: j.door || j.way.port, state: 'ready' });
+  note('ready', j.from, 'Joining their world');
+  changed();
+}
+
+// ---- friends on a server
+/** Goes to the server a friend is on, with a running game of that version or a new one. */
+async function goTo(from, instance) {
+  const f = known(from);
+  if (!f || !f.server || !f.playing) throw new Error('Your friend is not on a server any more.');
+  const v = visit = { from, address: f.server, version: f.playing, at: Date.now() };
+  if (gameFor(v.version)) return state(); // its next report takes it along
+  try { await launch(v.version, instance); } catch (e) { if (visit === v) visit = null; throw e; }
+  return state();
 }
 
 // ---- friends' worlds in the Multiplayer screen
@@ -402,15 +514,14 @@ function openDoors() {
 /** Minecraft connects to a friend's world. It waits up to 30 seconds for an answer. */
 async function knock(code, d, socket) {
   socket.on('error', () => {});
-  if (!(join && join.from === code && join.state === 'ready' && join.way)) {
-    if (join && join.from === code && join.state === 'connecting') return socket.destroy();
-    endJoin();
+  if (!(join && join.from === code && join.state === 'ready')) {
+    if (join && join.from !== code) endJoin();
     join = { from: code, version: d.version, state: 'connecting', door: d.port };
     const j = join;
     await connect();
     if (join !== j || j.state !== 'ready') return socket.destroy();
   }
-  const way = nodeNet.connect(join.way, '127.0.0.1');
+  const way = nodeNet.connect(join.way.port, '127.0.0.1');
   for (const s of [socket, way]) s.setNoDelay(true);
   way.on('error', () => {});
   way.on('close', () => socket.destroy());
@@ -447,6 +558,16 @@ const ACTIONS = {
     return state();
   },
   async join(b) { return accept(cleanCode(b.to), b.instance); },
+  /** { to }: to the server a friend is on. */
+  async visit(b) { return goTo(cleanCode(b.to), b.instance); },
+  /** { on }: whether friends see which server this player is on. */
+  async place(b) { writeJson(P.settings, { ...settings(), friendsServer: b.on === true }); schedule(0); return state(); },
+  /** Only for the maker of Epic Client: how the relay is, or { key, token } to set it up. */
+  async relay(b) {
+    relay = (await makerCall('relay', b.key || b.token ? { turnId: String(b.key || ''), turnToken: String(b.token || '') } : {})).relay;
+    ice = null;
+    return state();
+  },
   async leave() { endJoin(); changed(); return state(); },
   async kick(b) { if (host) dropGuest(b.to); changed(); return state(); },
   /** { on }: whether friends can join a world that is open to LAN without an invite. */
@@ -464,25 +585,34 @@ function forget(code) { delete store.chats[code]; delete store.unread[code]; inv
 
 const stranger = (p) => !['friends', 'requests', 'sent', 'blocked'].some((l) => lists[l].some((f) => f.code === p.code));
 
+/** A friend in this world. Someone who is only ready to join isn't there yet. */
+function guestOf(code) {
+  const g = host && host.guests.get(code);
+  return g && (g.playing || !g.early) ? { state: g.playing ? 'connected' : g.state, ping: g.ping, relay: g.relay } : null;
+}
+
 /** Everything a Friends page shows; `chat` is the friend whose messages it needs. */
 function state(chat) {
   const now = Date.now();
   for (const [c, i] of invites) if (now - i.at > INVITE_MS) invites.delete(c);
   const boss = lists.friends.find((f) => f.owner);
+  const mine = String((games.size && (place() || {}).address) || '').toLowerCase().replace(/\.?(:25565)?$/, '');
   return {
     allowed: allowed(), problem, me,
     friends: lists.friends.map((f) => ({
       ...f, unread: store.unread[f.code] || 0, invite: invites.get(f.code) || null,
       lan: openWorld(f.code) && { ...openWorld(f.code), port: (doors.get(f.code) || {}).port || 0 },
-      invited: !!host && host.invited.has(f.code), guest: (host && host.guests.get(f.code)) || null,
+      server: f.server && f.playing ? { address: f.server, version: f.playing, here: f.server === mine } : null,
+      invited: !!host && host.invited.has(f.code), guest: guestOf(f.code),
     })),
+    sharesServer: settings().activityNotice >= SERVER_NOTICE && settings().friendsServer !== false,
     online: online.filter(stranger), near: near.filter(stranger), nearby: nearby(),
     showing: showing(),
     requests: lists.requests, sent: lists.sent, blocked: lists.blocked,
     host: host ? { version: host.version, world: host.world, open: host.open } : null,
     maker: boss ? { name: boss.name, uuid: boss.uuid, op: settings().friendsMakerOp !== false } : null,
-    ...(maker ? { players: players.list, playersProblem: players.problem, playersKnown: players.at > 0 } : {}),
-    join: join ? { from: join.from, name: nameOf(join.from), version: join.version, state: join.state, port: join.port || null, door: !!join.door, ping: join.ping ?? null, relay: !!join.relay, error: join.error || null } : null,
+    ...(maker ? { players: players.list, playersProblem: players.problem, playersKnown: players.at > 0, relay } : {}),
+    join: join ? { from: join.from, name: nameOf(join.from), version: join.version, state: join.state, port: join.port || null, door: !!join.door, ping: join.way ? join.way.ping : null, relay: !!(join.way && join.way.relay), error: join.error || null } : null,
     notes, chat: chat ? { with: chat, messages: (store.chats[chat] || []).slice(-60) } : null,
   };
 }
@@ -519,19 +649,27 @@ function game(b) {
   if (port > 0 && port < 65536 && !host) {
     host = { pid, version, world: String(b.world || '').slice(0, 60), port, open: b.private !== true && welcome(), invited: new Set(), kicked: new Set(), guests: new Map() };
     schedule(0);
+    if (lists.friends.length) { link.prepare(); iceFor(lists.friends[0].code).catch(() => {}); }
   }
   if (fresh) schedule(0);
   if (join && join.state === 'game' && join.version === version) connect();
+  const now = JSON.stringify(myPlace());
+  if (now !== placeWas) { placeWas = now; schedule(0); }
+  let go = null;
+  if (visit && Date.now() - visit.at > 10 * 60000) visit = null;
+  if (visit && visit.version === version) { go = { address: visit.address, name: nameOf(visit.from) }; visit = null; }
   if (b.looking) looking();
   if (b.kicking) lookAtPlayers();
   openDoors();
+  warmUp();
   if (b.chat && store.unread[b.chat]) { delete store.unread[b.chat]; save(); changed(); }
-  return { ...state(b.chat ? String(b.chat) : null), hosting: !!host && host.pid === pid };
+  return { ...state(b.chat ? String(b.chat) : null), hosting: !!host && host.pid === pid, visit: go };
 }
 /** A game has closed. */
 function gameClosed(pid) {
   const known = games.delete(pid);
   if (host && host.pid === pid) endHost();
+  if (!known) visit = null;
   // it was starting for an invite and never got that far
   if (!known && join && join.state === 'game') return failJoin('Minecraft closed before it was ready.');
   changed();
@@ -539,6 +677,7 @@ function gameClosed(pid) {
 
 function start(o) {
   ({ onChange, launch } = o);
+  if (o.place) place = o.place;
   store = { ack: null, chats: {}, unread: {}, ...(readJson(FILE, {}) || {}) };
   stopped = false;
   schedule(2000);
@@ -550,6 +689,7 @@ async function stop() {
   clearTimeout(timer);
   endHost();
   endJoin();
+  for (const code of [...ways.keys()]) dropWay(code);
   for (const d of doors.values()) d.server.close();
   doors.clear();
   if (token) await post({ op: 'poll', token, away: true }).catch(() => {});

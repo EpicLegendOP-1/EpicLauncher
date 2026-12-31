@@ -341,10 +341,10 @@ const SHARE_LIST = `<div class="small"><b>What Epic Client sends</b>
   <div style="margin-bottom:10px"><b>Epic Capes:</b> when you wear one, its name is shared together with your player ID so other Epic Client players see it on you. It is deleted a few minutes after you stop playing. Wear no cape to share nothing.</div>
   <div style="margin-bottom:10px"><b>Epyc:</b> your balance, finished tasks, purchases and crate prizes are kept on our server. When you open a crate, a scrambled form of your internet address is kept for one day, so that nobody opens crates without end. If you do the Discord task, your Discord account's ID is kept too, so that it counts only once.</div>
   <div style="margin-bottom:10px"><b>Friends:</b> your friend code, friends, requests and blocked players are kept on our server. Your friends see your name, whether you are online,
-  your Minecraft version and whether your world is open. Messages and invites wait on our server until your friend's Epic Client has them, at most 14 days, and are then deleted there. They are not end-to-end encrypted.
+  your Minecraft version, the address of the server you are playing on, and whether your world is open. They can join you there. You can hide your server from them on the Friends page. Messages and invites wait on our server until your friend's Epic Client has them, at most 14 days, and are then deleted there. They are not end-to-end encrypted.
   When you open one of your worlds to LAN, your friends see its name and can join without an invite. You can turn that off on the Friends page.
-  When you invite a friend to your world, or join theirs, your two PCs connect to each other. For that, both get to know each other's IP address, so only add people you trust.
-  The addresses pass through our server and are deleted after 2 minutes. The game itself goes directly between you, or through a relay when your routers don't allow that, and is always encrypted.</div>
+  When you invite a friend to your world, or join theirs, your two PCs connect to each other. So that joining is quick, this already happens when a friend whose game can join your open world looks at their Multiplayer screen or Friends page. For that, both get to know each other's IP address, so only add people you trust.
+  The addresses pass through our server and are deleted after 2 minutes. The game itself goes directly between you, or through a relay when your routers don't allow that, and is always encrypted. While you play with a friend, Epic Client may ask your router to let the friend's PC in on one port, and closes it again afterwards.</div>
   <div style="margin-bottom:10px"><b>Online players:</b> with a Microsoft account, your Minecraft name is on a list that every Epic Client player can see while your Epic Client is open. It doesn't show what or where you play.
   Local accounts are never on it. <b>Players on your server:</b> while you play on a server, or in a friend's world, your player ID there and your friend code are kept on our server for 7 minutes, so that Epic Client players who are there too can see that you use it and add you. This includes local accounts.
   Both can send you a friend request, and can only write to you after you accept. One switch on the Friends page takes you off both lists.</div>
@@ -360,11 +360,11 @@ function banNotice(ban) {
     <div style="margin-top:10px">You can't start Minecraft from Epic Client while you are banned. If you think this is a mistake, contact Epic Studios.</div>
     <div class="actions"><button class="btn primary" data-close>OK</button></div>`);
 }
-const NOTICE = 6; // goes up when Epic Client sends something new; main.js and the game wait for it
+const NOTICE = 7; // goes up when Epic Client sends something new; main.js and the game wait for it
 function privacyNotice(then = () => {}) {
   const again = S.settings.activityNoticeSeen;
   const m = modal(`<h3><span style="display:flex;align-items:center;gap:10px">${ic('shield')} ${again ? 'What Epic Client shares has changed' : 'Epic Client anti-cheat'}</span></h3>
-    <div>${again ? '<b>New:</b> other Epic Client players see the Epic Cape you wear. Players who are on the same Minecraft server as you and also use Epic Client can send you a friend request, also when you use a local account. Microsoft accounts are on the list of who is online too. One switch on the Friends page turns both off. Friends can join worlds you open to LAN, unless you turn that off. Players also see your rank, if Epic Studios gave you one. Epic Studios can disconnect you from a server. Here is the full list.' : 'To help catch players who use hacked clients, Epic Client shares your activity with the Epic Studios developer.'}</div>
+    <div>${again ? '<b>New:</b> your friends see the address of the server you are playing on and can join you there, unless you turn that off on the Friends page. Your PC may connect to a friend\'s as soon as they look at your open world, so that joining is quick. Other Epic Client players see the Epic Cape you wear. Players who are on the same Minecraft server as you and also use Epic Client can send you a friend request, also when you use a local account. Microsoft accounts are on the list of who is online too. One switch on the Friends page turns both off. Friends can join worlds you open to LAN, unless you turn that off. Players also see your rank, if Epic Studios gave you one. Epic Studios can disconnect you from a server. Here is the full list.' : 'To help catch players who use hacked clients, Epic Client shares your activity with the Epic Studios developer.'}</div>
     <div class="card" style="padding:14px;margin-top:10px">${SHARE_LIST}</div>
     <div class="actions"><button class="btn primary" id="shareOk">OK</button></div>`);
   $('#modalRoot').onclick = null; // read it and press OK; clicking outside doesn't close it
@@ -1381,9 +1381,9 @@ function inviteModal(code) {
   F.invite = { code, close: () => { if ($('#invJoin')) m.close(); } };
   $('#invJoin', m.el).onclick = () => { m.close(); joinFriend(code); };
 }
-function joinFriend(code) {
+function joinFriend(code, how = 'join') {
   if (!S.accounts.selected) { S.acctOpen = true; renderRight(); return toast('Add an account first.', 'err'); }
-  friendsDo('join', { to: code });
+  friendsDo(how, { to: code });
 }
 
 async function pageFriends() {
@@ -1430,7 +1430,7 @@ function drawFriends() {
   const cur = st.friends.find((f) => f.code === F.chat);
   if (cur && cur.unread && !away) { cur.unread = 0; api.call('friends:do', 'read', { to: cur.code }).catch(() => {}); }
   // only when something changed, so nothing flickers and no click gets lost
-  const key = JSON.stringify([st.me, st.problem, st.friends, st.requests, st.sent, st.blocked, st.online, st.showing, st.host, st.maker, st.join, F.chat, st.chat]);
+  const key = JSON.stringify([st.me, st.problem, st.friends, st.requests, st.sent, st.blocked, st.online, st.showing, st.host, st.maker, st.join, st.sharesServer, st.relay, F.chat, st.chat]);
   if (key === F.drawn) return;
   F.drawn = key;
   $('#frCode').textContent = st.me ? codeText(st.me.code) : '…';
@@ -1444,7 +1444,18 @@ function drawFriends() {
         : j.state === 'connecting' ? `Connecting to ${esc(j.name)}…` : `Starting Minecraft ${esc(j.version)} to join ${esc(j.name)}…`}</span><button class="btn sm" id="frLeave">${j.state === 'failed' ? 'OK' : j.state === 'ready' ? 'Leave' : 'Cancel'}</button></div>` : '',
     st.host ? `<div class="card fr-state ready"><span class="dot"></span><span>Your world ${st.host.world ? `"${esc(st.host.world)}" ` : ''}is open. ${st.host.open ? 'Friends can join it' : 'Only friends you invite can join'}.</span><button class="toggle ${st.host.open ? 'on' : ''}" id="frOpen" aria-label="Friends can join without an invite"></button></div>` : '',
     st.maker ? `<div class="card fr-state"><span>${esc(st.maker.name)}, the maker of Epic Client, gets operator (/op) in worlds of yours that they join.</span><button class="toggle ${st.maker.op ? 'on' : ''}" id="frOp" aria-label="Operator for ${esc(st.maker.name)}"></button></div>` : '',
+    // only on the maker's own PC
+    st.playersKnown !== undefined && st.relay && st.relay !== 'on' ? `<form class="card fr-relay" id="frRelay"><b>The relay is off (${esc(st.relay)})</b><span class="muted small">Friends whose routers block direct connections can't join each other without it. In Cloudflare, open Realtime, TURN Server, create a TURN key and paste its two values here. Only you see this.</span>
+      <div><input name="key" placeholder="Turn Token ID" aria-label="Turn Token ID" autocomplete="off"><input name="token" type="password" placeholder="API Token" aria-label="API Token" autocomplete="off"><button class="btn primary sm">Turn on</button></div></form>` : '',
   ].join('');
+  if ($('#frRelay')) $('#frRelay').onsubmit = async (e) => {
+    e.preventDefault();
+    const b = $('#frRelay button'), v = { key: $('#frRelay [name=key]').value, token: $('#frRelay [name=token]').value };
+    if (!v.key.trim() || !v.token.trim()) return toast('Paste both values.', 'err');
+    b.disabled = true;
+    if (await friendsDo('relay', v)) toast('The relay is on', 'ok'); else if (b.isConnected) b.disabled = false;
+  };
+  if (st.playersKnown !== undefined && !F.askedRelay) { F.askedRelay = true; api.call('friends:do', 'relay', {}).then(showFriends).catch(() => { F.askedRelay = false; }); }
   if ($('#frProve')) $('#frProve').onclick = (e) => { e.target.disabled = true; friendsDo('prove').then(() => { F.drawn = null; drawFriends(); }); };
   if ($('#frLeave')) $('#frLeave').onclick = () => friendsDo('leave');
   if ($('#frOpen')) $('#frOpen').onclick = () => friendsDo('open', { on: !st.host.open });
@@ -1452,13 +1463,13 @@ function drawFriends() {
 
   const rank = (f) => (f.invite ? 0 : f.open ? 1 : f.playing ? 2 : f.online ? 3 : 4);
   const about = (f) => f.guest ? (f.guest.state === 'connecting' ? 'Joining your world…' : `In your world${f.guest.ping != null ? ` · ${f.guest.ping} ms${f.guest.relay ? ' through a relay' : ''}` : ''}`)
-    : f.invite ? `Invites you · Minecraft ${esc(f.invite.version)}` : f.lan ? `World open${f.lan.name ? `: ${esc(f.lan.name)}` : ''} · Minecraft ${esc(f.lan.version)}` : f.playing ? `Playing Minecraft ${esc(f.playing)}` : f.online ? 'Online' : 'Offline';
+    : f.invite ? `Invites you · Minecraft ${esc(f.invite.version)}` : f.lan ? `World open${f.lan.name ? `: ${esc(f.lan.name)}` : ''} · Minecraft ${esc(f.lan.version)}` : f.server ? `On ${esc(f.server.address)} · Minecraft ${esc(f.server.version)}` : f.playing ? `Playing Minecraft ${esc(f.playing)}` : f.online ? 'Online' : 'Offline';
   const person = (f, right) => `<div class="fr-row card ${F.chat === f.code ? 'active' : ''}" data-f="${f.code}">${face(f)}<div class="who"><b>${esc(f.name)}</b><small>${f.type === 'msa' ? '' : 'Local account · '}${right.about}</small></div>${right.html}</div>`;
   $('#frList').innerHTML = [
     st.requests.length ? `<div class="rp-title">Requests</div>` + st.requests.map((f) => person(f, { about: codeText(f.code), html: `<button class="btn sm primary" data-act="accept">Accept</button><button class="btn sm" data-act="remove">Decline</button><button class="iconbtn" data-act="block" title="Block">${ic('shield')}</button>` })).join('') : '',
-    `<div class="rp-title">Friends (${st.friends.length})</div>`,
+    `<div class="rp-title fr-on"><span>Friends (${st.friends.length})</span><span class="small" title="Your friends see the address of the server you are playing on and can join you there">Friends see my server</span><button class="toggle ${st.sharesServer ? 'on' : ''}" id="frPlace" aria-label="Friends see which server I am on"></button></div>`,
     st.friends.length ? [...st.friends].sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name)).map((f) => person(f, { about: `<i class="on ${f.online ? 'yes' : ''}"></i>${about(f)}`,
-      html: `${f.unread ? `<span class="fr-n">${f.unread}</span>` : ''}${f.invite || (f.lan && !st.host) ? `<button class="btn sm play" data-act="join">${ic('play')} Join</button>` : ''}${st.host && !f.guest ? `<button class="btn sm primary" data-act="invite">${f.invited ? 'Invite again' : 'Invite'}</button>` : ''}<button class="iconbtn" data-act="menu" title="More">${ic('dots')}</button>` })).join('')
+      html: `${f.unread ? `<span class="fr-n">${f.unread}</span>` : ''}${f.invite || (f.lan && !st.host) ? `<button class="btn sm play" data-act="join">${ic('play')} Join</button>` : f.server && !f.server.here && !f.guest ? `<button class="btn sm play" data-act="visit" title="Join ${esc(f.name)} on ${esc(f.server.address)}">${ic('play')} Join</button>` : ''}${st.host && !f.guest ? `<button class="btn sm primary" data-act="invite">${f.invited ? 'Invite again' : 'Invite'}</button>` : ''}<button class="iconbtn" data-act="menu" title="More">${ic('dots')}</button>` })).join('')
       : `<div class="card muted" style="padding:18px">No friends yet. Send your code to a friend, or add theirs above.</div>`,
     st.sent.length ? `<div class="rp-title">Sent requests</div>` + st.sent.map((f) => person(f, { about: 'Waiting for an answer', html: '<button class="btn sm" data-act="remove">Take back</button>' })).join('') : '',
     `<div class="rp-title fr-on"><span>Online in Epic Client (${st.online.length})</span><span class="small" title="On this list with a Microsoft account, and for Epic Client players on the same Minecraft server">Let players find me</span><button class="toggle ${st.showing ? 'on' : ''}" id="frShow" aria-label="Let players find me"></button></div>`,
@@ -1466,6 +1477,7 @@ function drawFriends() {
       : `<div class="card muted small" style="padding:14px 18px">Nobody else right now. Players with a Microsoft account show up here while Epic Client 1.5.1 or newer is open. Players with a local account can be added in the game when you are on the same server (Right Shift, then Friends), or with their friend code.</div>`,
     st.blocked.length ? `<div class="rp-title">Blocked</div>` + st.blocked.map((f) => person(f, { about: 'Can\'t send you requests', html: '<button class="btn sm" data-act="unblock">Unblock</button>' })).join('') : '',
   ].join('');
+  $('#frPlace').onclick = () => friendsDo('place', { on: !st.sharesServer });
   $('#frShow').onclick = () => friendsDo('show', { on: !st.showing });
   for (const r of $$('.fr-row')) {
     const to = r.dataset.f, f = st.friends.find((x) => x.code === to);
@@ -1474,6 +1486,7 @@ function drawFriends() {
       if (!b) { if (f) { F.chat = to; F.draft = ''; F.drawn = null; look(); } return; }
       const act = b.dataset.act;
       if (act === 'join') return joinFriend(to);
+      if (act === 'visit') return joinFriend(to, 'visit');
       if (act === 'add') { b.disabled = true; return addFriend(to).then((ok) => { if (!ok) b.disabled = false; }); }
       if (act === 'invite') return friendsDo('invite', { to: [to] }).then((ok) => ok && toast('Invite sent', 'ok'));
       if (act === 'menu') return popMenu(b, [

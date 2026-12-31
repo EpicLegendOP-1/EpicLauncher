@@ -239,10 +239,14 @@ public final class ModernGame extends Game {
 		return lanPort();
 	}
 
-	@Override public void join(String address, String friend) {
+	// "LAN" as in Minecraft's own list: the host decides whether a player without a Microsoft account may come in
+	@Override public void join(String address, String friend) { go(address, friend, ServerData.Type.LAN); }
+
+	@Override public void joinServer(String address, String name) { go(address, name, ServerData.Type.OTHER); }
+
+	private void go(String address, String name, ServerData.Type type) {
 		if (mc.level != null) Api.quitWorld();
-		// "LAN" as in Minecraft's own list: the host decides whether a player without a Microsoft account may come in
-		ConnectScreen.startConnecting(new TitleScreen(), mc, ServerAddress.parseString(address), new ServerData(friend, address, ServerData.Type.LAN), false, null);
+		ConnectScreen.startConnecting(new TitleScreen(), mc, ServerAddress.parseString(address), new ServerData(name, address, type), false, null);
 	}
 
 	@Override public void leave(String why) {
