@@ -83,6 +83,10 @@ The key is in the source, so this stops copying the jar, not changing the code.
   a screen, a replay or an export is open, with map mods, and with the mods in `Modules.PINNED` (Waypoints only while there are some to show), whose drawings are tied to places
   in the world. A new mod like that must be added there. Start the game with a long `REFRESH` to see mistakes.
   Test it with ImmediatelyFast and three or more enchanted items (and Waypoints off): it wipes their pictures at the end of a frame.
+- Waypoints (`VisualMods.WaypointsMod`) are drawn on the HUD in all versions: a diamond, a beam up to the sky and, when the place is
+  out of view, an arrow at the edge of the screen (the three closest). `Game.aim` says where a point is for the camera, also behind it.
+  `Waypoints.place` names the world they belong to: worlds open to LAN get another port and friends' worlds another address every
+  time, so those are saved under the IP address and under the friend's name.
 - `fast26/FarDetail` – FPS Boost leaves out the faces of items that point away from the camera (the picture stays the same), and beyond
   "Item edges and shine within" also their thin edges. `glint_a` is for 26.2 only, which draws the shine of enchanted items and armor
   as a second pass: that pass is left out further away, and Sodium's lookup for every face is remembered. 26.3 draws the shine in one pass.

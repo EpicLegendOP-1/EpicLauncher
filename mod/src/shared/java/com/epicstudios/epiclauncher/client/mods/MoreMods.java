@@ -195,7 +195,7 @@ public final class MoreMods {
 	}
 
 	private static void label(Gfx g, Game.Spot s) {
-		float[] at = Game.I.project(s.x, s.y, s.z);
+		float[] at = Game.I.project(s.x, s.y, s.z, g.width(), g.height());
 		if (at == null) return;
 		g.push(at[0], at[1], 0.75f);
 		int tw = g.textWidth(s.text);
