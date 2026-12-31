@@ -78,6 +78,8 @@ The key is in the source, so this stops copying the jar, not changing the code.
   Laptops with graphics inside the processor (`CHIP`, by the name of the graphics card) count as small too. It also offers
   OpenGL when Vulkan stayed below 60 FPS for a minute of playing (the game can only change after a restart), and says when
   Minecraft draws without a graphics driver. Each question is asked once per instance (`config/epic-client-*.txt`).
+- `BattleBoost` – at most 600 new particles a second (setting), spread evenly when more are asked for. Particles of auras are not
+  counted. It asks through the same mixins as FPS Boost's "Particles shown".
 - `fast26` – the kept HUD (26.2 and newer, setting "Update the HUD 60 times a second" of FPS Boost). `FastHud` decides, `GuiMixin`
   leaves out working out the HUD, and `GuiRendererMixin` keeps the draws and their buffers and draws them again. It rests while
   a screen, a replay or an export is open, with map mods, and with the mods in `Modules.PINNED` (Waypoints only while there are some to show), whose drawings are tied to places

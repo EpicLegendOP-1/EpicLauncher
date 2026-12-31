@@ -23,8 +23,10 @@ const PACK = [
   { slug: 'entityculling', mod: 'entityculling', name: 'EntityCulling', what: 'Skips mobs and chests you can\'t see.' },
   { slug: 'better-block-entities', mod: 'betterblockentities', name: 'Better Block Entities', what: 'Draws chests, signs and beds as part of the world. Much faster in storage rooms.', picky: true },
   { slug: 'badoptimizations', mod: 'badoptimizations', name: 'BadOptimizations', what: 'Skips light and sky work that gives the same result again.', picky: true },
-];
+  { slug: 'ixeris', mod: 'ixeris', name: 'Ixeris', what: 'Keeps your FPS up while you move the mouse.', windows: true },
+].filter((p) => !p.windows || process.platform === 'win32');
 // picky: the mod refuses some versions of Sodium or Fabric Loader, and then the game doesn't start; see fitPack.
+// windows: Windows hands over mouse movements one by one, which a mouse with 8000 Hz makes very slow. Linux has nearly no such cost.
 
 /** Mods that replace the renderer themselves and don't work next to Sodium. */
 const OTHER_RENDERERS = ['optifabric', 'canvas', 'vulkanmod'];

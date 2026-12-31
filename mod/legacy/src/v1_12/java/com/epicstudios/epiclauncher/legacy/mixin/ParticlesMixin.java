@@ -12,6 +12,6 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public class ParticlesMixin {
 	@Inject(method = "method_12256", at = @At("HEAD"), cancellable = true)
 	private void epic$fewer(Particle p, CallbackInfo ci) {
-		if (Modules.BOOST.dropParticle()) ci.cancel();
+		if (Modules.BOOST.dropParticle() || Modules.BATTLE.dropParticle()) ci.cancel();
 	}
 }
