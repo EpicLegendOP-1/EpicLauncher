@@ -79,7 +79,7 @@ function readJarInfo(file) {
   const st = fs.statSync(file);
   const key = file + ':' + st.mtimeMs + ':' + st.size;
   if (jarInfoCache.has(key)) return jarInfoCache.get(key);
-  const info = { title: null, version: null, author: null, icon: null };
+  const info = { modId: null, title: null, version: null, author: null, icon: null };
   try {
     const zip = new AdmZip(file);
     let iconPath = null;
@@ -90,25 +90,25 @@ function readJarInfo(file) {
     const mi = zip.getEntry('mcmod.info');
     if (fm) {
       const j = JSON.parse(fm.getData().toString('utf8').replace(/^\uFEFF/, '').replace(/[\u0000-\u001f]+/g, ' '));
-      info.title = j.name || j.id; info.version = j.version;
+      info.modId = j.id; info.title = j.name || j.id; info.version = j.version;
       info.author = Array.isArray(j.authors) && j.authors[0] ? (j.authors[0].name || j.authors[0]) : null;
       iconPath = typeof j.icon === 'string' ? j.icon : j.icon && Object.values(j.icon).pop();
     } else if (qm) {
       const j = JSON.parse(qm.getData().toString('utf8')).quilt_loader || {};
       const md = j.metadata || {};
-      info.title = md.name || j.id; info.version = j.version;
+      info.modId = j.id; info.title = md.name || j.id; info.version = j.version;
       iconPath = typeof md.icon === 'string' ? md.icon : md.icon && Object.values(md.icon).pop();
     } else if (tm) {
       const t = tm.getData().toString('utf8');
       const g = (k) => { const m = new RegExp(`^\\s*${k}\\s*=\\s*"([^"]*)"`, 'm').exec(t); return m && m[1]; };
-      info.title = g('displayName'); info.version = g('version'); info.author = g('authors');
+      info.modId = g('modId'); info.title = g('displayName'); info.version = g('version'); info.author = g('authors');
       iconPath = g('logoFile');
     } else if (mi) {
       try {
         let j = JSON.parse(mi.getData().toString('utf8').replace(/^\uFEFF/, '').replace(/[\u0000-\u001f]+/g, ' '));
         if (!Array.isArray(j)) j = j.modList || j.modlist || [];
         const m = j[0] || {};
-        info.title = m.name || m.modid; info.version = m.version;
+        info.modId = m.modid; info.title = m.name || m.modid; info.version = m.version;
         info.author = Array.isArray(m.authorList) ? m.authorList[0] : (Array.isArray(m.authors) ? m.authors[0] : null);
         iconPath = m.logoFile || null;
       } catch {}
@@ -150,6 +150,8 @@ function listContent(id, kind) {
       icon: meta.iconUrl || local.icon || null,
       projectId: meta.projectId || null,
       versionId: meta.versionId || null,
+      modId: local.modId || null,
+      folder: st.isDirectory(),
     });
   }
   return out.sort((a, b) => a.title.localeCompare(b.title));

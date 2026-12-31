@@ -44,6 +44,7 @@ fun EpicDiscoverScreen() {
     var more by remember { mutableStateOf(true) }
     var page by remember { mutableIntStateOf(0) }
     val added = remember { mutableStateListOf<String>() }
+    var have by remember { mutableStateOf(EpicModrinth.Have()) }
     val grid = rememberLazyGridState()
 
     LaunchedEffect(kind, text, current?.key) {
@@ -62,6 +63,11 @@ fun EpicDiscoverScreen() {
             results = emptyList()
             state = EpicWork.readable(e)
         }
+    }
+    LaunchedEffect(kind, current?.key) {
+        have = EpicModrinth.Have()
+        val instance = current ?: return@LaunchedEffect
+        have = withContext(Dispatchers.IO) { EpicModrinth.installed(instance, kind) }
     }
     val atEnd by remember { derivedStateOf { (grid.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0) >= results.size - 6 } }
     LaunchedEffect(atEnd, results.size) {
@@ -110,14 +116,17 @@ fun EpicDiscoverScreen() {
                             Text(project.text, color = epicMuted(), maxLines = 2, minLines = 2, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodySmall)
                             Text("${short(project.downloads)} downloads · ${project.author}", color = epicMuted(), maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.labelSmall)
                         }
-                        val have = project.id in added
+                        val there = project.id in added || project in have
                         val usable = kind == EpicModrinth.Kind.Modpacks || (instance != null && (kind != EpicModrinth.Kind.Mods || instance.loader != EpicLoader.Vanilla))
-                        EpicButton(if (have) "Added" else "Add", icon = if (have) Icons.Rounded.Check else Icons.Rounded.Download, quiet = have, enabled = usable && !have) {
+                        EpicButton(if (there) "Added" else "Add", icon = if (there) Icons.Rounded.Check else Icons.Rounded.Download, quiet = there, enabled = usable && !there) {
                             EpicWork.run(activity.scope, "Adding ${project.title}") {
                                 if (kind == EpicModrinth.Kind.Modpacks) {
                                     EpicModrinth.installPack(activity, project)
                                     EpicNav.open(EpicPage.Home)
-                                } else withContext(Dispatchers.IO) { EpicModrinth.install(project, kind, instance!!) }
+                                } else have = withContext(Dispatchers.IO) {
+                                    EpicModrinth.install(project, kind, instance!!)
+                                    EpicModrinth.installed(instance, kind)
+                                }
                                 added += project.id
                             }
                         }

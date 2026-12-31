@@ -221,7 +221,7 @@ public final class Game16 extends Game {
 
 	@Override public double[] body(UUID player) {
 		Player p = mc.level == null || mc.isPaused() ? null : mc.level.getPlayerByUUID(player);
-		return p == null || p.isInvisible() || p.isSpectator() ? null : new double[] {p.getX(), p.getY(), p.getZ()};
+		return p == null || p.isInvisible() || p.isSpectator() ? null : new double[] {p.getX(), p.getY(), p.getZ(), p.yBodyRot};
 	}
 
 	@Override public int parts(UUID player) {
@@ -276,10 +276,14 @@ public final class Game16 extends Game {
 		return lanPort();
 	}
 
-	@Override public void join(String address, String friend) {
+	// "LAN" as in Minecraft's own list: the host decides whether a player without a Microsoft account may come in
+	@Override public void join(String address, String friend) { go(address, friend, true); }
+
+	@Override public void joinServer(String address, String name) { go(address, name, false); }
+
+	private void go(String address, String name, boolean lan) {
 		if (mc.level != null) com.epicstudios.epiclauncher.client.rewind.Rewind16.quitWorld();
-		// "LAN" as in Minecraft's own list: the host decides whether a player without a Microsoft account may come in
-		mc.setScreen(new ConnectScreen(new TitleScreen(), mc, new ServerData(friend, address, true)));
+		mc.setScreen(new ConnectScreen(new TitleScreen(), mc, new ServerData(name, address, lan)));
 	}
 
 	@Override public void leave(String why) {
@@ -560,6 +564,10 @@ public final class Game16 extends Game {
 			case "hit": sound(SoundEvents.ARROW_HIT_PLAYER, 1.2f, 0.35f); break;
 			default: sound(SoundEvents.NOTE_BLOCK_PLING, 0.8f, 0.8f);
 		}
+	}
+
+	@Override public void sound(String since113, String since19, String before, float volume, float pitch, double x, double y, double z) {
+		GameSounds.play("minecraft:" + since113, "player", volume, pitch, x, y, z);
 	}
 
 	@Override public void copy(String text) { mc.keyboardHandler.setClipboard(text); }

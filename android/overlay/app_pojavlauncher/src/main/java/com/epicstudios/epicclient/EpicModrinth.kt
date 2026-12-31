@@ -8,6 +8,8 @@ import org.json.JSONObject
 import java.io.File
 import java.io.IOException
 import java.net.URLEncoder
+import java.security.MessageDigest
+import java.util.concurrent.ConcurrentHashMap
 import java.util.zip.ZipFile
 
 /** Mods, modpacks and resource packs from Modrinth. */
@@ -46,11 +48,50 @@ object EpicModrinth {
         else -> listOf("fabric", "forge", "neoforge", "quilt")
     }
 
+    /** What an instance already has: Modrinth project ids, and the ids of mods Modrinth doesn't know. */
+    data class Have(val projects: Set<String> = emptySet(), val names: Set<String> = emptySet()) {
+        operator fun contains(project: Project) = project.id in projects || plain(project.slug) in names
+    }
+
+    private fun plain(name: String) = name.lowercase().filter { it != '-' && it != '_' && it != ' ' }
+
+    private val hashes = ConcurrentHashMap<String, String>() // path, time and size of a file to its sha1
+    private val known = ConcurrentHashMap<String, String>() // sha1 to project id, empty when Modrinth doesn't know the file
+
+    private fun sha1(file: File): String = hashes.getOrPut("${file.path}:${file.lastModified()}:${file.length()}") {
+        val digest = MessageDigest.getInstance("SHA-1")
+        file.inputStream().use { input ->
+            val buffer = ByteArray(64 * 1024)
+            while (true) {
+                val count = input.read(buffer)
+                if (count < 0) break
+                digest.update(buffer, 0, count)
+            }
+        }
+        digest.digest().joinToString("") { "%02x".format(it) }
+    }
+
+    /** Looks at the files themselves, so it also finds what a modpack or the player put there. */
+    fun installed(instance: EpicInstance, kind: Kind): Have {
+        val folder = File(instance.dir, kind.folder ?: return Have())
+        val files = folder.listFiles().orEmpty().filter { it.isFile && it.name.removeSuffix(EpicMods.DISABLED).substringAfterLast('.') in setOf("jar", "zip") }
+        val byFile = files.mapNotNull { file -> runCatching { file.path to sha1(file) }.getOrNull() }.toMap()
+        val ask = byFile.values.distinct().filter { !known.containsKey(it) }
+        if (ask.isNotEmpty()) runCatching {
+            val answer = EpicNet.post("https://api.modrinth.com/v2/version_files", JSONObject().put("hashes", JSONArray(ask)).put("algorithm", "sha1"))
+            for (hash in ask) known[hash] = answer.optJSONObject(hash)?.optString("project_id").orEmpty()
+        }
+        val names = if (kind != Kind.Mods) emptySet() else EpicMods.list(instance)
+            .filter { known[byFile[it.file.path].orEmpty()].isNullOrEmpty() }.mapNotNull { it.id }.map(::plain).toSet()
+        return Have(byFile.values.mapNotNull { known[it]?.ifEmpty { null } }.toSet(), names)
+    }
+
     /** Adds a mod with everything it needs, or a pack. */
     fun install(project: Project, kind: Kind, instance: EpicInstance) {
         val folder = File(instance.dir, kind.folder!!)
         val done = HashSet<String>()
-        val have = if (kind == Kind.Mods) EpicMods.list(instance).mapNotNull { it.id }.toSet() else emptySet()
+        val ids = if (kind == Kind.Mods) EpicMods.list(instance).mapNotNull { it.id }.toSet() else emptySet()
+        val have = installed(instance, kind).projects
         fun add(id: String, title: String, needed: Boolean) {
             if (!done.add(id)) return
             val version = EpicMods.modrinthFile(id, instance.minecraft, if (kind == Kind.Mods) loaders(instance.loader) else null)
@@ -60,7 +101,8 @@ object EpicModrinth {
             for (other in version.optJSONArray("dependencies")?.objects().orEmpty()) {
                 val otherId = other.optString("project_id")
                 // Fabric API is in most instances already
-                if (other.optString("dependency_type") == "required" && otherId.isNotEmpty() && !(otherId == FABRIC_API && "fabric-api" in have)) add(otherId, "what $title needs", false)
+                val there = otherId in have || (otherId == FABRIC_API && "fabric-api" in ids)
+                if (other.optString("dependency_type") == "required" && otherId.isNotEmpty() && !there) add(otherId, "what $title needs", false)
             }
         }
         folder.mkdirs()

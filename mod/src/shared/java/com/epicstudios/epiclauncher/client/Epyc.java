@@ -100,7 +100,7 @@ public final class Epyc {
 	/** What this emote costs, or 0 when the player has it. */
 	public static int emote(String id) {
 		JsonObject s = state == null ? null : state.getAsJsonObject("emotes");
-		if (s == null) return id.equals("l") ? 250 : 200;
+		if (s == null) return id.equals("sword") ? 500 : id.equals("power") ? 400 : id.equals("guitar") || id.equals("flip") || id.equals("headspin") ? 350 : id.equals("l") ? 250 : 200;
 		for (JsonElement e : s.getAsJsonArray("owned")) if (e.getAsString().equals(id)) return 0;
 		JsonElement p = s.getAsJsonObject("prices").get(id);
 		return p == null ? 0 : p.getAsInt();

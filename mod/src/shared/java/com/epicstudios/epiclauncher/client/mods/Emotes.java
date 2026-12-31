@@ -18,20 +18,27 @@ import java.util.concurrent.ConcurrentHashMap;
  *
  * Others see them without any request to a server of ours. Minecraft tells everyone nearby which parts of a skin a player
  * shows, as eight switches of which it uses seven. To start an emote the game turns the eighth one on for a moment and puts
- * the number of the emote into the first three. Players without Epic Client only see the skin's cape, jacket and one sleeve
- * blink. Minecraft 1.7.10 has no such switches, so there only the player sees their own emotes.
+ * the number of the emote into the others. Players without Epic Client only see parts of the skin blink. The first three
+ * switches hold 1 to 5, or 0 to stop. For all emotes after that they hold a 6, which Epic Client 1.6.1 and 1.6.2 leave alone,
+ * and the next four count on from there. Minecraft 1.7.10 has no such switches, so there only the player sees their own emotes.
  */
 public final class Emotes extends Module {
 	/** Also in api/launcher/_epyc.js, which has the prices. The best one first. */
 	public static final Emote[] ALL = {
 		new Emote(1, "l", "The L", 0xFFFF4B4B, 7), new Emote(2, "meditate", "Meditate", 0xFFA24BFF, 12), new Emote(3, "cheer", "Cheer", 0xFFFFD23F, 7),
 		new Emote(4, "groove", "Groove", 0xFFFF5AD0, 9), new Emote(5, "dab", "Dab", 0xFF5AA8FF, 7),
+		new Emote(6, "sword", "Hero Sword", 0xFF5AF0FF, 9), new Emote(7, "power", "Power Up", 0xFFFFD21F, 8), new Emote(8, "guitar", "Air Guitar", 0xFFFF5A3C, 8),
+		new Emote(9, "flip", "Backflip", 0xFFFF5AE0, 6), new Emote(10, "headspin", "Headspin", 0xFF4BFFB0, 6.5f), new Emote(11, "kick", "Kick Dance", 0xFFFF9A3F, 7),
+		new Emote(12, "robot", "Robot", 0xFF8AC4FF, 8), new Emote(13, "laugh", "Laugh", 0xFFFFE45A, 6), new Emote(14, "clap", "Clap", 0xFFFFB02A, 6),
+		new Emote(15, "wave", "Wave", 0xFF5AFF8A, 5),
 	};
-	private static final int SIGN = 0x80, NUMBER = 7, SIGN_TICKS = 6;
-	/** Sparks only for so many others at once; their moves cost nothing worth counting. */
+	private static final int SIGN = 0x80, NUMBER = 7, MORE = 6, SIGN_TICKS = 6;
+	/** Sparks and sounds only for so many others at once; their moves cost nothing worth counting. */
 	private static final int MOST = 6;
 
 	private static final class Now {
+		/** The last tick whose sounds were played. */
+		int heard = -1;
 		final Emote emote;
 		final long at = System.nanoTime();
 		final double x, y, z;
@@ -48,13 +55,14 @@ public final class Emotes extends Module {
 	private final Setting.Bool others = bool("others", "Show emotes of other players", true);
 	private final Setting.Bool turn = bool("view", "Show me from the front", true);
 	private final Setting.Bool sparks = bool("sparks", "Sparks", true);
+	private final Setting.Num volume = num("volume", "Sound", 100, 0, 100, 5, "%");
 	private final Setting.Hidden moved = hidden("moved", 0);
 
 	/** Who does what right now. Read while drawing. */
 	private final Map<UUID, Now> now = new ConcurrentHashMap<UUID, Now>();
 	/** What players' switches said the last time. */
 	private final Map<UUID, Integer> seen = new ConcurrentHashMap<UUID, Integer>();
-	private int signLeft, ticks, view = -1;
+	private int signLeft, view = -1;
 
 	public Emotes() { super("emotes", "Emotes", "Press B for a dance that other Epic Client players see too. Moving stops it.", Category.VISUAL, "user", true); }
 
@@ -63,8 +71,17 @@ public final class Emotes extends Module {
 		return null;
 	}
 
+	/** The switches for the number of an emote. */
+	static int bits(int number) { return SIGN | (number < MORE ? number : MORE | number - MORE << 3); }
+
+	/** The number that these switches stand for. */
+	static int number(int parts) { return (parts & NUMBER) == MORE ? MORE + (parts >> 3 & 15) : parts & NUMBER; }
+
 	/** False almost always, so that drawing players costs nothing. */
 	public boolean any() { return !now.isEmpty(); }
+
+	/** Whether an emote moves this player right now. */
+	public boolean moves(UUID player) { return player != null && !now.isEmpty() && now.containsKey(player); }
 
 	/** How the player's body stands right now, or null as usual. The last number says how much of it: 0 to 1. */
 	public float[] pose(UUID player) {
@@ -72,10 +89,18 @@ public final class Emotes extends Module {
 		if (n == null) return null;
 		float t = (System.nanoTime() - n.at) / 1e9f, left = n.emote.seconds - t;
 		if (left <= 0) return null;
-		float[] p = java.util.Arrays.copyOf(n.emote.pose(t), Emote.SIZE + 1);
+		float[] p = n.emote.pose(t);
 		float f = Math.min(1, Math.min(t, left) / 0.25f);
 		p[Emote.SIZE] = f * f * (3 - 2 * f);
 		return p;
+	}
+
+	/** Where the sword is that this player lifts, as a joint like the arm's and its size, or null as usual. */
+	public float[] sword(UUID player) {
+		Now n = player == null || now.isEmpty() ? null : now.get(player);
+		if (n == null || !n.emote.id.equals("sword")) return null;
+		float[] p = pose(player);
+		return p == null ? null : java.util.Arrays.copyOfRange(p, Emote.SWORD, Emote.SWORD + 7);
 	}
 
 	/** Starts one of the player's own emotes. */
@@ -94,7 +119,7 @@ public final class Emotes extends Module {
 	private void sign(int number) {
 		int parts = Game.I.parts(Game.I.playerId());
 		if (parts < 0) return;
-		Game.I.parts(parts & ~(SIGN | NUMBER) | SIGN | number);
+		Game.I.parts(number < MORE ? parts & ~NUMBER | bits(number) : bits(number));
 		signLeft = SIGN_TICKS;
 	}
 
@@ -116,7 +141,6 @@ public final class Emotes extends Module {
 	}
 
 	@Override public void tick() {
-		ticks++;
 		if (moved.get() == 0) {
 			// B was the key for waypoints before; two things on one key would both happen
 			moved.set(1);
@@ -137,7 +161,7 @@ public final class Emotes extends Module {
 			int parts = Game.I.parts(id);
 			Integer before = parts < 0 ? seen.remove(id) : seen.put(id, parts);
 			if (parts < 0 || before != null && before == parts || (parts & SIGN) == 0) continue;
-			Emote e = find(parts & NUMBER);
+			Emote e = find(number(parts));
 			double[] at = e == null ? null : Game.I.body(id);
 			if (at == null) now.remove(id);
 			else now.put(id, new Now(e, at));
@@ -157,10 +181,17 @@ public final class Emotes extends Module {
 					i.remove();
 					if (self) back();
 				}
-			} else if (at != null && sparks.on() && (self || --most >= 0)) {
+				continue;
+			}
+			if (at == null || !self && --most < 0) continue;
+			int t = (int) ((System.nanoTime() - e.at) / 50_000_000L);
+			// a tick that comes late plays what it missed, but not after a long stop
+			for (int k = Math.max(e.heard + 1, t - 3); k <= t; k++) Tune.play(e.emote, k, at, volume.f() / 100);
+			e.heard = Math.max(e.heard, t);
+			if (sparks.on()) {
 				Aura.drawing = true;
 				try {
-					e.emote.sparks(at[0], at[1], at[2], ticks);
+					e.emote.sparks(at, t);
 				} finally {
 					Aura.drawing = false;
 				}

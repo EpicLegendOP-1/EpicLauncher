@@ -143,14 +143,16 @@ A new cape needs a line in both lists. Never add pictures from other cape sites,
 
 ## Emotes
 
-`Emote` in `src/shared` has the moves and sparks, `Emotes` starts and stops them, `EmotePage` is the menu (B). `EmoteMixin` (one per
+`Emote` in `src/shared` has the moves and sparks, `Emotes` starts and stops them, `EmotePage` is the wheel (B), and `Tune` has the music, made of Minecraft's own sounds. `EmoteMixin` (one per
 family of versions) moves the parts of the player model after Minecraft did, and puts them back before its next turn. The launcher's
 shop draws the same moves with `src/renderer/emotes.js`, so change both.
 
 - Others see an emote without any request to our server. Minecraft tells everyone nearby which parts of a skin a player shows, as a
   byte of which it uses 7 bits. For 6 ticks the game sends that byte with the eighth bit on and the emote's number in the first
-  three (`Game.parts`), and then the real one again. Emote 0 means stop. Only players who the Epic Logo knows are looked at.
+  three, or from number 6 on a 6 there and the rest in the next four, which 1.6.1 and 1.6.2 ignore (`Game.parts`), and then the real one again. Emote 0 means stop. Only players who the Epic Logo knows are looked at.
   1.7.10 has no such byte, so there only the player sees their own.
+- The sword of Hero Sword is a real item: `SwordMixin` (and `SwordItemMixin`) puts a diamond sword into the drawn player's hand and moves
+  it to where the pose has it. `CapeBodyMixin` keeps capes on the back in versions that don't do that themselves.
 - An emote ends after its time, or when the player moves. It turns the view to the front and back again.
 - `mod/src/devtest` has `emote`, `emotes`, `emotesign`, `parts` and `cost` (milliseconds of the game thread) for tests on 26.2.
 
@@ -196,6 +198,20 @@ copying the name doesn't help. The key (K) only exists when the launcher sets `E
 
 To test without the real servers: `EPIC_FRIENDS_API` and `EPIC_SESSION_SERVER` for the launcher, and
 `-Dminecraft.api.*.host` (26.3 and newer: `minecraft.api.discovery.host`) for the game.
+
+Joining quickly (1.6.3, `src/main/friends.js`): a launcher keeps ways to friends (`wayTo`). While the Multiplayer screen or
+a Friends page is open, `warmUp` connects to up to three open worlds of friends that this game could join, so pressing
+Join only uses what is there; `tidyWays` closes it two minutes later. Such a way says `early`, and the host only shows the
+friend as being in the world once a game uses it (`playing`). Hosts tell their friends that they understand this (`early`
+in the list), so older hosts are not connected to ahead of time. Between the normal polls the launcher only asks for
+connection messages (`quick`, one storage command): every 3 seconds with a world that friends can join, faster while
+connecting. `src/main/upnp.js` asks the router to let the friend's PC in on the port in use, which lets two strict
+routers connect without a relay if at least one of them has UPnP on.
+
+The server a friend is on (1.6.3): the launcher sends the address from `current-server.js` (never one inside a home
+network), friends get it as `server` for 3 minutes, and "Friends see my server" turns it off. Join in the game calls
+`Game.joinServer`; Join in the launcher starts the friend's Minecraft version if needed and hands the address to the game
+once, as `visit` in the answer to its report. Needs privacy notice 7.
 
 ## Messages
 

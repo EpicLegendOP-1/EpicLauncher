@@ -170,7 +170,7 @@ public final class LegacyGame extends Game {
 
 	@Override public double[] body(UUID player) {
 		PlayerEntity p = mc().world == null || mc().isPaused() ? null : mc().world.getPlayerByUuid(player);
-		return p == null || p.isInvisible() || p.isSpectator() ? null : new double[] {p.x, p.getBoundingBox().minY, p.z};
+		return p == null || p.isInvisible() || p.isSpectator() ? null : new double[] {p.x, p.getBoundingBox().minY, p.z, p.bodyYaw};
 	}
 
 	@Override public int parts(UUID player) {
@@ -215,13 +215,17 @@ public final class LegacyGame extends Game {
 		return lanPort();
 	}
 
-	@Override public void join(String address, String friend) {
+	// "local" as in Minecraft's own list: the host decides whether a player without a Microsoft account may come in
+	@Override public void join(String address, String friend) { go(address, friend, true); }
+
+	@Override public void joinServer(String address, String name) { go(address, name, false); }
+
+	private void go(String address, String name, boolean lan) {
 		if (mc().world != null) {
 			mc().world.disconnect();
 			mc().connect(null);
 		}
-		// "local" as in Minecraft's own list: the host decides whether a player without a Microsoft account may come in
-		mc().setScreen(new ConnectScreen(new TitleScreen(), mc(), new ServerInfo(friend, address, true)));
+		mc().setScreen(new ConnectScreen(new TitleScreen(), mc(), new ServerInfo(name, address, lan)));
 	}
 
 	@Override public void leave(String why) {
@@ -516,6 +520,12 @@ public final class LegacyGame extends Game {
 	@Override public void sound(String name) {
 		Old.sound(name, name.equals("hit") ? 1.2f : name.equals("alert") ? 0.8f : 1);
 	}
+
+	@Override public void sound(String since113, String since19, String before, float volume, float pitch, double x, double y, double z) {
+		LegacySounds.play("minecraft:" + Old.soundName(since19, before), "player", volume, pitch, x, y, z);
+	}
+
+	@Override public double[] swordHold() { return Old.swordHold(); }
 
 	@Override public void copy(String text) { Screen.setClipboard(text); }
 

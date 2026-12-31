@@ -341,10 +341,10 @@ const SHARE_LIST = `<div class="small"><b>What Epic Client sends</b>
   <div style="margin-bottom:10px"><b>Epic Capes:</b> when you wear one, its name is shared together with your player ID so other Epic Client players see it on you. It is deleted a few minutes after you stop playing. Wear no cape to share nothing.</div>
   <div style="margin-bottom:10px"><b>Epyc:</b> your balance, finished tasks, purchases and crate prizes are kept on our server. When you open a crate, a scrambled form of your internet address is kept for one day, so that nobody opens crates without end. If you do the Discord task, your Discord account's ID is kept too, so that it counts only once.</div>
   <div style="margin-bottom:10px"><b>Friends:</b> your friend code, friends, requests and blocked players are kept on our server. Your friends see your name, whether you are online,
-  your Minecraft version and whether your world is open. Messages and invites wait on our server until your friend's Epic Client has them, at most 14 days, and are then deleted there. They are not end-to-end encrypted.
+  your Minecraft version, the address of the server you are playing on, and whether your world is open. They can join you there. You can hide your server from them on the Friends page. Messages and invites wait on our server until your friend's Epic Client has them, at most 14 days, and are then deleted there. They are not end-to-end encrypted.
   When you open one of your worlds to LAN, your friends see its name and can join without an invite. You can turn that off on the Friends page.
-  When you invite a friend to your world, or join theirs, your two PCs connect to each other. For that, both get to know each other's IP address, so only add people you trust.
-  The addresses pass through our server and are deleted after 2 minutes. The game itself goes directly between you, or through a relay when your routers don't allow that, and is always encrypted.</div>
+  When you invite a friend to your world, or join theirs, your two PCs connect to each other. So that joining is quick, this already happens when a friend whose game can join your open world looks at their Multiplayer screen or Friends page. For that, both get to know each other's IP address, so only add people you trust.
+  The addresses pass through our server and are deleted after 2 minutes. The game itself goes directly between you, or through a relay when your routers don't allow that, and is always encrypted. While you play with a friend, Epic Client may ask your router to let the friend's PC in on one port, and closes it again afterwards.</div>
   <div style="margin-bottom:10px"><b>Online players:</b> with a Microsoft account, your Minecraft name is on a list that every Epic Client player can see while your Epic Client is open. It doesn't show what or where you play.
   Local accounts are never on it. <b>Players on your server:</b> while you play on a server, or in a friend's world, your player ID there and your friend code are kept on our server for 7 minutes, so that Epic Client players who are there too can see that you use it and add you. This includes local accounts.
   Both can send you a friend request, and can only write to you after you accept. One switch on the Friends page takes you off both lists.</div>
@@ -360,11 +360,11 @@ function banNotice(ban) {
     <div style="margin-top:10px">You can't start Minecraft from Epic Client while you are banned. If you think this is a mistake, contact Epic Studios.</div>
     <div class="actions"><button class="btn primary" data-close>OK</button></div>`);
 }
-const NOTICE = 6; // goes up when Epic Client sends something new; main.js and the game wait for it
+const NOTICE = 7; // goes up when Epic Client sends something new; main.js and the game wait for it
 function privacyNotice(then = () => {}) {
   const again = S.settings.activityNoticeSeen;
   const m = modal(`<h3><span style="display:flex;align-items:center;gap:10px">${ic('shield')} ${again ? 'What Epic Client shares has changed' : 'Epic Client anti-cheat'}</span></h3>
-    <div>${again ? '<b>New:</b> other Epic Client players see the Epic Cape you wear. Players who are on the same Minecraft server as you and also use Epic Client can send you a friend request, also when you use a local account. Microsoft accounts are on the list of who is online too. One switch on the Friends page turns both off. Friends can join worlds you open to LAN, unless you turn that off. Players also see your rank, if Epic Studios gave you one. Epic Studios can disconnect you from a server. Here is the full list.' : 'To help catch players who use hacked clients, Epic Client shares your activity with the Epic Studios developer.'}</div>
+    <div>${again ? '<b>New:</b> your friends see the address of the server you are playing on and can join you there, unless you turn that off on the Friends page. Your PC may connect to a friend\'s as soon as they look at your open world, so that joining is quick. Other Epic Client players see the Epic Cape you wear. Players who are on the same Minecraft server as you and also use Epic Client can send you a friend request, also when you use a local account. Microsoft accounts are on the list of who is online too. One switch on the Friends page turns both off. Friends can join worlds you open to LAN, unless you turn that off. Players also see your rank, if Epic Studios gave you one. Epic Studios can disconnect you from a server. Here is the full list.' : 'To help catch players who use hacked clients, Epic Client shares your activity with the Epic Studios developer.'}</div>
     <div class="card" style="padding:14px;margin-top:10px">${SHARE_LIST}</div>
     <div class="actions"><button class="btn primary" id="shareOk">OK</button></div>`);
   $('#modalRoot').onclick = null; // read it and press OK; clicking outside doesn't close it
@@ -680,7 +680,7 @@ const CLIENT_OLD = ['1.12.2', '1.8.9', '1.7.10'];
 const isClient = (i) => CLIENT_OLD.includes(i.gameVersion) ? i.loader === 'legacyfabric' : ['fabric', 'quilt'].includes(i.loader) && (['1.21.11', '1.21.1', '1.16.5'].includes(i.gameVersion) || /^26\./.test(i.gameVersion));
 
 /** The version whose news the Home banner shows, until it is hidden or the page is opened. */
-const CLIENT_NEWS = '1.6.2';
+const CLIENT_NEWS = '1.6.3';
 const clientLoader = (ver) => CLIENT_OLD.includes(ver) ? 'legacyfabric' : 'fabric';
 
 async function pageClient() {
@@ -692,7 +692,7 @@ async function pageClient() {
   const mb = (n) => `${(n / 1048576).toFixed(1)} MB`;
   main.innerHTML = `
     <div class="cl-hero">
-      <div class="cl-hero-t"><span class="mega-tag">1.6.2 · On 10 Minecraft versions</span>
+      <div class="cl-hero-t"><span class="mega-tag">1.6.3 · On 10 Minecraft versions</span>
         <h1><b>Epic</b> Client</h1>
         <p>More than 120 mods, built into Minecraft. Press <kbd>Right Shift</kbd> in the game to open it.</p>
         <div class="row" style="flex-wrap:wrap"><select id="clVer" title="Minecraft version">${info.versions.map((v) => `<option>${v}</option>`).join('')}</select>
@@ -782,9 +782,9 @@ async function pageHome() {
       <button class="btn primary" id="heroNew">${ic('plus')} New instance</button>
     </div>
     ${S.settings.seenClient === CLIENT_NEWS ? '' : `<div class="mega card" id="mega">
-      <div class="mega-t"><span class="mega-tag">1.6.2 · New update</span>
-        <h2>Media Rank and Better Crates</h2>
-        <p>Open your free crate: it bursts open with light and spins for 10 seconds. Promote Epic Client with a video to get the new Media rank. And all capes look better, the free ones most of all.</p>
+      <div class="mega-t"><span class="mega-tag">1.6.3 · New update</span>
+        <h2>Ten Emotes and an Emote Wheel</h2>
+        <p>Press B in the game: pick one of 15 emotes on the new wheel. Pull a sword out of the ground, float, play the guitar or do a backflip, all with music. And join the server your friend plays on.</p>
         <div class="row"><button class="btn primary" id="megaGo">${ic('epyc')} Open the Shop</button><button class="btn ghost" id="megaX">Hide</button></div></div>
       <img src="img/client-menu.jpg" alt="The Epic Client menu in Minecraft"></div>`}
     ${recent.length ? `<h1>Jump in</h1><div class="jump">${recent.map((i) => `
@@ -1126,6 +1126,12 @@ async function changeVersionModal(inst) {
 
 // ---------- discover ----------
 const TYPES = [['mod', 'Mods'], ['modpack', 'Modpacks'], ['resourcepack', 'Resource Packs'], ['shader', 'Shaders']];
+const NONE = { projects: {}, names: [] };
+const plain = (s) => String(s || '').toLowerCase().replace(/[-_ ]/g, '');
+/** Is this Modrinth project in the answer of mr:installed? Files Modrinth doesn't know are compared by the mod's own id. */
+const hasProject = (have, id, slug, type) => !!have.projects[id] || (type === 'mod' && have.names.some((n) => plain(n) === plain(slug)));
+const installedOf = (instId) => api.call('mr:installed', instId).catch(() => NONE);
+
 async function pageDiscover() {
   const r = S.route;
   r.type = r.type || 'mod';
@@ -1184,11 +1190,11 @@ async function pageDiscover() {
     const limit = 20;
     const curGv = inst && !r.unlockVer ? inst.gameVersion : r.gv || '';
     const curLoader = inst && !r.unlockLoader ? inst.loader : r.loader || '';
-    let res, installed = {};
+    let res, installed = NONE;
     try {
       [res, installed] = await Promise.all([
         api.call('mr:search', { query: r.q || '', type: r.type, gameVersion: curGv || undefined, loader: curLoader || undefined, offset: (r.page_ - 1) * limit, limit, index: r.index }),
-        inst ? api.call('mr:installed', inst.id) : Promise.resolve({}),
+        inst ? installedOf(inst.id) : NONE,
       ]);
     } catch (e) {
       if (S.route === myRoute) $('#results').innerHTML = `<div class="empty card">Could not reach Modrinth.<br><span class="small">${esc(e.message)}</span></div>`;
@@ -1203,14 +1209,43 @@ async function pageDiscover() {
           <div class="desc">${esc(h.description)}</div>
           <div class="row" style="flex-wrap:wrap;gap:6px">${(h.display_categories || h.categories || []).slice(0, 5).map((c) => `<span class="chip ${['fabric', 'quilt', 'forge', 'neoforge', 'legacy-fabric'].includes(c) ? 'loader' : ''}">${esc(c)}</span>`).join('')}</div></div>
         <div class="side">
-          ${installed[h.project_id] ? `<button class="btn sm installed-btn" disabled>${ic('check')} Installed</button>`
-            : `<button class="btn sm primary" data-inst-btn="${i}">${ic('download')} ${r.type === 'modpack' ? 'Install modpack' : 'Install'}</button>`}
+          <button class="btn sm primary" data-inst-btn="${i}">${ic('download')} ${r.type === 'modpack' ? 'Install modpack' : 'Install'}</button>
+          <div class="muted small" style="text-align:right" data-have="${i}" hidden></div>
           <div style="text-align:right"><div class="stat">${ic('download')} ${fmtNum(h.downloads)}</div><div class="stat">${ic('heart')} ${fmtNum(h.follows)}</div>
           <div class="muted small">${ago(h.date_modified)}</div></div>
         </div>
       </div>`).join('') : `<div class="empty card">No results. Try another search${inst ? ' or unlock the filters' : ''}.</div>`;
     for (const el of $$('[data-h]')) el.onclick = (e) => { if (!e.target.closest('button')) projectModal(hits[+el.dataset.h].project_id, inst && inst.id); };
     for (const b of $$('[data-inst-btn]')) b.onclick = (e) => { e.stopPropagation(); quickInstall(hits[+b.dataset.instBtn], inst, b); };
+    const markOne = (have) => {
+      for (const b of $$('[data-inst-btn]')) {
+        const h = hits[+b.dataset.instBtn];
+        if (h && hasProject(have, h.project_id, h.slug, r.type)) showInstalled(b);
+      }
+    };
+    const thisList = $('#results').firstElementChild;
+    const still = () => S.route === myRoute && thisList.isConnected;
+    // Without a chosen instance the button stays, since the mod may be wanted in another one, but the page says where it already is
+    const markAll = async () => {
+      if (r.type === 'modpack') return;
+      const where = await Promise.all(S.instances.map(async (i) => [i.name, await installedOf(i.id)]));
+      if (!still()) return;
+      for (const el of $$('[data-have]')) {
+        const h = hits[+el.dataset.have];
+        const names = where.filter(([, have]) => hasProject(have, h.project_id, h.slug, r.type)).map(([n]) => n);
+        el.textContent = names.length ? `Already in ${names.length > 1 ? `${names.length} instances` : names[0]}` : '';
+        el.title = names.join(', ');
+        el.hidden = !names.length;
+      }
+    };
+    if (inst) markOne(installed); else markAll();
+    // an install can bring other mods with it, which may be in this list too
+    afterInstall = async (instId) => {
+      if (!still()) return;
+      if (!inst) return markAll();
+      const have = instId === inst.id ? await installedOf(instId) : null;
+      if (have && still()) markOne(have);
+    };
     const pages = Math.ceil((res.total_hits || 0) / limit);
     const p = r.page_;
     const nums = [...new Set([1, p - 1, p, p + 1, pages].filter((x) => x >= 1 && x <= pages))];
@@ -1222,9 +1257,16 @@ async function pageDiscover() {
   load();
 }
 
+let afterInstall = () => {};
+function showInstalled(btn) {
+  btn.disabled = true;
+  btn.className = 'btn sm installed-btn';
+  btn.innerHTML = `${ic('check')} Installed`;
+}
+
 async function quickInstall(hit, inst, btn) {
   if (hit.project_type === 'modpack') return installModpack(hit.project_id, null, hit.title, btn);
-  if (!inst) return pickInstanceAndInstall(hit.project_id, hit.title);
+  if (!inst) return pickInstanceAndInstall(hit, hit.title);
   await doInstall(inst.id, { projectId: hit.project_id }, hit.title, btn);
 }
 
@@ -1235,7 +1277,8 @@ async function doInstall(instId, ref, title, btn) {
   try {
     const list = await call('mr:install', instId, ref);
     toast(list.length > 1 ? `Installed ${list[0]} + ${list.length - 1} dependenc${list.length > 2 ? 'ies' : 'y'}` : `Installed ${title}`, 'ok');
-    if (btn) { btn.className = 'btn sm installed-btn'; btn.innerHTML = `${ic('check')} Installed`; }
+    if (btn) showInstalled(btn);
+    afterInstall(instId);
   } catch { if (btn) { btn.disabled = false; btn.innerHTML = `${ic('download')} Install`; } }
   finally { S.tasks.delete('install'); renderRight(); }
 }
@@ -1253,13 +1296,15 @@ async function installModpack(projectId, versionId, title, btn) {
   finally { S.tasks.delete('modpack'); renderRight(); }
 }
 
-function pickInstanceAndInstall(projectId, title, versionId) {
+function pickInstanceAndInstall({ project_id: projectId, slug, project_type: type }, title, versionId) {
   const m = modal(`<h3>Install ${esc(title)} to... <button class="iconbtn" data-close>${ic('x')}</button></h3>
     ${S.instances.length ? `<div class="vlist">${S.instances.map((i) => `<div class="vitem">${instIcon(i, 36)}<div style="flex:1"><div class="t">${esc(i.name)}</div><div class="muted small">${loaderName(i.loader)} ${esc(i.gameVersion)}</div></div>
       <button class="btn sm primary" data-pi="${esc(i.id)}">Install</button></div>`).join('')}</div>`
       : `<div class="empty">You have no instances yet.<br><button class="btn primary" style="margin-top:10px" id="pkNew">${ic('plus')} Create one</button></div>`}`);
   if ($('#pkNew', m.el)) $('#pkNew', m.el).onclick = () => { m.close(); newInstanceModal(); };
   for (const b of $$('[data-pi]', m.el)) b.onclick = () => doInstall(b.dataset.pi, { projectId, versionId }, title, b);
+  // a chosen version may be meant to replace the one that is there
+  if (!versionId) for (const b of $$('[data-pi]', m.el)) installedOf(b.dataset.pi).then((have) => { if (!b.disabled && hasProject(have, projectId, slug, type)) showInstalled(b); });
 }
 
 async function projectModal(projectId, instId) {
@@ -1268,7 +1313,8 @@ async function projectModal(projectId, instId) {
     const inst = instId ? S.instances.find((i) => i.id === instId) : null;
     const p = await api.call('mr:project', projectId);
     const opts = inst ? { gameVersions: [inst.gameVersion], loaders: p.project_type === 'mod' && inst.loader !== 'vanilla' ? (inst.loader === 'quilt' ? ['quilt', 'fabric'] : inst.loader === 'legacyfabric' ? ['legacy-fabric'] : [inst.loader]) : undefined } : {};
-    const versions = await api.call('mr:versions', projectId, opts);
+    const [versions, have] = await Promise.all([api.call('mr:versions', projectId, opts), inst ? installedOf(inst.id) : NONE]);
+    const mine = have.projects[p.id];
     m.el.innerHTML = `
       <h3><span class="row">${projIcon(p.icon_url, 56)}<span><div>${esc(p.title)}</div><div class="muted small" style="font-weight:400">${esc(p.description)}</div></span></span>
         <button class="iconbtn" data-close>${ic('x')}</button></h3>
@@ -1287,8 +1333,9 @@ async function projectModal(projectId, instId) {
       const v = versions[+b.dataset.v];
       if (p.project_type === 'modpack') { m.close(); return installModpack(p.id, v.id, p.title); }
       if (inst) doInstall(inst.id, { projectId: p.id, versionId: v.id }, p.title, b);
-      else { m.close(); pickInstanceAndInstall(p.id, p.title, v.id); }
+      else { m.close(); pickInstanceAndInstall({ project_id: p.id, slug: p.slug, project_type: p.project_type }, p.title, v.id); }
     };
+    if (mine) for (const b of $$('[data-v]', m.el)) if (versions[+b.dataset.v].id === mine.versionId) showInstalled(b);
   } catch (e) { m.el.innerHTML = `<div class="empty">Could not load project.<br>${esc(e.message)}</div><div class="actions"><button class="btn" data-close>Close</button></div>`; $('[data-close]', m.el).onclick = m.close; }
 }
 
@@ -1334,9 +1381,9 @@ function inviteModal(code) {
   F.invite = { code, close: () => { if ($('#invJoin')) m.close(); } };
   $('#invJoin', m.el).onclick = () => { m.close(); joinFriend(code); };
 }
-function joinFriend(code) {
+function joinFriend(code, how = 'join') {
   if (!S.accounts.selected) { S.acctOpen = true; renderRight(); return toast('Add an account first.', 'err'); }
-  friendsDo('join', { to: code });
+  friendsDo(how, { to: code });
 }
 
 async function pageFriends() {
@@ -1383,7 +1430,7 @@ function drawFriends() {
   const cur = st.friends.find((f) => f.code === F.chat);
   if (cur && cur.unread && !away) { cur.unread = 0; api.call('friends:do', 'read', { to: cur.code }).catch(() => {}); }
   // only when something changed, so nothing flickers and no click gets lost
-  const key = JSON.stringify([st.me, st.problem, st.friends, st.requests, st.sent, st.blocked, st.online, st.showing, st.host, st.maker, st.join, F.chat, st.chat]);
+  const key = JSON.stringify([st.me, st.problem, st.friends, st.requests, st.sent, st.blocked, st.online, st.showing, st.host, st.maker, st.join, st.sharesServer, st.relay, F.chat, st.chat]);
   if (key === F.drawn) return;
   F.drawn = key;
   $('#frCode').textContent = st.me ? codeText(st.me.code) : '…';
@@ -1397,7 +1444,18 @@ function drawFriends() {
         : j.state === 'connecting' ? `Connecting to ${esc(j.name)}…` : `Starting Minecraft ${esc(j.version)} to join ${esc(j.name)}…`}</span><button class="btn sm" id="frLeave">${j.state === 'failed' ? 'OK' : j.state === 'ready' ? 'Leave' : 'Cancel'}</button></div>` : '',
     st.host ? `<div class="card fr-state ready"><span class="dot"></span><span>Your world ${st.host.world ? `"${esc(st.host.world)}" ` : ''}is open. ${st.host.open ? 'Friends can join it' : 'Only friends you invite can join'}.</span><button class="toggle ${st.host.open ? 'on' : ''}" id="frOpen" aria-label="Friends can join without an invite"></button></div>` : '',
     st.maker ? `<div class="card fr-state"><span>${esc(st.maker.name)}, the maker of Epic Client, gets operator (/op) in worlds of yours that they join.</span><button class="toggle ${st.maker.op ? 'on' : ''}" id="frOp" aria-label="Operator for ${esc(st.maker.name)}"></button></div>` : '',
+    // only on the maker's own PC
+    st.playersKnown !== undefined && st.relay && st.relay !== 'on' ? `<form class="card fr-relay" id="frRelay"><b>The relay is off (${esc(st.relay)})</b><span class="muted small">Friends whose routers block direct connections can't join each other without it. In Cloudflare, open Realtime, TURN Server, create a TURN key and paste its two values here. Only you see this.</span>
+      <div><input name="key" placeholder="Turn Token ID" aria-label="Turn Token ID" autocomplete="off"><input name="token" type="password" placeholder="API Token" aria-label="API Token" autocomplete="off"><button class="btn primary sm">Turn on</button></div></form>` : '',
   ].join('');
+  if ($('#frRelay')) $('#frRelay').onsubmit = async (e) => {
+    e.preventDefault();
+    const b = $('#frRelay button'), v = { key: $('#frRelay [name=key]').value, token: $('#frRelay [name=token]').value };
+    if (!v.key.trim() || !v.token.trim()) return toast('Paste both values.', 'err');
+    b.disabled = true;
+    if (await friendsDo('relay', v)) toast('The relay is on', 'ok'); else if (b.isConnected) b.disabled = false;
+  };
+  if (st.playersKnown !== undefined && !F.askedRelay) { F.askedRelay = true; api.call('friends:do', 'relay', {}).then(showFriends).catch(() => { F.askedRelay = false; }); }
   if ($('#frProve')) $('#frProve').onclick = (e) => { e.target.disabled = true; friendsDo('prove').then(() => { F.drawn = null; drawFriends(); }); };
   if ($('#frLeave')) $('#frLeave').onclick = () => friendsDo('leave');
   if ($('#frOpen')) $('#frOpen').onclick = () => friendsDo('open', { on: !st.host.open });
@@ -1405,13 +1463,13 @@ function drawFriends() {
 
   const rank = (f) => (f.invite ? 0 : f.open ? 1 : f.playing ? 2 : f.online ? 3 : 4);
   const about = (f) => f.guest ? (f.guest.state === 'connecting' ? 'Joining your world…' : `In your world${f.guest.ping != null ? ` · ${f.guest.ping} ms${f.guest.relay ? ' through a relay' : ''}` : ''}`)
-    : f.invite ? `Invites you · Minecraft ${esc(f.invite.version)}` : f.lan ? `World open${f.lan.name ? `: ${esc(f.lan.name)}` : ''} · Minecraft ${esc(f.lan.version)}` : f.playing ? `Playing Minecraft ${esc(f.playing)}` : f.online ? 'Online' : 'Offline';
+    : f.invite ? `Invites you · Minecraft ${esc(f.invite.version)}` : f.lan ? `World open${f.lan.name ? `: ${esc(f.lan.name)}` : ''} · Minecraft ${esc(f.lan.version)}` : f.server ? `On ${esc(f.server.address)} · Minecraft ${esc(f.server.version)}` : f.playing ? `Playing Minecraft ${esc(f.playing)}` : f.online ? 'Online' : 'Offline';
   const person = (f, right) => `<div class="fr-row card ${F.chat === f.code ? 'active' : ''}" data-f="${f.code}">${face(f)}<div class="who"><b>${esc(f.name)}</b><small>${f.type === 'msa' ? '' : 'Local account · '}${right.about}</small></div>${right.html}</div>`;
   $('#frList').innerHTML = [
     st.requests.length ? `<div class="rp-title">Requests</div>` + st.requests.map((f) => person(f, { about: codeText(f.code), html: `<button class="btn sm primary" data-act="accept">Accept</button><button class="btn sm" data-act="remove">Decline</button><button class="iconbtn" data-act="block" title="Block">${ic('shield')}</button>` })).join('') : '',
-    `<div class="rp-title">Friends (${st.friends.length})</div>`,
+    `<div class="rp-title fr-on"><span>Friends (${st.friends.length})</span><span class="small" title="Your friends see the address of the server you are playing on and can join you there">Friends see my server</span><button class="toggle ${st.sharesServer ? 'on' : ''}" id="frPlace" aria-label="Friends see which server I am on"></button></div>`,
     st.friends.length ? [...st.friends].sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name)).map((f) => person(f, { about: `<i class="on ${f.online ? 'yes' : ''}"></i>${about(f)}`,
-      html: `${f.unread ? `<span class="fr-n">${f.unread}</span>` : ''}${f.invite || (f.lan && !st.host) ? `<button class="btn sm play" data-act="join">${ic('play')} Join</button>` : ''}${st.host && !f.guest ? `<button class="btn sm primary" data-act="invite">${f.invited ? 'Invite again' : 'Invite'}</button>` : ''}<button class="iconbtn" data-act="menu" title="More">${ic('dots')}</button>` })).join('')
+      html: `${f.unread ? `<span class="fr-n">${f.unread}</span>` : ''}${f.invite || (f.lan && !st.host) ? `<button class="btn sm play" data-act="join">${ic('play')} Join</button>` : f.server && !f.server.here && !f.guest ? `<button class="btn sm play" data-act="visit" title="Join ${esc(f.name)} on ${esc(f.server.address)}">${ic('play')} Join</button>` : ''}${st.host && !f.guest ? `<button class="btn sm primary" data-act="invite">${f.invited ? 'Invite again' : 'Invite'}</button>` : ''}<button class="iconbtn" data-act="menu" title="More">${ic('dots')}</button>` })).join('')
       : `<div class="card muted" style="padding:18px">No friends yet. Send your code to a friend, or add theirs above.</div>`,
     st.sent.length ? `<div class="rp-title">Sent requests</div>` + st.sent.map((f) => person(f, { about: 'Waiting for an answer', html: '<button class="btn sm" data-act="remove">Take back</button>' })).join('') : '',
     `<div class="rp-title fr-on"><span>Online in Epic Client (${st.online.length})</span><span class="small" title="On this list with a Microsoft account, and for Epic Client players on the same Minecraft server">Let players find me</span><button class="toggle ${st.showing ? 'on' : ''}" id="frShow" aria-label="Let players find me"></button></div>`,
@@ -1419,6 +1477,7 @@ function drawFriends() {
       : `<div class="card muted small" style="padding:14px 18px">Nobody else right now. Players with a Microsoft account show up here while Epic Client 1.5.1 or newer is open. Players with a local account can be added in the game when you are on the same server (Right Shift, then Friends), or with their friend code.</div>`,
     st.blocked.length ? `<div class="rp-title">Blocked</div>` + st.blocked.map((f) => person(f, { about: 'Can\'t send you requests', html: '<button class="btn sm" data-act="unblock">Unblock</button>' })).join('') : '',
   ].join('');
+  $('#frPlace').onclick = () => friendsDo('place', { on: !st.sharesServer });
   $('#frShow').onclick = () => friendsDo('show', { on: !st.showing });
   for (const r of $$('.fr-row')) {
     const to = r.dataset.f, f = st.friends.find((x) => x.code === to);
@@ -1427,6 +1486,7 @@ function drawFriends() {
       if (!b) { if (f) { F.chat = to; F.draft = ''; F.drawn = null; look(); } return; }
       const act = b.dataset.act;
       if (act === 'join') return joinFriend(to);
+      if (act === 'visit') return joinFriend(to, 'visit');
       if (act === 'add') { b.disabled = true; return addFriend(to).then((ok) => { if (!ok) b.disabled = false; }); }
       if (act === 'invite') return friendsDo('invite', { to: [to] }).then((ok) => ok && toast('Invite sent', 'ok'));
       if (act === 'menu') return popMenu(b, [
@@ -1945,7 +2005,7 @@ function drawShop() {
       <div class="muted small cr-note">Already have the cape? You get ${fmtEpyc(cr.again.cape)} instead. Already have a rank? You get ${fmtEpyc(cr.again.elite)} instead of Elite, and ${fmtEpyc(cr.again.epyc)} instead of Epyc. With Elite or Media you can still win the Epyc rank.</div></div>` : ''}
     ${s.ranks ? `<h2>Ranks</h2>${rankTable(s)}` : ''}
     ${s.emotes ? `<h2>Emotes</h2><div class="muted small sh-sub">Press B in Minecraft and pick one. Other Epic Client players see it too.</div>
-    <div class="sh-capes">${Emotes.ALL.filter((e) => s.emotes.prices[e.id]).map((e) => { const own = s.emotes.owned.includes(e.id); return `<div class="card sh-cape sh-emote"><canvas width="220" height="224" data-emote-id="${e.id}"></canvas><b>${esc(e.name)}</b>
+    <div class="sh-capes">${Emotes.ALL.filter((e) => s.emotes.prices[e.id]).sort((a, b) => s.emotes.prices[b.id] - s.emotes.prices[a.id]).map((e) => { const own = s.emotes.owned.includes(e.id); return `<div class="card sh-cape sh-emote"><canvas width="220" height="224" data-emote-id="${e.id}"></canvas><b>${esc(e.name)}</b>
       <button class="btn sm ${own ? '' : 'primary'}" data-emote="${e.id}" ${own ? 'disabled' : ''}>${own ? 'Yours' : `${ic('epyc')} ${s.emotes.prices[e.id]}`}</button></div>`; }).join('')}</div>` : ''}
     <h2>Animated capes</h2><div class="muted small sh-sub">The glowing ones have an aura: in Minecraft, light in their color moves around you. Other Epic Client players see it too.</div>
     <div class="sh-capes">${[...priced].sort((a, b) => s.prices[b.id] - s.prices[a.id]).map(cape).join('')}</div>`;
@@ -2510,8 +2570,13 @@ async function showUpdatedNote() {
 function newsModal() {
   sfx.play('success');
   const { el, close } = modal(`<div class="mm"><img src="img/client-rewind.jpg" alt="" style="height:225px;object-fit:cover">
-    <span class="mega-tag">1.6.2 · New update</span><h3>Media Rank and Better Crates</h3>
-    <ul><li><b>New: the Media rank,</b> between Elite and Epyc, with 25 Epyc and two crates a day. Make a video about Epic Client, get 5,000 views on a Short or 250 on a long video, and open a ticket in our Discord server.</li>
+    <span class="mega-tag">1.6.3 · New update</span><h3>Ten Emotes and an Emote Wheel</h3>
+    <ul><li><b>New: the emote wheel.</b> Press B, pick with the mouse or W, A, S and D, then press Enter, E or Esc.</li>
+      <li><b>New: 10 emotes.</b> In Hero Sword you pull a sword out of the ground and lift it into the air, for 500 Epyc. Power Up costs 400, Air Guitar, Backflip and Headspin 350, and Kick Dance, Robot, Laugh, Clap and Wave 200.</li>
+      <li><b>All 15 emotes have music and sounds.</b> Players near you hear them too. You can turn them down in the Emotes mod.</li>
+      <li><b>Join your friends.</b> See which server a friend plays on and join with one click. Friends see the server you are on too, and you can turn that off on the Friends page. Joining a friend's LAN world takes a moment now instead of many seconds.</li>
+      <li><b>Discover shows Installed</b> for every mod you already have, also ones from a modpack or added by hand.</li>
+      <li><b>New: the Media rank,</b> between Elite and Epyc, with 25 Epyc and two crates a day. Make a video about Epic Client, get 5,000 views on a Short or 250 on a long video, and open a ticket in our Discord server.</li>
       <li><b>Crates burst open.</b> They shake, light comes out, and the prizes spin for 10 seconds, in the launcher and in the game. You can skip it.</li>
       <li><b>Elite and Epyc come from crates only.</b> They can't be bought anymore. If you have one, you keep it.</li>
       <li><b>Every task pays 100 Epyc,</b> for everybody.</li>

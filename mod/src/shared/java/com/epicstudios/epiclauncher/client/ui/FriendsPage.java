@@ -112,6 +112,12 @@ public class FriendsPage extends Canvas {
 		final boolean on = Friends.yes(s, "nearby");
 		JsonArray near = Friends.list("near"), online = Friends.list("online");
 		JsonObject host = Friends.yes(s, "hosting") ? Friends.part(s, "host") : null;
+		if (Friends.playingServer()) {
+			y = title(g, "Your server", y);
+			boolean shown = Friends.yes(s, "sharesServer");
+			option(g, "Friends see it", shown, y, "place");
+			y = note(g, shown ? "Friends can see it and join you." : "Friends only see your Minecraft version.", y);
+		}
 		if (host != null) {
 			y = title(g, "Your world", y);
 			boolean open = Friends.yes(host, "open");
@@ -210,12 +216,14 @@ public class FriendsPage extends Canvas {
 		} else {
 			JsonObject guest = Friends.part(f, "guest"), invite = Friends.part(f, "invite") != null ? Friends.part(f, "invite") : Friends.part(f, "lan");
 			String playing = Friends.text(f, "playing");
+			final JsonObject server = Friends.part(f, "server");
 			about = guest != null ? "connecting".equals(Friends.text(guest, "state")) ? "Joining..." : "In your world" + ping(guest)
-				: invite != null ? (Friends.part(f, "invite") != null ? "Invites you, " : "World open, ") + Friends.text(invite, "version") : playing != null ? "Playing " + playing : Friends.yes(f, "online") ? "Online" : "Offline";
+				: invite != null ? (Friends.part(f, "invite") != null ? "Invites you, " : "World open, ") + Friends.text(invite, "version") : server != null ? "On " + Friends.text(server, "address") + (Game.I.version().equals(playing) ? "" : ", " + playing) : playing != null ? "Playing " + playing : Friends.yes(f, "online") ? "Online" : "Offline";
 			if (guest != null || invite != null || Friends.yes(f, "online")) color = Theme.GREEN;
 			if (invite != null && !Friends.yes(s(), "hosting")) r = small(g, "Join", r, y, true, () -> join(to, invite));
 			else if (guest != null) r = small(g, "Kick", r, y, false, () -> Friends.ask("kick", "to", to));
 			else if (Game.I.inWorld() && Game.I.singleplayer()) r = small(g, Friends.yes(f, "invited") ? "Invited" : "Invite", r, y, !Friends.yes(f, "invited"), () -> problem = Friends.invite(to));
+			if (guest == null && invite == null && server != null && !Friends.yes(server, "here")) r = small(g, "Join", r, y, true, () -> visit(server, name));
 			int unread = f.get("unread").getAsInt();
 			if (unread > 0) {
 				String n = String.valueOf(unread);
@@ -248,6 +256,12 @@ public class FriendsPage extends Canvas {
 			problem = null;
 			Friends.ask("join", "to", to);
 		}
+	}
+
+	/** To the server a friend is on. */
+	private void visit(JsonObject server, String name) {
+		if (!Game.I.version().equals(Friends.text(server, "version"))) problem = name + " plays on Minecraft " + Friends.text(server, "version") + ". Press Join in Epic Client to start it.";
+		else Game.I.joinServer(Friends.text(server, "address"), name);
 	}
 
 	private void add() {

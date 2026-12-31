@@ -5,8 +5,9 @@
  */
 const { ipcRenderer } = require('electron');
 const nodeNet = require('net');
+const upnp = require('./upnp');
 
-const GATHER_MS = 2500, CONNECT_MS = 15000, CHUNK = 16 * 1024, FULL = 1024 * 1024, LOW = 256 * 1024;
+const GATHER_MS = 2500, SETTLE_MS = 400, ROUTER_MS = 1200, CONNECT_MS = 15000, CHUNK = 16 * 1024, FULL = 1024 * 1024, LOW = 256 * 1024;
 const peers = new Map(); // sid -> { pc, port, server, sockets, up }
 
 const tell = (sid, s) => ipcRenderer.send('link:state', { sid, ...s });
@@ -24,6 +25,8 @@ function close(sid) {
   peers.delete(sid);
   clearInterval(p.timer);
   if (p.server) p.server.close();
+  if (p.way) p.way.close();
+  p.gone = true;
   for (const s of p.sockets) s.destroy();
   if (p.hello && p.hello.readyState === 'open') {
     p.hello.send('bye');
@@ -38,6 +41,7 @@ function pipe(p, socket, ch) {
   ch.bufferedAmountLowThreshold = LOW;
   socket.setNoDelay(true); // small packets leave right away, which keeps the ping low
   p.sockets.add(socket);
+  tell(p.sid, { playing: true });
   socket.pause();
   const flow = () => { if (ch.readyState === 'open' && ch.bufferedAmount <= LOW) socket.resume(); };
   ch.onopen = flow;
@@ -50,14 +54,14 @@ function pipe(p, socket, ch) {
     if (ch.bufferedAmount > FULL) socket.pause();
   });
   socket.on('error', () => {});
-  socket.on('close', () => { p.sockets.delete(socket); ch.close(); });
+  socket.on('close', () => { p.sockets.delete(socket); ch.close(); if (!p.sockets.size) tell(p.sid, { playing: false }); });
   flow();
 }
 
 function create(sid, iceServers) {
   close(sid);
   const pc = new RTCPeerConnection({ iceServers, bundlePolicy: 'max-bundle' });
-  const p = { pc, sockets: new Set(), up: false };
+  const p = { sid, pc, sockets: new Set(), up: false };
   p.connected = new Promise((resolve) => {
     pc.onconnectionstatechange = () => {
       const s = pc.connectionState;
@@ -82,21 +86,42 @@ async function measure(sid, p) {
 }
 
 /** Waits for the addresses, but not longer than needed: a slow server must not hold everything up. */
-function gathered(pc) {
-  if (pc.iceGatheringState === 'complete') return pc.localDescription.sdp;
+function gathered(pc, relay) {
+  if (pc.iceGatheringState === 'complete') return Promise.resolve();
   return new Promise((resolve) => {
-    const done = () => resolve(pc.localDescription.sdp);
-    setTimeout(done, GATHER_MS);
-    pc.addEventListener('icegatheringstatechange', () => { if (pc.iceGatheringState === 'complete') done(); });
+    setTimeout(resolve, GATHER_MS);
+    pc.addEventListener('icegatheringstatechange', () => { if (pc.iceGatheringState === 'complete') resolve(); });
+    // the address from outside is what counts, or the relay's when there is one; the rest comes right after it or never
+    pc.addEventListener('icecandidate', ({ candidate: c }) => { if (c && c.type === (relay ? 'relay' : 'srflx')) setTimeout(resolve, SETTLE_MS); });
   });
+}
+/** What the friend has to know to find this PC, with the port that the router opened for it if it did. */
+async function described(p, iceServers) {
+  // the ports of this PC are known right away, so the router is asked while the servers are
+  const router = new Promise((resolve) => {
+    const ports = [];
+    p.pc.addEventListener('icecandidate', ({ candidate: c }) => {
+      if (!c || c.type !== 'host' || c.protocol !== 'udp' || !/^\d+\.\d+\.\d+\.\d+$/.test(c.address || '')) return;
+      ports.push({ address: c.address, port: c.port });
+      if (ports.length === 1) setTimeout(() => upnp.openPort(ports).then((w) => { if (w && p.gone) w.close(); else p.way = w; resolve(w); }, () => resolve(null)), 30);
+    });
+  });
+  const ready = gathered(p.pc, JSON.stringify(iceServers).includes('turn:'));
+  await ready;
+  const way = await Promise.race([router, new Promise((r) => setTimeout(r, ROUTER_MS, null))]);
+  const sdp = p.pc.localDescription.sdp;
+  if (!way) return sdp;
+  const last = sdp.lastIndexOf('a=candidate:'), end = last < 0 ? -1 : sdp.indexOf('\r\n', last) + 2;
+  return end < 2 ? sdp : `${sdp.slice(0, end)}a=candidate:7777 1 udp 1694498815 ${way.ip} ${way.port} typ srflx raddr 0.0.0.0 rport 0 generation 0\r\n${sdp.slice(end)}`;
 }
 
 const DO = {
   async offer({ sid, iceServers }) {
     const p = create(sid, iceServers);
     hello(sid, p); // the connection needs a channel from the start
+    const text = described(p, iceServers);
     await p.pc.setLocalDescription(await p.pc.createOffer());
-    return gathered(p.pc);
+    return text;
   },
   async answer({ sid, iceServers, sdp, port }) {
     const p = create(sid, iceServers);
@@ -104,9 +129,10 @@ const DO = {
     hello(sid, p);
     p.pc.ondatachannel = ({ channel }) => pipe(p, nodeNet.connect(port, '127.0.0.1'), channel);
     await p.pc.setRemoteDescription({ type: 'offer', sdp });
+    const text = described(p, iceServers);
     await p.pc.setLocalDescription(await p.pc.createAnswer());
     setTimeout(() => { if (!p.up) close(sid); }, 60000); // the guest gave up
-    return gathered(p.pc);
+    return text;
   },
   async finish({ sid, sdp }) {
     const p = peers.get(sid);
@@ -119,6 +145,8 @@ const DO = {
     return p.server.address().port;
   },
   async close({ sid }) { close(sid); },
+  /** A connection will be needed soon. */
+  async prepare() { upnp.prepare(); },
 };
 
 ipcRenderer.on('link:do', async (_e, { id, what, data }) => {

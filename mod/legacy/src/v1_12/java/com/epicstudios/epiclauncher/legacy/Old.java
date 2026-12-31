@@ -100,6 +100,12 @@ final class Old {
 		mc().getSoundManager().play(PositionedSoundInstance.method_12521(s, pitch));
 	}
 
+	/** The name of a sound here: these versions changed them all. */
+	static String soundName(String since19, String before) { return since19; }
+
+	/** See Game.swordHold. */
+	static double[] swordHold() { return new double[] {-1, 8.5, -0.3, 0.1736}; }
+
 	static void clearChat() { mc().inGameHud.getChatHud().clear(true); }
 
 	static void clearToasts() { mc().method_14462().method_14489(); }
