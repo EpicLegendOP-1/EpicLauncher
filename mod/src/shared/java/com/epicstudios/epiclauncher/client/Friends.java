@@ -58,6 +58,8 @@ public final class Friends {
 	private static long joinedAt, outsideSince;
 	/** The maker of Epic Client got operator in this world. */
 	private static boolean gaveOp;
+	/** The friend's server that the player chose in the launcher: its address and name. */
+	private static volatile String[] visit;
 	private static int ticks;
 
 	private Friends() {}
@@ -128,6 +130,12 @@ public final class Friends {
 	public static boolean yes(JsonObject o, String name) {
 		JsonElement e = o == null ? null : o.get(name);
 		return e != null && e.isJsonPrimitive() && e.getAsBoolean();
+	}
+
+	/** On a server, not in a world of their own or of a friend. */
+	public static boolean playingServer() {
+		String at = Game.I.inWorld() && !Game.I.singleplayer() ? Game.I.server() : null;
+		return at != null && !at.startsWith("127.0.0.1:");
 	}
 
 	/** On a server, or in a world that others can be in too. */
@@ -255,6 +263,8 @@ public final class Friends {
 			fresh.add(p);
 		}
 		lastNote = Math.max(0, last);
+		JsonObject v = part(s, "visit");
+		if (v != null) visit = new String[] {text(v, "address"), text(v, "name")};
 		state = s;
 	}
 
@@ -292,6 +302,12 @@ public final class Friends {
 		if (port != 0) world = Game.I.world();
 		else gaveOp = toldOpen = invitedOnly = false;
 		join();
+		String[] v = visit;
+		// a game that is still starting has no title screen yet
+		if (v != null && (Game.I.inWorld() || Game.I.screen() != null) && ticks > 40) {
+			visit = null;
+			if (!v[0].equals(Game.I.server())) Game.I.joinServer(v[0], v[1]);
+		}
 		if (ticks % 20 == 0) {
 			operator();
 			opened();

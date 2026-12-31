@@ -74,4 +74,11 @@ function close(sid) {
   if (win) ask('close', { sid }).catch(() => {});
 }
 
-module.exports = { offer, answer, finish, close };
+/** Someone may connect soon: starts the hidden page and looks for the router, which both take a moment. */
+function prepare() {
+  const idle = !links.size;
+  ask('prepare', {}).catch(() => {});
+  if (idle) { clearTimeout(closing); closing = setTimeout(() => { if (!links.size && win) win.destroy(); }, 3 * 60000); }
+}
+
+module.exports = { prepare, offer, answer, finish, close };

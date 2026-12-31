@@ -611,6 +611,9 @@ kbd { font: inherit; font-size: .9em; font-weight: 700; padding: 1px 8px; border
 .fr-state span:not(.dot) { flex: 1; }
 .fr-state .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--accent2); flex: none; }
 .fr-state.ready .dot { background: var(--green); }
+.fr-relay { display: flex; flex-direction: column; gap: 8px; padding: 14px; }
+.fr-relay div { display: flex; gap: 8px; }
+.fr-relay input { flex: 1; min-width: 0; }
 .fr-state.failed { border-color: var(--red); }
 .fr-cols { display: grid; grid-template-columns: minmax(330px, 1fr) minmax(300px, 1fr); gap: 16px; align-items: start; }
 #frList { display: grid; gap: 8px; }

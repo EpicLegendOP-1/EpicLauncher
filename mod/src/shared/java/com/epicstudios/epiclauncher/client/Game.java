@@ -109,6 +109,9 @@ public abstract class Game {
 	/** Leaves the world the player is in and goes to this address. It counts as a LAN world, which also takes local accounts. */
 	public abstract void join(String address, String friend);
 
+	/** Leaves the world the player is in and goes to this server, like from Minecraft's own server list. */
+	public abstract void joinServer(String address, String name);
+
 	/** Leaves the server and shows why, like when a server disconnects the player. */
 	public abstract void leave(String why);
 

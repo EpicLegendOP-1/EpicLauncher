@@ -197,6 +197,20 @@ copying the name doesn't help. The key (K) only exists when the launcher sets `E
 To test without the real servers: `EPIC_FRIENDS_API` and `EPIC_SESSION_SERVER` for the launcher, and
 `-Dminecraft.api.*.host` (26.3 and newer: `minecraft.api.discovery.host`) for the game.
 
+Joining quickly (1.6.3, `src/main/friends.js`): a launcher keeps ways to friends (`wayTo`). While the Multiplayer screen or
+a Friends page is open, `warmUp` connects to up to three open worlds of friends that this game could join, so pressing
+Join only uses what is there; `tidyWays` closes it two minutes later. Such a way says `early`, and the host only shows the
+friend as being in the world once a game uses it (`playing`). Hosts tell their friends that they understand this (`early`
+in the list), so older hosts are not connected to ahead of time. Between the normal polls the launcher only asks for
+connection messages (`quick`, one storage command): every 3 seconds with a world that friends can join, faster while
+connecting. `src/main/upnp.js` asks the router to let the friend's PC in on the port in use, which lets two strict
+routers connect without a relay if at least one of them has UPnP on.
+
+The server a friend is on (1.6.3): the launcher sends the address from `current-server.js` (never one inside a home
+network), friends get it as `server` for 3 minutes, and "Friends see my server" turns it off. Join in the game calls
+`Game.joinServer`; Join in the launcher starts the friend's Minecraft version if needed and hands the address to the game
+once, as `visit` in the answer to its report. Needs privacy notice 7.
+
 ## Messages
 
 `AdminMessages` in `src/shared`: while the player is on a server, it asks for announcements and private messages every 30

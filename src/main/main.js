@@ -96,7 +96,13 @@ app.whenReady().then(() => {
   // lets the in-game account switcher (Epic Client mod) use the launcher's accounts
   accountBridge = bridge.start({ onChange: () => { send('accounts:changed'); accountChanged(); } });
   shop.listen((s) => send('shop', s));
-  friends.start({ onChange: (s) => send('friends', s), launch: launchForFriend });
+  friends.start({ onChange: (s) => send('friends', s), launch: launchForFriend, place: () => {
+    for (const id of running.keys()) {
+      const at = currentServer.get(id), i = at && at.kind === 'server' && at.sure && instances.get(id);
+      if (i) return { address: at.address, version: i.gameVersion };
+    }
+    return null;
+  } });
   updater = updaterMod.init((e) => { if (e.error) updating = false; send('update', e); });
   // Epic Studios control panel: only if the player said yes in the privacy notice
   activity.init(getSettings().activityNoticeSeen === true, () => [...running].map(([id, r]) => ({ id, started: r.started, mod: r.mod })), (b) => send('ban', b), noticeSeen, (r) => send('rank', r));

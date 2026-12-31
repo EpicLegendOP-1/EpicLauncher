@@ -210,13 +210,17 @@ public final class LegacyGame extends Game {
 		return lanPort();
 	}
 
-	@Override public void join(String address, String friend) {
+	// "local" as in Minecraft's own list: the host decides whether a player without a Microsoft account may come in
+	@Override public void join(String address, String friend) { go(address, friend, true); }
+
+	@Override public void joinServer(String address, String name) { go(address, name, false); }
+
+	private void go(String address, String name, boolean lan) {
 		if (mc().world != null) {
 			mc().world.disconnect();
 			mc().connect(null);
 		}
-		// "local" as in Minecraft's own list: the host decides whether a player without a Microsoft account may come in
-		mc().setScreen(new ConnectScreen(new TitleScreen(), mc(), new ServerInfo(friend, address, true)));
+		mc().setScreen(new ConnectScreen(new TitleScreen(), mc(), new ServerInfo(name, address, lan)));
 	}
 
 	@Override public void leave(String why) {
