@@ -1126,6 +1126,12 @@ async function changeVersionModal(inst) {
 
 // ---------- discover ----------
 const TYPES = [['mod', 'Mods'], ['modpack', 'Modpacks'], ['resourcepack', 'Resource Packs'], ['shader', 'Shaders']];
+const NONE = { projects: {}, names: [] };
+const plain = (s) => String(s || '').toLowerCase().replace(/[-_ ]/g, '');
+/** Is this Modrinth project in the answer of mr:installed? Files Modrinth doesn't know are compared by the mod's own id. */
+const hasProject = (have, id, slug, type) => !!have.projects[id] || (type === 'mod' && have.names.some((n) => plain(n) === plain(slug)));
+const installedOf = (instId) => api.call('mr:installed', instId).catch(() => NONE);
+
 async function pageDiscover() {
   const r = S.route;
   r.type = r.type || 'mod';
@@ -1184,11 +1190,11 @@ async function pageDiscover() {
     const limit = 20;
     const curGv = inst && !r.unlockVer ? inst.gameVersion : r.gv || '';
     const curLoader = inst && !r.unlockLoader ? inst.loader : r.loader || '';
-    let res, installed = {};
+    let res, installed = NONE;
     try {
       [res, installed] = await Promise.all([
         api.call('mr:search', { query: r.q || '', type: r.type, gameVersion: curGv || undefined, loader: curLoader || undefined, offset: (r.page_ - 1) * limit, limit, index: r.index }),
-        inst ? api.call('mr:installed', inst.id) : Promise.resolve({}),
+        inst ? installedOf(inst.id) : NONE,
       ]);
     } catch (e) {
       if (S.route === myRoute) $('#results').innerHTML = `<div class="empty card">Could not reach Modrinth.<br><span class="small">${esc(e.message)}</span></div>`;
@@ -1203,14 +1209,43 @@ async function pageDiscover() {
           <div class="desc">${esc(h.description)}</div>
           <div class="row" style="flex-wrap:wrap;gap:6px">${(h.display_categories || h.categories || []).slice(0, 5).map((c) => `<span class="chip ${['fabric', 'quilt', 'forge', 'neoforge', 'legacy-fabric'].includes(c) ? 'loader' : ''}">${esc(c)}</span>`).join('')}</div></div>
         <div class="side">
-          ${installed[h.project_id] ? `<button class="btn sm installed-btn" disabled>${ic('check')} Installed</button>`
-            : `<button class="btn sm primary" data-inst-btn="${i}">${ic('download')} ${r.type === 'modpack' ? 'Install modpack' : 'Install'}</button>`}
+          <button class="btn sm primary" data-inst-btn="${i}">${ic('download')} ${r.type === 'modpack' ? 'Install modpack' : 'Install'}</button>
+          <div class="muted small" style="text-align:right" data-have="${i}" hidden></div>
           <div style="text-align:right"><div class="stat">${ic('download')} ${fmtNum(h.downloads)}</div><div class="stat">${ic('heart')} ${fmtNum(h.follows)}</div>
           <div class="muted small">${ago(h.date_modified)}</div></div>
         </div>
       </div>`).join('') : `<div class="empty card">No results. Try another search${inst ? ' or unlock the filters' : ''}.</div>`;
     for (const el of $$('[data-h]')) el.onclick = (e) => { if (!e.target.closest('button')) projectModal(hits[+el.dataset.h].project_id, inst && inst.id); };
     for (const b of $$('[data-inst-btn]')) b.onclick = (e) => { e.stopPropagation(); quickInstall(hits[+b.dataset.instBtn], inst, b); };
+    const markOne = (have) => {
+      for (const b of $$('[data-inst-btn]')) {
+        const h = hits[+b.dataset.instBtn];
+        if (h && hasProject(have, h.project_id, h.slug, r.type)) showInstalled(b);
+      }
+    };
+    const thisList = $('#results').firstElementChild;
+    const still = () => S.route === myRoute && thisList.isConnected;
+    // Without a chosen instance the button stays, since the mod may be wanted in another one, but the page says where it already is
+    const markAll = async () => {
+      if (r.type === 'modpack') return;
+      const where = await Promise.all(S.instances.map(async (i) => [i.name, await installedOf(i.id)]));
+      if (!still()) return;
+      for (const el of $$('[data-have]')) {
+        const h = hits[+el.dataset.have];
+        const names = where.filter(([, have]) => hasProject(have, h.project_id, h.slug, r.type)).map(([n]) => n);
+        el.textContent = names.length ? `Already in ${names.length > 1 ? `${names.length} instances` : names[0]}` : '';
+        el.title = names.join(', ');
+        el.hidden = !names.length;
+      }
+    };
+    if (inst) markOne(installed); else markAll();
+    // an install can bring other mods with it, which may be in this list too
+    afterInstall = async (instId) => {
+      if (!still()) return;
+      if (!inst) return markAll();
+      const have = instId === inst.id ? await installedOf(instId) : null;
+      if (have && still()) markOne(have);
+    };
     const pages = Math.ceil((res.total_hits || 0) / limit);
     const p = r.page_;
     const nums = [...new Set([1, p - 1, p, p + 1, pages].filter((x) => x >= 1 && x <= pages))];
@@ -1222,9 +1257,16 @@ async function pageDiscover() {
   load();
 }
 
+let afterInstall = () => {};
+function showInstalled(btn) {
+  btn.disabled = true;
+  btn.className = 'btn sm installed-btn';
+  btn.innerHTML = `${ic('check')} Installed`;
+}
+
 async function quickInstall(hit, inst, btn) {
   if (hit.project_type === 'modpack') return installModpack(hit.project_id, null, hit.title, btn);
-  if (!inst) return pickInstanceAndInstall(hit.project_id, hit.title);
+  if (!inst) return pickInstanceAndInstall(hit, hit.title);
   await doInstall(inst.id, { projectId: hit.project_id }, hit.title, btn);
 }
 
@@ -1235,7 +1277,8 @@ async function doInstall(instId, ref, title, btn) {
   try {
     const list = await call('mr:install', instId, ref);
     toast(list.length > 1 ? `Installed ${list[0]} + ${list.length - 1} dependenc${list.length > 2 ? 'ies' : 'y'}` : `Installed ${title}`, 'ok');
-    if (btn) { btn.className = 'btn sm installed-btn'; btn.innerHTML = `${ic('check')} Installed`; }
+    if (btn) showInstalled(btn);
+    afterInstall(instId);
   } catch { if (btn) { btn.disabled = false; btn.innerHTML = `${ic('download')} Install`; } }
   finally { S.tasks.delete('install'); renderRight(); }
 }
@@ -1253,13 +1296,15 @@ async function installModpack(projectId, versionId, title, btn) {
   finally { S.tasks.delete('modpack'); renderRight(); }
 }
 
-function pickInstanceAndInstall(projectId, title, versionId) {
+function pickInstanceAndInstall({ project_id: projectId, slug, project_type: type }, title, versionId) {
   const m = modal(`<h3>Install ${esc(title)} to... <button class="iconbtn" data-close>${ic('x')}</button></h3>
     ${S.instances.length ? `<div class="vlist">${S.instances.map((i) => `<div class="vitem">${instIcon(i, 36)}<div style="flex:1"><div class="t">${esc(i.name)}</div><div class="muted small">${loaderName(i.loader)} ${esc(i.gameVersion)}</div></div>
       <button class="btn sm primary" data-pi="${esc(i.id)}">Install</button></div>`).join('')}</div>`
       : `<div class="empty">You have no instances yet.<br><button class="btn primary" style="margin-top:10px" id="pkNew">${ic('plus')} Create one</button></div>`}`);
   if ($('#pkNew', m.el)) $('#pkNew', m.el).onclick = () => { m.close(); newInstanceModal(); };
   for (const b of $$('[data-pi]', m.el)) b.onclick = () => doInstall(b.dataset.pi, { projectId, versionId }, title, b);
+  // a chosen version may be meant to replace the one that is there
+  if (!versionId) for (const b of $$('[data-pi]', m.el)) installedOf(b.dataset.pi).then((have) => { if (!b.disabled && hasProject(have, projectId, slug, type)) showInstalled(b); });
 }
 
 async function projectModal(projectId, instId) {
@@ -1268,7 +1313,8 @@ async function projectModal(projectId, instId) {
     const inst = instId ? S.instances.find((i) => i.id === instId) : null;
     const p = await api.call('mr:project', projectId);
     const opts = inst ? { gameVersions: [inst.gameVersion], loaders: p.project_type === 'mod' && inst.loader !== 'vanilla' ? (inst.loader === 'quilt' ? ['quilt', 'fabric'] : inst.loader === 'legacyfabric' ? ['legacy-fabric'] : [inst.loader]) : undefined } : {};
-    const versions = await api.call('mr:versions', projectId, opts);
+    const [versions, have] = await Promise.all([api.call('mr:versions', projectId, opts), inst ? installedOf(inst.id) : NONE]);
+    const mine = have.projects[p.id];
     m.el.innerHTML = `
       <h3><span class="row">${projIcon(p.icon_url, 56)}<span><div>${esc(p.title)}</div><div class="muted small" style="font-weight:400">${esc(p.description)}</div></span></span>
         <button class="iconbtn" data-close>${ic('x')}</button></h3>
@@ -1287,8 +1333,9 @@ async function projectModal(projectId, instId) {
       const v = versions[+b.dataset.v];
       if (p.project_type === 'modpack') { m.close(); return installModpack(p.id, v.id, p.title); }
       if (inst) doInstall(inst.id, { projectId: p.id, versionId: v.id }, p.title, b);
-      else { m.close(); pickInstanceAndInstall(p.id, p.title, v.id); }
+      else { m.close(); pickInstanceAndInstall({ project_id: p.id, slug: p.slug, project_type: p.project_type }, p.title, v.id); }
     };
+    if (mine) for (const b of $$('[data-v]', m.el)) if (versions[+b.dataset.v].id === mine.versionId) showInstalled(b);
   } catch (e) { m.el.innerHTML = `<div class="empty">Could not load project.<br>${esc(e.message)}</div><div class="actions"><button class="btn" data-close>Close</button></div>`; $('[data-close]', m.el).onclick = m.close; }
 }
 

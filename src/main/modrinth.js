@@ -1,7 +1,7 @@
 const fs = require('fs');
 const path = require('path');
 const AdmZip = require('adm-zip');
-const { P } = require('./paths');
+const { P, readJson, writeJson } = require('./paths');
 const { getJson, fetchText, download, downloadMany, sha1File } = require('./net');
 const inst = require('./instances');
 const iris = require('./iris');
@@ -45,15 +45,61 @@ async function getVersions(projectId, { loaders, gameVersions } = {}) {
 
 const getVersion = (id) => getJson(`${API}/version/${encodeURIComponent(id)}`);
 
-function installedProjects(instanceId) {
-  const i = inst.get(instanceId);
-  const ids = {};
-  for (const [file, m] of Object.entries(i.content || {})) {
-    if (!m.projectId) continue;
-    const full = path.join(i.dir, file);
-    if (fs.existsSync(full) || fs.existsSync(full + '.disabled')) ids[m.projectId] = file;
+// What Modrinth said about files the launcher didn't install itself: sha1 -> { projectId, versionId }, or null when it doesn't know the file
+const knownFile = path.join(P.cache, 'modrinth-files.json');
+const UNKNOWN_FOR = 7 * 24 * 3600 * 1000; // a file Modrinth doesn't know is asked about again after a week
+const hashes = new Map();
+let known = null;
+
+async function hashOf(file) {
+  const st = fs.statSync(file);
+  const key = `${file}:${st.mtimeMs}:${st.size}`;
+  if (!hashes.has(key)) hashes.set(key, await sha1File(file));
+  return hashes.get(key);
+}
+
+/** Finds files on Modrinth by their content. Without a connection the answer only has what was found before. */
+async function identify(files) {
+  known = known || readJson(knownFile, {});
+  const byFile = {};
+  for (const f of files) { try { byFile[f] = await hashOf(f); } catch {} } // gone or locked by the game
+  const ask = [...new Set(Object.values(byFile))].filter((h) => !known[h] || (!known[h].projectId && Date.now() - known[h].asked > UNKNOWN_FOR));
+  if (ask.length) {
+    try {
+      const res = await fetchText(`${API}/version_files`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ hashes: ask, algorithm: 'sha1' }),
+      }, 1);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = JSON.parse(res.text);
+      for (const h of ask) known[h] = data[h] ? { projectId: data[h].project_id, versionId: data[h].id } : { asked: Date.now() };
+      writeJson(knownFile, known);
+    } catch (e) { console.warn('could not look up files on Modrinth', e.message); }
   }
-  return ids;
+  const out = {};
+  for (const [f, h] of Object.entries(byFile)) if (known[h] && known[h].projectId) out[f] = known[h];
+  return out;
+}
+
+/**
+ * The Modrinth projects an instance has, also those the player or a modpack put there.
+ * projects: project id -> { kind, file, versionId }. names: mod ids of files Modrinth doesn't know (like those from
+ * CurseForge), which are nearly always the same as the name in the project's address.
+ */
+async function installedProjects(instanceId) {
+  const projects = {}, names = [], loose = {};
+  for (const kind of ['mod', 'resourcepack', 'shader']) {
+    for (const c of inst.listContent(instanceId, kind)) {
+      if (c.projectId) projects[c.projectId] = { kind, file: c.file, versionId: c.versionId };
+      else if (!c.folder) loose[inst.contentPath(instanceId, kind, c.enabled ? c.file : c.file + '.disabled')] = { kind, c };
+    }
+  }
+  const found = await identify(Object.keys(loose));
+  for (const [full, { kind, c }] of Object.entries(loose)) {
+    const f = found[full];
+    if (f) projects[f.projectId] = projects[f.projectId] || { kind, file: c.file, versionId: f.versionId };
+    else if (kind === 'mod' && c.modId) names.push(c.modId);
+  }
+  return { projects, names };
 }
 
 /** Pick the best version of a project for an instance. */
@@ -85,12 +131,8 @@ async function install(instanceId, { projectId, versionId }, onProgress, _visite
   onProgress && onProgress(`Installing ${project.title}`, 0, 1);
 
   // remove previously installed version of the same project
-  const existing = installedProjects(instanceId)[project.id];
-  const folder = inst.FOLDERS[kind];
-  if (existing) {
-    const oldFile = existing.slice(folder.length + 1);
-    if (oldFile !== file.filename) inst.deleteContent(instanceId, kind, oldFile);
-  }
+  const existing = (await installedProjects(instanceId)).projects[project.id];
+  if (existing && existing.file !== file.filename) inst.deleteContent(instanceId, existing.kind, existing.file);
 
   const dest = inst.contentPath(instanceId, kind, file.filename);
   await download(file.url, dest, { sha1: file.hashes && file.hashes.sha1, size: file.size });
@@ -103,7 +145,7 @@ async function install(instanceId, { projectId, versionId }, onProgress, _visite
   for (const dep of version.dependencies || []) {
     if (dep.dependency_type !== 'required') continue;
     const depProject = dep.project_id || (dep.version_id && (await getVersion(dep.version_id)).project_id);
-    if (!depProject || installedProjects(instanceId)[depProject] || _visited.has(depProject)) continue;
+    if (!depProject || (await installedProjects(instanceId)).projects[depProject] || _visited.has(depProject)) continue;
     try {
       installed.push(...(await install(instanceId, { projectId: depProject, versionId: dep.version_id || undefined }, onProgress, _visited)));
     } catch (e) { console.warn('dependency install failed', depProject, e.message); }
@@ -141,13 +183,13 @@ async function checkUpdates(instanceId, kind = 'mod') {
   const i = inst.get(instanceId);
   const items = inst.listContent(instanceId, kind).filter((c) => c.projectId);
   if (!items.length) return [];
-  const hashes = {};
+  const byHash = {};
   for (const it of items) {
     const p = inst.contentPath(instanceId, kind, it.file);
     const real = fs.existsSync(p) ? p : p + '.disabled';
-    hashes[await sha1File(real)] = it;
+    byHash[await sha1File(real)] = it;
   }
-  const body = { hashes: Object.keys(hashes), algorithm: 'sha1', game_versions: [i.gameVersion] };
+  const body = { hashes: Object.keys(byHash), algorithm: 'sha1', game_versions: [i.gameVersion] };
   const loaders = loaderList(i, kind);
   if (loaders) body.loaders = loaders;
   const res = await fetchText(`${API}/version_files/update`, {
@@ -160,7 +202,7 @@ async function checkUpdates(instanceId, kind = 'mod') {
   const on = kind === 'mod' ? iris.find(path.join(i.dir, inst.FOLDERS.mod)) : {};
   const wanted = on.iris && on.sodium ? await irisSodium(i, on.iris.file).catch(() => null) : null;
   for (const [hash, v] of Object.entries(data)) {
-    const it = hashes[hash];
+    const it = byHash[hash];
     if (it && it.projectId === iris.SODIUM && wanted && it.versionId === wanted) continue;
     if (it && v.id !== it.versionId) updates.push({ file: it.file, title: it.title, projectId: it.projectId, versionId: v.id, versionNumber: v.version_number });
   }
