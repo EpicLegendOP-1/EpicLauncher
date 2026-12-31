@@ -184,7 +184,7 @@ public final class ModernGame extends Game {
 
 	@Override public double[] body(UUID player) {
 		Player p = mc.level == null || mc.isPaused() ? null : mc.level.getPlayerByUUID(player);
-		return p == null || p.isInvisible() || p.isSpectator() ? null : new double[] {p.getX(), p.getY(), p.getZ()};
+		return p == null || p.isInvisible() || p.isSpectator() ? null : new double[] {p.getX(), p.getY(), p.getZ(), p.yBodyRot};
 	}
 
 	@Override public int parts(UUID player) {
@@ -521,6 +521,10 @@ public final class ModernGame extends Game {
 			case "hit" -> Platform.sound(SoundEvents.ARROW_HIT_PLAYER, 1.2f, 0.35f);
 			default -> Platform.sound(SoundEvents.NOTE_BLOCK_PLING.value(), 0.8f, 0.8f);
 		}
+	}
+
+	@Override public void sound(String since113, String since19, String before, float volume, float pitch, double x, double y, double z) {
+		GameSounds.play("minecraft:" + since113, "player", volume, pitch, x, y, z);
 	}
 
 	@Override public void copy(String text) { mc.keyboardHandler.setClipboard(text); }

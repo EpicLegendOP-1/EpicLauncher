@@ -286,6 +286,15 @@ public abstract class Game {
 	/** "click", "ping", "hit" or "alert". */
 	public abstract void sound(String name);
 
+	/** A sound of Minecraft at a place in the world. It has three names: since 1.13, in 1.9 to 1.12, and before. */
+	public abstract void sound(String since113, String since19, String before, float volume, float pitch, double x, double y, double z);
+
+	/**
+	 * How Minecraft holds a sword in the right hand: where the grip is, seen from the shoulder in sixteenths of a block, and how
+	 * far down the blade points, of 1.
+	 */
+	public double[] swordHold() { return new double[] {-1, 8.5, -0.3, 0.1736}; }
+
 	public abstract void copy(String text);
 
 	public abstract void clearChat();

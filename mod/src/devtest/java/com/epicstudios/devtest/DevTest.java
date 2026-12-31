@@ -125,6 +125,9 @@ public class DevTest implements ClientModInitializer {
 		}
 	}
 
+	/** The switches for an emote; for the first five the others stay as they were. */
+	private static int bits(int n) { return n < 6 ? 0x80 | 0x78 | n : 0x80 | 6 | n - 6 << 3; }
+
 	private String run(Minecraft mc, String[] a) throws Exception {
 		switch (a[0]) {
 			case "menu" -> Game.I.show(new EpicMenu(null, a.length > 1 ? Modules.find(a[1]) : null)); // menu [id]: with the page of this mod
@@ -164,7 +167,7 @@ public class DevTest implements ClientModInitializer {
 					out.append(String.format("particles/tick %.3f; ", (System.nanoTime() - t) / 1e6 / 10));
 					for (int k = 0; k < 20; k++) mc.particleEngine.tick();
 					t = System.nanoTime();
-					for (int k = 0; k < 2000; k++) com.epicstudios.epiclauncher.client.mods.Emotes.ALL[k % 5].pose(k / 20f);
+					for (int k = 0; k < 2000; k++) com.epicstudios.epiclauncher.client.mods.Emotes.ALL[k % 15].pose(k / 20f);
 					out.append(String.format("pose %.5f; ", (System.nanoTime() - t) / 1e6 / 2000));
 					t = System.nanoTime();
 					for (int k = 0; k < 200; k++) Modules.EMOTES.tick();
@@ -186,7 +189,7 @@ public class DevTest implements ClientModInitializer {
 				var users = new java.util.HashSet<java.util.UUID>();
 				for (int i = 0; mc.level.getEntity(9000 + i) instanceof net.minecraft.client.player.RemotePlayer p; i++) {
 					users.add(p.getUUID());
-					p.getEntityData().set(com.epicstudios.epiclauncher.client.mixin.PartsAccessor.epic$parts(), (byte) (a[1].equals("rest") ? 127 : 0x80 | 0x78 | (a[1].equals("mixed") ? i % 5 + 1 : Integer.parseInt(a[1]))));
+					p.getEntityData().set(com.epicstudios.epiclauncher.client.mixin.PartsAccessor.epic$parts(), (byte) (a[1].equals("rest") ? 127 : bits(a[1].equals("mixed") ? i % 15 + 1 : Integer.parseInt(a[1]))));
 				}
 				var u = Modules.LOGO.getClass().getDeclaredField("users");
 				u.setAccessible(true);

@@ -171,7 +171,7 @@ public final class LegacyGame extends Game {
 
 	@Override public double[] body(UUID player) {
 		PlayerEntity p = mc().world == null || mc().isPaused() ? null : mc().world.getPlayerByUuid(player);
-		return p == null || p.isInvisible() ? null : new double[] {p.x, p.boundingBox.minY, p.z};
+		return p == null || p.isInvisible() ? null : new double[] {p.x, p.boundingBox.minY, p.z, p.bodyYaw};
 	}
 
 	/** This version has a switch for the cape only. */
@@ -518,6 +518,12 @@ public final class LegacyGame extends Game {
 	@Override public void sound(String name) {
 		Old.sound(name, name.equals("hit") ? 1.2f : name.equals("alert") ? 0.8f : 1);
 	}
+
+	@Override public void sound(String since113, String since19, String before, float volume, float pitch, double x, double y, double z) {
+		LegacySounds.play("minecraft:" + before, "player", volume, pitch, x, y, z);
+	}
+
+	@Override public double[] swordHold() { return new double[] {-1.36, 8.94, 1.08, -0.1724}; }
 
 	@Override public void copy(String text) { Screen.setClipboard(text); }
 

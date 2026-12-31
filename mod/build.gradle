@@ -31,8 +31,10 @@ sourceSets {
 			resources { srcDirs = layers.collect { "src/${it}/resources" } }
 			// a file in an earlier layer replaces the same file of a later one
 			def dirs = layers.collect { file("src/${it}/java") }
+			def skip = t.skip ? t.skip.split(',').toList() : [] // classes this Minecraft has no use for
 			java.exclude { e ->
 				if (e.directory) return false
+				if (skip.contains(e.name - '.java')) return true
 				int own = dirs.findIndexOf { e.file.toPath().startsWith(it.toPath()) }
 				own > 0 && dirs.take(own).any { new File(it, e.relativePath.pathString).exists() }
 			}
