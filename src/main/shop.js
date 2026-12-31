@@ -14,12 +14,12 @@ let onChange = () => {};
 
 const last = () => readJson(FILE, null);
 
-/** body: { op: "state" | "buy" | "daily" | "crate" | "show" | "task", item?, task?, n?, rank? }. A task also opens its page in the browser. */
+/** body: { op: "state" | "buy" | "daily" | "crate" | "show" | "task", item?, task?, n?, kind?, rank? }. A task also opens its page in the browser. */
 async function ask(body) {
   if (!(((readJson(P.settings, {}) || {}).activityNotice || 0) >= NOTICE)) throw new Error('Accept the privacy notice in Epic Client first.');
   const { installId, secret } = activity.identity();
   const send = { installId, secret, op: String(body.op || 'state') };
-  for (const k of ['item', 'task', 'n', 'rank']) if (body[k] != null) send[k] = String(body[k]);
+  for (const k of ['item', 'task', 'n', 'kind', 'rank']) if (body[k] != null) send[k] = String(body[k]);
   let r;
   try {
     // net.fetch = Chromium networking: follows the PC's proxy and certificate settings
