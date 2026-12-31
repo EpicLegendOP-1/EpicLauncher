@@ -143,14 +143,16 @@ A new cape needs a line in both lists. Never add pictures from other cape sites,
 
 ## Emotes
 
-`Emote` in `src/shared` has the moves and sparks, `Emotes` starts and stops them, `EmotePage` is the menu (B). `EmoteMixin` (one per
+`Emote` in `src/shared` has the moves and sparks, `Emotes` starts and stops them, `EmotePage` is the wheel (B), and `Tune` has the music, made of Minecraft's own sounds. `EmoteMixin` (one per
 family of versions) moves the parts of the player model after Minecraft did, and puts them back before its next turn. The launcher's
 shop draws the same moves with `src/renderer/emotes.js`, so change both.
 
 - Others see an emote without any request to our server. Minecraft tells everyone nearby which parts of a skin a player shows, as a
   byte of which it uses 7 bits. For 6 ticks the game sends that byte with the eighth bit on and the emote's number in the first
-  three (`Game.parts`), and then the real one again. Emote 0 means stop. Only players who the Epic Logo knows are looked at.
+  three, or from number 6 on a 6 there and the rest in the next four, which 1.6.1 and 1.6.2 ignore (`Game.parts`), and then the real one again. Emote 0 means stop. Only players who the Epic Logo knows are looked at.
   1.7.10 has no such byte, so there only the player sees their own.
+- The sword of Hero Sword is a real item: `SwordMixin` (and `SwordItemMixin`) puts a diamond sword into the drawn player's hand and moves
+  it to where the pose has it. `CapeBodyMixin` keeps capes on the back in versions that don't do that themselves.
 - An emote ends after its time, or when the player moves. It turns the view to the front and back again.
 - `mod/src/devtest` has `emote`, `emotes`, `emotesign`, `parts` and `cost` (milliseconds of the game thread) for tests on 26.2.
 

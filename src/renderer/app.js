@@ -680,7 +680,7 @@ const CLIENT_OLD = ['1.12.2', '1.8.9', '1.7.10'];
 const isClient = (i) => CLIENT_OLD.includes(i.gameVersion) ? i.loader === 'legacyfabric' : ['fabric', 'quilt'].includes(i.loader) && (['1.21.11', '1.21.1', '1.16.5'].includes(i.gameVersion) || /^26\./.test(i.gameVersion));
 
 /** The version whose news the Home banner shows, until it is hidden or the page is opened. */
-const CLIENT_NEWS = '1.6.2';
+const CLIENT_NEWS = '1.6.3';
 const clientLoader = (ver) => CLIENT_OLD.includes(ver) ? 'legacyfabric' : 'fabric';
 
 async function pageClient() {
@@ -692,7 +692,7 @@ async function pageClient() {
   const mb = (n) => `${(n / 1048576).toFixed(1)} MB`;
   main.innerHTML = `
     <div class="cl-hero">
-      <div class="cl-hero-t"><span class="mega-tag">1.6.2 · On 10 Minecraft versions</span>
+      <div class="cl-hero-t"><span class="mega-tag">1.6.3 · On 10 Minecraft versions</span>
         <h1><b>Epic</b> Client</h1>
         <p>More than 120 mods, built into Minecraft. Press <kbd>Right Shift</kbd> in the game to open it.</p>
         <div class="row" style="flex-wrap:wrap"><select id="clVer" title="Minecraft version">${info.versions.map((v) => `<option>${v}</option>`).join('')}</select>
@@ -782,9 +782,9 @@ async function pageHome() {
       <button class="btn primary" id="heroNew">${ic('plus')} New instance</button>
     </div>
     ${S.settings.seenClient === CLIENT_NEWS ? '' : `<div class="mega card" id="mega">
-      <div class="mega-t"><span class="mega-tag">1.6.2 · New update</span>
-        <h2>Media Rank and Better Crates</h2>
-        <p>Open your free crate: it bursts open with light and spins for 10 seconds. Promote Epic Client with a video to get the new Media rank. And all capes look better, the free ones most of all.</p>
+      <div class="mega-t"><span class="mega-tag">1.6.3 · New update</span>
+        <h2>Ten Emotes and an Emote Wheel</h2>
+        <p>Press B in the game: pick one of 15 emotes on the new wheel. Pull a sword out of the ground, float, play the guitar or do a backflip, all with music. And join the server your friend plays on.</p>
         <div class="row"><button class="btn primary" id="megaGo">${ic('epyc')} Open the Shop</button><button class="btn ghost" id="megaX">Hide</button></div></div>
       <img src="img/client-menu.jpg" alt="The Epic Client menu in Minecraft"></div>`}
     ${recent.length ? `<h1>Jump in</h1><div class="jump">${recent.map((i) => `
@@ -1992,7 +1992,7 @@ function drawShop() {
       <div class="muted small cr-note">Already have the cape? You get ${fmtEpyc(cr.again.cape)} instead. Already have a rank? You get ${fmtEpyc(cr.again.elite)} instead of Elite, and ${fmtEpyc(cr.again.epyc)} instead of Epyc. With Elite or Media you can still win the Epyc rank.</div></div>` : ''}
     ${s.ranks ? `<h2>Ranks</h2>${rankTable(s)}` : ''}
     ${s.emotes ? `<h2>Emotes</h2><div class="muted small sh-sub">Press B in Minecraft and pick one. Other Epic Client players see it too.</div>
-    <div class="sh-capes">${Emotes.ALL.filter((e) => s.emotes.prices[e.id]).map((e) => { const own = s.emotes.owned.includes(e.id); return `<div class="card sh-cape sh-emote"><canvas width="220" height="224" data-emote-id="${e.id}"></canvas><b>${esc(e.name)}</b>
+    <div class="sh-capes">${Emotes.ALL.filter((e) => s.emotes.prices[e.id]).sort((a, b) => s.emotes.prices[b.id] - s.emotes.prices[a.id]).map((e) => { const own = s.emotes.owned.includes(e.id); return `<div class="card sh-cape sh-emote"><canvas width="220" height="224" data-emote-id="${e.id}"></canvas><b>${esc(e.name)}</b>
       <button class="btn sm ${own ? '' : 'primary'}" data-emote="${e.id}" ${own ? 'disabled' : ''}>${own ? 'Yours' : `${ic('epyc')} ${s.emotes.prices[e.id]}`}</button></div>`; }).join('')}</div>` : ''}
     <h2>Animated capes</h2><div class="muted small sh-sub">The glowing ones have an aura: in Minecraft, light in their color moves around you. Other Epic Client players see it too.</div>
     <div class="sh-capes">${[...priced].sort((a, b) => s.prices[b.id] - s.prices[a.id]).map(cape).join('')}</div>`;
@@ -2557,8 +2557,13 @@ async function showUpdatedNote() {
 function newsModal() {
   sfx.play('success');
   const { el, close } = modal(`<div class="mm"><img src="img/client-rewind.jpg" alt="" style="height:225px;object-fit:cover">
-    <span class="mega-tag">1.6.2 · New update</span><h3>Media Rank and Better Crates</h3>
-    <ul><li><b>New: the Media rank,</b> between Elite and Epyc, with 25 Epyc and two crates a day. Make a video about Epic Client, get 5,000 views on a Short or 250 on a long video, and open a ticket in our Discord server.</li>
+    <span class="mega-tag">1.6.3 · New update</span><h3>Ten Emotes and an Emote Wheel</h3>
+    <ul><li><b>New: the emote wheel.</b> Press B, pick with the mouse or W, A, S and D, then press Enter, E or Esc.</li>
+      <li><b>New: 10 emotes.</b> In Hero Sword you pull a sword out of the ground and lift it into the air, for 500 Epyc. Power Up costs 400, Air Guitar, Backflip and Headspin 350, and Kick Dance, Robot, Laugh, Clap and Wave 200.</li>
+      <li><b>All 15 emotes have music and sounds.</b> Players near you hear them too. You can turn them down in the Emotes mod.</li>
+      <li><b>Join your friends.</b> See which server a friend plays on and join with one click. A friend's LAN world opens right away.</li>
+      <li><b>Discover shows Installed</b> for every mod you already have, also ones from a modpack or added by hand.</li>
+      <li><b>New: the Media rank,</b> between Elite and Epyc, with 25 Epyc and two crates a day. Make a video about Epic Client, get 5,000 views on a Short or 250 on a long video, and open a ticket in our Discord server.</li>
       <li><b>Crates burst open.</b> They shake, light comes out, and the prizes spin for 10 seconds, in the launcher and in the game. You can skip it.</li>
       <li><b>Elite and Epyc come from crates only.</b> They can't be bought anymore. If you have one, you keep it.</li>
       <li><b>Every task pays 100 Epyc,</b> for everybody.</li>

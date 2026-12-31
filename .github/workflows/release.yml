@@ -110,11 +110,20 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v${{ steps.v.outputs.version }}
-          name: "Epic Client ${{ steps.v.outputs.version }}: Media Rank and Better Crates"
+          name: "Epic Client ${{ steps.v.outputs.version }}: Ten Emotes and an Emote Wheel"
           make_latest: true
           draft: false
           body: |
-            **The new Media rank, crates that burst open with light, and better looking capes.**
+            **Ten new emotes with music, a wheel to pick them, and an easier way to your friends.**
+
+            - **New: the emote wheel**. Press B, pick with the mouse or with W, A, S and D, then press Enter, E or Esc
+            - **New: Hero Sword**. A sword falls into the ground, you pull it out and lift it into the air, for 500 Epyc
+            - **Nine more emotes**: Power Up for 400 Epyc, Air Guitar, Backflip and Headspin for 350, and Kick Dance, Robot, Laugh, Clap and Wave for 200 each. Other players need Epic Client 1.6.3 to see the new ones, and on Minecraft 1.7.10 only you see yours
+            - **Music and sounds** for all 15 emotes. Players near you hear them too, and you can turn them down in the Emotes mod
+            - **Friends**: See which server a friend plays on and join with one click. A friend's LAN world opens right away
+            - **Fixed**: Discover shows Installed for every mod you already have, also ones from a modpack or added by hand
+
+            **New in 1.6.2:**
 
             - **New rank: Media**, between Elite and Epyc, for players who promote Epic Client. It brings 25 Epyc and two crates every day, which you can open at once
             - **How to get Media**: make a video about Epic Client. When a Short has 5,000 views or a long video has 250, open a ticket in our Discord server with "Get the Media rank". A Mod or the owner checks it

@@ -102,7 +102,7 @@ final class Old {
 	static String soundName(String since19, String before) { return before; }
 
 	/** See Game.swordHold. */
-	static double[] swordHold() { return new double[] {-1, 7.25, 3.18, 0.1736}; }
+	static double[] swordHold() { return new double[] {-1, 7.25, 0.2, 0.1736}; }
 
 	static void clearChat() { mc().inGameHud.getChatHud().clear(); }
 
