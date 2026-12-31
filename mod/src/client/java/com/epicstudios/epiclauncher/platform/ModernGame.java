@@ -4,6 +4,7 @@ import com.epicstudios.epiclauncher.EpicLauncherMod;
 import com.epicstudios.epiclauncher.client.EpicClient;
 import com.epicstudios.epiclauncher.client.Game;
 import com.epicstudios.epiclauncher.client.Key;
+import com.epicstudios.epiclauncher.client.Waypoints;
 import com.epicstudios.epiclauncher.client.Page;
 import com.epicstudios.epiclauncher.client.mods.HudMods;
 import com.epicstudios.epiclauncher.client.rewind.Playback;
@@ -220,7 +221,7 @@ public final class ModernGame extends Game {
 
 	@Override public String world() {
 		String s = server();
-		if (s != null) return s;
+		if (s != null) return Waypoints.place(s);
 		if (Playback.active() != null) return Playback.active().recording.meta.world;
 		return mc.getSingleplayerServer() == null ? "world" : mc.getSingleplayerServer().getWorldData().getLevelName();
 	}
@@ -481,15 +482,20 @@ public final class ModernGame extends Game {
 		return new double[] {p.x, p.y, p.z};
 	}
 
-	@Override public float[] project(double x, double y, double z) {
+	@Override public double[] aim(double x, double y, double z) {
 		Camera cam = Platform.camera();
 		Vec3 p = Api.pos(cam);
 		double yaw = Math.toRadians(Api.yaw(cam)), pitch = Math.toRadians(Api.pitch(cam));
 		double fx = -Math.sin(yaw) * Math.cos(pitch), fy = -Math.sin(pitch), fz = Math.cos(yaw) * Math.cos(pitch);
-		if ((x - p.x) * fx + (y - p.y) * fy + (z - p.z) * fz <= 0.1) return null; // behind the camera
+		double ahead = (x - p.x) * fx + (y - p.y) * fy + (z - p.z) * fz;
+		if (Math.abs(ahead) < 0.001) { // Minecraft divides by it
+			x += fx * 0.002;
+			y += fy * 0.002;
+			z += fz * 0.002;
+			ahead += 0.002;
+		}
 		Vec3 s = Api.toScreen(new Vec3(x, y, z));
-		if (Math.abs(s.x) > 1.1 || Math.abs(s.y) > 1.1) return null;
-		return new float[] {(float) ((s.x + 1) / 2 * mc.getWindow().getGuiScaledWidth()), (float) ((1 - s.y) / 2 * mc.getWindow().getGuiScaledHeight())};
+		return new double[] {s.x * ahead, s.y * ahead, ahead};
 	}
 
 	// ---- doing things ----

@@ -1,6 +1,7 @@
 package com.epicstudios.epiclauncher.client.mods;
 
 import com.epicstudios.epiclauncher.Gfx;
+import com.epicstudios.epiclauncher.Theme;
 import com.epicstudios.epiclauncher.client.Game;
 import com.epicstudios.epiclauncher.client.Key;
 import com.epicstudios.epiclauncher.client.Module;
@@ -9,6 +10,9 @@ import com.epicstudios.epiclauncher.client.rewind.Seen;
 import com.epicstudios.epiclauncher.client.Waypoints;
 import com.epicstudios.epiclauncher.client.ui.WaypointsPage;
 import com.epicstudios.epiclauncher.client.rewind.Playback;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
 import java.util.Locale;
 
 /** Mods that change how the game looks. The mixins ask these objects what to do. */
@@ -361,6 +365,8 @@ public final class VisualMods {
 		private final Key add = key("waypoint", "Add a waypoint here", 'N');
 		private final Setting.Num distance = num("distance", "Show within", 5000, 100, 10000, 100, " blocks");
 		private final Setting.Bool beside = bool("names", "Always show names", true);
+		private final Setting.Bool beam = bool("beam", "Beam of light at the place", true);
+		private final Setting.Bool edge = bool("edge", "Show the way at the edge of the screen", true);
 
 		/** There are waypoints to show around here, in view or not. */
 		public boolean near;
@@ -393,33 +399,142 @@ public final class VisualMods {
 			}
 		}
 
+		/** A waypoint to draw in this frame: how far it is, and where for the camera (see Game.aim). */
+		private static final class Sign {
+			Waypoints.Point p;
+			double dist;
+			double[] at;
+			boolean inView;
+			/** Where it goes on the screen, and to which side the arrow points (-1 or 1), if it is one. */
+			int x, y, ax, ay;
+			/** The name and distance, or null, and where it starts. */
+			String text;
+			int tx, tw;
+		}
+
 		public void draw(Gfx g) {
 			near = false;
 			if (Waypoints.ALL.isEmpty()) return;
 			String world = Game.I.world(), dim = "minecraft:" + Game.I.dimension();
 			double[] cam = Game.I.camera();
+			List<Sign> all = new ArrayList<Sign>();
 			for (Waypoints.Point p : Waypoints.ALL) {
 				if (!p.world.equals(world) || !p.dimension.equals(dim)) continue;
 				double dx = p.x - cam[0], dy = p.y - cam[1], dz = p.z - cam[2];
-				double dist = Math.sqrt(dx * dx + dy * dy + dz * dz);
-				if (dist > distance.get()) continue;
-				near = true;
-				// far points are projected from closer by, so they stay inside the view distance
-				double k = dist > 100 ? 100 / dist : 1;
-				float[] at = Game.I.project(cam[0] + dx * k, cam[1] + dy * k, cam[2] + dz * k);
-				if (at == null) continue;
-				float sx = at[0], sy = at[1];
-				boolean near = Math.abs(sx - g.width() / 2f) < 30 && Math.abs(sy - g.height() / 2f) < 30;
-				g.push(sx, sy, 1);
-				g.fill(-3, -3, 3, 3, 0xC0000000);
-				g.fill(-2, -2, 2, 2, p.color);
-				if (beside.on() || near) {
-					String t = p.name + "  " + (dist >= 1000 ? String.format(Locale.ROOT, "%.1fkm", dist / 1000) : Math.round(dist) + "m");
-					int tw = g.textWidth(t);
-					g.round(-tw / 2 - 4, 6, tw / 2 + 4, 19, 0x90000000);
-					g.text(t, -tw / 2, 9, p.color, true);
+				Sign s = new Sign();
+				s.p = p;
+				s.dist = Math.sqrt(dx * dx + dy * dy + dz * dz);
+				if (s.dist > distance.get()) continue;
+				// far points are worked out from closer by, which is the same place on the screen
+				double k = s.dist > 100 ? 100 / s.dist : 1;
+				s.at = Game.I.aim(cam[0] + dx * k, cam[1] + dy * k, cam[2] + dz * k);
+				s.inView = s.at[2] > 0.1 && Math.abs(s.at[0]) < s.at[2] && Math.abs(s.at[1]) < s.at[2];
+				if (beam.on() && dx * dx + dz * dz > 4) beam(g, p, cam, dx, dz, k, s.dist);
+				all.add(s);
+			}
+			near = !all.isEmpty();
+			Collections.sort(all, (a, b) -> Double.compare(a.dist, b.dist));
+			List<Sign> shown = new ArrayList<Sign>();
+			int away = 0;
+			for (Sign s : all) {
+				if (s.inView) {
+					s.x = Math.round((float) ((s.at[0] / s.at[2] + 1) / 2 * g.width()));
+					s.y = Math.round((float) ((1 - s.at[1] / s.at[2]) / 2 * g.height()));
+				} else if (edge.on() && ++away <= 3) atEdge(g, s); // only the three closest, or the edge gets too full
+				else continue;
+				label(g, s);
+				// a closer one keeps its name when two are in the same place
+				for (Sign o : shown) if (s.text != null && o.text != null && Math.abs(s.y - o.y) < 14 && s.tx < o.tx + o.tw + 8 && o.tx < s.tx + s.tw + 8) s.text = null;
+				shown.add(s);
+			}
+			for (int i = shown.size() - 1; i >= 0; i--) marker(g, shown.get(i)); // the closest one on top
+		}
+
+		/** Out of view: an arrow at the edge of the screen, on the side to turn to. */
+		private void atEdge(Gfx g, Sign s) {
+			// away from the hotbar and hearts at the bottom
+			int left = 12, top = 14, right = g.width() - 12, bottom = g.height() - 66;
+			double cx = (left + right) / 2.0, cy = (top + bottom) / 2.0, dx = s.at[0] * g.width(), dy = -s.at[1] * g.height();
+			if (Math.abs(dx) + Math.abs(dy) < 0.001) dy = 1; // exactly behind
+			double kx = (right - left) / 2.0 / Math.max(0.0001, Math.abs(dx)), ky = (bottom - top) / 2.0 / Math.max(0.0001, Math.abs(dy));
+			double k = Math.min(kx, ky);
+			boolean side = kx < ky;
+			s.x = (int) Math.round(cx + dx * k);
+			s.y = (int) Math.round(cy + dy * k);
+			if (side) s.ax = dx < 0 ? -1 : 1;
+			else s.ay = dy < 0 ? -1 : 1;
+		}
+
+		private void label(Gfx g, Sign s) {
+			boolean looking = Math.abs(s.x - g.width() / 2) < 30 && Math.abs(s.y - g.height() / 2) < 30;
+			if (!beside.on() && !looking && s.inView) return;
+			String far = s.dist >= 1000 ? String.format(Locale.ROOT, "%.1fkm", s.dist / 1000) : Math.round(s.dist) + "m";
+			s.text = beside.on() || looking ? s.p.name + "  " + far : far;
+			s.tw = g.textWidth(s.text);
+			s.tx = Math.max(4, Math.min(g.width() - s.tw - 4, s.x - s.tw / 2));
+		}
+
+		/** Draws a diamond, or an arrow, with the name and distance below. */
+		private static void marker(Gfx g, Sign s) {
+			int x = s.x, y = s.y, ax = s.ax, ay = s.ay;
+			for (int size = 6, part = 0; part < 2; size--, part++) {
+				int color = part == 0 ? 0xE0000000 : s.p.color;
+				for (int i = -size; i <= size; i++) {
+					int half = size - Math.abs(i);
+					if (ax != 0) g.fill(ax < 0 ? x - half : x, y + i, ax < 0 ? x + 1 : x + half + 1, y + i + 1, color);
+					else if (ay != 0) g.fill(x + i, ay < 0 ? y - half : y, x + i + 1, ay < 0 ? y + 1 : y + half + 1, color);
+					else g.fill(x - half, y + i, x + half + 1, y + i + 1, color);
 				}
-				g.pop();
+			}
+			if (s.text == null) return;
+			g.round(s.tx - 4, y + 9, s.tx + s.tw + 4, y + 22, 0xB0000000);
+			g.text(s.text, s.tx, y + 12, s.p.color, true);
+		}
+
+		/** A line of light from the waypoint to the sky, thinner with the distance. */
+		private void beam(Gfx g, Waypoints.Point p, double[] cam, double dx, double dz, double k, double dist) {
+			double x = cam[0] + dx * k, z = cam[2] + dz * k, bottom = p.y - 1 - cam[1], top = Math.max(bottom + 300, 320 - cam[1]);
+			double[] a = Game.I.aim(x, cam[1] + bottom * k, z), b = Game.I.aim(x, cam[1] + top * k, z);
+			// the part of the line that is in front of the camera and on the screen
+			double from = 0, to = 1;
+			double[] in = {a[2] - 0.05, b[2] - 0.05, a[2] * 1.05 - a[0], b[2] * 1.05 - b[0], a[2] * 1.05 + a[0], b[2] * 1.05 + b[0], a[2] * 1.05 - a[1], b[2] * 1.05 - b[1], a[2] * 1.05 + a[1], b[2] * 1.05 + b[1]};
+			for (int i = 0; i < in.length; i += 2) {
+				if (in[i] < 0 && in[i + 1] < 0) return;
+				double cut = in[i] / (in[i] - in[i + 1]);
+				if (in[i] < 0) from = Math.max(from, cut);
+				else if (in[i + 1] < 0) to = Math.min(to, cut);
+			}
+			if (from >= to) return;
+			double[] u = on(g, a, b, from), v = on(g, a, b, to);
+			int half = (int) Math.max(1, Math.min(6, 40 / dist));
+			line(g, u, v, half + 1, Theme.alpha(p.color, 0x38));
+			line(g, u, v, half, Theme.alpha(p.color, 0x70));
+		}
+
+		private static double[] on(Gfx g, double[] a, double[] b, double t) {
+			double w = a[2] + (b[2] - a[2]) * t;
+			return new double[] {((a[0] + (b[0] - a[0]) * t) / w + 1) / 2 * g.width(), (1 - (a[1] + (b[1] - a[1]) * t) / w) / 2 * g.height()};
+		}
+
+		/** A line made of boxes, one for every pixel it moves to the side. */
+		private static void line(Gfx g, double[] u, double[] v, int half, int color) {
+			boolean flat = Math.abs(v[0] - u[0]) > Math.abs(v[1] - u[1]);
+			int m = flat ? 0 : 1; // the longer way
+			if (u[m] > v[m]) {
+				double[] s = u;
+				u = v;
+				v = s;
+			}
+			int start = (int) Math.floor(u[m]), end = (int) Math.ceil(v[m]), last = 0, since = start;
+			for (int i = start; i <= end; i++) {
+				double t = Math.max(0, Math.min(1, (i - u[m]) / Math.max(0.001, v[m] - u[m])));
+				int at = (int) Math.round(u[1 - m] + (v[1 - m] - u[1 - m]) * t);
+				if (i == start) last = at;
+				if (at == last && i < end) continue;
+				if (flat) g.fill(since, last - half, i, last + half, color);
+				else g.fill(last - half, since, last + half, i, color);
+				last = at;
+				since = i;
 			}
 		}
 	}

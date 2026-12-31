@@ -3,6 +3,7 @@ package com.epicstudios.epiclauncher.platform;
 import com.epicstudios.epiclauncher.client.EpicClient;
 import com.epicstudios.epiclauncher.client.Game;
 import com.epicstudios.epiclauncher.client.Key;
+import com.epicstudios.epiclauncher.client.Waypoints;
 import com.epicstudios.epiclauncher.client.Page;
 import com.epicstudios.epiclauncher.client.mixin.BreakAccessor;
 import com.epicstudios.epiclauncher.client.mixin.GameAccessor;
@@ -257,7 +258,7 @@ public final class Game16 extends Game {
 
 	@Override public String world() {
 		String s = server();
-		if (s != null) return s;
+		if (s != null) return Waypoints.place(s);
 		if (Playback.active() != null) return Playback.active().recording.meta.world;
 		return mc.getSingleplayerServer() == null ? "world" : mc.getSingleplayerServer().getWorldData().getLevelName();
 	}
@@ -519,16 +520,13 @@ public final class Game16 extends Game {
 		return new double[] {p.x, p.y, p.z};
 	}
 
-	@Override public float[] project(double x, double y, double z) {
+	@Override public double[] aim(double x, double y, double z) {
 		Vec3 d = new Vec3(x, y, z).subtract(camera0().getPosition());
 		double yaw = Math.toRadians(camera0().getYRot()), pitch = Math.toRadians(camera0().getXRot());
 		double fx = -Math.sin(yaw), fz = Math.cos(yaw), flat = d.x * fx + d.z * fz;
 		double ahead = flat * Math.cos(pitch) - d.y * Math.sin(pitch), up = d.y * Math.cos(pitch) + flat * Math.sin(pitch), right = -d.x * fz + d.z * fx;
-		if (ahead <= 0.1) return null; // behind the camera
-		int w = mc.getWindow().getGuiScaledWidth(), h = mc.getWindow().getGuiScaledHeight();
-		double k = 1 / Math.tan(Math.toRadians(fov) / 2) / ahead, sx = right * k * mc.getWindow().getHeight() / mc.getWindow().getWidth(), sy = up * k;
-		if (Math.abs(sx) > 1.1 || Math.abs(sy) > 1.1) return null;
-		return new float[] {(float) ((sx + 1) / 2 * w), (float) ((1 - sy) / 2 * h)};
+		double k = 1 / Math.tan(Math.toRadians(fov) / 2);
+		return new double[] {right * k * mc.getWindow().getHeight() / mc.getWindow().getWidth(), up * k, ahead};
 	}
 
 	// ---- doing things ----
