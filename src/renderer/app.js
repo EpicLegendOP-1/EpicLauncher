@@ -2587,6 +2587,7 @@ function newsModal() {
     <ul><li><b>New: Basic Crate.</b> It costs 100 Epyc, and you can open as many as you like. Win one of 11 capes, 20 Epyc or the Epyc rank.</li>
       <li><b>New: Friday Crate.</b> Everybody gets one every Friday, whatever their rank. Win up to 1,000 Epyc, a cape, the Elite or Epyc rank, or twice the daily Epyc, every day from then on.</li>
       <li><b>Daily Crate:</b> new chances. 10 Epyc is 51% now, the Elite rank 0.5%, and the Epyc rank only comes from the other two crates.</li>
+      <li><b>Waypoints are easy to see now.</b> A beam of light marks the place, an arrow at the edge of the screen shows the way when you look elsewhere, and waypoints in friends' worlds are still there when you join again. Press N to add one.</li>
       <li class="muted">And from 1.6.3:</li>
       <li><b>New: the emote wheel.</b> Press B, pick with the mouse or W, A, S and D, then press Enter, E or Esc.</li>
       <li><b>New: 10 emotes.</b> In Hero Sword you pull a sword out of the ground and lift it into the air, for 500 Epyc. Power Up costs 400, Air Guitar, Backflip and Headspin 350, and Kick Dance, Robot, Laugh, Clap and Wave 200.</li>

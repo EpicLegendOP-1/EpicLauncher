@@ -119,6 +119,7 @@ jobs:
             - **New: Basic Crate** for 100 Epyc, as many as you like: the capes Epic Flow (20%), Neon City, Koi Pond, Equalizer, Ringed Planet (10% each), Toxic, Wildfire, Frostfire, Nebula (5% each), Arcane Circle (2.9%) and Black Hole (2.5%), 20 Epyc (14.5%) or the Epyc rank (0.1%)
             - **New: Friday Crate**, free, one every Friday for everybody, whatever their rank: 200 Epyc (22.5%), 300 Epyc (15%), 1,000 Epyc (5%), the capes Solar Flare (15%), Void Rift, Thunderstorm, Prism (10% each) and Angel Wings (2.5%), the Elite rank (2.5%), twice the daily Epyc, every day from then on (2%), the Epyc rank (0.5%) or nothing (5%)
             - **Changed: Daily Crate**: 10 Epyc is 51% now, the Elite rank 0.5%, and the Epyc rank only comes from the other two crates
+            - **Fixed: waypoints are easy to see now**: a beam of light marks the place, an arrow at the edge of the screen shows the way when you look elsewhere, and waypoints in friends' worlds are still there when you join again. Press N to add one
 
             **New in 1.6.3:**
 
