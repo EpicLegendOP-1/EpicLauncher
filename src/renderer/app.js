@@ -2574,7 +2574,7 @@ function newsModal() {
     <ul><li><b>New: the emote wheel.</b> Press B, pick with the mouse or W, A, S and D, then press Enter, E or Esc.</li>
       <li><b>New: 10 emotes.</b> In Hero Sword you pull a sword out of the ground and lift it into the air, for 500 Epyc. Power Up costs 400, Air Guitar, Backflip and Headspin 350, and Kick Dance, Robot, Laugh, Clap and Wave 200.</li>
       <li><b>All 15 emotes have music and sounds.</b> Players near you hear them too. You can turn them down in the Emotes mod.</li>
-      <li><b>Join your friends.</b> See which server a friend plays on and join with one click. A friend's LAN world opens right away.</li>
+      <li><b>Join your friends.</b> See which server a friend plays on and join with one click. Friends see the server you are on too, and you can turn that off on the Friends page. Joining a friend's LAN world takes a moment now instead of many seconds.</li>
       <li><b>Discover shows Installed</b> for every mod you already have, also ones from a modpack or added by hand.</li>
       <li><b>New: the Media rank,</b> between Elite and Epyc, with 25 Epyc and two crates a day. Make a video about Epic Client, get 5,000 views on a Short or 250 on a long video, and open a ticket in our Discord server.</li>
       <li><b>Crates burst open.</b> They shake, light comes out, and the prizes spin for 10 seconds, in the launcher and in the game. You can skip it.</li>

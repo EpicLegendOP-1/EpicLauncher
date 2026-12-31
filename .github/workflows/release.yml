@@ -120,7 +120,7 @@ jobs:
             - **New: Hero Sword**. A sword falls into the ground, you pull it out and lift it into the air, for 500 Epyc
             - **Nine more emotes**: Power Up for 400 Epyc, Air Guitar, Backflip and Headspin for 350, and Kick Dance, Robot, Laugh, Clap and Wave for 200 each. Other players need Epic Client 1.6.3 to see the new ones, and on Minecraft 1.7.10 only you see yours
             - **Music and sounds** for all 15 emotes. Players near you hear them too, and you can turn them down in the Emotes mod
-            - **Friends**: See which server a friend plays on and join with one click. A friend's LAN world opens right away
+            - **Friends**: See which server a friend plays on and join with one click. Friends see the server you are on too, and you can turn that off on the Friends page. Joining a friend's LAN world takes a moment now instead of many seconds. If both routers are strict and neither allows UPnP, a join can still fail
             - **Fixed**: Discover shows Installed for every mod you already have, also ones from a modpack or added by hand
 
             **New in 1.6.2:**
