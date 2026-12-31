@@ -680,7 +680,7 @@ const CLIENT_OLD = ['1.12.2', '1.8.9', '1.7.10'];
 const isClient = (i) => CLIENT_OLD.includes(i.gameVersion) ? i.loader === 'legacyfabric' : ['fabric', 'quilt'].includes(i.loader) && (['1.21.11', '1.21.1', '1.16.5'].includes(i.gameVersion) || /^26\./.test(i.gameVersion));
 
 /** The version whose news the Home banner shows, until it is hidden or the page is opened. */
-const CLIENT_NEWS = '1.6.3';
+const CLIENT_NEWS = '1.6.4';
 const clientLoader = (ver) => CLIENT_OLD.includes(ver) ? 'legacyfabric' : 'fabric';
 
 async function pageClient() {
@@ -692,7 +692,7 @@ async function pageClient() {
   const mb = (n) => `${(n / 1048576).toFixed(1)} MB`;
   main.innerHTML = `
     <div class="cl-hero">
-      <div class="cl-hero-t"><span class="mega-tag">1.6.3 · On 10 Minecraft versions</span>
+      <div class="cl-hero-t"><span class="mega-tag">1.6.4 · On 10 Minecraft versions</span>
         <h1><b>Epic</b> Client</h1>
         <p>More than 120 mods, built into Minecraft. Press <kbd>Right Shift</kbd> in the game to open it.</p>
         <div class="row" style="flex-wrap:wrap"><select id="clVer" title="Minecraft version">${info.versions.map((v) => `<option>${v}</option>`).join('')}</select>
@@ -782,9 +782,9 @@ async function pageHome() {
       <button class="btn primary" id="heroNew">${ic('plus')} New instance</button>
     </div>
     ${S.settings.seenClient === CLIENT_NEWS ? '' : `<div class="mega card" id="mega">
-      <div class="mega-t"><span class="mega-tag">1.6.3 · New update</span>
-        <h2>Ten Emotes and an Emote Wheel</h2>
-        <p>Press B in the game: pick one of 15 emotes on the new wheel. Pull a sword out of the ground, float, play the guitar or do a backflip, all with music. And join the server your friend plays on.</p>
+      <div class="mega-t"><span class="mega-tag">1.6.4 · New update</span>
+        <h2>Two New Crates</h2>
+        <p>Open a Basic Crate for 100 Epyc as often as you like, and a free Friday Crate every week. Win capes, up to 1,000 Epyc, a rank, or twice the daily Epyc.</p>
         <div class="row"><button class="btn primary" id="megaGo">${ic('epyc')} Open the Shop</button><button class="btn ghost" id="megaX">Hide</button></div></div>
       <img src="img/client-menu.jpg" alt="The Epic Client menu in Minecraft"></div>`}
     ${recent.length ? `<h1>Jump in</h1><div class="jump">${recent.map((i) => `
@@ -2583,8 +2583,12 @@ async function showUpdatedNote() {
 function newsModal() {
   sfx.play('success');
   const { el, close } = modal(`<div class="mm"><img src="img/client-rewind.jpg" alt="" style="height:225px;object-fit:cover">
-    <span class="mega-tag">1.6.3 · New update</span><h3>Ten Emotes and an Emote Wheel</h3>
-    <ul><li><b>New: the emote wheel.</b> Press B, pick with the mouse or W, A, S and D, then press Enter, E or Esc.</li>
+    <span class="mega-tag">1.6.4 · New update</span><h3>Two New Crates</h3>
+    <ul><li><b>New: Basic Crate.</b> It costs 100 Epyc, and you can open as many as you like. Win one of 11 capes, 20 Epyc or the Epyc rank.</li>
+      <li><b>New: Friday Crate.</b> Everybody gets one every Friday, whatever their rank. Win up to 1,000 Epyc, a cape, the Elite or Epyc rank, or twice the daily Epyc, every day from then on.</li>
+      <li><b>Daily Crate:</b> new chances. 10 Epyc is 51% now, the Elite rank 0.5%, and the Epyc rank only comes from the other two crates.</li>
+      <li class="muted">And from 1.6.3:</li>
+      <li><b>New: the emote wheel.</b> Press B, pick with the mouse or W, A, S and D, then press Enter, E or Esc.</li>
       <li><b>New: 10 emotes.</b> In Hero Sword you pull a sword out of the ground and lift it into the air, for 500 Epyc. Power Up costs 400, Air Guitar, Backflip and Headspin 350, and Kick Dance, Robot, Laugh, Clap and Wave 200.</li>
       <li><b>All 15 emotes have music and sounds.</b> Players near you hear them too. You can turn them down in the Emotes mod.</li>
       <li><b>Join your friends.</b> See which server a friend plays on and join with one click. Friends see the server you are on too, and you can turn that off on the Friends page. Joining a friend's LAN world takes a moment now instead of many seconds.</li>

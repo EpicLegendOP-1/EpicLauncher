@@ -1,6 +1,12 @@
 {
   "items": [
     {
+      "version": "1.6.4",
+      "date": "2026-12-31T18:00:00Z",
+      "title": "Two New Crates",
+      "text": "Two new crates in the Shop and in the game. The Basic Crate costs 100 Epyc, and you can open as many as you like: win one of 11 capes, 20 Epyc or the Epyc rank. The Friday Crate is free. Everybody gets one every Friday, whatever their rank: win up to 1,000 Epyc, one of 5 capes, the Elite or Epyc rank, or twice the daily Epyc, every day from then on. The Shop shows every prize and its chance. The Daily Crate has new chances: 10 Epyc is 51% now, the Elite rank 0.5%, and the Epyc rank only comes from the other two crates."
+    },
+    {
       "version": "1.6.3",
       "date": "2026-12-31T12:00:00Z",
       "title": "Ten Emotes and an Emote Wheel",

@@ -162,7 +162,7 @@ shop draws the same moves with `src/renderer/emotes.js`, so change both.
 the launcher's Shop page. The server decides about everything (`api/launcher/_epyc.js` in the EpicStudios repo has the prices and
 rewards; both apps have a copy of the cape prices for when it never answered). Its last answer is in `epyc.json` next to
 `epic-client.json`. Someone who changes that file only sees the cape themselves: `logo.js` on the server leaves out capes that
-the install hasn't bought. The daily crate comes from there too: its
+the install hasn't bought. The crates (Daily, and since 1.6.4 Basic for Epyc and Friday once a week) come from there too: their
 prizes and chances are in the server's answer, and the server draws before the crate on the screen opens (`Epyc.opening`, `EpicMenu.crates`; the launcher's is `openCrates` in `app.js`). Ranks can't be bought: Elite and Epyc come from crates, and Media from a Discord ticket with a video. Players earn Epyc, it is not sold: Mojang's rules forbid making money from a mod, or selling capes.
 To test without the real server: `EPIC_SHOP_API` for the launcher.
 
