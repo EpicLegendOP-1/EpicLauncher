@@ -1582,7 +1582,7 @@ async function pageSettings() {
     ${row('When the game starts', 'What the launcher window does while you play.', `<select id="onLaunch"><option value="keep">Keep it open</option><option value="minimize">Minimize it</option><option value="hide">Hide it</option></select>`)}
     ${row('Launch control panel', 'Shows each launch step, downloads and live logs. Click the status pill at the top to reopen it.', tog('launchPanel', s.launchPanel !== false))}
     ${row('Open logs when the game crashes', '', tog('openLogsOnCrash', s.openLogsOnCrash !== false))}
-    ${row('Add performance mods for me', 'Installs Sodium, Lithium, FerriteCore, ImmediatelyFast, EntityCulling, Better Block Entities and BadOptimizations once in every Epic Client instance (Fabric 1.21.11 and 26.1 or newer).', tog('perfMods', s.perfMods !== false))}
+    ${row('Add performance mods for me', `Installs Sodium, Lithium, FerriteCore, ImmediatelyFast, EntityCulling, Better Block Entities${info.windows ? ', BadOptimizations and Ixeris' : ' and BadOptimizations'} once in every Epic Client instance (Fabric 1.21.11 and 26.1 or newer).`, tog('perfMods', s.perfMods !== false))}
     ${info.windows ? `<div class="sec-title">While you play</div>
     ${row('Give Minecraft more of my PC', 'Other programs, like your browser, only get the processor when Minecraft leaves something over. This helps when many things are open. They keep running and go back to normal when you stop playing. Windows, antivirus, drivers, voice chat, music and recording programs are left alone.', tog('quiet', !!s.quiet))}
     <div id="quietClose" class="${s.quiet ? '' : 'hidden'}">${row('Close these when the game starts', 'Pick what to close. Each one closes like with its X, so it can still ask you to save. Epic Client does not open them again.', '')}
@@ -2588,6 +2588,7 @@ function newsModal() {
       <li><b>New: Friday Crate.</b> Everybody gets one every Friday, whatever their rank. Win up to 1,000 Epyc, a cape, the Elite or Epyc rank, or twice the daily Epyc, every day from then on.</li>
       <li><b>Daily Crate:</b> new chances. 10 Epyc is 51% now, the Elite rank 0.5%, and the Epyc rank only comes from the other two crates.</li>
       <li><b>Waypoints are easy to see now.</b> A beam of light marks the place, an arrow at the edge of the screen shows the way when you look elsewhere, and waypoints in friends' worlds are still there when you join again. Press N to add one.</li>
+      <li><b>Two new performance mods.</b> Ixeris keeps your FPS up while you move the mouse on Windows, and Battle Boost keeps big fights smooth by showing fewer particles.</li>
       <li class="muted">And from 1.6.3:</li>
       <li><b>New: the emote wheel.</b> Press B, pick with the mouse or W, A, S and D, then press Enter, E or Esc.</li>
       <li><b>New: 10 emotes.</b> In Hero Sword you pull a sword out of the ground and lift it into the air, for 500 Epyc. Power Up costs 400, Air Guitar, Backflip and Headspin 350, and Kick Dance, Robot, Laugh, Clap and Wave 200.</li>

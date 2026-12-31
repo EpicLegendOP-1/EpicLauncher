@@ -120,6 +120,7 @@ jobs:
             - **New: Friday Crate**, free, one every Friday for everybody, whatever their rank: 200 Epyc (22.5%), 300 Epyc (15%), 1,000 Epyc (5%), the capes Solar Flare (15%), Void Rift, Thunderstorm, Prism (10% each) and Angel Wings (2.5%), the Elite rank (2.5%), twice the daily Epyc, every day from then on (2%), the Epyc rank (0.5%) or nothing (5%)
             - **Changed: Daily Crate**: 10 Epyc is 51% now, the Elite rank 0.5%, and the Epyc rank only comes from the other two crates
             - **Fixed: waypoints are easy to see now**: a beam of light marks the place, an arrow at the edge of the screen shows the way when you look elsewhere, and waypoints in friends' worlds are still there when you join again. Press N to add one
+            - **New: two performance mods**: Ixeris keeps your FPS up while you move the mouse on Windows, and Battle Boost keeps big fights smooth by showing fewer particles
 
             **New in 1.6.3:**
 

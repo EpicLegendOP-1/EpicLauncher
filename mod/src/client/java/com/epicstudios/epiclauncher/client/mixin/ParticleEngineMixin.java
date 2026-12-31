@@ -12,6 +12,6 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 public class ParticleEngineMixin {
 	@Inject(method = "createParticle", at = @At("HEAD"), cancellable = true)
 	private void epic$fewer(CallbackInfoReturnable<Particle> cir) {
-		if (Modules.BOOST.dropParticle()) cir.setReturnValue(null);
+		if (Modules.BOOST.dropParticle() || Modules.BATTLE.dropParticle()) cir.setReturnValue(null);
 	}
 }

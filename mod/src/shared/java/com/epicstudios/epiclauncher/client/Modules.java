@@ -1,5 +1,6 @@
 package com.epicstudios.epiclauncher.client;
 
+import com.epicstudios.epiclauncher.client.mods.BattleBoost;
 import com.epicstudios.epiclauncher.client.mods.Emotes;
 import com.epicstudios.epiclauncher.client.mods.EnchantGlint;
 import com.epicstudios.epiclauncher.client.mods.EpicCapes;
@@ -60,6 +61,7 @@ public final class Modules {
 	public static final UtilityMods.ToggleSprint SPRINT = add(new UtilityMods.ToggleSprint());
 	public static final UtilityMods.Chat CHAT = add(new UtilityMods.Chat());
 	public static final UtilityMods.FpsBoost BOOST = add(new UtilityMods.FpsBoost());
+	public static final BattleBoost BATTLE = add(new BattleBoost());
 	public static final FpsUpscaler UPSCALER = add(new FpsUpscaler());
 	public static final UtilityMods.DynamicFps DYNAMIC_FPS = add(new UtilityMods.DynamicFps());
 
@@ -97,7 +99,7 @@ public final class Modules {
 		LIST.add(new MoreMods.DistanceKeys());
 		MoreMods.addOptions(LIST);
 		MOTION_BLUR.fresh = SHIELD_FIX.fresh = GLINT.fresh = UPSCALER.fresh = true;
-		WAYPOINTS.fresh = LOGO.fresh = NAMETAGS.fresh = CAPES.fresh = EMOTES.fresh = true;
+		WAYPOINTS.fresh = LOGO.fresh = NAMETAGS.fresh = CAPES.fresh = EMOTES.fresh = BATTLE.fresh = true;
 		// some mods make no sense in some Minecraft versions, for example elytras in 1.8.9
 		for (int i = LIST.size() - 1; i >= 0; i--) if (!Game.I.supports(LIST.get(i).id)) LIST.remove(i);
 	}
