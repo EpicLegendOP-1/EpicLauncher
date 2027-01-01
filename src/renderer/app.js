@@ -2651,6 +2651,7 @@ function newsModal() {
       <li><b>Skins &amp; Cosmetics.</b> The page has your emotes too, and you can buy them there.</li>
       <li><b>A new Shop.</b> Better crates, in the launcher and in the game. Chances are hidden until you press Show chances, and Open Crate lets you look at them first.</li>
       <li><b>The Elite rank is easier to win:</b> 1% in the Daily and the Basic Crate, 5% in the Friday Crate.</li>
+      <li><b>Faster crystal and mace fights.</b> Explosion and smoke particles cost much less of your processor, and the fight looks the same. Battle Boost keeps every explosion and mace hit visible now.</li>
       <li><b>Quick Kick</b> lets you kick the same player again without waiting.</li>
       <li class="muted">And from 1.6.4:</li>
       <li><b>New: Basic Crate.</b> It costs 100 Epyc, and you can open as many as you like. Win one of 11 capes, 20 Epyc or the Epyc rank.</li>
