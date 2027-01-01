@@ -273,6 +273,10 @@ every frame, so they are slow even on fast PCs. With FPS Boost on, `Speed` and i
 - `Shapes` draws all parts of a player, armor or mob model at once.
 - `Letters` draws a whole text at once.
 - `Items` keeps item models in display lists. Items with a color of their own stay as they were.
+- `Shine` (with `WornMixin`, `HeldMixin`, `HeldGlowMixin`) leaves out the shine of enchanted armor and held items of others
+  further away than the FPS Boost option "Item edges and shine within", and remembers the names of armor pictures, which
+  Minecraft puts together again for every piece. `Shapes.again` draws the two layers of shine from the same corners.
+  With 30 armored players: about 15% more FPS, twice as many with enchanted armor 18 blocks away, about 4% with it close by.
 - `BoardMixin` repeats the scoreboard, `ChunkCacheMixin` finds loaded chunks without Minecraft's map.
 
 The test driver has `search own|game` with `visible` to compare the two searches, and `players <n>` for a busy

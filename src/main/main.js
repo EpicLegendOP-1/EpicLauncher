@@ -38,8 +38,17 @@ let accountBridge = null;
 let updater = null;
 
 let win;
-const running = new Map(); // instanceId -> { proc: {pid, logFile}, started }
+let winResting = false;
+const running = new Map(); // instanceId -> { proc: {pid, logFile}, started, mod, ready }
+quiet.watch(() => [...running.values()].map((r) => r.proc.pid));
 const logs = new Map(); // instanceId -> string[]
+const pendingLogs = []; // queued while the launcher window rests next to a running game
+const READY_RE = /Backend library|Sound engine started|OpenAL initialized|Created: \d+x\d+|Reloading ResourceManager/;
+
+function flushPendingLogs() {
+  if (!pendingLogs.length || !win || win.isDestroyed()) return;
+  send('game:logs-batch', pendingLogs.splice(0));
+}
 
 const DEFAULT_SETTINGS = {
   memory: 4096, javaPath: '', jvmArgs: '', width: 854, height: 480, onLaunch: 'keep', launchPanel: true, openLogsOnCrash: true, perfMods: true, quiet: false, quietClose: [],
@@ -71,11 +80,19 @@ function createWindow() {
   });
   win.loadFile(path.join(__dirname, '..', 'renderer', 'index.html'));
   win.once('ready-to-show', () => win.show());
+  const wake = () => { winResting = false; flushPendingLogs(); };
+  const rest = () => { winResting = true; };
   // look for updates whenever the launcher window comes back into focus (at most once a minute)
   let lastFocusCheck = 0;
   win.on('focus', () => {
+    wake();
     if (updater && Date.now() - lastFocusCheck > 30 * 1000) { lastFocusCheck = Date.now(); updater.check(); }
   });
+  win.on('show', () => { if (win && !win.isMinimized() && win.isFocused()) wake(); });
+  win.on('restore', () => { if (win && win.isFocused()) wake(); });
+  win.on('blur', rest);
+  win.on('minimize', rest);
+  win.on('hide', rest);
   win.webContents.setWindowOpenHandler(({ url }) => {
     if (/^https?:\/\//.test(url)) shell.openExternal(url);
     return { action: 'deny' };
@@ -221,7 +238,16 @@ function gameLogger(id) {
   return (line) => {
     currentServer.fromLog(id, line);
     const l = logs.get(id) || []; logs.set(id, l);
-    l.push(line); if (l.length > 5000) l.splice(0, l.length - 5000);
+    l.push(line);
+    if (l.length > 5500) l.splice(0, l.length - 5000);
+    const r = running.get(id), wasReady = r && r.ready;
+    if (r && !wasReady && READY_RE.test(line)) r.ready = true; // this line itself still goes out: the launch panel waits for it
+    // Once the game window is up and the launcher is in the background, avoid waking the renderer over IPC per line.
+    if (winResting && wasReady) {
+      pendingLogs.push({ id, line });
+      if (pendingLogs.length > 5500) pendingLogs.splice(0, pendingLogs.length - 5000);
+      return;
+    }
     send('game:log', { id, line });
   };
 }
@@ -235,6 +261,7 @@ function gameExit(id, started) {
     saveRunning();
     const played = Math.round((Date.now() - started) / 1000);
     try { const cur = instances.get(id); instances.update(id, { playTime: (cur.playTime || 0) + played }); } catch {}
+    flushPendingLogs();
     send('game:log', { id, line: code == null ? '[Epic Client] Game closed' : `[Epic Client] Game exited with code ${code}` });
     send('game:state', { id, running: false, code });
     activity.nudge();
@@ -249,7 +276,7 @@ function reattachGames() {
     if (!g || !g.id || running.has(g.id) || !isJava(g.pid)) continue;
     logs.set(g.id, ['[Epic Client] Reconnected to the running game after the launcher update']);
     const proc = attachProcess({ pid: g.pid, logFile: g.logFile }, gameLogger(g.id), gameExit(g.id, g.started || Date.now()));
-    running.set(g.id, { proc, started: g.started || Date.now(), mod: g.mod });
+    running.set(g.id, { proc, started: g.started || Date.now(), mod: g.mod, ready: true });
   }
   ingame.tidy([...running.values()].map((r) => r.mod));
   saveRunning();
@@ -307,7 +334,7 @@ async function launchGame(id) {
   const started = Date.now();
   const serverFile = currentServer.start(id);
   const proc = startProcess(prepared, gameLogger(id), gameExit(id, started), { EPIC_BRIDGE_FILE: bridge.FILE, EPIC_TICKET: ticket.create(), ...(friends.isMaker() ? { EPIC_MAKER: '1' } : {}), ...(noticeSeen() ? { EPIC_SERVER_FILE: serverFile } : {}) });
-  running.set(id, { proc, started, mod });
+  running.set(id, { proc, started, mod, ready: false });
   saveRunning();
   quiet.start(settings, gameLogger(id));
   instances.update(id, { lastPlayed: Date.now() });

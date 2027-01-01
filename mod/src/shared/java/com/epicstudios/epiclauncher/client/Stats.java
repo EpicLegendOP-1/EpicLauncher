@@ -52,6 +52,7 @@ public final class Stats {
 	}
 
 	private static final long[] FRAMES = new long[1024];
+	private static final long[] WORST = new long[10];
 	private static int framePos;
 	private static long lastFrameNs;
 
@@ -75,12 +76,34 @@ public final class Stats {
 		if (Seen.now != null) return (int) Seen.now[Seen.LOW];
 		int n = Math.min(framePos, 1000);
 		if (n < 100) return 0;
-		long[] a = new long[n];
-		for (int i = 0; i < n; i++) a[i] = FRAMES[framePos - 1 - i & 1023];
-		java.util.Arrays.sort(a);
-		long sum = 0;
 		int worst = Math.max(1, n / 100);
-		for (int i = 0; i < worst; i++) sum += a[n - 1 - i];
+		// Track only the slowest 1% (at most 10 frames) in place, avoiding an 8 KB allocation and full sort every update.
+		int filled = 0;
+		long minWorst = Long.MAX_VALUE;
+		int minIdx = 0;
+		for (int i = 0; i < n; i++) {
+			long t = FRAMES[framePos - 1 - i & 1023];
+			if (filled < worst) {
+				WORST[filled] = t;
+				if (t < minWorst) {
+					minWorst = t;
+					minIdx = filled;
+				}
+				filled++;
+			} else if (t > minWorst) {
+				WORST[minIdx] = t;
+				minWorst = WORST[0];
+				minIdx = 0;
+				for (int j = 1; j < worst; j++) {
+					if (WORST[j] < minWorst) {
+						minWorst = WORST[j];
+						minIdx = j;
+					}
+				}
+			}
+		}
+		long sum = 0;
+		for (int i = 0; i < worst; i++) sum += WORST[i];
 		return (int) (1e9 * worst / Math.max(1, sum));
 	}
 

@@ -225,13 +225,23 @@ public class DevTest implements ClientModInitializer {
 			case "reload": mc.reloadResources(); break;
 			case "fly": mc.player.abilities.flying = true; break;
 			case "spin": spin(mc, Float.parseFloat(a[1])); break; // spin <degrees per second>, 0 stops
-			case "players": { // players <n>: other players around, standing in rows in front
+			case "players": { // players <n> [enchanted] [blocks away]: other players around, standing in rows in front
+				int away = a.length > 3 ? Integer.parseInt(a[3]) : 4;
 				for (int i = 0; i < Integer.parseInt(a[1]); i++) {
 					net.minecraft.entity.player.OtherClientPlayerEntity p = new net.minecraft.entity.player.OtherClientPlayerEntity(mc.world, new com.mojang.authlib.GameProfile(new java.util.UUID(1, i), "Player" + i));
-					p.refreshPositionAndAngles(mc.player.x - 5 + i % 10, mc.player.y, mc.player.z + 4 + i / 10 * 2, 180, 0);
+					p.refreshPositionAndAngles(mc.player.x - 5 + i % 10, mc.player.y, mc.player.z + away + i / 10 * 2, 180, 0);
 					p.headYaw = p.prevHeadYaw = 180;
 					for (int s = 0; s < 4; s++) p.inventory.setInvStack(36 + s, new net.minecraft.item.ItemStack(net.minecraft.item.Item.byRawId(313 - s)));
 					p.inventory.setInvStack(0, new net.minecraft.item.ItemStack(net.minecraft.item.Item.byRawId(276)));
+					if (a.length > 2) for (int s = 0; s < 40; s++) if (p.inventory.getInvStack(s) != null) {
+						net.minecraft.nbt.NbtCompound one = new net.minecraft.nbt.NbtCompound(), all = new net.minecraft.nbt.NbtCompound();
+						net.minecraft.nbt.NbtList list = new net.minecraft.nbt.NbtList();
+						one.putShort("id", (short) 34);
+						one.putShort("lvl", (short) 3);
+						list.add(one);
+						all.put("ench", list);
+						p.inventory.getInvStack(s).setNbt(all);
+					}
 					mc.world.addEntity(-1000 - i, p);
 				}
 				break;
