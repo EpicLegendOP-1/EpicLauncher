@@ -2,6 +2,7 @@ package com.epicstudios.epiclauncher.client.mixin;
 
 import com.epicstudios.epiclauncher.client.Modules;
 import com.epicstudios.epiclauncher.platform.Game16;
+import com.epicstudios.epiclauncher.platform.LogoText;
 import com.llamalad7.mixinextras.sugar.Local;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.components.ChatComponent;
@@ -23,7 +24,8 @@ public class ChatMixin {
 	}
 
 	@ModifyVariable(method = "addMessage(Lnet/minecraft/network/chat/Component;I)V", at = @At("HEAD"), argsOnly = true, ordinal = 0)
-	private Component epic$timestamp(Component message) {
+	private Component epic$change(Component original) {
+		Component message = LogoText.chat(original);
 		String time = Modules.CHAT.stamp();
 		return time == null ? message : new TextComponent(time).withStyle(ChatFormatting.DARK_GRAY).append(new TextComponent("").withStyle(ChatFormatting.WHITE).append(message));
 	}

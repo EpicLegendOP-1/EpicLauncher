@@ -2,6 +2,7 @@ package com.epicstudios.epiclauncher.legacy.mixin;
 
 import com.epicstudios.epiclauncher.client.Modules;
 import com.epicstudios.epiclauncher.legacy.LegacyGame;
+import com.epicstudios.epiclauncher.legacy.Logo;
 import net.minecraft.client.gui.hud.ChatHud;
 import net.minecraft.text.LiteralText;
 import net.minecraft.text.Text;
@@ -22,7 +23,8 @@ public class ChatMixin {
 	}
 
 	@ModifyVariable(method = "addMessage(Lnet/minecraft/text/Text;I)V", at = @At("HEAD"), argsOnly = true, ordinal = 0)
-	private Text epic$timestamp(Text message) {
+	private Text epic$change(Text original) {
+		Text message = Logo.chat(original);
 		String time = Modules.CHAT.stamp();
 		return time == null ? message : new LiteralText(Formatting.DARK_GRAY + time + Formatting.RESET).append(message);
 	}

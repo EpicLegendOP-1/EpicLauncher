@@ -162,6 +162,11 @@ public final class LegacyGame extends Game {
 
 	@Override public UUID playerId() { return mc().player == null ? null : mc().player.getUuid(); }
 
+	@Override public UUID playerNamed(String name) {
+		PlayerListEntry p = mc().getNetworkHandler() == null ? null : mc().getNetworkHandler().getPlayerListEntry(name);
+		return p == null ? null : p.getProfile().getId();
+	}
+
 	@Override public Collection<UUID> playerIds() {
 		Set<UUID> ids = new HashSet<UUID>();
 		if (mc().getNetworkHandler() != null) for (PlayerListEntry p : mc().getNetworkHandler().getPlayerList()) ids.add(p.getProfile().getId());

@@ -16,12 +16,15 @@ import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.IdentityHashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Function;
+import java.util.function.Supplier;
+import java.util.regex.Pattern;
 
 /**
  * The Epic Client logo next to the names of everyone who plays with Epic Client. While a player is on a server, the
@@ -44,6 +47,7 @@ public final class EpicLogo extends Module {
 	private final Setting.Bool first = bool("first", "Epic Client players first in the player list", true);
 
 	private final Setting.Bool showRanks = bool("ranks", "Ranks", true);
+	private final Setting.Bool chat = bool("chat", "Ranks in the chat", true);
 	private final Setting.Bool names = bool("names", "Names in the color of their rank", true);
 
 	/** When to ask about a player of this server (again). Only the game thread uses it. */
@@ -63,6 +67,55 @@ public final class EpicLogo extends Module {
 	/** The next question waits until then. */
 	private long gap;
 	private int ticks;
+
+	/**
+	 * What may stand between the name of a player and their message, without color codes: other ranks in brackets, and then a
+	 * sign. "<Name> hi", "Name: hi", "Name [VIP] \u00bb hi" and "[Name -> me] hi" are chat, "Name joined the game" is not.
+	 */
+	private static final Pattern SAYS = Pattern.compile("\\s*(?:(?:\\[[^\\]]*\\]|\\([^)]*\\)|\\{[^}]*\\})\\s*)*(?:[:>\\]|\u00bb\u203a\u276f\u279c\u2192\u25b6]|-[\\s>])");
+	/** The name is near the start of a message. */
+	private static final int WORDS = 12;
+
+	/** The colors of a rank in the chat. A message there is made once and then stays, so a glint has to change them later. */
+	public interface Colors {
+		void set(int letter, int rgb);
+	}
+
+	private static final class Moving {
+		final Rank rank;
+		final String player;
+		final Colors colors;
+
+		Moving(Rank rank, String player, Colors colors) {
+			this.rank = rank;
+			this.player = player;
+			this.colors = colors;
+		}
+
+		void move() { for (int i = 0, n = rank.letters(player); i < n; i++) colors.set(i, rank.colorAt(i, player)); }
+	}
+
+	/** One for each glinting player and rank. The one that nobody wrote with for the longest time stops first. */
+	private final Map<String, Moving> moving = new LinkedHashMap<String, Moving>(16, 0.75f, true) {
+		@Override protected boolean removeEldestEntry(Map.Entry<String, Moving> e) { return size() > 16; }
+	};
+
+	/** A player with a rank who wrote in the chat. */
+	public static final class Writer {
+		public final Rank rank;
+		public final String name;
+		/** Where the name starts in the message. */
+		public final int at;
+		/** Whether the name has the color of the rank. */
+		public final boolean colored;
+
+		private Writer(Rank rank, String name, int at, boolean colored) {
+			this.rank = rank;
+			this.name = name;
+			this.at = at;
+			this.colored = colored;
+		}
+	}
 
 	public EpicLogo() { super("logo", "Epic Logo", "Shows the Epic Client logo next to players who use Epic Client. They see it next to your name too.", Category.VISUAL, "box", true); }
 
@@ -104,6 +157,61 @@ public final class EpicLogo extends Module {
 	/** The rank to show for a player, or null. */
 	public Rank rank(UUID player) { return showRanks.on() ? ranks.get(player) : null; }
 
+	/**
+	 * Who wrote this message, if it is a player with a rank, or null. Most servers make the text of their chat themselves and don't
+	 * say who wrote it, so the name has to be found in it. Only the first player named in it counts: others can write
+	 * "Name: hi" into their own message.
+	 */
+	public Writer writer(String text) {
+		if (!chat.on() || !showRanks.on() || !enabled() || ranks.isEmpty()) return null;
+		int[] places = new int[text.length()];
+		StringBuilder plain = new StringBuilder(text.length());
+		for (int i = 0; i < text.length(); i++) {
+			if (text.charAt(i) == '\u00a7') i++;
+			else {
+				places[plain.length()] = i;
+				plain.append(text.charAt(i));
+			}
+		}
+		for (int i = 0, words = 0; i < plain.length() && words < WORDS; i++) {
+			if (!letter(plain.charAt(i))) {
+				if (plain.charAt(i) == ':' && i + 1 < plain.length() && plain.charAt(i + 1) == ' ') return null; // the message starts here
+				continue;
+			}
+			int from = i;
+			while (i < plain.length() && letter(plain.charAt(i))) i++;
+			String name = plain.substring(from, i--);
+			words++;
+			UUID id = name.length() > 16 ? null : Game.I.playerNamed(name);
+			if (id == null) continue;
+			Rank rank = ranks.get(id);
+			if (rank == null || !SAYS.matcher(plain).region(i + 1, plain.length()).lookingAt()) return null;
+			int at = places[from];
+			return places[i] - at == name.length() - 1 ? new Writer(rank, name, at, names.on()) : null; // no color codes inside the name
+		}
+		return null;
+	}
+
+	/** The colors that move for this player's rank. They are made once, and "make" says how. */
+	public Colors moving(Writer w, Supplier<? extends Colors> make) {
+		Moving m = moving.computeIfAbsent(w.name + ' ' + w.rank.look(), k -> new Moving(w.rank, w.name, make.get()));
+		m.move();
+		return m.colors;
+	}
+
+	/** Minecraft's color and style codes (\u00a7 and a letter) that are on at this place. */
+	public static String codes(String s, int end) {
+		String on = "";
+		for (int i = 0; i + 1 < end; i++) {
+			if (s.charAt(i) != '\u00a7') continue;
+			char c = Character.toLowerCase(s.charAt(++i));
+			if (c == 'r') on = "";
+			else if (c >= 'k' && c <= 'o') on += "\u00a7" + c;
+			else on = "\u00a7" + c;
+		}
+		return on;
+	}
+
 	/** Everyone else here who uses Epic Client. Never changed, only replaced. */
 	Set<UUID> users() { return users; }
 
@@ -140,6 +248,7 @@ public final class EpicLogo extends Module {
 	}
 
 	@Override public void tick() {
+		for (Moving m : moving.values()) m.move();
 		if (++ticks % 20 != 0) return;
 		long now = System.currentTimeMillis();
 		UUID self = Game.I.playerId();
