@@ -13,20 +13,8 @@ test('the default memory shrinks only on small PCs, a chosen value stays', () =>
 });
 
 test('old Java only gets options it knows', () => {
-  const j8 = javaSettings({ major: 8, memory: 4096, totalMb: 8000 });
-  assert.ok(j8.includes('-Xmx4096M'));
-  assert.ok(j8.includes('-Xms1024M'));
-  assert.ok(j8.includes('-XX:+UseG1GC'));
-  assert.ok(j8.includes('-XX:+ParallelRefProcEnabled'));
-  assert.ok(j8.includes('-XX:+ExplicitGCInvokesConcurrent'));
-  assert.ok(j8.includes('-XX:+PerfDisableSharedMem'));
-  assert.ok(j8.includes('-XX:G1HeapRegionSize=16M'));
-  assert.ok(!j8.includes('-XX:CompileThresholdScaling=0.2'));
-  assert.ok(!j8.includes('-XX:+UseCompactObjectHeaders'));
-
-  const j8Small = javaSettings({ major: 8, memory: 1536, totalMb: 4000, custom: true });
-  assert.equal(j8Small[0], '-XX:+IgnoreUnrecognizedVMOptions');
-  assert.ok(j8Small.includes('-XX:G1HeapRegionSize=8M'));
+  assert.deepEqual(javaSettings({ major: 8, memory: 4096, totalMb: 8000 }), ['-Xmx4096M', '-Xms1024M', '-XX:+PerfDisableSharedMem']);
+  assert.equal(javaSettings({ major: 8, memory: 1536, totalMb: 4000, custom: true })[0], '-XX:+IgnoreUnrecognizedVMOptions');
 
   const j21 = javaSettings({ major: 21, memory: 4096, totalMb: 8000 });
   assert.ok(j21.includes('-XX:CompileThresholdScaling=0.2'));

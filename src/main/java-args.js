@@ -30,19 +30,14 @@ function javaSettings({ major, memory, totalMb, own = [], custom = false }) {
   if (major >= 17 && !hasFlag('CompileThresholdScaling')) out.push('-XX:CompileThresholdScaling=0.2');
   // Every object gets 4 to 8 bytes smaller, so more of the game fits in the processor's own memory.
   if (major >= 25 && !hasFlag('UseCompactObjectHeaders')) out.push('-XX:+UseCompactObjectHeaders');
-  // Fewer and shorter pauses for cleaning up memory, also on Java 8 (1.7.10 - 1.16.5) where HotSpot otherwise uses
-  // ParallelGC with long stop-the-world pauses. Two collectors at once would keep Java from starting.
-  if (!own.some((a) => /^-XX:[+-]Use\w*GC$/.test(a))) {
-    const region = memory < 2048 ? '8M' : '16M';
+  // Fewer and shorter pauses for cleaning up memory; two collectors at once would keep Java from starting. Not for Java 8
+  // (up to 1.16.5): on 1.8.9 with 2 and 4 GB this was measured to pause more in total and to give fewer FPS.
+  if (major >= 17 && !own.some((a) => /^-XX:[+-]Use\w*GC$/.test(a))) {
     out.push('-XX:+UnlockExperimentalVMOptions', '-XX:+UseG1GC');
-    if (!hasFlag('G1NewSizePercent')) out.push('-XX:G1NewSizePercent=20');
-    if (!hasFlag('G1ReservePercent')) out.push('-XX:G1ReservePercent=20');
-    if (!hasFlag('MaxGCPauseMillis')) out.push('-XX:MaxGCPauseMillis=50');
-    if (!hasFlag('G1HeapRegionSize')) out.push(`-XX:G1HeapRegionSize=${region}`);
-    if (!hasFlag('ParallelRefProcEnabled')) out.push('-XX:+ParallelRefProcEnabled');
-    if (!hasFlag('ExplicitGCInvokesConcurrent')) out.push('-XX:+ExplicitGCInvokesConcurrent');
+    const tuned = { G1NewSizePercent: 20, G1ReservePercent: 20, MaxGCPauseMillis: 50, G1HeapRegionSize: '16M' };
+    for (const [name, value] of Object.entries(tuned)) if (!hasFlag(name)) out.push(`-XX:${name}=${value}`);
   }
-  // Stops HotSpot from flushing hsperfdata to disk at GC safepoints, which causes frame-time spikes on busy disks.
+  // Java keeps its own statistics in a file, and a busy disk can make the game wait for that.
   if (!hasFlag('PerfDisableSharedMem')) out.push('-XX:+PerfDisableSharedMem');
   if (custom) out.unshift('-XX:+IgnoreUnrecognizedVMOptions');
   return [...out, ...own];
