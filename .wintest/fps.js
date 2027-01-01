@@ -15,7 +15,8 @@ const lines = () => { try { return fs.readFileSync(path.join(T, 'fps'), 'utf8').
   console.log(await cmd('state'), os.cpus().length, 'processors');
   const dir = path.join(process.env.RUNNER_TEMP, 'apps'); fs.mkdirSync(dir, { recursive: true });
   const exe = path.join(dir, 'avgui.exe'), dc = path.join(dir, 'Discord.exe'); fs.copyFileSync(process.execPath, exe); fs.copyFileSync(process.execPath, dc);
-  const game = java.find((p) => { try { return os.getPriority(p) === 0; } catch { return false; } }) && java;
+  const lv = (p) => { try { return os.getPriority(p); } catch { return null; } };
+  const game = java.filter((p) => lv(p) !== null);
   const part = async (name) => { const n = lines().length; await wait(26); const l = lines().slice(n + 1); const f = l.map((x) => x[1]).sort((a, b) => a - b); console.log(`RESULT ${name.padEnd(34)} average ${Math.round(f.reduce((a, b) => a + b, 0) / f.length)} FPS, lowest 5 seconds ${f[0]}`); };
   await part('nothing else open');
   const c = os.cpus().length;
@@ -25,10 +26,10 @@ const lines = () => { try { return fs.readFileSync(path.join(T, 'fps'), 'utf8').
     for (const mode of ['off', 'on', 'game only', 'off', 'on', 'game only']) {
       quiet.watch(() => game);
       if (mode !== 'off') { quiet.start({ quiet: true }, console.log); for (let i = 0; i < 120 && os.getPriority(voice.pid) !== -7; i++) await wait(0.5); if (mode === 'game only') os.setPriority(voice.pid, 0); }
-      late = ''; voice.stdin.write('r\n'); console.log('levels', game.map((p) => os.getPriority(p)), 'voice', os.getPriority(voice.pid));
+      late = ''; voice.stdin.write('r\n'); console.log('levels', game.map(lv), 'voice', os.getPriority(voice.pid));
       await part(`${what}, ${mode}`); late = ''; voice.stdin.write('r\n'); await wait(0.5); console.log(`RESULT    voice ${late.trim()}`);
       if (mode === 'game only') os.setPriority(voice.pid, -7); await quiet.stop();
-      console.log('back to', game.map((p) => os.getPriority(p)), os.getPriority(voice.pid));
+      console.log('back to', game.map(lv), os.getPriority(voice.pid));
     }
     load.forEach((p) => p.kill()); voice.kill(); await wait(2);
   }

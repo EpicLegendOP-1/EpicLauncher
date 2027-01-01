@@ -233,7 +233,15 @@ public class DevTest implements ClientModInitializer {
 					p.headYaw = p.prevHeadYaw = 180;
 					for (int s = 0; s < 4; s++) p.inventory.setInvStack(36 + s, new net.minecraft.item.ItemStack(net.minecraft.item.Item.byRawId(313 - s)));
 					p.inventory.setInvStack(0, new net.minecraft.item.ItemStack(net.minecraft.item.Item.byRawId(276)));
-					if (a.length > 2) for (int s = 0; s < 40; s++) if (p.inventory.getInvStack(s) != null) p.inventory.getInvStack(s).addEnchantment(net.minecraft.enchantment.Enchantment.byRawId(34), 3);
+					if (a.length > 2) for (int s = 0; s < 40; s++) if (p.inventory.getInvStack(s) != null) {
+						net.minecraft.nbt.NbtCompound one = new net.minecraft.nbt.NbtCompound(), all = new net.minecraft.nbt.NbtCompound();
+						net.minecraft.nbt.NbtList list = new net.minecraft.nbt.NbtList();
+						one.putShort("id", (short) 34);
+						one.putShort("lvl", (short) 3);
+						list.add(one);
+						all.put("ench", list);
+						p.inventory.getInvStack(s).setNbt(all);
+					}
 					mc.world.addEntity(-1000 - i, p);
 				}
 				break;
