@@ -80,6 +80,8 @@ The key is in the source, so this stops copying the jar, not changing the code.
   Minecraft draws without a graphics driver. Each question is asked once per instance (`config/epic-client-*.txt`).
 - `BattleBoost` – at most 600 new particles a second (setting), spread evenly when more are asked for. Particles of auras are not
   counted. It asks through the same mixins as FPS Boost's "Particles shown".
+  The emitters of explosions and mace hits are never left out, or a whole explosion would be missing.
+- `ParticleLightMixin` – the light of a particle is looked up once per game step (`EpicClient.ticks`) and not for each picture.
 - `fast26` – the kept HUD (26.2 and newer, setting "Update the HUD 60 times a second" of FPS Boost). `FastHud` decides, `GuiMixin`
   leaves out working out the HUD, and `GuiRendererMixin` keeps the draws and their buffers and draws them again. It rests while
   a screen, a replay or an export is open, with map mods, and with the mods in `Modules.PINNED` (Waypoints only while there are some to show), whose drawings are tied to places
