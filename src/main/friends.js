@@ -30,6 +30,7 @@ const API = process.env.EPIC_FRIENDS_API || 'https://epicstudios.vercel.app/api/
 const MOJANG = process.env.EPIC_SESSION_SERVER || 'https://sessionserver.mojang.com';
 const NOTICE = 3, SHOWN_NOTICE = 4, NEAR_NOTICE = 5, SERVER_NOTICE = 7;
 const FILE = path.join(P.root, 'friends.json');
+const RELAY = API.replace(/^http/, 'ws').replace(/friends$/, 'relay');
 const KEEP_CHAT = 200, KEEP_NOTES = 20, INVITE_MS = 2 * 3600 * 1000, GAME_GONE_MS = 60000;
 // How often to ask for news, in ms. Asking costs the server something, so it is only quick when it matters.
 const FAST = 1500, OPEN = 4000, HOSTING = 5000, WAITING = 8000, FRIENDS = 20000, ALONE = 60000;
@@ -318,25 +319,33 @@ function dropGuest(code) {
 async function signal({ from, data }) {
   const d = JSON.parse(data);
   if (!d || typeof d.sid !== 'string') return;
-  if (d.kind === 'offer') {
+  if (d.kind === 'offer' || d.kind === 'tunnel') {
     if (!host || !known(from) || !(host.invited.has(from) || (host.open && !host.kicked.has(from)))) return call('signal', { to: from, data: { kind: 'no', sid: d.sid } });
     const h = host, old = h.guests.get(from);
     if (old) link.close(old.sid); // they try again
     const g = { sid: d.sid, state: 'connecting', ping: null, relay: false, early: d.early === true, playing: false };
     h.guests.set(from, g);
     changed();
-    const iceServers = await iceFor(from);
-    const sdp = await link.answer(d.sid, iceServers, d.sdp, h.port, (s) => {
+    const listen = (s) => {
       if (h.guests.get(from) !== g) return;
       if (s.state === 'closed') h.guests.delete(from); else Object.assign(g, s);
       changed();
-    });
+    };
+    if (d.kind === 'tunnel') {
+      const own = half(), key = own.meet(d.key, d.sid);
+      const { ticket } = await call('tunnel', { to: from, sid: d.sid });
+      if (host !== h || h.guests.get(from) !== g) return;
+      await link.tunnel(d.sid, { url: RELAY, ticket, key, port: h.port }, listen);
+      return call('signal', { to: from, data: { kind: 'answer', sid: d.sid, key: own.key } });
+    }
+    const iceServers = await iceFor(from);
+    const sdp = await link.answer(d.sid, iceServers, d.sdp, h.port, listen);
     if (host !== h) return link.close(d.sid);
-    return call('signal', { to: from, data: { kind: 'answer', sid: d.sid, sdp } });
+    return call('signal', { to: from, data: { kind: 'answer', sid: d.sid, sdp, tunnel: true } });
   }
   const w = ways.get(from);
   if (!w || w.sid !== d.sid) return;
-  if (d.kind === 'answer') w.answer(d.sdp);
+  if (d.kind === 'answer') w.answer(d);
   if (d.kind === 'no') { invites.delete(from); endWay(w, `${nameOf(from)}'s world isn't open to you any more. Ask for an invite.`); }
 }
 
@@ -345,6 +354,19 @@ async function iceFor(code) {
   if (!ice || Date.now() - iceAt > ICE_MS) { ice = (await call('ice', { to: code })).iceServers; iceAt = Date.now(); }
   return ice;
 }
+
+/** One half of a key. Together with the friend's half, which comes through the server, both get a key that a server which only passes them on doesn't know. */
+function half() {
+  const { publicKey, privateKey } = crypto.generateKeyPairSync('x25519');
+  return {
+    key: publicKey.export({ type: 'spki', format: 'der' }).toString('base64'),
+    meet(theirs, sid) {
+      const publicKey = crypto.createPublicKey({ key: Buffer.from(String(theirs), 'base64'), type: 'spki', format: 'der' });
+      return Buffer.from(crypto.hkdfSync('sha256', crypto.diffieHellman({ privateKey, publicKey }), sid, 'epic-tunnel', 32));
+    },
+  };
+}
+const FULL = 'There is no direct way, and our server has carried all it can for now. Try again tomorrow.';
 
 // ---- ways to friends
 function dropWay(code) {
@@ -359,11 +381,12 @@ function endWay(w, error) {
   Object.assign(w, { state: 'failed', error, at: Date.now() });
   w.end();
 }
-/** The connection to a friend's world: the one that is there already, or a new one. early: the player hasn't pressed Join. */
-function wayTo(code, version, early) {
+/** The connection to a friend's world: the one that is there already, or a new one.
+ * early: the host shows the player only once their game comes. wanted: the player pressed Join. */
+function wayTo(code, version, early, wanted) {
   const old = ways.get(code);
-  if (old && old.state !== 'failed') return old;
-  const w = { code, version, state: 'connecting', sid: null, port: 0, ping: null, relay: false, error: null, at: Date.now(), early };
+  if (old && old.state !== 'failed') { old.wanted = old.wanted || wanted; return old; }
+  const w = { code, version, wanted, blocked: (old && old.blocked) || null, state: 'connecting', sid: null, port: 0, ping: null, relay: false, error: null, at: Date.now(), early };
   w.done = new Promise((r) => { w.end = r; });
   ways.set(code, w);
   reach(w).catch((e) => endWay(w, e.message));
@@ -371,33 +394,61 @@ function wayTo(code, version, early) {
 }
 async function reach(w) {
   const from = w.code, on = () => ways.get(from) === w && w.state === 'connecting';
-  const iceServers = await iceFor(from);
-  for (let round = 0; on(); round++) {
+  const begin = () => {
     const sid = w.sid = crypto.randomBytes(12).toString('hex');
     const answered = new Promise((res) => { w.answer = res; });
-    const sdp = await link.offer(sid, iceServers, (s) => {
+    const listen = (s) => {
       if (ways.get(from) !== w || w.sid !== sid) return;
       if (s.state === 'closed' && w.state === 'ready') {
         ways.delete(from);
-        if (join && join.way === w) { join = null; note('left', from, 'The connection to their world has ended'); }
-      } else { w.ping = s.ping ?? w.ping; w.relay = s.relay ?? w.relay; }
+        if (join && join.way === w) { join = null; note('left', from, s.full ? FULL : 'The connection to their world has ended'); }
+      } else { if (s.full) w.full = true; w.ping = s.ping ?? w.ping; w.relay = s.relay ?? w.relay; }
       changed();
-    });
-    if (!on()) return link.close(sid);
-    await call('signal', { to: from, data: { kind: 'offer', sid, sdp, ...(w.early ? { early: true } : {}) } });
-    schedule();
-    const got = await Promise.race([answered, w.done, new Promise((r) => setTimeout(r, 30000))]);
-    if (!on()) return;
-    if (!got) return endWay(w, `${nameOf(from)} did not answer. Is their world still open?`);
-    const port = await link.finish(sid, got);
-    if (!on()) return link.close(sid);
-    if (port) { Object.assign(w, { port, state: 'ready', at: Date.now() }); w.end(); return changed(); }
-    link.close(sid);
-    if (round) {
-      console.warn('friends: no way to the friend', way(sdp), way(got), JSON.stringify(iceServers).includes('turn:') ? 'with relay' : 'no relay');
-      return endWay(w, `Your internet and ${nameOf(from)}'s can't connect directly (yours: ${way(sdp)}, theirs: ${way(got)}).`);
+    };
+    /** Sends this to the host and waits for the answer. */
+    const say = async (data) => {
+      await call('signal', { to: from, data: { ...data, sid, ...(w.early ? { early: true } : {}) } });
+      schedule();
+      const got = await Promise.race([answered, w.done, new Promise((r) => setTimeout(r, 30000))]);
+      if (on() && !got) endWay(w, `${nameOf(from)} did not answer. Is their world still open?`);
+      return got;
+    };
+    return { sid, listen, say };
+  };
+  const arrived = (port) => { Object.assign(w, { port, state: 'ready', at: Date.now() }); w.end(); changed(); };
+
+  // directly, unless that failed a moment ago
+  if (!w.blocked) {
+    const iceServers = await iceFor(from);
+    for (let round = 0; on(); round++) {
+      const { sid, listen, say } = begin();
+      const sdp = await link.offer(sid, iceServers, listen);
+      if (!on()) return link.close(sid);
+      const got = await say({ kind: 'offer', sdp });
+      if (!on()) return;
+      const port = await link.finish(sid, got.sdp);
+      if (!on()) return link.close(sid);
+      if (port) return arrived(port);
+      link.close(sid);
+      // while the player waits there is no second try when our server can carry it
+      if (!round && !(got.tunnel && w.wanted)) continue;
+      console.warn('friends: no way to the friend', way(sdp), way(got.sdp), JSON.stringify(iceServers).includes('turn:') ? 'with relay' : 'no relay');
+      w.blocked = { why: noWay(nameOf(from), sdp, got.sdp), tunnel: got.tunnel === true };
+      break;
     }
   }
+  if (!on()) return;
+  // our server only carries what is really played, so not before the player pressed Join
+  if (!w.wanted) return endWay(w, w.blocked.why);
+  if (!w.blocked.tunnel) return endWay(w, `${w.blocked.why} It may work when ${nameOf(from)} updates Epic Client.`);
+  const { sid, listen, say } = begin(), own = half();
+  const [{ ticket }, got] = await Promise.all([call('tunnel', { to: from, sid }), say({ kind: 'tunnel', key: own.key })]);
+  if (!on()) return;
+  const port = await link.tunnel(sid, { url: RELAY, ticket, key: own.meet(got.key, sid) }, listen);
+  if (!on()) return link.close(sid);
+  if (port) return arrived(port);
+  link.close(sid);
+  endWay(w, w.full ? FULL : w.blocked.why);
 }
 /** Connects to the worlds this player can join right now, while they look at them. */
 function warmUp() {
@@ -433,13 +484,24 @@ function failJoin(error) {
   note('failed', join.from, error);
   changed();
 }
+/** The ports that routers opened (see friends-page.js). They don't come from WebRTC and say nothing about the router. */
+const ROUTERS = /^a=candidate:777[78] .*$/gm;
 /** What the addresses that WebRTC found say about someone's internet. A strict router uses another port for everyone it talks to. */
 function way(sdp) {
-  const seen = [...String(sdp).replace(/^a=candidate:7777 .*$/gm, '').matchAll(/^a=candidate:.* (\S+) (\d+) typ srflx raddr (\S+) rport (\d+)/gm)];
+  const seen = [...String(sdp).replace(ROUTERS, '').matchAll(/^a=candidate:.* (\S+) (\d+) typ srflx raddr (\S+) rport (\d+)/gm)];
   if (!seen.length) return / typ relay /.test(sdp) ? 'relay only' : /^a=candidate:.* [0-9a-f]*:[0-9a-f:]+ \d+ typ host/im.test(sdp) ? 'IPv6 only' : 'blocked';
   const ports = new Map();
   for (const [, , port, , own] of seen) ports.set(own, (ports.get(own) || new Set()).add(port));
   return [...ports.values()].some((x) => x.size > 1) ? 'strict router' : 'open';
+}
+/** Why two PCs found no way to each other, for the player. */
+function noWay(name, mine, theirs) {
+  const outside = (sdp) => [...String(sdp).replace(ROUTERS, '').matchAll(/^a=candidate:\S+ \d+ \S+ \d+ (\S+) \d+ typ srflx/gm)].map((m) => m[1]);
+  const shared = outside(mine);
+  if (outside(theirs).some((a) => shared.includes(a))) return `You and ${name} share one internet address, which blocks a direct connection.`;
+  const a = way(mine), b = way(theirs);
+  if (a === 'open' && b === 'open') return `No direct way to ${name} was found. A firewall or your providers may block it.`;
+  return `Your internet and ${name}'s can't connect directly (yours: ${a}, theirs: ${b}).`;
 }
 const gameFor = (version) => [...games.values()].find((g) => g.version === version);
 
@@ -456,7 +518,7 @@ async function accept(from, instance) {
   endJoin();
   join = { from, version: inv.version, state: 'game' };
   changed();
-  const w = wayTo(from, inv.version, !!known(from).early);
+  const w = wayTo(from, inv.version, !!known(from).early, true);
   if (gameFor(inv.version)) {
     const c = connect();
     if (w.state === 'ready') await c;
@@ -471,7 +533,7 @@ async function accept(from, instance) {
 async function connect() {
   const j = join;
   j.state = 'connecting';
-  j.way = wayTo(j.from, j.version, !!(known(j.from) || {}).early);
+  j.way = wayTo(j.from, j.version, !!(known(j.from) || {}).early, true);
   changed();
   await j.way.done;
   if (join !== j) return;

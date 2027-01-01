@@ -6,8 +6,9 @@
 const { ipcRenderer } = require('electron');
 const nodeNet = require('net');
 const upnp = require('./upnp');
+const { Tunnel } = require('./friends-tunnel');
 
-const GATHER_MS = 2500, SETTLE_MS = 400, ROUTER_MS = 1200, CONNECT_MS = 15000, CHUNK = 16 * 1024, FULL = 1024 * 1024, LOW = 256 * 1024;
+const GATHER_MS = 2500, SETTLE_MS = 400, ROUTER_MS = 1200, CONNECT_MS = 9000, TUNNEL_MS = 30000, CHUNK = 16 * 1024, FULL = 1024 * 1024, LOW = 256 * 1024;
 const peers = new Map(); // sid -> { pc, port, server, sockets, up }
 
 const tell = (sid, s) => ipcRenderer.send('link:state', { sid, ...s });
@@ -27,6 +28,7 @@ function close(sid) {
   if (p.server) p.server.close();
   if (p.way) p.way.close();
   p.gone = true;
+  if (p.tunnel) { p.tunnel.close(); return tell(sid, { state: 'closed', full: p.full === true }); }
   for (const s of p.sockets) s.destroy();
   if (p.hello && p.hello.readyState === 'open') {
     p.hello.send('bye');
@@ -112,7 +114,16 @@ async function described(p, iceServers) {
   const sdp = p.pc.localDescription.sdp;
   if (!way) return sdp;
   const last = sdp.lastIndexOf('a=candidate:'), end = last < 0 ? -1 : sdp.indexOf('\r\n', last) + 2;
-  return end < 2 ? sdp : `${sdp.slice(0, end)}a=candidate:7777 1 udp 1694498815 ${way.ip} ${way.port} typ srflx raddr 0.0.0.0 rport 0 generation 0\r\n${sdp.slice(end)}`;
+  return end < 2 ? sdp : `${sdp.slice(0, end)}a=candidate:${way.inner ? '7778 1 udp 1694498559' : '7777 1 udp 1694498815'} ${way.ip} ${way.port} typ srflx raddr 0.0.0.0 rport 0 generation 0\r\n${sdp.slice(end)}`;
+}
+
+/** Guest: waits for the connection and opens the port on this PC that leads to the friend's world. Returns 0 without one. */
+async function entrance(p, ms, channel) {
+  const ok = await Promise.race([p.connected, new Promise((r) => setTimeout(r, ms, false))]);
+  if (!ok || !peers.has(p.sid)) return 0;
+  p.server = nodeNet.createServer({ pauseOnConnect: true }, (socket) => pipe(p, socket, channel()));
+  await new Promise((resolve, reject) => { p.server.on('error', reject); p.server.listen(0, '127.0.0.1', resolve); });
+  return p.server.address().port;
 }
 
 const DO = {
@@ -138,11 +149,22 @@ const DO = {
     const p = peers.get(sid);
     if (!p) return 0;
     await p.pc.setRemoteDescription({ type: 'answer', sdp });
-    const ok = await Promise.race([p.connected, new Promise((r) => setTimeout(r, CONNECT_MS, false))]);
-    if (!ok || !peers.has(sid)) return 0;
-    p.server = nodeNet.createServer({ pauseOnConnect: true }, (socket) => pipe(p, socket, p.pc.createDataChannel('game')));
-    await new Promise((resolve, reject) => { p.server.on('error', reject); p.server.listen(0, '127.0.0.1', resolve); });
-    return p.server.address().port;
+    return entrance(p, CONNECT_MS, () => p.pc.createDataChannel('game'));
+  },
+  /** Both, when there is no direct way. With a port of a world this is the host's side; the guest gets a port like from finish. */
+  async tunnel({ sid, url, ticket, key, port }) {
+    close(sid);
+    const p = { sid, port, sockets: new Set(), up: false };
+    peers.set(sid, p);
+    p.connected = new Promise((resolve) => {
+      p.tunnel = new Tunnel({ url, ticket, key, guest: !port, on: {
+        ready() { p.up = true; resolve(true); tell(sid, { state: 'connected', relay: true }); },
+        ping: (ping) => tell(sid, { ping, relay: true }),
+        channel: (ch) => pipe(p, nodeNet.connect(port, '127.0.0.1'), ch),
+        closed(why) { p.full = why === 'full'; resolve(false); close(sid); },
+      } });
+    });
+    return port ? 0 : entrance(p, TUNNEL_MS, () => p.tunnel.createDataChannel());
   },
   async close({ sid }) { close(sid); },
   /** A connection will be needed soon. */
