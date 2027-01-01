@@ -48,6 +48,9 @@ import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.client.server.IntegratedServer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Registry;
+import net.minecraft.network.chat.ClickEvent;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.HoverEvent;
 import net.minecraft.network.chat.TextComponent;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
@@ -540,10 +543,19 @@ public final class Game16 extends Game {
 
 	@Override public void actionBar(String text) { mc.gui.setOverlayMessage(new TextComponent(text), false); }
 
-	@Override public void tell(String text) {
+	@Override public void tell(String text) { tell(new TextComponent(text)); }
+
+	@Override public void tell(String text, String[]... links) {
+		TextComponent all = new TextComponent(text);
+		for (String[] l : links) all.append(new TextComponent("  \u00a7d\u00a7n" + l[0]).withStyle(s -> s
+			.withClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND, l[1])).withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, new TextComponent(l[2])))));
+		tell(all);
+	}
+
+	private static void tell(Component text) {
 		telling = true;
 		try {
-			mc.gui.getChat().addMessage(new TextComponent(text));
+			mc.gui.getChat().addMessage(text);
 		} finally {
 			telling = false;
 		}

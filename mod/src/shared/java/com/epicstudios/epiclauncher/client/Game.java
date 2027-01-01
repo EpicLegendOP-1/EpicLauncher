@@ -293,6 +293,9 @@ public abstract class Game {
 	/** A message only this player sees. */
 	public abstract void tell(String text);
 
+	/** The same with words to click behind it. Each one is {word, command that is sent, hint}. Old versions only break the hint where it has a line break. */
+	public abstract void tell(String text, String[]... links);
+
 	/** Sends chat or, with a slash, a command. */
 	public abstract void say(String text);
 

@@ -83,8 +83,8 @@ public final class RewindPlatform {
 	}
 
 	/** A message only this player sees. */
-	public static void tell(String text) {
-		mc.gui.getChat().addClientSystemMessage(Component.literal(text));
+	public static void tell(Component text) {
+		mc.gui.getChat().addClientSystemMessage(text);
 	}
 
 	public static String graphicsCard() {

@@ -39,6 +39,7 @@ const ICONS = {
   log: '<path d="M4 6h16M4 12h16M4 18h10"/>',
   ext: '<path d="M14 4h6v6M10 14L20 4M19 13v6a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1h6"/>',
   pack: '<path d="M4 7h16v13H4z"/><path d="M8 7V4h8v3"/>',
+  link: '<path d="M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1"/>',
   image: '<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="M21 15l-5-5L5 21"/>',
   sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
   upload: '<path d="M12 21V9M7 14l5-5 5 5M5 3h14"/>',
@@ -353,7 +354,8 @@ const SHARE_LIST = `<div class="small"><b>What Epic Client sends</b>
   <div style="margin-bottom:10px"><b>Messages from Epic Studios:</b> while you are on a server, Epic Client asks whether there is an announcement or a message for you, and tells us when you have seen it.
   What you write after /admin goes to the Epic Studios developer with your Minecraft name, not to the server you play on. These messages are deleted after 30 days.
   Epic Studios can also disconnect you from the server you are on. Your game then tells you so, and you can join again.</div>
-  <b>Never sent:</b> passwords or sign-in tokens, your files, worlds, screenshots, Minecraft's chat (only what you write after /admin) or anything else on your PC.
+  <div style="margin-bottom:10px"><b>Screenshots:</b> they stay on your PC. Only when you press Upload on one, that picture goes to our server and you get a link. Everyone who has the link can see it. It is deleted after 7 days, or when you press Delete link. So that nobody uploads without end, a scrambled form of your internet address is kept for one day.</div>
+  <b>Never sent:</b> passwords or sign-in tokens, your files, worlds, screenshots you don't upload, Minecraft's chat (only what you write after /admin) or anything else on your PC.
   Only the Epic Studios developer can see this list. Apart from your friends, other Epic Client players can only see that you use Epic Client, your rank, your name if they have your friend code, and your name on the lists of online players and of players on your server unless you turn that off. Sharing is required to use Epic Client. If you don't agree, please uninstall Epic Client.</div>`;
 function banNotice(ban) {
   if (!ban) return toast('Your Epic Client ban was lifted. You can play again.', 'ok');
@@ -1013,7 +1015,8 @@ async function renderShotsTab(inst) {
   body.innerHTML = `<div class="toolbar"><span class="muted">${shots.length} screenshot${shots.length === 1 ? '' : 's'} · press F2 in game to take one</span><span class="spacer"></span>
     <button class="btn sm" id="openShots">${ic('folder')} Open folder</button></div>
     ${shots.length ? `<div class="shots">${shots.map((x, i) => `<div class="shot" data-sh="${i}"><img loading="lazy" src="${fileUrl(x.path)}" alt="">
-      <div class="acts"><button data-shf="${i}" title="Show in folder">${ic('folder')}</button><button data-shd="${i}" title="Delete">${ic('trash')}</button></div></div>`).join('')}</div>`
+      ${x.link ? `<button class="tag" data-shx="${i}" title="Deletes the picture from the internet. It stays on your PC.">${ic('link')} Shared · Delete link</button>` : ''}
+      <div class="acts"><button data-shc="${i}" title="Copy the picture">${ic('copy')}</button><button data-shu="${i}" title="${x.link ? 'Copy the link' : 'Upload and get a link'}">${ic(x.link ? 'link' : 'upload')}</button><button data-shf="${i}" title="Show in folder">${ic('folder')}</button><button data-shd="${i}" title="Delete">${ic('trash')}</button></div></div>`).join('')}</div>`
       : `<div class="empty card">${ic('camera')}<div style="font-weight:700;color:var(--text);font-size:16px">No screenshots yet</div><div>Press F2 while playing.</div></div>`}`;
   $('#openShots').onclick = () => call('instances:openFolder', inst.id, 'screenshots');
   for (const el of $$('[data-sh]')) el.onclick = (e) => {
@@ -1026,7 +1029,16 @@ async function renderShotsTab(inst) {
     sfx.play('open');
   };
   for (const b of $$('[data-shf]')) b.onclick = () => call('shell:showItem', shots[+b.dataset.shf].path);
-  for (const b of $$('[data-shd]')) b.onclick = async () => { await call('inst:deleteInside', inst.id, 'screenshots', shots[+b.dataset.shd].name); renderShotsTab(inst); };
+  for (const b of $$('[data-shc]')) b.onclick = async () => { await call('screens:do', { op: 'copy', file: shots[+b.dataset.shc].path }); toast('Copied. Paste it anywhere with Ctrl + V.', 'ok'); };
+  for (const b of $$('[data-shu]')) b.onclick = async () => {
+    const x = shots[+b.dataset.shu];
+    if (!x.link && !await confirmBox('Upload this screenshot? Everyone who has the link can see it. It is deleted after 7 days.', 'Upload')) return;
+    b.disabled = true;
+    try { await call('screens:do', { op: 'upload', file: x.path }); toast('Link copied. Send it to anyone.', 'ok'); } catch { b.disabled = false; return; }
+    if (b.isConnected) renderShotsTab(inst);
+  };
+  for (const b of $$('[data-shx]')) b.onclick = async () => { await call('screens:do', { op: 'remove', id: shots[+b.dataset.shx].link.id }); toast('The link stops working within 10 minutes.', 'ok'); if (b.isConnected) renderShotsTab(inst); };
+  for (const b of $$('[data-shd]')) b.onclick = async () => { const { link } = shots[+b.dataset.shd]; if (link) await call('screens:do', { op: 'remove', id: link.id }); await call('inst:deleteInside', inst.id, 'screenshots', shots[+b.dataset.shd].name); renderShotsTab(inst); };
   stagger(body);
 }
 

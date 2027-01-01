@@ -52,7 +52,13 @@ import net.minecraft.entity.player.ServerPlayerEntity;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.server.integrated.IntegratedServer;
+import net.minecraft.text.ClickEvent;
+import net.minecraft.text.ClickEventAction;
+import net.minecraft.text.HoverEvent;
+import net.minecraft.text.HoverEventAction;
 import net.minecraft.text.LiteralText;
+import net.minecraft.text.Style;
+import net.minecraft.text.Text;
 import net.minecraft.util.hit.BlockHitResult;
 import net.minecraft.util.hit.HitResultType;
 import net.minecraft.util.math.BlockPos;
@@ -504,10 +510,19 @@ public final class LegacyGame extends Game {
 
 	@Override public void actionBar(String text) { mc().inGameHud.setOverlayMessage(text, false); }
 
-	@Override public void tell(String text) {
+	@Override public void tell(String text) { tell(new LiteralText(text)); }
+
+	@Override public void tell(String text, String[]... links) {
+		Text all = new LiteralText(text);
+		for (String[] l : links) all.append(new LiteralText("  \u00a7d\u00a7n" + l[0]).setStyle(new Style()
+			.setClickEvent(new ClickEvent(ClickEventAction.RUN_COMMAND, l[1])).setHoverEvent(new HoverEvent(HoverEventAction.SHOW_TEXT, new LiteralText(l[2])))));
+		tell(all);
+	}
+
+	private static void tell(Text text) {
 		telling = true;
 		try {
-			mc().inGameHud.getChatHud().addMessage(new LiteralText(text));
+			mc().inGameHud.getChatHud().addMessage(text);
 		} finally {
 			telling = false;
 		}

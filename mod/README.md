@@ -239,6 +239,20 @@ with the install's ID in `EPIC_INSTALL_FILE`. The server part is `api/launcher/m
 
 To test without the real server: `EPIC_MESSAGES_API` for the launcher.
 
+## Screenshots
+
+`Screenshots` in `src/shared`. `ScreenshotMixin` sees which file Minecraft picks for a screenshot (F2). Once the whole PNG is
+there, the launcher copies the picture (`POST /screenshot {op, file}` on the bridge, `src/main/screenshots.js`; Java's clipboard
+doesn't work inside Minecraft) and the chat gets a line with Copy, Open and Upload. Those words are commands with a secret of
+this game in them, which `AdminMessages.command` and `CommandMixin` catch before they are sent, so a server can't offer them.
+
+Nothing is uploaded until the player presses Upload. The launcher makes a JPEG of about 700 KB and 1920 pixels at most and sends it
+to `api/launcher/shot.js` in the EpicStudios repo, which keeps it for 7 days under `/s/<id>.jpg`. `shots.json` in the launcher's
+folder remembers the links, for "Delete". The launcher's Screenshots tab can do the same. Phones don't have this yet, because no
+launcher runs next to the game there.
+
+To test without the real server: `EPIC_SHOT_API` for the launcher.
+
 ## Layout
 
 - `src/common` – code shared by every Minecraft version (Mojang names).
