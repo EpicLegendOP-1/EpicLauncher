@@ -793,8 +793,8 @@ async function pageHome() {
     </div>
     ${S.settings.seenClient === CLIENT_NEWS ? '' : `<div class="mega card" id="mega">
       <div class="mega-t"><span class="mega-tag">1.6.6 · New update</span>
-        <h2>The Emote Update</h2>
-        <p>The Emote Skin Crate, 6 new emotes, 10 new animated capes, and an emote wheel that shows every move. Emotes are red, blue and green now: Legendary, Rare and Common.</p>
+        <h2>The Screenshot Update</h2>
+        <p>Press F2 and paste your screenshot anywhere, or send it as a link. Ranks show in the chat, capes have rarities, and you choose the 8 emotes on your wheel.</p>
         <div class="row"><button class="btn primary" id="megaGo">${ic('epyc')} Open the Shop</button><button class="btn ghost" id="megaX">Hide</button></div></div>
       <img src="img/client-menu.jpg" alt="The Epic Client menu in Minecraft"></div>`}
     ${recent.length ? `<h1>Jump in</h1><div class="jump">${recent.map((i) => `
@@ -2714,8 +2714,9 @@ async function showUpdatedNote() {
 function newsModal() {
   sfx.play('success');
   const { el, close } = modal(`<div class="mm"><img src="img/client-rewind.jpg" alt="" style="height:225px;object-fit:cover">
-    <span class="mega-tag">1.6.6 · New update</span><h3>The Emote Update</h3>
-    <ul><li><b>New: ranks in the chat.</b> When a player with a rank writes, you see the Epic Client logo, their rank and their name in its color in front of the message. You can turn it off in the Epic Logo mod.</li>
+    <span class="mega-tag">1.6.6 · New update</span><h3>The Screenshot Update</h3>
+    <ul><li><b>New: share screenshots.</b> Press F2 and your screenshot is copied at once, so you can paste it anywhere with Ctrl + V. Press Upload in the chat to get a link that you can send to anyone. It works for 7 days, and you can delete it earlier. The Screenshots tab in the launcher can do the same.</li>
+      <li><b>New: ranks in the chat.</b> When a player with a rank writes, you see the Epic Client logo, their rank and their name in its color in front of the message. You can turn it off in the Epic Logo mod.</li>
       <li><b>New: choose the 8 emotes on your wheel.</b> Press Right Shift, open Emotes and click the ones you want. The wheel has one page now.</li>
       <li><b>Capes have a rarity now,</b> like emotes: red is Legendary, blue is Rare, green is Common.</li>
       <li><b>Star Orb has a real star</b> that grows over your head, flies up and bursts.</li>
