@@ -118,18 +118,41 @@ public final class Epyc {
 		return d == null || !d.get("ready").getAsBoolean() && System.currentTimeMillis() < d.get("next").getAsLong() ? 0 : d.get("epyc").getAsInt();
 	}
 
-	/** The daily crate: { left, max, next, prizes: [{ epyc | cape | rank, chance }], again }, or null. */
-	public static JsonObject crate() { return state == null ? null : state.getAsJsonObject("crate"); }
+	/** Which crates are on the screen. */
+	private static volatile String kind = "daily";
 
-	/** How many crates can be opened now. */
-	public static int crates() {
-		JsonObject c = crate();
-		if (c == null) return 0;
+	/** The crate of this kind. "daily" and "friday": { left, max, next, prizes: [{ epyc | cape | rank, chance }], again }. "basic": { price, prizes, again }. Null if the server has none. */
+	public static JsonObject crate(String kind) { return crate(state, kind); }
+
+	private static JsonObject crate(JsonObject s, String kind) {
+		if (s == null || kind.equals("daily")) return s == null ? null : s.getAsJsonObject("crate");
+		JsonObject all = s.getAsJsonObject("crates");
+		return all == null ? null : all.getAsJsonObject(kind);
+	}
+
+	/** Which crates are opening. */
+	public static String kind() { return kind; }
+
+	/** How many crates of this kind can be opened now for free. */
+	public static int crates(String kind) {
+		JsonObject c = crate(kind);
+		if (c == null || !c.has("next")) return 0;
 		return System.currentTimeMillis() < c.get("next").getAsLong() ? c.get("left").getAsInt() : c.get("max").getAsInt();
 	}
 
 	/** Opens this many crates at the same time. */
-	public static void openCrates(int n) { if (!busy) send("crate", "n", String.valueOf(n), null); }
+	public static void openCrates(String which, int n) {
+		if (busy) return;
+		kind = which;
+		send("crate", "n", String.valueOf(n), null);
+	}
+
+	/** The first click asks, the second one pays and opens it. */
+	public static void buyCrate() {
+		JsonObject c = crate("basic");
+		if (busy || c == null || !confirmed("crate:basic", c.get("price").getAsInt(), "open it")) return;
+		openCrates("basic", 1);
+	}
 
 	private static boolean spinning() { return System.currentTimeMillis() - spinAt < OPEN + SPIN; }
 
@@ -169,14 +192,16 @@ public final class Epyc {
 		StringBuilder text = new StringBuilder("You won ");
 		for (int n = 0; n < at.length; n++) {
 			JsonObject won = all.get(n).getAsJsonObject();
-			String key = won.has("rank") ? "rank" : won.has("cape") ? "cape" : "epyc", what = won.get(key).getAsString();
+			String key = won.has("rank") ? "rank" : won.has("cape") ? "cape" : won.has("double") ? "double" : won.has("nothing") ? "nothing" : "epyc", what = won.get(key).getAsString();
 			JsonArray prizes = crate.getAsJsonArray("prizes");
 			for (int i = 0; i < prizes.size(); i++) {
 				JsonObject p = prizes.get(i).getAsJsonObject();
 				if (p.has(key) && p.get(key).getAsString().equals(what)) at[n] = i;
 			}
 			if (n > 0) text.append(n == at.length - 1 ? " and " : ", ");
-			if (won.has("again")) text.append(won.get("epyc").getAsInt()).append(" Epyc (you had the ").append(key.equals("cape") ? "cape" : "rank").append(")");
+			if (won.has("again")) text.append(won.get("epyc").getAsInt()).append(" Epyc (you had the ").append(key.equals("double") ? "daily x2" : key).append(")");
+			else if (key.equals("double")) text.append("twice the daily Epyc, every day from now on");
+			else if (key.equals("nothing")) text.append("nothing this time");
 			else if (key.equals("rank")) text.append("the ").append(rankName(what)).append(" rank");
 			else if (key.equals("cape")) text.append("the ").append(EpicCapes.name(what)).append(" cape");
 			else text.append(what).append(" Epyc");
@@ -208,18 +233,22 @@ public final class Epyc {
 	/** The first click asks, the second one buys. cape: null for an emote. */
 	public static void buy(String item, CapeArt cape, int price) {
 		if (busy) return;
+		if (confirmed(item, price, "buy it")) send("buy", "item", item, cape);
+	}
+
+	private static boolean confirmed(String item, int price, String what) {
 		if (known() && balance() < price) {
 			say("You need " + (price - balance()) + " more Epyc for this.", true);
-			return;
+			return false;
 		}
 		if (!sure(item)) {
 			sure = item;
 			sureAt = System.currentTimeMillis();
-			say("Click again to buy it for " + price + " Epyc.", false);
-			return;
+			say("Click again to " + what + " for " + price + " Epyc.", false);
+			return false;
 		}
 		sure = null;
-		send("buy", "item", item, cape);
+		return true;
 	}
 
 	public static void takeDaily() { if (!busy) send("daily", null, null, null); }
@@ -253,10 +282,11 @@ public final class Epyc {
 				JsonObject o = new JsonObject();
 				o.addProperty("op", op);
 				if (key != null) o.addProperty(key, value);
+				if (op.equals("crate")) o.addProperty("kind", kind);
 				JsonObject a = Online.send("shop", o, true);
 				if (!a.has("prices") || !a.has("owned")) throw new IOException("The shop sent an unexpected reply.");
 				JsonElement won = a.remove("won");
-				String prize = op.equals("crate") && won != null ? reveal(won.getAsJsonArray(), a.getAsJsonObject("crate")) : null;
+				String prize = op.equals("crate") && won != null ? reveal(won.getAsJsonArray(), crate(a, kind)) : null;
 				know(a);
 				boolean launcher = Rewind.I != null && Rewind.I.launcher(); // it has written the file and opened the browser
 				if (!launcher) Files.write(file(), a.toString().getBytes(StandardCharsets.UTF_8));

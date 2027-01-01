@@ -110,11 +110,19 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v${{ steps.v.outputs.version }}
-          name: "Epic Client ${{ steps.v.outputs.version }}: Ten Emotes and an Emote Wheel"
+          name: "Epic Client ${{ steps.v.outputs.version }}: Two New Crates"
           make_latest: true
           draft: false
           body: |
-            **Ten new emotes with music, a wheel to pick them, and an easier way to your friends.**
+            **Two new crates, with capes, up to 1,000 Epyc, ranks, and twice the daily Epyc.**
+
+            - **New: Basic Crate** for 100 Epyc, as many as you like: the capes Epic Flow (20%), Neon City, Koi Pond, Equalizer, Ringed Planet (10% each), Toxic, Wildfire, Frostfire, Nebula (5% each), Arcane Circle (2.9%) and Black Hole (2.5%), 20 Epyc (14.5%) or the Epyc rank (0.1%)
+            - **New: Friday Crate**, free, one every Friday for everybody, whatever their rank: 200 Epyc (22.5%), 300 Epyc (15%), 1,000 Epyc (5%), the capes Solar Flare (15%), Void Rift, Thunderstorm, Prism (10% each) and Angel Wings (2.5%), the Elite rank (2.5%), twice the daily Epyc, every day from then on (2%), the Epyc rank (0.5%) or nothing (5%)
+            - **Changed: Daily Crate**: 10 Epyc is 51% now, the Elite rank 0.5%, and the Epyc rank only comes from the other two crates
+            - **Fixed: waypoints are easy to see now**: a beam of light marks the place, an arrow at the edge of the screen shows the way when you look elsewhere, and waypoints in friends' worlds are still there when you join again. Press N to add one
+            - **New: two performance mods**: Ixeris keeps your FPS up while you move the mouse on Windows, and Battle Boost keeps big fights smooth by showing fewer particles
+
+            **New in 1.6.3:**
 
             - **New: the emote wheel**. Press B, pick with the mouse or with W, A, S and D, then press Enter, E or Esc
             - **New: Hero Sword**. A sword falls into the ground, you pull it out and lift it into the air, for 500 Epyc

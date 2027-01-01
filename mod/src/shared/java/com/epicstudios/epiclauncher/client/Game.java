@@ -273,8 +273,18 @@ public abstract class Game {
 	/** Camera position. */
 	public abstract double[] camera();
 
-	/** Where a point of the world is on the screen, in GUI pixels, or null when it is out of view. */
-	public abstract float[] project(double x, double y, double z);
+	/**
+	 * Where a point of the world is for the camera: {x, y, ahead}. Divided by "ahead", x goes from -1 (left) to 1 (right) and
+	 * y from -1 (bottom) to 1 (top). "ahead" is the distance in blocks in the direction of the view, below 0 behind the camera.
+	 */
+	public abstract double[] aim(double x, double y, double z);
+
+	/** Where a point of the world is on a screen of this size, or null when it is out of view. */
+	public final float[] project(double x, double y, double z, int width, int height) {
+		double[] a = aim(x, y, z);
+		if (a[2] <= 0.1 || Math.abs(a[0]) > 1.1 * a[2] || Math.abs(a[1]) > 1.1 * a[2]) return null;
+		return new float[] {(float) ((a[0] / a[2] + 1) / 2 * width), (float) ((1 - a[1] / a[2]) / 2 * height)};
+	}
 
 	// ---- doing things ----
 

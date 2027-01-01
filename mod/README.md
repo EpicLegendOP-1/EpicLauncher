@@ -78,11 +78,17 @@ The key is in the source, so this stops copying the jar, not changing the code.
   Laptops with graphics inside the processor (`CHIP`, by the name of the graphics card) count as small too. It also offers
   OpenGL when Vulkan stayed below 60 FPS for a minute of playing (the game can only change after a restart), and says when
   Minecraft draws without a graphics driver. Each question is asked once per instance (`config/epic-client-*.txt`).
+- `BattleBoost` – at most 600 new particles a second (setting), spread evenly when more are asked for. Particles of auras are not
+  counted. It asks through the same mixins as FPS Boost's "Particles shown".
 - `fast26` – the kept HUD (26.2 and newer, setting "Update the HUD 60 times a second" of FPS Boost). `FastHud` decides, `GuiMixin`
   leaves out working out the HUD, and `GuiRendererMixin` keeps the draws and their buffers and draws them again. It rests while
   a screen, a replay or an export is open, with map mods, and with the mods in `Modules.PINNED` (Waypoints only while there are some to show), whose drawings are tied to places
   in the world. A new mod like that must be added there. Start the game with a long `REFRESH` to see mistakes.
   Test it with ImmediatelyFast and three or more enchanted items (and Waypoints off): it wipes their pictures at the end of a frame.
+- Waypoints (`VisualMods.WaypointsMod`) are drawn on the HUD in all versions: a diamond, a beam up to the sky and, when the place is
+  out of view, an arrow at the edge of the screen (the three closest). `Game.aim` says where a point is for the camera, also behind it.
+  `Waypoints.place` names the world they belong to: worlds open to LAN get another port and friends' worlds another address every
+  time, so those are saved under the IP address and under the friend's name.
 - `fast26/FarDetail` – FPS Boost leaves out the faces of items that point away from the camera (the picture stays the same), and beyond
   "Item edges and shine within" also their thin edges. `glint_a` is for 26.2 only, which draws the shine of enchanted items and armor
   as a second pass: that pass is left out further away, and Sodium's lookup for every face is remembered. 26.3 draws the shine in one pass.
@@ -162,7 +168,7 @@ shop draws the same moves with `src/renderer/emotes.js`, so change both.
 the launcher's Shop page. The server decides about everything (`api/launcher/_epyc.js` in the EpicStudios repo has the prices and
 rewards; both apps have a copy of the cape prices for when it never answered). Its last answer is in `epyc.json` next to
 `epic-client.json`. Someone who changes that file only sees the cape themselves: `logo.js` on the server leaves out capes that
-the install hasn't bought. The daily crate comes from there too: its
+the install hasn't bought. The crates (Daily, and since 1.6.4 Basic for Epyc and Friday once a week) come from there too: their
 prizes and chances are in the server's answer, and the server draws before the crate on the screen opens (`Epyc.opening`, `EpicMenu.crates`; the launcher's is `openCrates` in `app.js`). Ranks can't be bought: Elite and Epyc come from crates, and Media from a Discord ticket with a video. Players earn Epyc, it is not sold: Mojang's rules forbid making money from a mod, or selling capes.
 To test without the real server: `EPIC_SHOP_API` for the launcher.
 

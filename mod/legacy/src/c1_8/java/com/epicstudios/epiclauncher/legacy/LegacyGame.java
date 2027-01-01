@@ -3,6 +3,7 @@ package com.epicstudios.epiclauncher.legacy;
 import com.epicstudios.epiclauncher.client.EpicClient;
 import com.epicstudios.epiclauncher.client.Game;
 import com.epicstudios.epiclauncher.client.Key;
+import com.epicstudios.epiclauncher.client.Waypoints;
 import com.epicstudios.epiclauncher.client.Modules;
 import com.epicstudios.epiclauncher.client.Page;
 import com.epicstudios.epiclauncher.client.rewind.Playback;
@@ -39,7 +40,6 @@ import net.minecraft.client.render.Camera;
 import net.minecraft.client.resource.ResourcePackLoader;
 import net.minecraft.client.resource.language.I18n;
 import net.minecraft.client.texture.NativeImageBackedTexture;
-import net.minecraft.client.util.Window;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.ItemEntity;
 import net.minecraft.entity.LivingEntity;
@@ -196,7 +196,7 @@ public final class LegacyGame extends Game {
 
 	@Override public String world() {
 		String s = server();
-		return s != null ? s : Playback.active() != null ? Playback.active().recording.meta.world : singleplayer() ? mc().getServer().getLevelName() : "world";
+		return s != null ? Waypoints.place(s) : Playback.active() != null ? Playback.active().recording.meta.world : singleplayer() ? mc().getServer().getLevelName() : "world";
 	}
 
 	// ---- playing together ----
@@ -481,18 +481,14 @@ public final class LegacyGame extends Game {
 		return o;
 	}
 
-	@Override public float[] project(double x, double y, double z) {
+	@Override public double[] aim(double x, double y, double z) {
 		// Minecraft keeps the matrices of the last frame; they are relative to the feet of the player
 		Entity e = mc().getCameraEntity();
 		float t = tickDelta();
 		float[] v = times(CameraAccessor.epic$model(), (float) (x - (e.prevTickX + (e.x - e.prevTickX) * t)),
 			(float) (y - (e.prevTickY + (e.y - e.prevTickY) * t)), (float) (z - (e.prevTickZ + (e.z - e.prevTickZ) * t)), 1);
 		float[] c = times(CameraAccessor.epic$projection(), v[0], v[1], v[2], v[3]);
-		if (c[3] <= 0.1f) return null; // behind the camera
-		float sx = c[0] / c[3], sy = c[1] / c[3];
-		if (Math.abs(sx) > 1.1 || Math.abs(sy) > 1.1) return null;
-		Window w = new Window(mc());
-		return new float[] {(sx + 1) / 2 * w.getWidth(), (1 - sy) / 2 * w.getHeight()};
+		return new double[] {c[0], c[1], c[3]};
 	}
 
 	// ---- doing things ----
