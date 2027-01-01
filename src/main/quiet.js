@@ -8,7 +8,7 @@ const { execFile } = require('child_process');
 const { P, readJson, writeJson } = require('./paths');
 
 const FILE = path.join(P.root, 'quiet.json');
-const NORMAL = os.constants.priority.PRIORITY_NORMAL, LOWER = os.constants.priority.PRIORITY_BELOW_NORMAL, HIGHER = os.constants.priority.PRIORITY_ABOVE_NORMAL;
+const NORMAL = os.constants.priority.PRIORITY_NORMAL, LOWER = os.constants.priority.PRIORITY_BELOW_NORMAL;
 /** Programs that start later, and new tabs of a browser, are found this often. */
 const AGAIN = 3 * 60 * 1000;
 
@@ -36,14 +36,15 @@ function mayTouch(p, windows = process.env.SystemRoot || 'C:\\Windows', own = pr
 // Only this user's programs on this screen. Services, and with them most of an antivirus, are in another session.
 const LIST = '$ErrorActionPreference="SilentlyContinue";[Console]::OutputEncoding=[Text.Encoding]::UTF8;$s=(Get-Process -Id $PID).SessionId;'
   + 'Get-Process|Where-Object{$_.SessionId -eq $s}|ForEach-Object{"$($_.Id)`t$($_.ProcessName)`t$($_.Path)`t$($_.WorkingSet64)`t$($_.MainWindowHandle)`t$($_.Description)"}';
-function programs(priority = NORMAL) {
+function programs(priority = os.constants.priority.PRIORITY_HIGH) {
   return new Promise((done) => {
     const list = execFile(path.join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe'),
       ['-NoProfile', '-NonInteractive', '-Command', LIST], { windowsHide: true, timeout: 60000, maxBuffer: 8 << 20 }, (e, out) => {
         done(String(out || '').split(/\r?\n/).map((l) => l.split('\t')).filter((f) => f.length >= 6 && +f[0] > 0)
           .map(([pid, name, file, memory, window, title]) => ({ pid: +pid, name, path: file, memory: +memory || 0, window: window !== '0', title: title.trim() })));
       });
-    // Never run PowerShell above Normal while a game is running, or periodic scans steal CPU from Minecraft's render thread.
+    // On a busy PC the list would otherwise take minutes. Later looks during the game stay at normal: by then the
+    // other programs wait, and the list should not push the game aside.
     if (list.pid && priority !== NORMAL) set(list.pid, priority);
   });
 }
@@ -51,7 +52,7 @@ function programs(priority = NORMAL) {
 const get = (pid) => { try { return os.getPriority(pid); } catch { return null; } };
 const set = (pid, to) => { try { os.setPriority(pid, to); return true; } catch { return false; } }; // refused for programs run as administrator
 
-let state = null; // { pids: [slowed by us], paths: [their files], games: [boosted game pids] } while a game runs
+let state = null; // { pids: [slowed by us], paths: [their files] } while a game runs
 let before = new Set(); // programs that already had a low priority of their own
 let timer = null, busy = Promise.resolve();
 
@@ -59,23 +60,7 @@ function remember() {
   try { if (state) writeJson(FILE, state); else fs.rmSync(FILE, { force: true }); } catch {}
 }
 
-/** Raises a running Minecraft process to Above Normal so Windows schedules it ahead of background tasks. */
-function boostGames(pids) {
-  if (process.platform !== 'win32' || !state || !pids || !pids.length) return 0;
-  state.games = state.games || [];
-  let changed = 0;
-  for (const pid of pids) {
-    if (!pid || state.games.includes(pid)) continue;
-    if (get(pid) === NORMAL && set(pid, HIGHER)) {
-      state.games.push(pid);
-      changed++;
-    }
-  }
-  if (changed) remember();
-  return changed;
-}
-
-async function slowDown(scanPriority = NORMAL) {
+async function slowDown(scanPriority) {
   const all = await programs(scanPriority), now = state;
   if (!now) return 0; // the game ended while Windows was making the list
   const ours = new Set(now.pids);
@@ -97,7 +82,6 @@ async function slowDown(scanPriority = NORMAL) {
 /** Gives back what is known right now, so it also works while the launcher closes. */
 function giveBack(s) {
   for (const pid of s.pids) if (get(pid) === LOWER) set(pid, NORMAL);
-  for (const pid of s.games || []) if (get(pid) === HIGHER) set(pid, NORMAL);
 }
 /** Then what those programs started since the last look. */
 async function giveBackRest(s, own) {
@@ -114,18 +98,17 @@ async function close(names) {
   return list.map((p) => p.title || p.name);
 }
 
-/** A game started. settings: { quiet, quietClose }; log gets a line for the game's log; gamePids: running Minecraft PIDs. */
-function start(settings, log = () => {}, gamePids = []) {
+/** A game started. settings: { quiet, quietClose }; log gets a line for the game's log. */
+function start(settings, log = () => {}) {
   if (process.platform !== 'win32' || !settings.quiet) return;
-  if (!state) { state = { pids: [], paths: [], games: [] }; before = new Set(); }
-  boostGames(gamePids);
+  if (!state) { state = { pids: [], paths: [] }; before = new Set(); }
   busy = busy.then(async () => {
     const closed = await close(settings.quietClose);
     if (closed.length) log(`[Epic Client] Asked these programs to close: ${closed.join(', ')}`);
-    const n = await slowDown(LOWER);
+    const n = await slowDown();
     if (n) log(`[Epic Client] ${n} other processes now wait for Minecraft. They go back to normal when you stop playing.`);
   }).catch((e) => log(`[Epic Client] Could not slow other programs down: ${e.message}`));
-  if (!timer) { timer = setInterval(() => { busy = busy.then(() => slowDown(LOWER)).catch(() => {}); }, AGAIN); timer.unref?.(); }
+  if (!timer) { timer = setInterval(() => { busy = busy.then(() => slowDown(NORMAL)).catch(() => {}); }, AGAIN); timer.unref?.(); }
 }
 
 /** The last game ended, or the player switched this off. */
@@ -142,11 +125,11 @@ function stop() {
 }
 
 /** When the launcher starts: goes on while a game still runs, otherwise cleans up after a launcher that was stopped hard. */
-function resume(playing, settings, gamePids = []) {
+function resume(playing, settings) {
   if (process.platform !== 'win32') return;
   const old = readJson(FILE, null);
-  if (old && Array.isArray(old.pids) && Array.isArray(old.paths)) state = { pids: old.pids, paths: old.paths, games: Array.isArray(old.games) ? old.games : [] };
-  if (playing && settings.quiet) start({ quiet: true }, () => {}, gamePids); // nothing is closed a second time
+  if (old && Array.isArray(old.pids) && Array.isArray(old.paths)) state = old;
+  if (playing && settings.quiet) start({ quiet: true }); // nothing is closed a second time
   else stop();
 }
 
@@ -164,4 +147,4 @@ async function choices() {
   return [...byName.values()].filter((c) => c.window).sort((a, b) => b.memory - a.memory).slice(0, 30);
 }
 
-module.exports = { start, stop, resume, choices, mayTouch, programs, boostGames };
+module.exports = { start, stop, resume, choices, mayTouch, programs };

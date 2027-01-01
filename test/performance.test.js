@@ -7,50 +7,41 @@ const { execFileSync } = require('child_process');
 const { linuxGpuEnv } = require('../src/main/graphics-card');
 const { javaSettings } = require('../src/main/java-args');
 
-function makeDrm(cards) {
+const GB = 1024 ** 3;
+/** cards: [name, shows the screen, vendor, place in the PC, memory] */
+function makeDrm(t, cards) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'epic-drm-'));
-  for (const [name, boot, vendor] of cards) {
-    const dev = path.join(dir, name, 'device');
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  for (const [name, boot, vendor, slot, memory] of cards) {
+    const dev = path.join(dir, 'pci', slot);
     fs.mkdirSync(dev, { recursive: true });
+    fs.mkdirSync(path.join(dir, name));
+    fs.symlinkSync(dev, path.join(dir, name, 'device'), 'junction');
     fs.writeFileSync(path.join(dev, 'boot_vga'), `${boot}\n`);
     fs.writeFileSync(path.join(dev, 'vendor'), `${vendor}\n`);
+    if (memory) fs.writeFileSync(path.join(dev, 'mem_info_vram_total'), `${memory}\n`);
   }
   return dir;
 }
 
-test('linuxGpuEnv detects hybrid NVIDIA and AMD GPUs safely without overriding user env', () => {
-  const hybridNv = makeDrm([['card0', 1, '0x8086'], ['card1', 0, '0x10de']]);
-  const hybridAmd = makeDrm([['card0', 1, '0x8086'], ['card1', 0, '0x1002']]);
-  const single = makeDrm([['card0', 1, '0x8086']]);
-  const fakeNvidiaProc = path.join(hybridNv, 'nvidia-proc');
-  fs.writeFileSync(fakeNvidiaProc, 'ok');
-  try {
-    // Non-Linux always returns empty
-    assert.deepEqual(linuxGpuEnv({}, { platform: 'win32', drmDir: hybridNv, nvidiaProc: fakeNvidiaProc }), {});
-    // Single GPU leaves env untouched
-    assert.deepEqual(linuxGpuEnv({}, { platform: 'linux', drmDir: single, nvidiaProc: fakeNvidiaProc }), {});
-    // Hybrid Intel + proprietary NVIDIA
-    assert.deepEqual(linuxGpuEnv({}, { platform: 'linux', drmDir: hybridNv, nvidiaProc: fakeNvidiaProc }), {
-      __NV_PRIME_RENDER_OFFLOAD: '1',
-      __GLX_VENDOR_LIBRARY_NAME: 'nvidia',
-      __VK_LAYER_NV_optimus: 'NVIDIA_only',
-    });
-    // Hybrid Intel + Nouveau (no /proc/driver/nvidia)
-    assert.deepEqual(linuxGpuEnv({}, { platform: 'linux', drmDir: hybridNv, nvidiaProc: path.join(hybridNv, 'missing') }), {
-      DRI_PRIME: '1',
-    });
-    // Hybrid Intel + discrete AMD
-    assert.deepEqual(linuxGpuEnv({}, { platform: 'linux', drmDir: hybridAmd, nvidiaProc: path.join(hybridAmd, 'missing') }), {
-      DRI_PRIME: '1',
-    });
-    // Existing user overrides are respected
-    assert.deepEqual(linuxGpuEnv({ DRI_PRIME: '0' }, { platform: 'linux', drmDir: hybridAmd, nvidiaProc: path.join(hybridAmd, 'missing') }), {});
-    assert.deepEqual(linuxGpuEnv({ __NV_PRIME_RENDER_OFFLOAD: '0' }, { platform: 'linux', drmDir: hybridNv, nvidiaProc: fakeNvidiaProc }), {});
-  } finally {
-    fs.rmSync(hybridNv, { recursive: true, force: true });
-    fs.rmSync(hybridAmd, { recursive: true, force: true });
-    fs.rmSync(single, { recursive: true, force: true });
-  }
+// Windows doesn't allow ":" in a folder's name
+test('Linux: the stronger graphics card, and only when that is certain', { skip: process.platform === 'win32' }, (t) => {
+  const pick = (cards, env = {}, nvidiaProc = '/missing') => linuxGpuEnv(env, { platform: 'linux', drmDir: makeDrm(t, cards), nvidiaProc });
+  const intel = ['card0', 1, '0x8086', '0000:00:02.0'], radeon = ['card1', 0, '0x1002', '0000:03:00.0', 8 * GB], geforce = ['card1', 0, '0x10de', '0000:01:00.0'];
+  const nvidia = { __NV_PRIME_RENDER_OFFLOAD: '1', __GLX_VENDOR_LIBRARY_NAME: 'nvidia', __VK_LAYER_NV_optimus: 'NVIDIA_only' };
+  assert.deepEqual(pick([intel]), {});
+  assert.deepEqual(pick([intel, geforce], {}, os.tmpdir()), nvidia);
+  assert.deepEqual(pick([intel, geforce]), { DRI_PRIME: '1' });
+  assert.deepEqual(pick([intel, radeon]), { DRI_PRIME: '1' });
+  assert.deepEqual(pick([['card0', 1, '0x1002', '0000:05:00.0', GB / 2], geforce], {}, os.tmpdir()), nvidia);
+  // a desktop: the screen is on the real card, the processor has a small one too
+  assert.deepEqual(pick([['card0', 1, '0x1002', '0000:03:00.0', 16 * GB], ['card1', 0, '0x1002', '0000:0e:00.0', GB / 2]]), {});
+  assert.deepEqual(pick([['card0', 1, '0x10de', '0000:01:00.0'], ['card1', 0, '0x1002', '0000:0e:00.0', GB / 2]]), {});
+  assert.deepEqual(pick([['card0', 1, '0x10de', '0000:01:00.0'], ['card1', 0, '0x8086', '0000:00:02.0']]), {});
+  assert.deepEqual(pick([['card0', 1, '0x8086', '0000:03:00.0'], radeon]), {}); // Intel's own separate card
+  // what the player chose stays
+  assert.deepEqual(pick([intel, radeon], { DRI_PRIME: '0' }), {});
+  assert.deepEqual(linuxGpuEnv({}, { platform: 'win32' }), {});
 });
 
 test('generated JVM flags are accepted by locally installed Java runtimes', () => {
@@ -85,7 +76,6 @@ test('quiet.mayTouch protects Windows, drivers, voice chat, recording, antivirus
     assert.equal(quiet.mayTouch({ name: 'obs64', path: 'C:\\Program Files\\obs-studio\\bin\\obs64.exe' }), false);
     assert.equal(quiet.mayTouch({ name: 'explorer', path: 'C:\\Windows\\explorer.exe' }), false);
     assert.equal(quiet.mayTouch({ name: 'unknown', path: '' }), false);
-    assert.equal(typeof quiet.boostGames, 'function');
   } finally {
     Module._load = origLoad;
     fs.rmSync(home, { recursive: true, force: true });

@@ -1682,8 +1682,12 @@ function drawSkinFront(canvas, img, slim) {
   }
 }
 let thumbViewer = null, thumbFailed = false, thumbQueue = Promise.resolve(), thumbIdle = 0;
+/** After the thumbnails that are still being drawn: taking the viewer from them would look like a PC without WebGL. */
 function disposeThumbViewer() {
   clearTimeout(thumbIdle); thumbIdle = 0;
+  if (thumbViewer) thumbQueue = thumbQueue.then(dropThumbViewer);
+}
+function dropThumbViewer() {
   if (!thumbViewer) return;
   try { thumbViewer.dispose(); } catch {}
   thumbViewer = null;
@@ -1706,7 +1710,7 @@ function skinThumb(data, slim, cape) {
       return thumbViewer.canvas.toDataURL('image/png');
     } catch (e) {
       thumbFailed = true;
-      disposeThumbViewer();
+      dropThumbViewer();
       // no WebGL: flat but correctly proportioned 2D front view
       const c = document.createElement('canvas');
       drawSkinFront(c, await loadImg(data), slim);
@@ -2543,7 +2547,9 @@ function handleLogEntry({ id, line }, batch = false) {
 api.onLog((entry) => handleLogEntry(entry, false));
 if (api.onLogBatch) api.onLogBatch((entries) => {
   if (!entries || !entries.length) return;
+  const before = S.launch && S.launch.status;
   for (const e of entries) handleLogEntry(e, true);
+  if (S.launch && S.launch.status !== before) renderLaunchPanel();
   if (S.launch && !S.launch.hidden && !S.launch.min) {
     const lg = $('#launchPanel .lp-log');
     if (lg && S.launch.lastLog) lg.textContent = S.launch.lastLog;

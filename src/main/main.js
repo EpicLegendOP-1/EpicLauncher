@@ -149,7 +149,7 @@ handle('settings:set', (s) => {
   const n = { ...getSettings(), ...s }; delete n.totalMem; delete n.fitMemory; writeJson(P.settings, n);
   if (n.activityNoticeSeen === true) activity.configure(true); // starts only after the player has seen the anti-cheat notice
   if (s.activityNotice) friends.again();
-  if ('quiet' in s && running.size) { if (n.quiet) quiet.start({ quiet: true }, () => {}, [...running.values()].map((r) => r.proc.pid)); else quiet.stop(); }
+  if ('quiet' in s && running.size) { if (n.quiet) quiet.start({ quiet: true }); else quiet.stop(); }
   return n;
 });
 handle('app:info', () => ({ version: app.getVersion(), dataDir: P.root, totalMem: Math.floor(require('os').totalmem() / 1048576), windows: process.platform === 'win32' }));
@@ -239,10 +239,10 @@ function gameLogger(id) {
     const l = logs.get(id) || []; logs.set(id, l);
     l.push(line);
     if (l.length > 5500) l.splice(0, l.length - 5000);
-    const r = running.get(id);
-    if (r && !r.ready && READY_RE.test(line)) r.ready = true;
+    const r = running.get(id), wasReady = r && r.ready;
+    if (r && !wasReady && READY_RE.test(line)) r.ready = true; // this line itself still goes out: the launch panel waits for it
     // Once the game window is up and the launcher is in the background, avoid waking the renderer over IPC per line.
-    if (winResting && r && r.ready) {
+    if (winResting && wasReady) {
       pendingLogs.push({ id, line });
       if (pendingLogs.length > 5500) pendingLogs.splice(0, pendingLogs.length - 5000);
       return;
@@ -279,7 +279,7 @@ function reattachGames() {
   }
   ingame.tidy([...running.values()].map((r) => r.mod));
   saveRunning();
-  quiet.resume(running.size > 0, getSettings(), [...running.values()].map((r) => r.proc.pid));
+  quiet.resume(running.size > 0, getSettings());
 }
 // The player closing the launcher closes their games too. An update restart leaves them running.
 app.on('before-quit', () => {
@@ -335,7 +335,7 @@ async function launchGame(id) {
   const proc = startProcess(prepared, gameLogger(id), gameExit(id, started), { EPIC_BRIDGE_FILE: bridge.FILE, EPIC_TICKET: ticket.create(), ...(friends.isMaker() ? { EPIC_MAKER: '1' } : {}), ...(noticeSeen() ? { EPIC_SERVER_FILE: serverFile } : {}) });
   running.set(id, { proc, started, mod, ready: false });
   saveRunning();
-  quiet.start(settings, gameLogger(id), [...running.values()].map((r) => r.proc.pid));
+  quiet.start(settings, gameLogger(id));
   instances.update(id, { lastPlayed: Date.now() });
   send('game:state', { id, running: true });
   activity.nudge();
