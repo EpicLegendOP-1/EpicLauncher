@@ -144,7 +144,7 @@ function stop() {
 function resume(playing, settings) {
   if (process.platform !== 'win32') return;
   const old = readJson(FILE, null);
-  if (old && Array.isArray(old.pids) && Array.isArray(old.paths)) state = { ...old, raised: old.raised || [] }; // 1.6.5 and older wrote no raised
+  if (old && Array.isArray(old.pids) && Array.isArray(old.paths)) state = { ...old, raised: old.raised || [] }; // 1.6.4 and older wrote no raised
   if (playing && settings.quiet) start({ quiet: true }); // nothing is closed a second time
   else stop();
 }

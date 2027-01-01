@@ -13,8 +13,10 @@ test('the default memory shrinks only on small PCs, a chosen value stays', () =>
 });
 
 test('old Java only gets options it knows', () => {
-  assert.deepEqual(javaSettings({ major: 8, memory: 4096, totalMb: 8000 }), ['-Xmx4096M', '-Xms1024M', '-XX:+PerfDisableSharedMem']);
+  assert.deepEqual(javaSettings({ major: 8, memory: 4096, totalMb: 8000 }), ['-Xmx4096M', '-Xms1024M', '-XX:MetaspaceSize=128M', '-XX:+PerfDisableSharedMem']);
   assert.equal(javaSettings({ major: 8, memory: 1536, totalMb: 4000, custom: true })[0], '-XX:+IgnoreUnrecognizedVMOptions');
+  assert.ok(!javaSettings({ major: 8, memory: 4096, totalMb: 8000, own: ['-XX:MetaspaceSize=64M'] }).includes('-XX:MetaspaceSize=128M'));
+  assert.ok(!javaSettings({ major: 17, memory: 4096, totalMb: 8000 }).some((a) => a.includes('MetaspaceSize')));
 
   const j21 = javaSettings({ major: 21, memory: 4096, totalMb: 8000 });
   assert.ok(j21.includes('-XX:CompileThresholdScaling=0.2'));

@@ -31,12 +31,15 @@ function javaSettings({ major, memory, totalMb, own = [], custom = false }) {
   // Every object gets 4 to 8 bytes smaller, so more of the game fits in the processor's own memory.
   if (major >= 25 && !hasFlag('UseCompactObjectHeaders')) out.push('-XX:+UseCompactObjectHeaders');
   // Fewer and shorter pauses for cleaning up memory; two collectors at once would keep Java from starting. Not for Java 8
-  // (up to 1.16.5): on 1.8.9 with 2 and 4 GB this was measured to pause more in total and to give fewer FPS.
+  // (up to 1.16.5): on 1.8.9 with 2 GB this was measured to give 2 to 8% fewer FPS with many players around.
   if (major >= 17 && !own.some((a) => /^-XX:[+-]Use\w*GC$/.test(a))) {
     out.push('-XX:+UnlockExperimentalVMOptions', '-XX:+UseG1GC');
     const tuned = { G1NewSizePercent: 20, G1ReservePercent: 20, MaxGCPauseMillis: 50, G1HeapRegionSize: '16M' };
     for (const [name, value] of Object.entries(tuned)) if (!hasFlag(name)) out.push(`-XX:${name}=${value}`);
   }
+  // Java 8 stops the game for a full clean-up each time its room for loaded code grows at the start. With more room from
+  // the beginning that happens less often.
+  if (major < 17 && !hasFlag('MetaspaceSize')) out.push('-XX:MetaspaceSize=128M');
   // Java keeps its own statistics in a file, and a busy disk can make the game wait for that.
   if (!hasFlag('PerfDisableSharedMem')) out.push('-XX:+PerfDisableSharedMem');
   if (custom) out.unshift('-XX:+IgnoreUnrecognizedVMOptions');
