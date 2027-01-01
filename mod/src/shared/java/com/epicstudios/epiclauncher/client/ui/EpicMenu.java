@@ -259,6 +259,12 @@ public class EpicMenu extends Canvas {
 		}
 		for (Key k : m.keys) y = keyRow(g, k, y);
 		if (m == Modules.CAPES) y = shop(g, y);
+		if (m == Modules.EMOTES) {
+			Epyc.look();
+			String note = Epyc.note();
+			g.text(g.fit(note == null ? HINTS[1] : note, X1 - X0 - 14), X0 + 7, y + 3, note == null ? Theme.MUTED : Epyc.bad() ? 0xFFFCA5A5 : Theme.GREEN, false);
+			y = emotes(g, y + 16);
+		}
 		y = settings(g, m.settings, y);
 		if (m instanceof HudModule) {
 			y = actionRow(g, y, "Position", "Move on screen", () -> Game.I.show(new HudEditor(parent)));
@@ -458,7 +464,7 @@ public class EpicMenu extends Canvas {
 
 	/** The parts of the Epic Capes page. The capes come first, so that changing one needs no scrolling. */
 	private static final String[] SHELVES = {"Capes", "Emotes", "Crates", "Ranks", "Tasks"};
-	private static final String[] HINTS = {"Red is Legendary, blue is Rare, green is Common. Capes with a star have an aura.", "Press B to use your emotes. Red is Legendary, blue is Rare, green is Common.", "Click a crate to open it or to see its chances.",
+	private static final String[] HINTS = {"Red is Legendary, blue is Rare, green is Common. Capes with a star have an aura.", "Click your emotes to choose up to 8 for the wheel (B). Click a number to take it off.", "Click a crate to open it or to see its chances.",
 			"Your best rank counts, whichever one you show.", "Every task pays once."};
 	private static int shelf;
 
@@ -602,28 +608,37 @@ public class EpicMenu extends Canvas {
 		return y + (n + cols - 1) / cols * high;
 	}
 
-	/** Every emote, to buy or to play. */
+	/** When the player wanted a ninth emote on the wheel. */
+	private long wheelFull;
+
+	/** Every emote, to buy or to put on the wheel. */
 	private int emotes(Gfx g, int y) {
+		final List<Emote> wheel = Modules.EMOTES.wheel();
+		boolean full = System.currentTimeMillis() - wheelFull < 4000 && wheel.size() == Emotes.WHEEL;
+		rowBack(g, y, 21, full ? "Your wheel is full. Take one off first." : "On your wheel: " + wheel.size() + " of " + Emotes.WHEEL);
+		if (full) g.roundLine(X0, y, X1, y + 21, 0xFFFCA5A5);
+		y += 24;
 		final int cols = 7, cell = (X1 - X0 + 3) / cols, high = 78;
 		for (int i = 0; i < Emotes.ALL.length; i++) {
 			final Emote e = Emotes.ALL[i];
 			int x = X0 + i % cols * cell, top = y + i / cols * high, wide = cell - 3;
 			if (top + high < viewTop || top > viewBottom) continue;
-			final int price = Epyc.emote(e.id);
+			final int price = Epyc.emote(e.id), place = wheel.indexOf(e);
 			boolean hover = inView() && over(x, top, x + wide, top + high - 3);
 			g.round(x, top, x + wide, top + high - 3, Style.card() | 0xFF000000);
 			g.gradient(x + 1, top + 2, x + wide - 1, top + 50, Theme.alpha(e.color(), hover ? 0x90 : 0x58), Theme.alpha(e.color(), 0x08));
-			g.roundLine(x, top, x + wide, top + high - 3, Theme.alpha(e.color(), hover ? 0xFF : 0x80));
+			g.roundLine(x, top, x + wide, top + high - 3, Theme.alpha(e.color(), hover || place >= 0 ? 0xFF : 0x80));
 			Figure.draw(g, e, System.currentTimeMillis() % 1_000_000 / 1000.0 + i, x + wide / 2, top + 47, e.id.equals("sword") ? 0.75 : tall(e) ? 0.95 : 1.15, 1);
 			g.layer();
 			middle(g, e.name, x, wide, top + 52, 0xFFFFFFFF);
-			middle(g, price == 0 ? "Yours" : Epyc.sure("emote:" + e.id) ? "Buy?" : price + " Epyc", x, wide, top + 63, price == 0 ? Theme.GREEN : 0xFFFFD23F);
+			if (place >= 0) {
+				g.round(x + 3, top + 3, x + 16, top + 16, e.color());
+				g.text(String.valueOf(place + 1), x + 7, top + 6, 0xFF0B0C10, false);
+			}
+			middle(g, place >= 0 ? "On wheel" : price == 0 ? "Yours" : Epyc.sure("emote:" + e.id) ? "Buy?" : price + " Epyc", x, wide, top + 63, price == 0 ? Theme.GREEN : 0xFFFFD23F);
 			hitIn(x, top, x + wide, top + high - 3, b -> {
 				if (price > 0) Epyc.buy("emote:" + e.id, null, price);
-				else if (Game.I.inWorld()) {
-					Game.I.show(null);
-					Modules.EMOTES.play(e);
-				}
+				else if (!Modules.EMOTES.choose(e)) wheelFull = System.currentTimeMillis();
 			});
 		}
 		return y + (Emotes.ALL.length + cols - 1) / cols * high;

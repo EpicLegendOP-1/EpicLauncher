@@ -2089,7 +2089,7 @@ function drawShop() {
   const body = {
     crates: () => `<div class="cr-grid">${kinds.map((k) => crateCard(s, k)).join('')}</div>
       ${open ? `<div class="card cr-chances" style="--k:${Crates.LOOK[open].c[1]}"><h3>${CRATE_KINDS[open]}: chances</h3>${chanceTiles(crateOf(s, open))}<div class="muted small cr-note">${againText(crateOf(s, open).again, open)}</div></div>` : ''}`,
-    emotes: () => `<div class="muted small sh-sub">Press B in Minecraft and pick one on the wheel. Other Epic Client players see it too.</div>${s.crates && s.crates.emote ? emoteCrateLine(s) : ''}${emoteShelf(s)}`,
+    emotes: () => `<div class="muted small sh-sub">Press B in Minecraft and pick one on the wheel. You choose its 8 emotes in the game: Right Shift, Cosmetics, Emotes. Other Epic Client players see it too.</div>${s.crates && s.crates.emote ? emoteCrateLine(s) : ''}${emoteShelf(s)}`,
     capes: () => `<div class="muted small sh-sub">The glowing ones have an aura: in Minecraft, light in their color moves around you. Other Epic Client players see it too.</div>
       ${[2, 1, 0].map((r) => { const all = priced.filter((c) => c.rarity === r).sort((a, b) => s.prices[b.id] - s.prices[a.id]); return `<div class="rar-h rar-${r}"><b>${Emotes.RARITY[r]}</b><span class="muted small">${all.filter((c) => ownsCape(c.id)).length} of ${all.length} yours</span></div><div class="sh-capes">${all.map(cape).join('')}</div>`; }).join('')}`,
     ranks: () => (s.ranks ? rankTable(s) : ''),
@@ -2318,7 +2318,7 @@ async function pageSkins() {
     <div class="cape-row">${capes.filter((c) => !c.animated).map(card).join('')}</div><div style="height:34px"></div>`;
   $('#skShop').onclick = () => go({ page: 'shop' });
   $('#skEmotes').innerHTML = E.state && E.state.emotes ? `<div class="sec-title">${ic('users')} Emotes</div>
-    <div class="muted small" style="margin:-4px 0 10px">Press B in Minecraft and pick one of yours on the wheel. Players near you see it and hear its music.</div>
+    <div class="muted small" style="margin:-4px 0 10px">Press B in Minecraft and pick one on the wheel. You choose its 8 emotes in the game: Right Shift, Cosmetics, Emotes. Players near you see it and hear its music.</div>
     ${E.state.crates && E.state.crates.emote ? emoteCrateLine(E.state) : ''}${emoteShelf(E.state)}<div style="height:34px"></div>` : '';
   emoteButtons($('#skEmotes'), () => render());
   moveEmotes();
