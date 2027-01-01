@@ -75,153 +75,91 @@
   "id": "phoenix",
   "name": "Phoenix",
   "rarity": 2,
-  "animated": true,
-  "aura": [
-   "#ff8a1a",
-   "#ffd23f"
-  ]
+  "animated": true
  },
  {
   "id": "frostfire",
   "name": "Frostfire",
   "rarity": 1,
-  "animated": true,
-  "aura": [
-   "#5fd4ff",
-   "#ffffff"
-  ]
+  "animated": true
  },
  {
   "id": "rift",
   "name": "Void Rift",
   "rarity": 1,
-  "animated": true,
-  "aura": [
-   "#a24bff",
-   "#12d6d0"
-  ]
+  "animated": true
  },
  {
   "id": "dragoneye",
   "name": "Dragon Eye",
   "rarity": 2,
-  "animated": true,
-  "aura": [
-   "#ff5a0a",
-   "#ffd21f"
-  ]
+  "animated": true
  },
  {
   "id": "spiral",
   "name": "Spiral Galaxy",
   "rarity": 1,
-  "animated": true,
-  "aura": [
-   "#8a5cff",
-   "#ff9ad8"
-  ]
+  "animated": true
  },
  {
   "id": "plasma",
   "name": "Plasma Orb",
   "rarity": 1,
-  "animated": true,
-  "aura": [
-   "#c86bff",
-   "#5aa8ff"
-  ]
+  "animated": true
  },
  {
   "id": "toxic",
   "name": "Toxic",
   "rarity": 1,
-  "animated": true,
-  "aura": [
-   "#8cff2e",
-   "#2f9e12"
-  ]
+  "animated": true
  },
  {
   "id": "solar",
   "name": "Solar Flare",
   "rarity": 1,
-  "animated": true,
-  "aura": [
-   "#ffb02a",
-   "#fff0a0"
-  ]
+  "animated": true
  },
  {
   "id": "soul",
   "name": "Lost Soul",
   "rarity": 1,
-  "animated": true,
-  "aura": [
-   "#1fd0c8",
-   "#b8fff4"
-  ]
+  "animated": true
  },
  {
   "id": "crystal",
   "name": "Crystal Cave",
   "rarity": 1,
-  "animated": true,
-  "aura": [
-   "#c9a4ff",
-   "#7ae4ff"
-  ]
+  "animated": true
  },
  {
   "id": "portal",
   "name": "Portal",
   "rarity": 1,
-  "animated": true,
-  "aura": [
-   "#16b4d8",
-   "#a4fbff"
-  ]
+  "animated": true
  },
  {
   "id": "heart",
   "name": "Neon Heart",
   "rarity": 1,
-  "animated": true,
-  "aura": [
-   "#ff3a90",
-   "#ffb0d8"
-  ]
+  "animated": true
  },
  {
   "id": "prism",
   "name": "Prism",
   "rarity": 1,
-  "animated": true,
-  "aura": [
-   "#ff5a5a",
-   "#5aff8a",
-   "#5a9aff"
-  ]
+  "animated": true
  },
  {
   "id": "angel",
   "name": "Angel Wings",
   "rarity": 2,
-  "animated": true,
-  "aura": [
-   "#fff0a0",
-   "#ffffff"
-  ]
+  "animated": true
  },
  {
   "id": "arcane",
   "name": "Arcane Circle",
   "rarity": 2,
-  "animated": true,
-  "aura": [
-   "#7c5cff",
-   "#38e0ff",
-   "#ffd36a"
-  ]
+  "animated": true
  },
  {
   "id": "koi",

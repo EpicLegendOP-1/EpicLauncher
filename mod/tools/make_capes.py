@@ -300,7 +300,7 @@ def synthwave(t):
     img[hz] = [255, 150, 220]
     return img
 
-# ---- 1.6.1: 15 capes with an aura around the player, and 5 more without ----
+# ---- 1.6.1: 20 more capes ----
 def glow(img, c, m): return img + np.array(c, float) * np.asarray(m, float)[..., None]
 def seg(ax, ay, bx, by):
     """Distance of every pixel to a line."""
@@ -1221,13 +1221,6 @@ NEW = [
     ('dragon', 'Fire Dragon', dragon), ('blade', 'Crossed Swords', blade), ('creeperboom', 'Creeper Boom', creeperboom), ('pearl', 'Ender Pearl', pearl), ('train', 'Night Train', train),
     ('candy', 'Candy Swirl', candy), ('windmill', 'Windmill', windmill), ('robotcore', 'Reactor Core', robotcore), ('whale', 'Sky Whale', whale), ('lantern', 'Sky Lanterns', lantern),
 ]
-# The colors of the aura around the player. EpicCapes.java has the same ones, with how it moves
-AURA = {
-    'phoenix': ['ff8a1a', 'ffd23f'], 'frostfire': ['5fd4ff', 'ffffff'], 'rift': ['a24bff', '12d6d0'], 'dragoneye': ['ff5a0a', 'ffd21f'],
-    'spiral': ['8a5cff', 'ff9ad8'], 'plasma': ['c86bff', '5aa8ff'], 'toxic': ['8cff2e', '2f9e12'], 'solar': ['ffb02a', 'fff0a0'],
-    'soul': ['1fd0c8', 'b8fff4'], 'crystal': ['c9a4ff', '7ae4ff'], 'portal': ['16b4d8', 'a4fbff'], 'heart': ['ff3a90', 'ffb0d8'],
-    'prism': ['ff5a5a', '5aff8a', '5a9aff'], 'angel': ['fff0a0', 'ffffff'], 'arcane': ['7c5cff', '38e0ff', 'ffd36a'],
-}
 # The first Epic Capes (1.3.0), free for everybody. They stand still.
 def cloth(top, bottom, seed, edge=None):
     """Woven cloth, with a hem in the color `edge`."""
@@ -1338,10 +1331,11 @@ def save(name, frames, ms):
         (d / (name + '.cape')).write_bytes(data)
     return len(data)
 
-# how rare they are, like the emotes: 2 legendary, 1 rare (the other ones with an aura), 0 common. CapeArt.java has the same list
+# how rare they are, like the emotes: 2 legendary, 1 rare, 0 common. CapeArt.java has the same list
 LEGENDARY = 'arcane angel phoenix dragoneye coderain magma blackhole storm dragon blade creeperboom'.split()
+RARE = 'rift prism frostfire soul plasma solar crystal portal spiral heart toxic'.split()
 
-def rarity(id): return 2 if id in LEGENDARY else 1 if id in AURA else 0
+def rarity(id): return 2 if id in LEGENDARY else 1 if id in RARE else 0
 
 if __name__ == '__main__':
     show = pathlib.Path(sys.argv[1]) if len(sys.argv) > 1 else None
@@ -1357,5 +1351,5 @@ if __name__ == '__main__':
         face = np.clip(finish(draw(0)), 0, 255)
         total += save(id, [face], 1000)
         if show: Image.fromarray(face.astype(np.uint8)).save(show / (id + '.png'))
-    (LAUNCHER / 'capes.json').write_text(json.dumps([{'id': i, 'name': n, 'rarity': rarity(i), 'animated': True, **({'aura': ['#' + c for c in AURA[i]]} if i in AURA else {})} for i, n, _ in NEW] + [{'id': i, 'name': n, 'rarity': 0} for i, n, _ in OLD], indent=1) + '\n')
+    (LAUNCHER / 'capes.json').write_text(json.dumps([{'id': i, 'name': n, 'rarity': rarity(i), 'animated': True} for i, n, _ in NEW] + [{'id': i, 'name': n, 'rarity': 0} for i, n, _ in OLD], indent=1) + '\n')
     print(total, 'bytes together')

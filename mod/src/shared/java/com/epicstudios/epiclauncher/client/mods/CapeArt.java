@@ -29,26 +29,20 @@ public final class CapeArt {
 	private int shown;
 	private long used;
 
-	/** The aura around whoever wears it, or null. */
-	public final Aura aura;
-
 	/** 2 legendary, 1 rare, 0 common, like the emotes. */
 	public final int rarity;
-	/** The same ones as in tools/make_capes.py. The other ones with an aura are rare, everything else is common. */
-	private static final String LEGENDARY = " arcane angel phoenix dragoneye coderain magma blackhole storm dragon blade creeperboom ";
+	/** The same ones as in tools/make_capes.py. Everything else is common. */
+	private static final String LEGENDARY = " arcane angel phoenix dragoneye coderain magma blackhole storm dragon blade creeperboom ", RARE = " rift prism frostfire soul plasma solar crystal portal spiral heart toxic ";
 
 	/** The color of its rarity: green, blue or red. */
 	public int color() { return Emote.COLORS[rarity]; }
 
 	public String rarityName() { return Emote.NAMES[rarity]; }
 
-	CapeArt(String id, String name) { this(id, name, null); }
-
-	CapeArt(String id, String name, Aura aura) {
+	CapeArt(String id, String name) {
 		this.id = id;
 		this.name = name;
-		this.aura = aura;
-		this.rarity = LEGENDARY.contains(" " + id + " ") ? 2 : aura != null ? 1 : 0;
+		this.rarity = LEGENDARY.contains(" " + id + " ") ? 2 : RARE.contains(" " + id + " ") ? 1 : 0;
 	}
 
 	/** The picture to show at this time, or null while the file is still being read. now: whether this frame may not be left out, as in a video. */

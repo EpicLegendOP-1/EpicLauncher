@@ -39,6 +39,9 @@ public final class Emotes extends Module {
 	/** Sparks and sounds only for so many others at once; their moves cost nothing worth counting. */
 	private static final int MOST = 6;
 
+	/** True while an emote makes its sparks: FPS Boost and Battle Boost must not leave out any of these. */
+	static boolean drawing;
+
 	private static final class Now {
 		/** The last tick whose sounds were played. */
 		int heard = -1;
@@ -241,11 +244,11 @@ public final class Emotes extends Module {
 			for (int k = Math.max(e.heard + 1, t - 3); k <= t; k++) Tune.play(e.emote, k, at, volume.f() / 100);
 			e.heard = Math.max(e.heard, t);
 			if (sparks.on()) {
-				Aura.drawing = true;
+				drawing = true;
 				try {
 					e.emote.sparks(at, t);
 				} finally {
-					Aura.drawing = false;
+					drawing = false;
 				}
 			}
 		}

@@ -33,7 +33,7 @@ public final class BattleBoost extends Module {
 
 	/** Called for every new particle. In a replay the clock runs differently, so all of them stay. */
 	public boolean dropParticle() {
-		if (Aura.drawing || !enabled() || Playback.active() != null) return false;
+		if (Emotes.drawing || !enabled() || Playback.active() != null) return false;
 		asked++;
 		if (left < 1) return true;
 		double each = particles.get() / 20;

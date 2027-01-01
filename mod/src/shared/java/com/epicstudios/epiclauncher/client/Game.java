@@ -127,7 +127,7 @@ public abstract class Game {
 	/** Where a player stands: x, y of the feet and z. Null when they aren't near, are invisible, or the game is paused. */
 	public abstract double[] body(UUID player);
 
-	/** One glowing speck, for the aura of a cape. Must not be called while the game is paused. */
+	/** One glowing speck, for the sparks of emotes. Must not be called while the game is paused. */
 	public abstract void dust(double x, double y, double z, int rgb, float size);
 
 	/** The switches for the parts of a player's skin (cape, jacket, sleeves...) as a number with 8 bits, or -1 when they aren't near. */

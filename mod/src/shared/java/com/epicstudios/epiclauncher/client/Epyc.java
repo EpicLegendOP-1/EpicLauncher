@@ -30,9 +30,9 @@ public final class Epyc {
 		for (String id : new String[] {"coderain", "magma", "blackhole", "storm", "dragon", "blade", "creeperboom"}) PRICES.put(id, 150);
 		for (String id : new String[] {"epicflow", "nebula", "wildfire", "aurora", "ocean", "sakura", "snow", "synthwave", "koi", "city", "lavalamp", "fireworks", "moonsea",
 			"waterfall", "volcano", "jellyfish", "autumn", "ufo", "circuit", "butterfly", "lighthouse", "torii", "meteor", "fireflies", "saturn", "equalizer", "desert", "hourglass", "pearl", "train", "candy", "windmill", "robotcore", "whale", "lantern"}) PRICES.put(id, 100);
-		String[] auras = {"arcane", "angel", "phoenix", "dragoneye", "rift", "prism", "frostfire", "soul", "plasma", "solar", "crystal", "portal", "spiral", "heart", "toxic"};
+		String[] special = {"arcane", "angel", "phoenix", "dragoneye", "rift", "prism", "frostfire", "soul", "plasma", "solar", "crystal", "portal", "spiral", "heart", "toxic"};
 		int[] cost = {167, 160, 155, 150, 145, 140, 135, 130, 125, 120, 115, 112, 110, 105, 100};
-		for (int i = 0; i < cost.length; i++) PRICES.put(auras[i], cost[i]);
+		for (int i = 0; i < cost.length; i++) PRICES.put(special[i], cost[i]);
 	}
 	/** Milliseconds until a crate is open, and that its prizes spin after that. */
 	public static final int OPEN = 1700, SPIN = 10_000;
