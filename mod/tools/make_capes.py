@@ -1338,6 +1338,11 @@ def save(name, frames, ms):
         (d / (name + '.cape')).write_bytes(data)
     return len(data)
 
+# how rare they are, like the emotes: 2 legendary, 1 rare (the other ones with an aura), 0 common. CapeArt.java has the same list
+LEGENDARY = 'arcane angel phoenix dragoneye coderain magma blackhole storm dragon blade creeperboom'.split()
+
+def rarity(id): return 2 if id in LEGENDARY else 1 if id in AURA else 0
+
 if __name__ == '__main__':
     show = pathlib.Path(sys.argv[1]) if len(sys.argv) > 1 else None
     total = 0
@@ -1352,5 +1357,5 @@ if __name__ == '__main__':
         face = np.clip(finish(draw(0)), 0, 255)
         total += save(id, [face], 1000)
         if show: Image.fromarray(face.astype(np.uint8)).save(show / (id + '.png'))
-    (LAUNCHER / 'capes.json').write_text(json.dumps([{'id': i, 'name': n, 'animated': True, **({'aura': ['#' + c for c in AURA[i]]} if i in AURA else {})} for i, n, _ in NEW] + [{'id': i, 'name': n} for i, n, _ in OLD], indent=1) + '\n')
+    (LAUNCHER / 'capes.json').write_text(json.dumps([{'id': i, 'name': n, 'rarity': rarity(i), 'animated': True, **({'aura': ['#' + c for c in AURA[i]]} if i in AURA else {})} for i, n, _ in NEW] + [{'id': i, 'name': n, 'rarity': 0} for i, n, _ in OLD], indent=1) + '\n')
     print(total, 'bytes together')

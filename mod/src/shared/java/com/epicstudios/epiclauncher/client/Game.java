@@ -95,6 +95,9 @@ public abstract class Game {
 	/** The IDs of everyone on this server that the game knows of. */
 	public abstract Collection<UUID> playerIds();
 
+	/** The ID of the player with exactly this name, or null. */
+	public abstract UUID playerNamed(String name);
+
 	public abstract boolean singleplayer();
 
 	/** The server's address, or null. */
@@ -310,6 +313,12 @@ public abstract class Game {
 	 * far down the blade points, of 1.
 	 */
 	public double[] swordHold() { return new double[] {-1, 8.5, -0.3, 0.1736}; }
+
+	/**
+	 * Where Minecraft draws the nether star in the right hand, seen from the arm: its middle in sixteenths of a block, the
+	 * way its flat side faces, the way its top points, and how big it is in blocks.
+	 */
+	public double[] starHold() { return new double[] {-1, 9, -5, 0, -1, 0, 0, 0, -1, 0.55}; }
 
 	public abstract void copy(String text);
 

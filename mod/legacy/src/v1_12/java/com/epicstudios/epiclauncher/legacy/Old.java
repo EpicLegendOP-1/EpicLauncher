@@ -103,6 +103,9 @@ final class Old {
 	/** The name of a sound here: these versions changed them all. */
 	static String soundName(String since19, String before) { return since19; }
 
+	/** See Game.starHold. */
+	static double[] starHold() { return new double[] {-1, 9, -5, 0, -1, 0, 0, 0, -1, 0.55}; }
+
 	/** See Game.swordHold. */
 	static double[] swordHold() { return new double[] {-1, 8.5, -0.3, 0.1736}; }
 

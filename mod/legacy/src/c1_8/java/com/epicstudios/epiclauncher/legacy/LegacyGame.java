@@ -166,6 +166,11 @@ public final class LegacyGame extends Game {
 
 	@Override public UUID playerId() { return mc().player == null ? null : mc().player.getUuid(); }
 
+	@Override public UUID playerNamed(String name) {
+		PlayerListEntry p = mc().getNetworkHandler() == null ? null : mc().getNetworkHandler().getPlayerListEntry(name);
+		return p == null ? null : p.getProfile().getId();
+	}
+
 	@Override public Collection<UUID> playerIds() {
 		Set<UUID> ids = new HashSet<UUID>();
 		if (mc().getNetworkHandler() != null) for (PlayerListEntry p : mc().getNetworkHandler().getPlayerList()) ids.add(p.getProfile().getId());
@@ -533,6 +538,8 @@ public final class LegacyGame extends Game {
 	@Override public void sound(String since113, String since19, String before, float volume, float pitch, double x, double y, double z) {
 		LegacySounds.play("minecraft:" + Old.soundName(since19, before), "player", volume, pitch, x, y, z);
 	}
+
+	@Override public double[] starHold() { return Old.starHold(); }
 
 	@Override public double[] swordHold() { return Old.swordHold(); }
 

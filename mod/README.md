@@ -118,6 +118,12 @@ The logo is one letter (U+E0EC), so names keep their place and background: a fon
 in code on 1.16.5 (`LogoText`), and a hook in the text renderer on 1.7.10 to 1.12.2 (`LogoFontMixin`). The player list
 of 1.7.10 has no UUIDs, so only players nearby get it there.
 
+In the chat (setting `chat`), a player with a rank gets the logo, the rank and the colored name in front of what they write (`LogoText.chat`,
+`Logo.chat` in old versions, called by `ChatMixin`). Most servers send chat as plain text without saying who wrote it, so
+`EpicLogo.writer` looks for the first online player's name in it, followed by a sign such as `:`, `>` or `»`. A chat message is made once and
+stays, so the letters of a glint have colors of their own that `EpicLogo.tick` changes 20 times a second; all messages of one player share
+them. A rank that isn't known yet when a message arrives doesn't show on that message, and in 1.7.10 it only works for players nearby.
+
 Games without this mod (the smaller builds, Forge, vanilla) can't say that their player uses Epic Client. For them the
 launcher's activity report has `logo: true` (`wanted` in `src/main/logo.js`, `wantsLogo` in the phone app's
 `EpicSharing.kt`), and `api/launcher/report.js` stores the account's own ID and the ID made from its name, which servers

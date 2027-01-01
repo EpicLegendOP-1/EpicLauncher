@@ -168,6 +168,11 @@ public final class LegacyGame extends Game {
 
 	@Override public UUID playerId() { return mc().field_3805 == null ? null : mc().field_3805.getUuid(); }
 
+	@Override public UUID playerNamed(String name) {
+		if (mc().world != null) for (Object p : mc().world.playerEntities) if (((PlayerEntity) p).getTranslationKey().equals(name)) return ((PlayerEntity) p).getUuid();
+		return null;
+	}
+
 	@Override public Collection<UUID> playerIds() {
 		Set<UUID> ids = new HashSet<UUID>();
 		// the player list only has names in this version, so these are the players nearby
@@ -537,6 +542,8 @@ public final class LegacyGame extends Game {
 	@Override public void sound(String since113, String since19, String before, float volume, float pitch, double x, double y, double z) {
 		LegacySounds.play("minecraft:" + before, "player", volume, pitch, x, y, z);
 	}
+
+	@Override public double[] starHold() { return new double[] {0.6296, 8.4508, -4.7332, -0.1967, 0.9448, -0.262, 0.253, -0.2092, -0.9446, 0.5625}; }
 
 	@Override public double[] swordHold() { return new double[] {-1.36, 8.94, 1.08, -0.1724}; }
 

@@ -25,7 +25,8 @@ public class SwordMixin {
 
 	@Redirect(method = "method_1582(Lnet/minecraft/client/network/AbstractClientPlayerEntity;F)V", at = @At(value = "INVOKE", target = "Lnet/minecraft/entity/player/PlayerInventory;getMainHandStack()Lnet/minecraft/item/ItemStack;"))
 	private ItemStack epic$held(PlayerInventory i, AbstractClientPlayerEntity p, float delta) {
-		return Modules.EMOTES.sword(p.getUuid()) == null ? i.getMainHandStack() : new ItemStack(Items.DIAMOND_SWORD);
+		float[] to = Modules.EMOTES.sword(p.getUuid());
+		return to == null ? i.getMainHandStack() : new ItemStack(to[7] > 0 ? Items.NETHER_STAR : Items.DIAMOND_SWORD);
 	}
 
 	@Redirect(method = "method_1582(Lnet/minecraft/client/network/AbstractClientPlayerEntity;F)V", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/render/model/ModelPart;preRender(F)V"))

@@ -4,7 +4,7 @@
 	"plugin": "com.epicstudios.epiclauncher.lock.LockPlugin",
 	"compatibilityLevel": "JAVA_21",
 	"client": [
-		"CapeMixin", "ScreenshotMixin", "EmoteMixin", "SwordMixin", "SwordItemMixin", "PartsAccessor", "ParticleAccessor", "ParticleLightMixin", "CameraMixin", "NameTagMixin", "NametagsMixin", "ListNameMixin", "LanListMixin", "ListOrderMixin", "ChatAccessor", "GuiMixin", "ClientLevelMixin", "CommandMixin", "ConnectionMixin", "LocalPlayerMixin", "MinecraftMixin", "SoundAccessor", "SoundEngineMixin", "SoundPlayMixin", "TimerMixin", "EntityCullMixin", "FramerateLimitMixin", "GameRendererMixin", "GlintSpeedMixin", "ShieldMixin", "KeyMappingMixin",
+		"CapeMixin", "ScreenshotMixin", "EmoteMixin", "SwordMixin", "SwordItemMixin", "PartsAccessor", "ParticleAccessor", "ParticleLightMixin", "CameraMixin", "NameTagMixin", "NametagsMixin", "ListNameMixin", "TextColorAccessor", "LanListMixin", "ListOrderMixin", "ChatAccessor", "GuiMixin", "ClientLevelMixin", "CommandMixin", "ConnectionMixin", "LocalPlayerMixin", "MinecraftMixin", "SoundAccessor", "SoundEngineMixin", "SoundPlayMixin", "TimerMixin", "EntityCullMixin", "FramerateLimitMixin", "GameRendererMixin", "GlintSpeedMixin", "ShieldMixin", "KeyMappingMixin",
 		"LevelMixin", "LevelRendererMixin", "MouseHandlerMixin", "PacketListenerMixin", "ParticleEngineMixin",
 		"PlayerFovMixin", "ScreenEffectMixin", "TitleScreenMixin"
 	],

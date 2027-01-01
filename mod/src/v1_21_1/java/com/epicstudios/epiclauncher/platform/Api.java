@@ -14,6 +14,7 @@ import net.minecraft.client.gui.components.AbstractButton;
 import net.minecraft.client.gui.screens.ChatScreen;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.TitleScreen;
+import net.minecraft.client.multiplayer.PlayerInfo;
 import net.minecraft.client.player.Input;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.PostChain;
@@ -42,6 +43,8 @@ public final class Api {
 	public static float pitch(Camera c) { return c.getXRot(); }
 
 	public static Vec3 pos(Camera c) { return c.getPosition(); }
+
+	public static UUID id(PlayerInfo player) { return player.getProfile().getId(); }
 
 	public static Item item(String id) { return BuiltInRegistries.ITEM.get(ResourceLocation.withDefaultNamespace(id)); }
 

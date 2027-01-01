@@ -2,66 +2,79 @@
  {
   "id": "epicflow",
   "name": "Epic Flow",
+  "rarity": 0,
   "animated": true
  },
  {
   "id": "nebula",
   "name": "Nebula",
+  "rarity": 0,
   "animated": true
  },
  {
   "id": "blackhole",
   "name": "Black Hole",
+  "rarity": 2,
   "animated": true
  },
  {
   "id": "magma",
   "name": "Magma",
+  "rarity": 2,
   "animated": true
  },
  {
   "id": "wildfire",
   "name": "Wildfire",
+  "rarity": 0,
   "animated": true
  },
  {
   "id": "storm",
   "name": "Thunderstorm",
+  "rarity": 2,
   "animated": true
  },
  {
   "id": "aurora",
   "name": "Aurora",
+  "rarity": 0,
   "animated": true
  },
  {
   "id": "ocean",
   "name": "Deep Ocean",
+  "rarity": 0,
   "animated": true
  },
  {
   "id": "sakura",
   "name": "Cherry Blossom",
+  "rarity": 0,
   "animated": true
  },
  {
   "id": "snow",
   "name": "Snowy Night",
+  "rarity": 0,
   "animated": true
  },
  {
   "id": "synthwave",
   "name": "Synthwave",
+  "rarity": 0,
   "animated": true
  },
  {
   "id": "coderain",
   "name": "Code Rain",
+  "rarity": 2,
   "animated": true
  },
  {
   "id": "phoenix",
   "name": "Phoenix",
+  "rarity": 2,
   "animated": true,
   "aura": [
    "#ff8a1a",
@@ -71,6 +84,7 @@
  {
   "id": "frostfire",
   "name": "Frostfire",
+  "rarity": 1,
   "animated": true,
   "aura": [
    "#5fd4ff",
@@ -80,6 +94,7 @@
  {
   "id": "rift",
   "name": "Void Rift",
+  "rarity": 1,
   "animated": true,
   "aura": [
    "#a24bff",
@@ -89,6 +104,7 @@
  {
   "id": "dragoneye",
   "name": "Dragon Eye",
+  "rarity": 2,
   "animated": true,
   "aura": [
    "#ff5a0a",
@@ -98,6 +114,7 @@
  {
   "id": "spiral",
   "name": "Spiral Galaxy",
+  "rarity": 1,
   "animated": true,
   "aura": [
    "#8a5cff",
@@ -107,6 +124,7 @@
  {
   "id": "plasma",
   "name": "Plasma Orb",
+  "rarity": 1,
   "animated": true,
   "aura": [
    "#c86bff",
@@ -116,6 +134,7 @@
  {
   "id": "toxic",
   "name": "Toxic",
+  "rarity": 1,
   "animated": true,
   "aura": [
    "#8cff2e",
@@ -125,6 +144,7 @@
  {
   "id": "solar",
   "name": "Solar Flare",
+  "rarity": 1,
   "animated": true,
   "aura": [
    "#ffb02a",
@@ -134,6 +154,7 @@
  {
   "id": "soul",
   "name": "Lost Soul",
+  "rarity": 1,
   "animated": true,
   "aura": [
    "#1fd0c8",
@@ -143,6 +164,7 @@
  {
   "id": "crystal",
   "name": "Crystal Cave",
+  "rarity": 1,
   "animated": true,
   "aura": [
    "#c9a4ff",
@@ -152,6 +174,7 @@
  {
   "id": "portal",
   "name": "Portal",
+  "rarity": 1,
   "animated": true,
   "aura": [
    "#16b4d8",
@@ -161,6 +184,7 @@
  {
   "id": "heart",
   "name": "Neon Heart",
+  "rarity": 1,
   "animated": true,
   "aura": [
    "#ff3a90",
@@ -170,6 +194,7 @@
  {
   "id": "prism",
   "name": "Prism",
+  "rarity": 1,
   "animated": true,
   "aura": [
    "#ff5a5a",
@@ -180,6 +205,7 @@
  {
   "id": "angel",
   "name": "Angel Wings",
+  "rarity": 2,
   "animated": true,
   "aura": [
    "#fff0a0",
@@ -189,6 +215,7 @@
  {
   "id": "arcane",
   "name": "Arcane Circle",
+  "rarity": 2,
   "animated": true,
   "aura": [
    "#7c5cff",
@@ -199,187 +226,226 @@
  {
   "id": "koi",
   "name": "Koi Pond",
+  "rarity": 0,
   "animated": true
  },
  {
   "id": "city",
   "name": "Neon City",
+  "rarity": 0,
   "animated": true
  },
  {
   "id": "lavalamp",
   "name": "Lava Lamp",
+  "rarity": 0,
   "animated": true
  },
  {
   "id": "fireworks",
   "name": "Fireworks",
+  "rarity": 0,
   "animated": true
  },
  {
   "id": "moonsea",
   "name": "Moonlit Sea",
+  "rarity": 0,
   "animated": true
  },
  {
   "id": "waterfall",
   "name": "Waterfall",
+  "rarity": 0,
   "animated": true
  },
  {
   "id": "volcano",
   "name": "Volcano",
+  "rarity": 0,
   "animated": true
  },
  {
   "id": "jellyfish",
   "name": "Jellyfish",
+  "rarity": 0,
   "animated": true
  },
  {
   "id": "autumn",
   "name": "Autumn Leaves",
+  "rarity": 0,
   "animated": true
  },
  {
   "id": "ufo",
   "name": "UFO",
+  "rarity": 0,
   "animated": true
  },
  {
   "id": "circuit",
   "name": "Circuit",
+  "rarity": 0,
   "animated": true
  },
  {
   "id": "butterfly",
   "name": "Butterfly",
+  "rarity": 0,
   "animated": true
  },
  {
   "id": "lighthouse",
   "name": "Lighthouse",
+  "rarity": 0,
   "animated": true
  },
  {
   "id": "torii",
   "name": "Red Sun",
+  "rarity": 0,
   "animated": true
  },
  {
   "id": "meteor",
   "name": "Meteor Shower",
+  "rarity": 0,
   "animated": true
  },
  {
   "id": "fireflies",
   "name": "Fireflies",
+  "rarity": 0,
   "animated": true
  },
  {
   "id": "saturn",
   "name": "Ringed Planet",
+  "rarity": 0,
   "animated": true
  },
  {
   "id": "equalizer",
   "name": "Equalizer",
+  "rarity": 0,
   "animated": true
  },
  {
   "id": "desert",
   "name": "Desert",
+  "rarity": 0,
   "animated": true
  },
  {
   "id": "hourglass",
   "name": "Hourglass",
+  "rarity": 0,
   "animated": true
  },
  {
   "id": "dragon",
   "name": "Fire Dragon",
+  "rarity": 2,
   "animated": true
  },
  {
   "id": "blade",
   "name": "Crossed Swords",
+  "rarity": 2,
   "animated": true
  },
  {
   "id": "creeperboom",
   "name": "Creeper Boom",
+  "rarity": 2,
   "animated": true
  },
  {
   "id": "pearl",
   "name": "Ender Pearl",
+  "rarity": 0,
   "animated": true
  },
  {
   "id": "train",
   "name": "Night Train",
+  "rarity": 0,
   "animated": true
  },
  {
   "id": "candy",
   "name": "Candy Swirl",
+  "rarity": 0,
   "animated": true
  },
  {
   "id": "windmill",
   "name": "Windmill",
+  "rarity": 0,
   "animated": true
  },
  {
   "id": "robotcore",
   "name": "Reactor Core",
+  "rarity": 0,
   "animated": true
  },
  {
   "id": "whale",
   "name": "Sky Whale",
+  "rarity": 0,
   "animated": true
  },
  {
   "id": "lantern",
   "name": "Sky Lanterns",
+  "rarity": 0,
   "animated": true
  },
  {
   "id": "logo",
-  "name": "Epic Logo"
+  "name": "Epic Logo",
+  "rarity": 0
  },
  {
   "id": "epic",
-  "name": "Epic"
+  "name": "Epic",
+  "rarity": 0
  },
  {
   "id": "crown",
-  "name": "Royal Crown"
+  "name": "Royal Crown",
+  "rarity": 0
  },
  {
   "id": "galaxy",
-  "name": "Galaxy"
+  "name": "Galaxy",
+  "rarity": 0
  },
  {
   "id": "ender",
-  "name": "Ender"
+  "name": "Ender",
+  "rarity": 0
  },
  {
   "id": "fire",
-  "name": "Inferno"
+  "name": "Inferno",
+  "rarity": 0
  },
  {
   "id": "diamond",
-  "name": "Diamond"
+  "name": "Diamond",
+  "rarity": 0
  },
  {
   "id": "creeper",
-  "name": "Creeper"
+  "name": "Creeper",
+  "rarity": 0
  },
  {
   "id": "sunset",
-  "name": "Sunset"
+  "name": "Sunset",
+  "rarity": 0
  }
 ]

@@ -1,6 +1,7 @@
 package com.epicstudios.epiclauncher.client.mods;
 
 import com.epicstudios.epiclauncher.client.ClientConfig;
+import com.epicstudios.epiclauncher.client.Epyc;
 import com.epicstudios.epiclauncher.client.Game;
 import com.epicstudios.epiclauncher.client.Key;
 import com.epicstudios.epiclauncher.client.Module;
@@ -8,7 +9,10 @@ import com.epicstudios.epiclauncher.client.Modules;
 import com.epicstudios.epiclauncher.client.Setting;
 import com.epicstudios.epiclauncher.client.rewind.Playback;
 import com.epicstudios.epiclauncher.client.ui.EmotePage;
+import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Iterator;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
@@ -23,7 +27,7 @@ import java.util.concurrent.ConcurrentHashMap;
  * and the next four count on from there, up to 21, so they are all in use. Minecraft 1.7.10 has no such switches, so there only the player sees their own emotes.
  */
 public final class Emotes extends Module {
-	/** Also in api/launcher/_epyc.js, which has the prices. The rarest first, which is their order on the wheel too. */
+	/** Also in api/launcher/_epyc.js, which has the prices. The rarest first. */
 	public static final Emote[] ALL = {
 		new Emote(1, "l", "Take The L", 2, 7), new Emote(6, "sword", "Hero Sword", 2, 9), new Emote(16, "orb", "Star Orb", 2, 8), new Emote(7, "power", "Power Up", 2, 8),
 		new Emote(8, "guitar", "Air Guitar", 1, 8), new Emote(9, "flip", "Backflip", 1, 6), new Emote(10, "headspin", "Headspin", 1, 6.5f), new Emote(17, "brush", "Shoulder Brush", 1, 6),
@@ -57,13 +61,52 @@ public final class Emotes extends Module {
 	private final Setting.Num volume = num("volume", "Sound", 100, 0, 100, 5, "%");
 	private final Setting.Hidden moved = hidden("moved", 0);
 
+	/** So many emotes fit on the wheel. */
+	public static final int WHEEL = 8;
+	/** What the player chose for the wheel: the emotes in their order, and after a ; the ones they left off. Empty: the rarest ones. */
+	private final Setting.Text chosen = text("wheel", "", "");
+
 	/** Who does what right now. Read while drawing. */
 	private final Map<UUID, Now> now = new ConcurrentHashMap<UUID, Now>();
 	/** What players' switches said the last time. */
 	private final Map<UUID, Integer> seen = new ConcurrentHashMap<UUID, Integer>();
 	private int signLeft, view = -1;
 
-	public Emotes() { super("emotes", "Emotes", "Press B for a dance that other Epic Client players see too. Moving stops it.", Category.VISUAL, "user", true); }
+	public Emotes() {
+		super("emotes", "Emotes", "Press B for a dance that other Epic Client players see too. Moving stops it.", Category.VISUAL, "user", true);
+		chosen.when(() -> false);
+	}
+
+	/**
+	 * The emotes on the wheel, at most eight. Emotes that came after the player chose join them while there is room, so
+	 * that nobody has to look for what they just won.
+	 */
+	public List<Emote> wheel() {
+		String[] parts = chosen.get().split(";", 2);
+		List<Emote> on = new ArrayList<Emote>();
+		for (String id : parts[0].split(",")) {
+			Emote e = find(id);
+			if (e != null && on.size() < WHEEL && !on.contains(e) && Epyc.emote(id) == 0) on.add(e);
+		}
+		List<String> off = parts.length < 2 ? new ArrayList<String>() : Arrays.asList(parts[1].split(","));
+		for (Emote e : ALL) if (on.size() < WHEEL && !on.contains(e) && !off.contains(e.id) && Epyc.emote(e.id) == 0) on.add(e);
+		return on;
+	}
+
+	/** Puts one of the player's emotes on the wheel or takes it off. False if the wheel is full. */
+	public boolean choose(Emote e) {
+		List<Emote> on = wheel();
+		if (!on.remove(e)) {
+			if (on.size() >= WHEEL) return false;
+			on.add(e);
+		}
+		StringBuilder s = new StringBuilder(), off = new StringBuilder();
+		for (Emote o : on) s.append(o.id).append(',');
+		for (Emote o : ALL) if (!on.contains(o) && Epyc.emote(o.id) == 0) off.append(o.id).append(',');
+		chosen.set(s + ";" + off);
+		ClientConfig.changed();
+		return true;
+	}
 
 	/** The emote with this name on the server, or null. */
 	public static Emote find(String id) {
@@ -100,12 +143,16 @@ public final class Emotes extends Module {
 		return p;
 	}
 
-	/** Where the sword is that this player lifts, as a joint like the arm's and its size, or null as usual. */
+	/** The sword or the star that this player lifts: where it is, as a joint like the arm's, its size, and 1 for the star. Null as usual. */
 	public float[] sword(UUID player) {
 		Now n = player == null || now.isEmpty() ? null : now.get(player);
-		if (n == null || !n.emote.id.equals("sword")) return null;
+		boolean star = n != null && n.emote.id.equals("orb");
+		if (n == null || !star && !n.emote.id.equals("sword")) return null;
 		float[] p = pose(player);
-		return p == null ? null : java.util.Arrays.copyOfRange(p, Emote.SWORD, Emote.SWORD + 7);
+		if (p == null || star && p[Emote.SWORD + 6] == 0) return null;
+		float[] to = Arrays.copyOfRange(p, Emote.SWORD, Emote.SWORD + 8);
+		to[7] = star ? 1 : 0;
+		return to;
 	}
 
 	/** Starts one of the player's own emotes. */

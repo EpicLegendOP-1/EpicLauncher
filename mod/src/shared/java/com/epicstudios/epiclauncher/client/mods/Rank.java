@@ -43,6 +43,12 @@ public final class Rank {
 	/** The same for a letter of the player's name. */
 	public int nameColorAt(int letter, String player) { return glintsName() ? colorAt(name.length() + 1 + letter, player) : color; }
 
+	/** How many letters have a color of their own while the glint moves: the rank, and for the owner also a space and the name. */
+	public int letters(String player) { return !glints ? 0 : name.length() + (glintsName() ? 1 + player.length() : 0); }
+
+	/** Two ranks with the same look have the same text here. */
+	String look() { return name + ' ' + color + ' ' + (glints ? glint : -1) + ' ' + top; }
+
 	private int colorAt(int letter, int letters) {
 		if (!glints) return color;
 		long once = ONCE + LETTER * letters;
