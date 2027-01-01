@@ -162,6 +162,11 @@ public final class LegacyGame extends Game {
 
 	@Override public UUID playerId() { return mc().field_3805 == null ? null : mc().field_3805.getUuid(); }
 
+	@Override public UUID playerNamed(String name) {
+		if (mc().world != null) for (Object p : mc().world.playerEntities) if (((PlayerEntity) p).getTranslationKey().equals(name)) return ((PlayerEntity) p).getUuid();
+		return null;
+	}
+
 	@Override public Collection<UUID> playerIds() {
 		Set<UUID> ids = new HashSet<UUID>();
 		// the player list only has names in this version, so these are the players nearby

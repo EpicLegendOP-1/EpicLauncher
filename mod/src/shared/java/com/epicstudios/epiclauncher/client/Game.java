@@ -95,6 +95,9 @@ public abstract class Game {
 	/** The IDs of everyone on this server that the game knows of. */
 	public abstract Collection<UUID> playerIds();
 
+	/** The ID of the player with exactly this name, or null. */
+	public abstract UUID playerNamed(String name);
+
 	public abstract boolean singleplayer();
 
 	/** The server's address, or null. */

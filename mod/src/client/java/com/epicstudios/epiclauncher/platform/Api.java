@@ -16,6 +16,7 @@ import net.minecraft.client.gui.screens.ChatScreen;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.MouseButtonInfo;
 import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.multiplayer.PlayerInfo;
 import net.minecraft.client.player.ClientInput;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.BlockPos;
@@ -41,6 +42,8 @@ public final class Api {
 	public static float pitch(Camera c) { return c.xRot(); }
 
 	public static Vec3 pos(Camera c) { return c.position(); }
+
+	public static UUID id(PlayerInfo player) { return player.getProfile().id(); }
 
 	public static Item item(String id) { return BuiltInRegistries.ITEM.getValue(Identifier.withDefaultNamespace(id)); }
 

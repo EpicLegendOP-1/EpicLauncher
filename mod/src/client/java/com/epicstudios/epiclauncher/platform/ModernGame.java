@@ -179,6 +179,11 @@ public final class ModernGame extends Game {
 
 	@Override public UUID playerId() { return mc.player == null ? null : mc.player.getUUID(); }
 
+	@Override public UUID playerNamed(String name) {
+		PlayerInfo i = mc.getConnection() == null ? null : mc.getConnection().getPlayerInfo(name);
+		return i == null ? null : Api.id(i);
+	}
+
 	@Override public Collection<UUID> playerIds() {
 		return mc.getConnection() == null ? Collections.emptySet() : mc.getConnection().getOnlinePlayerIds();
 	}
