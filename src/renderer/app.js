@@ -347,7 +347,7 @@ const SHARE_LIST = `<div class="small"><b>What Epic Client sends</b>
   your Minecraft version, the address of the server you are playing on, and whether your world is open. They can join you there. You can hide your server from them on the Friends page. Messages and invites wait on our server until your friend's Epic Client has them, at most 14 days, and are then deleted there. They are not end-to-end encrypted.
   When you open one of your worlds to LAN, your friends see its name and can join without an invite. You can turn that off on the Friends page.
   When you invite a friend to your world, or join theirs, your two PCs connect to each other. So that joining is quick, this already happens when a friend whose game can join your open world looks at their Multiplayer screen or Friends page. For that, both get to know each other's IP address, so only add people you trust.
-  The addresses pass through our server and are deleted after 2 minutes. The game itself goes directly between you, or through a relay when your routers don't allow that, and is always encrypted. While you play with a friend, Epic Client may ask your router to let the friend's PC in on one port, and closes it again afterwards.</div>
+  The addresses pass through our server and are deleted after 2 minutes. The game itself goes directly between you, or through a relay (ours or Cloudflare's) when your routers don't allow that, and is always encrypted. While you play with a friend, Epic Client may ask your router to let the friend's PC in on one port, and closes it again afterwards.</div>
   <div style="margin-bottom:10px"><b>Online players:</b> with a Microsoft account, your Minecraft name is on a list that every Epic Client player can see while your Epic Client is open. It doesn't show what or where you play.
   Local accounts are never on it. <b>Players on your server:</b> while you play on a server, or in a friend's world, your player ID there and your friend code are kept on our server for 7 minutes, so that Epic Client players who are there too can see that you use it and add you. This includes local accounts.
   Both can send you a friend request, and can only write to you after you accept. One switch on the Friends page takes you off both lists.</div>
@@ -690,7 +690,7 @@ const CLIENT_OLD = ['1.12.2', '1.8.9', '1.7.10'];
 const isClient = (i) => CLIENT_OLD.includes(i.gameVersion) ? i.loader === 'legacyfabric' : ['fabric', 'quilt'].includes(i.loader) && (['1.21.11', '1.21.1', '1.16.5'].includes(i.gameVersion) || /^26\./.test(i.gameVersion));
 
 /** The version whose news the Home banner shows, until it is hidden or the page is opened. */
-const CLIENT_NEWS = '1.6.6';
+const CLIENT_NEWS = '1.6.7';
 const clientLoader = (ver) => CLIENT_OLD.includes(ver) ? 'legacyfabric' : 'fabric';
 
 async function pageClient() {
@@ -792,9 +792,9 @@ async function pageHome() {
       <button class="btn primary" id="heroNew">${ic('plus')} New instance</button>
     </div>
     ${S.settings.seenClient === CLIENT_NEWS ? '' : `<div class="mega card" id="mega">
-      <div class="mega-t"><span class="mega-tag">1.6.6 · New update</span>
-        <h2>The Screenshot Update</h2>
-        <p>Press F2 and paste your screenshot anywhere, or send it as a link. Ranks show in the chat, capes have rarities, and you choose the 8 emotes on your wheel.</p>
+      <div class="mega-t"><span class="mega-tag">1.6.7 · New update</span>
+        <h2>The Friends Update</h2>
+        <p>Join your friends' worlds, also when your PCs can't reach each other directly. Then the game goes through our server, without any setup. Both of you need this update.</p>
         <div class="row"><button class="btn primary" id="megaGo">${ic('epyc')} Open the Shop</button><button class="btn ghost" id="megaX">Hide</button></div></div>
       <img src="img/client-menu.jpg" alt="The Epic Client menu in Minecraft"></div>`}
     ${recent.length ? `<h1>Jump in</h1><div class="jump">${recent.map((i) => `
@@ -1465,7 +1465,7 @@ function drawFriends() {
     st.host ? `<div class="card fr-state ready"><span class="dot"></span><span>Your world ${st.host.world ? `"${esc(st.host.world)}" ` : ''}is open. ${st.host.open ? 'Friends can join it' : 'Only friends you invite can join'}.</span><button class="toggle ${st.host.open ? 'on' : ''}" id="frOpen" aria-label="Friends can join without an invite"></button></div>` : '',
     st.maker ? `<div class="card fr-state"><span>${esc(st.maker.name)}, the maker of Epic Client, gets operator (/op) in worlds of yours that they join.</span><button class="toggle ${st.maker.op ? 'on' : ''}" id="frOp" aria-label="Operator for ${esc(st.maker.name)}"></button></div>` : '',
     // only on the maker's own PC
-    st.playersKnown !== undefined && st.relay && st.relay !== 'on' ? `<form class="card fr-relay" id="frRelay"><b>The relay is off (${esc(st.relay)})</b><span class="muted small">Friends whose routers block direct connections can't join each other without it. In Cloudflare, open Realtime, TURN Server, create a TURN key and paste its two values here. Only you see this.</span>
+    st.playersKnown !== undefined && st.relay && st.relay !== 'on' ? `<form class="card fr-relay" id="frRelay"><b>The relay is off (${esc(st.relay)})</b><span class="muted small">You don't need it: friends without a direct way join through our own server. Cloudflare's relay carries more and is often faster. To use it, open Realtime, TURN Server in Cloudflare, create a TURN key and paste its two values here. Only you see this.</span>
       <div><input name="key" placeholder="Turn Token ID" aria-label="Turn Token ID" autocomplete="off"><input name="token" type="password" placeholder="API Token" aria-label="API Token" autocomplete="off"><button class="btn primary sm">Turn on</button></div></form>` : '',
   ].join('');
   if ($('#frRelay')) $('#frRelay').onsubmit = async (e) => {
@@ -2713,8 +2713,12 @@ async function showUpdatedNote() {
 function newsModal() {
   sfx.play('success');
   const { el, close } = modal(`<div class="mm"><img src="img/client-rewind.jpg" alt="" style="height:225px;object-fit:cover">
-    <span class="mega-tag">1.6.6 · New update</span><h3>The Screenshot Update</h3>
-    <ul><li><b>New: share screenshots.</b> Press F2 and your screenshot is copied at once, so you can paste it anywhere with Ctrl + V. Press Upload in the chat to get a link that you can send to anyone. It works for 7 days, and you can delete it earlier. The Screenshots tab in the launcher can do the same.</li>
+    <span class="mega-tag">1.6.7 · New update</span><h3>The Friends Update</h3>
+    <ul><li><b>New: a second way into a friend's world.</b> When your PCs can't reach each other directly, the game goes through our server, encrypted. You don't have to set anything up, but both of you need 1.6.7. The ping is higher that way, and how much can go through it each day is limited.</li>
+      <li><b>A join that fails says why.</b></li>
+      <li><b>The sparks around players with a cape are gone.</b></li>
+      <li class="muted">And from 1.6.6:</li>
+      <li><b>New: share screenshots.</b> Press F2 and your screenshot is copied at once, so you can paste it anywhere with Ctrl + V. Press Upload in the chat to get a link that you can send to anyone. It works for 7 days, and you can delete it earlier. The Screenshots tab in the launcher can do the same.</li>
       <li><b>New: ranks in the chat.</b> When a player with a rank writes, you see the Epic Client logo, their rank and their name in its color in front of the message. You can turn it off in the Epic Logo mod.</li>
       <li><b>New: choose the 8 emotes on your wheel.</b> Press Right Shift, open Emotes and click the ones you want. The wheel has one page now.</li>
       <li><b>Capes have a rarity now,</b> like emotes: red is Legendary, blue is Rare, green is Common.</li>

@@ -114,7 +114,14 @@ jobs:
           make_latest: true
           draft: false
           body: |
-            **Share screenshots with F2, see ranks in the chat, and choose the emotes on your wheel.**
+            **Join your friends' worlds, also when your PCs can't reach each other directly.**
+
+            - **New: a second way into a friend's world** (not on phones): when there is no direct way, the game goes through our server, encrypted. You don't have to set anything up. Both players need 1.6.7. The ping is higher than with a direct connection, and there is a limit: 700 MB a day for two friends, and 3 GB a month for all players together
+            - **Friends with the same internet provider** can find a direct way more often
+            - **A join that fails says why**
+            - **The sparks around players with a cape are gone.** Capes, prices and chances stay the same
+
+            **New in 1.6.6:**
 
             - **New: share screenshots** (not on phones): press F2 and your screenshot is copied at once, so you can paste it anywhere with Ctrl + V. Press Upload in the chat to get a link that you can send to anyone. It works for 7 days, and you can delete it earlier. The Screenshots tab in the launcher can do the same
             - **New: ranks in the chat**: when a player with a rank writes, you see the Epic Client logo, their rank and their name in its color in front of the message, with the glint. You can turn it off in the Epic Logo mod. It doesn't work on servers with nicknames, and on Minecraft 1.7.10 only for players nearby

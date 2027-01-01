@@ -366,7 +366,7 @@ function half() {
     },
   };
 }
-const FULL = 'There is no direct way, and our server has carried all it can for now. Try again tomorrow.';
+const FULL = 'No direct way was found, and our server has reached its limit for now. Try again tomorrow.';
 
 // ---- ways to friends
 function dropWay(code) {
@@ -440,7 +440,7 @@ async function reach(w) {
   if (!on()) return;
   // our server only carries what is really played, so not before the player pressed Join
   if (!w.wanted) return endWay(w, w.blocked.why);
-  if (!w.blocked.tunnel) return endWay(w, `${w.blocked.why} It may work when ${nameOf(from)} updates Epic Client.`);
+  if (!w.blocked.tunnel) return endWay(w, `No direct way to ${nameOf(from)} was found. It should work once they update Epic Client.`);
   const { sid, listen, say } = begin(), own = half();
   const [{ ticket }, got] = await Promise.all([call('tunnel', { to: from, sid }), say({ kind: 'tunnel', key: own.key })]);
   if (!on()) return;

@@ -223,7 +223,14 @@ friend as being in the world once a game uses it (`playing`). Hosts tell their f
 in the list), so older hosts are not connected to ahead of time. Between the normal polls the launcher only asks for
 connection messages (`quick`, one storage command): every 3 seconds with a world that friends can join, faster while
 connecting. `src/main/upnp.js` asks the router to let the friend's PC in on the port in use, which lets two strict
-routers connect without a relay if at least one of them has UPnP on.
+routers connect without a relay if at least one of them has UPnP on. When the router's own address is inside the provider's
+network, the friend gets that one: two homes behind one provider address often reach each other only there.
+
+No direct way (1.6.7, `src/main/friends-tunnel.js`): once the player pressed Join and the direct try failed, both launchers
+connect to `api/launcher/relay.js` in the EpicStudios repo, a WebSocket function that joins two connections. It offers the
+same channels as WebRTC, so the rest stays the same. Hosts say `tunnel` in their answer when they can do this. The key comes
+from X25519 halves in the signals. Functions end after 5 minutes, so the launchers open a new connection every 200 s and
+repeat what the friend hasn't confirmed. Limits are in `_relay.js` there. Test: `test/relay.test.js` in that repo.
 
 The server a friend is on (1.6.3): the launcher sends the address from `current-server.js` (never one inside a home
 network), friends get it as `server` for 3 minutes, and "Friends see my server" turns it off. Join in the game calls
