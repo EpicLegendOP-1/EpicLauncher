@@ -213,7 +213,7 @@ public final class Epyc {
 			else if (key.equals("nothing")) text.append("nothing this time");
 			else if (key.equals("rank")) text.append("the ").append(rankName(what)).append(" rank");
 			else if (key.equals("emote")) text.append("the ").append(emoteName(what)).append(" emote");
-			else if (key.equals("cape")) text.append("the ").append(EpicCapes.name(what)).append(" cape");
+			else if (key.equals("cape")) text.append("the ").append(EpicCapes.name(what)).append(" cape (").append(EpicCapes.rarity(what)).append(")");
 			else text.append(what).append(" Epyc");
 		}
 		wonAt = at;

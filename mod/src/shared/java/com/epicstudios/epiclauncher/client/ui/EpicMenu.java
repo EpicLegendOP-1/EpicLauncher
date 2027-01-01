@@ -458,7 +458,7 @@ public class EpicMenu extends Canvas {
 
 	/** The parts of the Epic Capes page. The capes come first, so that changing one needs no scrolling. */
 	private static final String[] SHELVES = {"Capes", "Emotes", "Crates", "Ranks", "Tasks"};
-	private static final String[] HINTS = {"Click a cape to wear it. Capes with a colored frame have an aura.", "Press B to use your emotes. Red is Legendary, blue is Rare, green is Common.", "Click a crate to open it or to see its chances.",
+	private static final String[] HINTS = {"Red is Legendary, blue is Rare, green is Common. Capes with a star have an aura.", "Press B to use your emotes. Red is Legendary, blue is Rare, green is Common.", "Click a crate to open it or to see its chances.",
 			"Your best rank counts, whichever one you show.", "Every task pays once."};
 	private static int shelf;
 
@@ -632,9 +632,16 @@ public class EpicMenu extends Canvas {
 	/** Emotes that need room above the head. */
 	private static boolean tall(Emote e) { return e.id.equals("sword") || e.id.equals("flip") || e.id.equals("power") || e.id.equals("orb"); }
 
+	private static CapeArt cape(String id) {
+		for (CapeArt c : EpicCapes.ALL) if (c.id.equals(id)) return c;
+		return null;
+	}
+
 	private static int prizeColor(JsonObject p) {
 		Emote e = p.has("emote") ? Emotes.find(p.get("emote").getAsString()) : null;
 		if (e != null) return e.color();
+		CapeArt c = p.has("cape") ? cape(p.get("cape").getAsString()) : null;
+		if (c != null) return c.color();
 		return p.has("nothing") ? 0xFF8B8799 : p.has("double") ? 0xFF2EE6C5 : p.has("rank") ? p.get("rank").getAsString().equals("epyc") ? 0xFFA3FF12 : 0xFFFFB52E : p.has("cape") ? 0xFFC084FC : 0xFFFF8A1F;
 	}
 
@@ -650,13 +657,13 @@ public class EpicMenu extends Canvas {
 			return;
 		}
 		String rank = !p.has("rank") ? null : p.get("rank").getAsString().equals("epyc") ? "Epyc" : "Elite";
-		CapeArt cape = null;
-		if (p.has("cape")) for (CapeArt c : EpicCapes.ALL) if (c.id.equals(p.get("cape").getAsString())) cape = c;
+		CapeArt cape = p.has("cape") ? cape(p.get("cape").getAsString()) : null;
+		if (cape != null) g.gradient(x + 1, y + 2, x + wide - 1, y + h + 4, Theme.alpha(cape.color(), (int) (0x70 * light)), Theme.alpha(cape.color(), 0));
 		Object picture = cape == null ? null : Modules.CAPES.preview(cape);
 		if (picture != null) g.cape(picture, mid - w / 2, y + 3, w, h);
 		else g.icon(p.has("nothing") ? "x" : rank != null || p.has("double") ? "sparkles" : "package", mid - 8, y + 15, 16, p.has("epyc") ? Style.accent() : prizeColor(p));
 		String name = g.fit(rank != null ? rank + " rank" : cape != null ? cape.name : p.has("epyc") ? p.get("epyc").getAsInt() + " Epyc" : p.has("double") ? "Daily x2" : p.has("nothing") ? "Nothing" : "Cape", wide - 2);
-		g.text(name, mid - g.textWidth(name) / 2, y + h + 6, rank == null ? Theme.TEXT : prizeColor(p), false);
+		g.text(name, mid - g.textWidth(name) / 2, y + h + 6, rank == null && cape == null ? Theme.TEXT : prizeColor(p), false);
 	}
 
 	private int heard;
@@ -781,19 +788,23 @@ public class EpicMenu extends Canvas {
 	private int capes(Gfx g, int y) {
 		final int cols = 7, cell = (X1 - X0) / cols, w = 35, h = 56, high = h + 19;
 		for (int i = 0; i <= EpicCapes.ALL.length; i++) {
-			final CapeArt c = i == 0 ? null : EpicCapes.ALL[i - 1];
+			final CapeArt c = i == 0 ? null : EpicCapes.BY_RARITY[i - 1];
 			int x = X0 + i % cols * cell, top = y + i / cols * high;
 			if (top + high < viewTop || top > viewBottom) continue;
 			boolean on = Modules.CAPES.mine() == c, hover = inView() && over(x, top, x + cell - 3, top + high - 3);
 			g.round(x, top, x + cell - 3, top + high - 3, hover ? Style.cardHover() : Style.card());
-			if (c != null && c.aura != null) g.roundLine(x, top, x + cell - 3, top + high - 3, c.aura.color(System.currentTimeMillis()) & 0xFFFFFF | 0xB0000000);
+			if (c != null) {
+				g.gradient(x + 1, top + 2, x + cell - 4, top + high - 5, Theme.alpha(c.color(), hover ? 0x80 : 0x50), Theme.alpha(c.color(), 0x08));
+				g.roundLine(x, top, x + cell - 3, top + high - 3, Theme.alpha(c.color(), hover ? 0xFF : 0x80));
+			}
 			if (on) g.roundLine(x, top, x + cell - 3, top + high - 3, Style.accent());
 			int cx = x + (cell - 3 - w) / 2;
 			Object picture = c == null ? null : Modules.CAPES.preview(c);
 			if (picture != null) g.cape(picture, cx, top + 3, w, h);
 			else if (c == null) g.icon("x", cx + 9, top + 22, 16, Theme.MUTED);
+			if (c != null && c.aura != null) g.icon("sparkles", x + cell - 14, top + 2, 9, c.aura.color(System.currentTimeMillis()) | 0xFF000000);
 			String name = g.fit(c == null ? "No cape" : c.name, cell - 5);
-			g.text(name, x + (cell - 3 - g.textWidth(name)) / 2, top + h + 5, on ? 0xFFFFFFFF : Theme.MUTED, false);
+			g.text(name, x + (cell - 3 - g.textWidth(name)) / 2, top + h + 5, on ? 0xFFFFFFFF : Theme.TEXT, false);
 			final boolean own = c == null || Epyc.owns(c.id);
 			if (!own) {
 				String price = Epyc.sure(c.id) ? "Buy?" : Epyc.price(c.id) + " Epyc";

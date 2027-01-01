@@ -31,8 +31,9 @@ public final class Emote {
 		this.seconds = seconds;
 	}
 
-	private static final int[] COLORS = {0xFF58E02E, 0xFF2FC8FF, 0xFFFF2B2B};
-	private static final String[] NAMES = {"Common", "Rare", "Legendary"};
+	/** Green, blue and red, for emotes and capes. */
+	static final int[] COLORS = {0xFF58E02E, 0xFF2FC8FF, 0xFFFF2B2B};
+	static final String[] NAMES = {"Common", "Rare", "Legendary"};
 
 	/** The color of its rarity: green, blue or red. */
 	public int color() { return COLORS[rarity]; }
