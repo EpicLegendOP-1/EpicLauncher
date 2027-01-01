@@ -688,7 +688,7 @@ const CLIENT_OLD = ['1.12.2', '1.8.9', '1.7.10'];
 const isClient = (i) => CLIENT_OLD.includes(i.gameVersion) ? i.loader === 'legacyfabric' : ['fabric', 'quilt'].includes(i.loader) && (['1.21.11', '1.21.1', '1.16.5'].includes(i.gameVersion) || /^26\./.test(i.gameVersion));
 
 /** The version whose news the Home banner shows, until it is hidden or the page is opened. */
-const CLIENT_NEWS = '1.6.5';
+const CLIENT_NEWS = '1.6.6';
 const clientLoader = (ver) => CLIENT_OLD.includes(ver) ? 'legacyfabric' : 'fabric';
 
 async function pageClient() {
@@ -790,7 +790,7 @@ async function pageHome() {
       <button class="btn primary" id="heroNew">${ic('plus')} New instance</button>
     </div>
     ${S.settings.seenClient === CLIENT_NEWS ? '' : `<div class="mega card" id="mega">
-      <div class="mega-t"><span class="mega-tag">1.6.5 · New update</span>
+      <div class="mega-t"><span class="mega-tag">1.6.6 · New update</span>
         <h2>The Emote Update</h2>
         <p>The Emote Skin Crate, 6 new emotes, 10 new animated capes, and an emote wheel that shows every move. Emotes are red, blue and green now: Legendary, Rare and Common.</p>
         <div class="row"><button class="btn primary" id="megaGo">${ic('epyc')} Open the Shop</button><button class="btn ghost" id="megaX">Hide</button></div></div>
@@ -2702,9 +2702,14 @@ async function showUpdatedNote() {
 function newsModal() {
   sfx.play('success');
   const { el, close } = modal(`<div class="mm"><img src="img/client-rewind.jpg" alt="" style="height:225px;object-fit:cover">
-    <span class="mega-tag">1.6.5 · New update</span><h3>The Emote Update</h3>
-    <ul><li><b>New: Emote Skin Crate.</b> Always an emote, for 150 Epyc. Emotes have a rarity now: red is Legendary, blue is Rare, green is Common.</li>
-      <li><b>New emote wheel.</b> Press B: every slice shows a player doing the move. Pick with the mouse, W, A, S and D, or the keys 1 to 8. Scroll for the next page. The wheel only has emotes you own.</li>
+    <span class="mega-tag">1.6.6 · New update</span><h3>The Emote Update</h3>
+    <ul><li><b>New: ranks in the chat.</b> When a player with a rank writes, you see the Epic Client logo, their rank and their name in its color in front of the message. You can turn it off in the Epic Logo mod.</li>
+      <li><b>New: choose the 8 emotes on your wheel.</b> Press Right Shift, open Emotes and click the ones you want. The wheel has one page now.</li>
+      <li><b>Capes have a rarity now,</b> like emotes: red is Legendary, blue is Rare, green is Common.</li>
+      <li><b>Star Orb has a real star</b> that grows over your head, flies up and bursts.</li>
+      <li class="muted">And from 1.6.5:</li>
+      <li><b>New: Emote Skin Crate.</b> Always an emote, for 150 Epyc. Emotes have a rarity now: red is Legendary, blue is Rare, green is Common.</li>
+      <li><b>New emote wheel.</b> Press B: every slice shows a player doing the move. Pick with the mouse, W, A, S and D, or the keys 1 to 8. The wheel only has emotes you own.</li>
       <li><b>New: 6 emotes.</b> Star Orb, Shoulder Brush, Moonwalk, Shivering, Snooper and Salute, all with their own music. Take The L looks like the real one now.</li>
       <li><b>New: 10 animated capes.</b> Fire Dragon, Crossed Swords and Creeper Boom cost 150 Epyc. Ender Pearl, Night Train, Candy Swirl, Windmill, Reactor Core, Sky Whale and Sky Lanterns cost 100.</li>
       <li><b>Skins &amp; Cosmetics.</b> The page has your emotes too, and you can buy them there.</li>
