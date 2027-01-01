@@ -78,7 +78,7 @@ The key is in the source, so this stops copying the jar, not changing the code.
   Laptops with graphics inside the processor (`CHIP`, by the name of the graphics card) count as small too. It also offers
   OpenGL when Vulkan stayed below 60 FPS for a minute of playing (the game can only change after a restart), and says when
   Minecraft draws without a graphics driver. Each question is asked once per instance (`config/epic-client-*.txt`).
-- `BattleBoost` – at most 600 new particles a second (setting), spread evenly when more are asked for. Particles of auras are not
+- `BattleBoost` – at most 600 new particles a second (setting), spread evenly when more are asked for. Sparks of emotes are not
   counted. It asks through the same mixins as FPS Boost's "Particles shown".
   The emitters of explosions and mace hits are never left out, or a whole explosion would be missing.
 - `ParticleLightMixin` – the light of a particle is looked up once per game step (`EpicClient.ticks`) and not for each picture.
@@ -150,9 +150,6 @@ A new cape needs a line in both lists, and its price in `PRICES` (`app.js`), `Ep
   looks for changes four times a second. Others see a new one within about 20 seconds (`EpicLogo.USERS`).
 - Others learn about it through Epic Logo's `POST /logo` (`cape` with `me`, and `capes` in the answer). It needs
   `settings.activityNotice` 6, and like the logo nobody proves who they are for it.
-- 15 capes have an `Aura`: a few of Minecraft's firework sparks around the player every tick, drawn by each Epic Client for itself.
-  Only the 8 nearest players have one, fewer below 90 and 45 FPS. The sparks don't look for blocks in their way
-  (`ParticleAccessor`), which was most of their cost.
 - The test driver has `capes <n> <cape|mixed|none>` (26.2) for a crowd in capes.
 
 ## Emotes

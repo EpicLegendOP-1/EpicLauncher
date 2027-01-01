@@ -464,7 +464,7 @@ public class EpicMenu extends Canvas {
 
 	/** The parts of the Epic Capes page. The capes come first, so that changing one needs no scrolling. */
 	private static final String[] SHELVES = {"Capes", "Emotes", "Crates", "Ranks", "Tasks"};
-	private static final String[] HINTS = {"Red is Legendary, blue is Rare, green is Common. Capes with a star have an aura.", "Click your emotes to choose up to 8 for the wheel (B). Click a number to take it off.", "Click a crate to open it or to see its chances.",
+	private static final String[] HINTS = {"Red is Legendary, blue is Rare, green is Common.", "Click your emotes to choose up to 8 for the wheel (B). Click a number to take it off.", "Click a crate to open it or to see its chances.",
 			"Your best rank counts, whichever one you show.", "Every task pays once."};
 	private static int shelf;
 
@@ -817,7 +817,6 @@ public class EpicMenu extends Canvas {
 			Object picture = c == null ? null : Modules.CAPES.preview(c);
 			if (picture != null) g.cape(picture, cx, top + 3, w, h);
 			else if (c == null) g.icon("x", cx + 9, top + 22, 16, Theme.MUTED);
-			if (c != null && c.aura != null) g.icon("sparkles", x + cell - 14, top + 2, 9, c.aura.color(System.currentTimeMillis()) | 0xFF000000);
 			String name = g.fit(c == null ? "No cape" : c.name, cell - 5);
 			g.text(name, x + (cell - 3 - g.textWidth(name)) / 2, top + h + 5, on ? 0xFFFFFFFF : Theme.TEXT, false);
 			final boolean own = c == null || Epyc.owns(c.id);

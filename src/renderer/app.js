@@ -1822,7 +1822,6 @@ const PRICES = { coderain: 150, magma: 150, blackhole: 150, storm: 150, epicflow
   arcane: 167, angel: 160, phoenix: 155, dragoneye: 150, rift: 145, prism: 140, frostfire: 135, soul: 130, plasma: 125, solar: 120, crystal: 115, portal: 112, spiral: 110, heart: 105, toxic: 100 };
 const capePrice = (id) => (E.state ? E.state.prices[id] : PRICES[id]) || 0;
 const RANK_NAMES = { elite: 'Elite', media: 'Media', epyc: 'Epyc', mod: 'Mod' };
-const auraStyle = (c) => (c.aura ? `style="--a:${c.aura[0]};--b:${c.aura[c.aura.length - 1]}"` : '');
 const ownsCape = (id) => !capePrice(id) || !!(E.state && E.state.owned.includes(id));
 async function shopDo(body) { E.state = await api.call('shop:do', body); return E.state; }
 
@@ -2091,7 +2090,7 @@ function drawShop() {
       <span class="sh-n">+${t.epyc}</span>${t.done ? '' : `<button class="btn ${code ? '' : 'primary'}" data-task="${id}">${code ? 'Open again' : open}</button>`}</div>`;
   };
   const d = s.daily, priced = E.capes.filter((c) => s.prices[c.id]);
-  const cape = (c) => { const own = ownsCape(c.id), on = own && E.worn === c.id; return `<div class="card sh-cape rar rar-${c.rarity} ${c.aura ? 'aura' : ''}" ${auraStyle(c)}><canvas width="40" height="64" data-cape-id="${c.id}"></canvas><b>${esc(c.name)}</b>
+  const cape = (c) => { const own = ownsCape(c.id), on = own && E.worn === c.id; return `<div class="card sh-cape rar rar-${c.rarity}"><canvas width="40" height="64" data-cape-id="${c.id}"></canvas><b>${esc(c.name)}</b>
     <button class="btn sm ${own ? '' : 'primary'}" data-buy="${c.id}" ${on ? 'disabled' : ''}>${on ? 'Wearing' : own ? 'Wear' : `${ic('epyc')} ${s.prices[c.id]}`}</button></div>`; };
   const when = (t) => new Date(t).toLocaleString([], { weekday: 'short', hour: '2-digit', minute: '2-digit' });
   const TABS = { crates: ['sparkles', 'Crates'], emotes: ['users', 'Emotes'], capes: ['shirt', 'Capes'], ranks: ['crown', 'Ranks'], earn: ['epyc', 'Earn Epyc'] };
@@ -2102,7 +2101,7 @@ function drawShop() {
     crates: () => `<div class="cr-grid">${kinds.map((k) => crateCard(s, k)).join('')}</div>
       ${open ? `<div class="card cr-chances" style="--k:${Crates.LOOK[open].c[1]}"><h3>${CRATE_KINDS[open]}: chances</h3>${chanceTiles(crateOf(s, open))}<div class="muted small cr-note">${againText(crateOf(s, open).again, open)}</div></div>` : ''}`,
     emotes: () => `<div class="muted small sh-sub">Press B in Minecraft and pick one on the wheel. You choose its 8 emotes in the game: Right Shift, Cosmetics, Emotes. Other Epic Client players see it too.</div>${s.crates && s.crates.emote ? emoteCrateLine(s) : ''}${emoteShelf(s)}`,
-    capes: () => `<div class="muted small sh-sub">The glowing ones have an aura: in Minecraft, light in their color moves around you. Other Epic Client players see it too.</div>
+    capes: () => `<div class="muted small sh-sub">You see your cape in Minecraft when you press F5. Other Epic Client players see it too.</div>
       ${[2, 1, 0].map((r) => { const all = priced.filter((c) => c.rarity === r).sort((a, b) => s.prices[b.id] - s.prices[a.id]); return `<div class="rar-h rar-${r}"><b>${Emotes.RARITY[r]}</b><span class="muted small">${all.filter((c) => ownsCape(c.id)).length} of ${all.length} yours</span></div><div class="sh-capes">${all.map(cape).join('')}</div>`; }).join('')}`,
     ranks: () => (s.ranks ? rankTable(s) : ''),
     earn: () => `<div class="sh-tasks">${Object.entries(s.tasks).map(task).join('')}${d && !d.ready ? daily : ''}</div><div class="muted small sh-sub" style="margin-top:12px">Crates can bring Epyc too. Every task pays once.</div>`,
@@ -2319,9 +2318,9 @@ async function pageSkins() {
   if (!E.state) E.state = await api.call('shop:last').catch(() => null);
   let worn = await api.call('skins:epicCape').catch(() => null);
   if (worn && !ownsCape(worn)) worn = null; // from when all capes were free
-  const card = (c) => `<div class="cape ecape rar rar-${c.rarity} ${worn === c.id ? 'sel' : ''} ${c.aura ? 'aura' : ''}" ${auraStyle(c)} data-ecape="${c.id}" title="${esc(c.name)} (${Emotes.RARITY[c.rarity]})"><canvas width="40" height="64"></canvas>${ownsCape(c.id) ? '' : `<span class="ecp">${ic('epyc')}${capePrice(c.id)}</span>`}<span class="ecn">${esc(c.name)}</span></div>`;
+  const card = (c) => `<div class="cape ecape rar rar-${c.rarity} ${worn === c.id ? 'sel' : ''}" data-ecape="${c.id}" title="${esc(c.name)} (${Emotes.RARITY[c.rarity]})"><canvas width="40" height="64"></canvas>${ownsCape(c.id) ? '' : `<span class="ecp">${ic('epyc')}${capePrice(c.id)}</span>`}<span class="ecn">${esc(c.name)}</span></div>`;
   $('#epicCapes').innerHTML = `<div class="sec-title">${ic('sparkles')} Epic Capes <button class="btn sm" id="skShop">${ic('epyc')} ${E.state ? fmtEpyc(E.state.balance) : 'Shop'}</button></div>
-    <div class="muted small" style="margin:-4px 0 10px">Click one to wear it. Capes with a price cost Epyc, which you earn in the Shop. A glowing cape also has an aura in Minecraft. It goes over your Minecraft cape. You see it in Minecraft (press F5), and so do other Epic Client players on your server. You can also change it in the game with Right Shift, Cosmetics.</div>
+    <div class="muted small" style="margin:-4px 0 10px">Click one to wear it. Capes with a price cost Epyc, which you earn in the Shop. It goes over your Minecraft cape. You see it in Minecraft (press F5), and so do other Epic Client players on your server. You can also change it in the game with Right Shift, Cosmetics.</div>
     <div class="cape-sub">Animated</div>
     ${[2, 1, 0].map((r) => `<div class="rar-h rar-${r}"><b>${Emotes.RARITY[r]}</b></div><div class="cape-row">
       ${r === 2 ? `<div class="cape ecape ${!worn ? 'sel' : ''}" data-ecape="">None</div>` : ''}
