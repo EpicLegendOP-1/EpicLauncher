@@ -118,6 +118,12 @@ The logo is one letter (U+E0EC), so names keep their place and background: a fon
 in code on 1.16.5 (`LogoText`), and a hook in the text renderer on 1.7.10 to 1.12.2 (`LogoFontMixin`). The player list
 of 1.7.10 has no UUIDs, so only players nearby get it there.
 
+In the chat (setting `chat`), a player with a rank gets the logo, the rank and the colored name in front of what they write (`LogoText.chat`,
+`Logo.chat` in old versions, called by `ChatMixin`). Most servers send chat as plain text without saying who wrote it, so
+`EpicLogo.writer` looks for the first online player's name in it, followed by a sign such as `:`, `>` or `»`. A chat message is made once and
+stays, so the letters of a glint have colors of their own that `EpicLogo.tick` changes 20 times a second; all messages of one player share
+them. A rank that isn't known yet when a message arrives doesn't show on that message, and in 1.7.10 it only works for players nearby.
+
 Games without this mod (the smaller builds, Forge, vanilla) can't say that their player uses Epic Client. For them the
 launcher's activity report has `logo: true` (`wanted` in `src/main/logo.js`, `wantsLogo` in the phone app's
 `EpicSharing.kt`), and `api/launcher/report.js` stores the account's own ID and the ID made from its name, which servers
@@ -238,6 +244,20 @@ launcher (`POST /messages` on the bridge, `src/main/messages.js`), or by itself 
 with the install's ID in `EPIC_INSTALL_FILE`. The server part is `api/launcher/messages.js` in the EpicStudios repo.
 
 To test without the real server: `EPIC_MESSAGES_API` for the launcher.
+
+## Screenshots
+
+`Screenshots` in `src/shared`. `ScreenshotMixin` sees which file Minecraft picks for a screenshot (F2). Once the whole PNG is
+there, the launcher copies the picture (`POST /screenshot {op, file}` on the bridge, `src/main/screenshots.js`; Java's clipboard
+doesn't work inside Minecraft) and the chat gets a line with Copy, Open and Upload. Those words are commands with a secret of
+this game in them, which `AdminMessages.command` and `CommandMixin` catch before they are sent, so a server can't offer them.
+
+Nothing is uploaded until the player presses Upload. The launcher makes a JPEG of about 700 KB and 1920 pixels at most and sends it
+to `api/launcher/shot.js` in the EpicStudios repo, which keeps it for 7 days under `/s/<id>.jpg`. `shots.json` in the launcher's
+folder remembers the links, for "Delete". The launcher's Screenshots tab can do the same. Phones don't have this yet, because no
+launcher runs next to the game there.
+
+To test without the real server: `EPIC_SHOT_API` for the launcher.
 
 ## Layout
 

@@ -52,7 +52,11 @@ import net.minecraft.entity.player.ServerPlayerEntity;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.server.integrated.IntegratedServer;
+import net.minecraft.text.ClickEvent;
+import net.minecraft.text.HoverEvent;
 import net.minecraft.text.LiteralText;
+import net.minecraft.text.Style;
+import net.minecraft.text.Text;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.hit.BlockHitResult;
 import net.minecraft.util.math.BlockPos;
@@ -161,6 +165,11 @@ public final class LegacyGame extends Game {
 	@Override public int players() { return Seen.now != null ? Seen.or(Seen.PLAYERS, 0) : mc().getNetworkHandler() == null ? 0 : mc().getNetworkHandler().getPlayerList().size(); }
 
 	@Override public UUID playerId() { return mc().player == null ? null : mc().player.getUuid(); }
+
+	@Override public UUID playerNamed(String name) {
+		PlayerListEntry p = mc().getNetworkHandler() == null ? null : mc().getNetworkHandler().getPlayerListEntry(name);
+		return p == null ? null : p.getProfile().getId();
+	}
 
 	@Override public Collection<UUID> playerIds() {
 		Set<UUID> ids = new HashSet<UUID>();
@@ -502,10 +511,19 @@ public final class LegacyGame extends Game {
 
 	@Override public void actionBar(String text) { mc().inGameHud.setOverlayMessage(text, false); }
 
-	@Override public void tell(String text) {
+	@Override public void tell(String text) { tell(new LiteralText(text)); }
+
+	@Override public void tell(String text, String[]... links) {
+		Text all = new LiteralText(text);
+		for (String[] l : links) all.append(new LiteralText("  \u00a7d\u00a7n" + l[0]).setStyle(new Style()
+			.setClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND, l[1])).setHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, new LiteralText(l[2])))));
+		tell(all);
+	}
+
+	private static void tell(Text text) {
 		telling = true;
 		try {
-			mc().inGameHud.getChatHud().addMessage(new LiteralText(text));
+			mc().inGameHud.getChatHud().addMessage(text);
 		} finally {
 			telling = false;
 		}
@@ -520,6 +538,8 @@ public final class LegacyGame extends Game {
 	@Override public void sound(String since113, String since19, String before, float volume, float pitch, double x, double y, double z) {
 		LegacySounds.play("minecraft:" + Old.soundName(since19, before), "player", volume, pitch, x, y, z);
 	}
+
+	@Override public double[] starHold() { return Old.starHold(); }
 
 	@Override public double[] swordHold() { return Old.swordHold(); }
 

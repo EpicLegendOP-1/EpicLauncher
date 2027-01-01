@@ -149,9 +149,10 @@ public final class AdminMessages {
 
 	/**
 	 * What the player is about to send, with or without the slash. True when it was for the maker of Epic Client, and
-	 * must not go to the server. "/admin" alone is left to servers that have such a command.
+	 * must not go to the server, or a click on the words behind a screenshot. "/admin" alone is left to servers that have such a command.
 	 */
 	public static boolean command(String text) {
+		if (Modules.SCREENSHOTS.command(text)) return true;
 		String s = text.startsWith("/") ? text.substring(1) : text;
 		if (s.length() < 7 || !s.substring(0, 6).equalsIgnoreCase("admin ")) return false;
 		String message = s.substring(6).trim();

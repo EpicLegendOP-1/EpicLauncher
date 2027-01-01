@@ -52,7 +52,13 @@ import net.minecraft.entity.player.ServerPlayerEntity;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.server.integrated.IntegratedServer;
+import net.minecraft.text.ClickEvent;
+import net.minecraft.text.ClickEventAction;
+import net.minecraft.text.HoverEvent;
+import net.minecraft.text.HoverEventAction;
 import net.minecraft.text.LiteralText;
+import net.minecraft.text.Style;
+import net.minecraft.text.Text;
 import net.minecraft.util.hit.BlockHitResult;
 import net.minecraft.util.hit.HitResultType;
 import net.minecraft.util.math.BlockPos;
@@ -161,6 +167,11 @@ public final class LegacyGame extends Game {
 	@Override public int players() { return Seen.now != null ? Seen.or(Seen.PLAYERS, 0) : mc().getNetworkHandler() == null ? 0 : mc().getNetworkHandler().field_7911.size(); }
 
 	@Override public UUID playerId() { return mc().field_3805 == null ? null : mc().field_3805.getUuid(); }
+
+	@Override public UUID playerNamed(String name) {
+		if (mc().world != null) for (Object p : mc().world.playerEntities) if (((PlayerEntity) p).getTranslationKey().equals(name)) return ((PlayerEntity) p).getUuid();
+		return null;
+	}
 
 	@Override public Collection<UUID> playerIds() {
 		Set<UUID> ids = new HashSet<UUID>();
@@ -504,10 +515,19 @@ public final class LegacyGame extends Game {
 
 	@Override public void actionBar(String text) { mc().inGameHud.setOverlayMessage(text, false); }
 
-	@Override public void tell(String text) {
+	@Override public void tell(String text) { tell(new LiteralText(text)); }
+
+	@Override public void tell(String text, String[]... links) {
+		Text all = new LiteralText(text);
+		for (String[] l : links) all.append(new LiteralText("  \u00a7d\u00a7n" + l[0]).setStyle(new Style()
+			.setClickEvent(new ClickEvent(ClickEventAction.RUN_COMMAND, l[1])).setHoverEvent(new HoverEvent(HoverEventAction.SHOW_TEXT, new LiteralText(l[2])))));
+		tell(all);
+	}
+
+	private static void tell(Text text) {
 		telling = true;
 		try {
-			mc().inGameHud.getChatHud().addMessage(new LiteralText(text));
+			mc().inGameHud.getChatHud().addMessage(text);
 		} finally {
 			telling = false;
 		}
@@ -522,6 +542,8 @@ public final class LegacyGame extends Game {
 	@Override public void sound(String since113, String since19, String before, float volume, float pitch, double x, double y, double z) {
 		LegacySounds.play("minecraft:" + before, "player", volume, pitch, x, y, z);
 	}
+
+	@Override public double[] starHold() { return new double[] {0.6296, 8.4508, -4.7332, -0.1967, 0.9448, -0.262, 0.253, -0.2092, -0.9446, 0.5625}; }
 
 	@Override public double[] swordHold() { return new double[] {-1.36, 8.94, 1.08, -0.1724}; }
 

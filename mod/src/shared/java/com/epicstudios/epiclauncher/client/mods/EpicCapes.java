@@ -15,6 +15,7 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Arrays;
 import java.util.Map;
 import java.util.UUID;
 
@@ -54,6 +55,10 @@ public final class EpicCapes extends Module {
 		new CapeArt("ender", "Ender"), new CapeArt("fire", "Inferno"), new CapeArt("diamond", "Diamond"), new CapeArt("creeper", "Creeper"), new CapeArt("sunset", "Sunset"),
 	};
 
+	/** For the menu: the rarest first. */
+	public static final CapeArt[] BY_RARITY = ALL.clone();
+	static { Arrays.sort(BY_RARITY, (a, b) -> b.rarity - a.rarity); }
+
 	private final Setting.Bool others = bool("others", "Show capes of other players", true);
 	private final Setting.Bool moving = bool("moving", "Moving capes", true);
 
@@ -68,6 +73,12 @@ public final class EpicCapes extends Module {
 	static CapeArt find(String id) {
 		for (CapeArt c : ALL) if (c.id.equals(id)) return c;
 		return null;
+	}
+
+	/** "Legendary", "Rare" or "Common". */
+	public static String rarity(String id) {
+		CapeArt c = find(id);
+		return c == null ? "Common" : c.rarityName();
 	}
 
 	/** What players call a cape. */

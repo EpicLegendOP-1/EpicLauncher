@@ -38,7 +38,7 @@ public class SwordMixin {
 	@Redirect(method = "render", at = @At(value = "INVOKE", target = "Lnet/minecraft/entity/LivingEntity;getOffHandStack()Lnet/minecraft/item/ItemStack;"))
 	private ItemStack epic$other(LivingEntity p) { return epic$sword == null ? p.getOffHandStack() : epic$held(p.getDurability() != HandOption.RIGHT); }
 
-	@Unique private static ItemStack epic$held(boolean right) { return right ? new ItemStack(Items.DIAMOND_SWORD) : ItemStack.EMPTY; }
+	@Unique private ItemStack epic$held(boolean right) { return right ? new ItemStack(epic$sword[7] > 0 ? Items.NETHER_STAR : Items.DIAMOND_SWORD) : ItemStack.EMPTY; }
 
 	/** Moves everything to the hand; getDurability is the main arm, the names are wrong here. */
 	@Inject(method = "method_13883", at = @At("HEAD"), cancellable = true)

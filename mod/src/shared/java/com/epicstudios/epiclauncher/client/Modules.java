@@ -10,6 +10,7 @@ import com.epicstudios.epiclauncher.client.mods.HudMods;
 import com.epicstudios.epiclauncher.client.mods.MoreHud;
 import com.epicstudios.epiclauncher.client.mods.MoreMods;
 import com.epicstudios.epiclauncher.client.mods.MotionBlur;
+import com.epicstudios.epiclauncher.client.mods.Screenshots;
 import com.epicstudios.epiclauncher.client.mods.UtilityMods;
 import com.epicstudios.epiclauncher.client.mods.VisualMods;
 import com.epicstudios.epiclauncher.client.rewind.RewindMod;
@@ -60,6 +61,7 @@ public final class Modules {
 	public static final VisualMods.WaypointsMod WAYPOINTS = add(new VisualMods.WaypointsMod());
 	public static final UtilityMods.ToggleSprint SPRINT = add(new UtilityMods.ToggleSprint());
 	public static final UtilityMods.Chat CHAT = add(new UtilityMods.Chat());
+	public static final Screenshots SCREENSHOTS = add(new Screenshots());
 	public static final UtilityMods.FpsBoost BOOST = add(new UtilityMods.FpsBoost());
 	public static final BattleBoost BATTLE = add(new BattleBoost());
 	public static final FpsUpscaler UPSCALER = add(new FpsUpscaler());
@@ -99,7 +101,8 @@ public final class Modules {
 		LIST.add(new MoreMods.DistanceKeys());
 		MoreMods.addOptions(LIST);
 		MOTION_BLUR.fresh = SHIELD_FIX.fresh = GLINT.fresh = UPSCALER.fresh = true;
-		WAYPOINTS.fresh = LOGO.fresh = NAMETAGS.fresh = CAPES.fresh = EMOTES.fresh = BATTLE.fresh = true;
+		WAYPOINTS.fresh = LOGO.fresh = NAMETAGS.fresh = CAPES.fresh = EMOTES.fresh = BATTLE.fresh = SCREENSHOTS.fresh = true;
+		if (!Screenshots.possible()) LIST.remove(SCREENSHOTS);
 		// some mods make no sense in some Minecraft versions, for example elytras in 1.8.9
 		for (int i = LIST.size() - 1; i >= 0; i--) if (!Game.I.supports(LIST.get(i).id)) LIST.remove(i);
 	}

@@ -259,6 +259,12 @@ public class EpicMenu extends Canvas {
 		}
 		for (Key k : m.keys) y = keyRow(g, k, y);
 		if (m == Modules.CAPES) y = shop(g, y);
+		if (m == Modules.EMOTES) {
+			Epyc.look();
+			String note = Epyc.note();
+			g.text(g.fit(note == null ? HINTS[1] : note, X1 - X0 - 14), X0 + 7, y + 3, note == null ? Theme.MUTED : Epyc.bad() ? 0xFFFCA5A5 : Theme.GREEN, false);
+			y = emotes(g, y + 16);
+		}
 		y = settings(g, m.settings, y);
 		if (m instanceof HudModule) {
 			y = actionRow(g, y, "Position", "Move on screen", () -> Game.I.show(new HudEditor(parent)));
@@ -458,7 +464,7 @@ public class EpicMenu extends Canvas {
 
 	/** The parts of the Epic Capes page. The capes come first, so that changing one needs no scrolling. */
 	private static final String[] SHELVES = {"Capes", "Emotes", "Crates", "Ranks", "Tasks"};
-	private static final String[] HINTS = {"Click a cape to wear it. Capes with a colored frame have an aura.", "Press B to use your emotes. Red is Legendary, blue is Rare, green is Common.", "Click a crate to open it or to see its chances.",
+	private static final String[] HINTS = {"Red is Legendary, blue is Rare, green is Common. Capes with a star have an aura.", "Click your emotes to choose up to 8 for the wheel (B). Click a number to take it off.", "Click a crate to open it or to see its chances.",
 			"Your best rank counts, whichever one you show.", "Every task pays once."};
 	private static int shelf;
 
@@ -602,28 +608,37 @@ public class EpicMenu extends Canvas {
 		return y + (n + cols - 1) / cols * high;
 	}
 
-	/** Every emote, to buy or to play. */
+	/** When the player wanted a ninth emote on the wheel. */
+	private long wheelFull;
+
+	/** Every emote, to buy or to put on the wheel. */
 	private int emotes(Gfx g, int y) {
+		final List<Emote> wheel = Modules.EMOTES.wheel();
+		boolean full = System.currentTimeMillis() - wheelFull < 4000 && wheel.size() == Emotes.WHEEL;
+		rowBack(g, y, 21, full ? "Your wheel is full. Take one off first." : "On your wheel: " + wheel.size() + " of " + Emotes.WHEEL);
+		if (full) g.roundLine(X0, y, X1, y + 21, 0xFFFCA5A5);
+		y += 24;
 		final int cols = 7, cell = (X1 - X0 + 3) / cols, high = 78;
 		for (int i = 0; i < Emotes.ALL.length; i++) {
 			final Emote e = Emotes.ALL[i];
 			int x = X0 + i % cols * cell, top = y + i / cols * high, wide = cell - 3;
 			if (top + high < viewTop || top > viewBottom) continue;
-			final int price = Epyc.emote(e.id);
+			final int price = Epyc.emote(e.id), place = wheel.indexOf(e);
 			boolean hover = inView() && over(x, top, x + wide, top + high - 3);
 			g.round(x, top, x + wide, top + high - 3, Style.card() | 0xFF000000);
 			g.gradient(x + 1, top + 2, x + wide - 1, top + 50, Theme.alpha(e.color(), hover ? 0x90 : 0x58), Theme.alpha(e.color(), 0x08));
-			g.roundLine(x, top, x + wide, top + high - 3, Theme.alpha(e.color(), hover ? 0xFF : 0x80));
+			g.roundLine(x, top, x + wide, top + high - 3, Theme.alpha(e.color(), hover || place >= 0 ? 0xFF : 0x80));
 			Figure.draw(g, e, System.currentTimeMillis() % 1_000_000 / 1000.0 + i, x + wide / 2, top + 47, e.id.equals("sword") ? 0.75 : tall(e) ? 0.95 : 1.15, 1);
 			g.layer();
 			middle(g, e.name, x, wide, top + 52, 0xFFFFFFFF);
-			middle(g, price == 0 ? "Yours" : Epyc.sure("emote:" + e.id) ? "Buy?" : price + " Epyc", x, wide, top + 63, price == 0 ? Theme.GREEN : 0xFFFFD23F);
+			if (place >= 0) {
+				g.round(x + 3, top + 3, x + 16, top + 16, e.color());
+				g.text(String.valueOf(place + 1), x + 7, top + 6, 0xFF0B0C10, false);
+			}
+			middle(g, place >= 0 ? "On wheel" : price == 0 ? "Yours" : Epyc.sure("emote:" + e.id) ? "Buy?" : price + " Epyc", x, wide, top + 63, price == 0 ? Theme.GREEN : 0xFFFFD23F);
 			hitIn(x, top, x + wide, top + high - 3, b -> {
 				if (price > 0) Epyc.buy("emote:" + e.id, null, price);
-				else if (Game.I.inWorld()) {
-					Game.I.show(null);
-					Modules.EMOTES.play(e);
-				}
+				else if (!Modules.EMOTES.choose(e)) wheelFull = System.currentTimeMillis();
 			});
 		}
 		return y + (Emotes.ALL.length + cols - 1) / cols * high;
@@ -632,9 +647,16 @@ public class EpicMenu extends Canvas {
 	/** Emotes that need room above the head. */
 	private static boolean tall(Emote e) { return e.id.equals("sword") || e.id.equals("flip") || e.id.equals("power") || e.id.equals("orb"); }
 
+	private static CapeArt cape(String id) {
+		for (CapeArt c : EpicCapes.ALL) if (c.id.equals(id)) return c;
+		return null;
+	}
+
 	private static int prizeColor(JsonObject p) {
 		Emote e = p.has("emote") ? Emotes.find(p.get("emote").getAsString()) : null;
 		if (e != null) return e.color();
+		CapeArt c = p.has("cape") ? cape(p.get("cape").getAsString()) : null;
+		if (c != null) return c.color();
 		return p.has("nothing") ? 0xFF8B8799 : p.has("double") ? 0xFF2EE6C5 : p.has("rank") ? p.get("rank").getAsString().equals("epyc") ? 0xFFA3FF12 : 0xFFFFB52E : p.has("cape") ? 0xFFC084FC : 0xFFFF8A1F;
 	}
 
@@ -650,13 +672,13 @@ public class EpicMenu extends Canvas {
 			return;
 		}
 		String rank = !p.has("rank") ? null : p.get("rank").getAsString().equals("epyc") ? "Epyc" : "Elite";
-		CapeArt cape = null;
-		if (p.has("cape")) for (CapeArt c : EpicCapes.ALL) if (c.id.equals(p.get("cape").getAsString())) cape = c;
+		CapeArt cape = p.has("cape") ? cape(p.get("cape").getAsString()) : null;
+		if (cape != null) g.gradient(x + 1, y + 2, x + wide - 1, y + h + 4, Theme.alpha(cape.color(), (int) (0x70 * light)), Theme.alpha(cape.color(), 0));
 		Object picture = cape == null ? null : Modules.CAPES.preview(cape);
 		if (picture != null) g.cape(picture, mid - w / 2, y + 3, w, h);
 		else g.icon(p.has("nothing") ? "x" : rank != null || p.has("double") ? "sparkles" : "package", mid - 8, y + 15, 16, p.has("epyc") ? Style.accent() : prizeColor(p));
 		String name = g.fit(rank != null ? rank + " rank" : cape != null ? cape.name : p.has("epyc") ? p.get("epyc").getAsInt() + " Epyc" : p.has("double") ? "Daily x2" : p.has("nothing") ? "Nothing" : "Cape", wide - 2);
-		g.text(name, mid - g.textWidth(name) / 2, y + h + 6, rank == null ? Theme.TEXT : prizeColor(p), false);
+		g.text(name, mid - g.textWidth(name) / 2, y + h + 6, rank == null && cape == null ? Theme.TEXT : prizeColor(p), false);
 	}
 
 	private int heard;
@@ -781,19 +803,23 @@ public class EpicMenu extends Canvas {
 	private int capes(Gfx g, int y) {
 		final int cols = 7, cell = (X1 - X0) / cols, w = 35, h = 56, high = h + 19;
 		for (int i = 0; i <= EpicCapes.ALL.length; i++) {
-			final CapeArt c = i == 0 ? null : EpicCapes.ALL[i - 1];
+			final CapeArt c = i == 0 ? null : EpicCapes.BY_RARITY[i - 1];
 			int x = X0 + i % cols * cell, top = y + i / cols * high;
 			if (top + high < viewTop || top > viewBottom) continue;
 			boolean on = Modules.CAPES.mine() == c, hover = inView() && over(x, top, x + cell - 3, top + high - 3);
 			g.round(x, top, x + cell - 3, top + high - 3, hover ? Style.cardHover() : Style.card());
-			if (c != null && c.aura != null) g.roundLine(x, top, x + cell - 3, top + high - 3, c.aura.color(System.currentTimeMillis()) & 0xFFFFFF | 0xB0000000);
+			if (c != null) {
+				g.gradient(x + 1, top + 2, x + cell - 4, top + high - 5, Theme.alpha(c.color(), hover ? 0x80 : 0x50), Theme.alpha(c.color(), 0x08));
+				g.roundLine(x, top, x + cell - 3, top + high - 3, Theme.alpha(c.color(), hover ? 0xFF : 0x80));
+			}
 			if (on) g.roundLine(x, top, x + cell - 3, top + high - 3, Style.accent());
 			int cx = x + (cell - 3 - w) / 2;
 			Object picture = c == null ? null : Modules.CAPES.preview(c);
 			if (picture != null) g.cape(picture, cx, top + 3, w, h);
 			else if (c == null) g.icon("x", cx + 9, top + 22, 16, Theme.MUTED);
+			if (c != null && c.aura != null) g.icon("sparkles", x + cell - 14, top + 2, 9, c.aura.color(System.currentTimeMillis()) | 0xFF000000);
 			String name = g.fit(c == null ? "No cape" : c.name, cell - 5);
-			g.text(name, x + (cell - 3 - g.textWidth(name)) / 2, top + h + 5, on ? 0xFFFFFFFF : Theme.MUTED, false);
+			g.text(name, x + (cell - 3 - g.textWidth(name)) / 2, top + h + 5, on ? 0xFFFFFFFF : Theme.TEXT, false);
 			final boolean own = c == null || Epyc.owns(c.id);
 			if (!own) {
 				String price = Epyc.sure(c.id) ? "Buy?" : Epyc.price(c.id) + " Epyc";

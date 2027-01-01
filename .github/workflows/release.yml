@@ -114,10 +114,18 @@ jobs:
           make_latest: true
           draft: false
           body: |
-            **A crate full of emotes, a new emote wheel, 6 new emotes and 10 new animated capes.**
+            **Share screenshots with F2, see ranks in the chat, and choose the emotes on your wheel.**
+
+            - **New: share screenshots** (not on phones): press F2 and your screenshot is copied at once, so you can paste it anywhere with Ctrl + V. Press Upload in the chat to get a link that you can send to anyone. It works for 7 days, and you can delete it earlier. The Screenshots tab in the launcher can do the same
+            - **New: ranks in the chat**: when a player with a rank writes, you see the Epic Client logo, their rank and their name in its color in front of the message, with the glint. You can turn it off in the Epic Logo mod. It doesn't work on servers with nicknames, and on Minecraft 1.7.10 only for players nearby
+            - **New: choose the 8 emotes on your wheel**: press Right Shift, open Emotes and click the ones you want. The wheel has one page now, and without a choice it shows your 8 rarest emotes
+            - **Capes have a rarity now**, like emotes: 11 are Legendary (red), 11 Rare (blue) and 44 Common (green). Prices and chances stay the same
+            - **Fixed: Star Orb has a real star** that grows over your head, flies up and bursts
+
+            **New in 1.6.5:**
 
             - **New: Emote Skin Crate** for 150 Epyc, always with an emote inside: 4 Legendary ones (2% each), 7 Rare ones (4% each) and 10 Common ones (6.4% each). If you already have it, you get 50 Epyc
-            - **New emote wheel**: press B, and every slice shows a player doing the move. Pick with the mouse, with W, A, S and D or with the keys 1 to 8, and scroll for the next page. It shows the emotes you own
+            - **New emote wheel**: press B, and every slice shows a player doing the move. Pick with the mouse, with W, A, S and D or with the keys 1 to 8. It shows the emotes you own
             - **New emotes**: Star Orb for 450 Epyc, Shoulder Brush and Moonwalk for 350, Shivering, Snooper and Salute for 200. Take The L looks like the real one. Other players need Epic Client 1.6.5 to see the new ones, and on Minecraft 1.7.10 only you see yours
             - **New animated capes**: Fire Dragon, Crossed Swords and Creeper Boom for 150 Epyc, Ender Pearl, Night Train, Candy Swirl, Windmill, Reactor Core, Sky Whale and Sky Lanterns for 100
             - **Skins & Cosmetics**: the page Skins & Capes has your emotes too, and you can buy them there

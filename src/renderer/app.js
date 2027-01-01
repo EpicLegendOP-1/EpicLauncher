@@ -39,6 +39,7 @@ const ICONS = {
   log: '<path d="M4 6h16M4 12h16M4 18h10"/>',
   ext: '<path d="M14 4h6v6M10 14L20 4M19 13v6a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1h6"/>',
   pack: '<path d="M4 7h16v13H4z"/><path d="M8 7V4h8v3"/>',
+  link: '<path d="M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1"/>',
   image: '<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="M21 15l-5-5L5 21"/>',
   sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
   upload: '<path d="M12 21V9M7 14l5-5 5 5M5 3h14"/>',
@@ -353,7 +354,8 @@ const SHARE_LIST = `<div class="small"><b>What Epic Client sends</b>
   <div style="margin-bottom:10px"><b>Messages from Epic Studios:</b> while you are on a server, Epic Client asks whether there is an announcement or a message for you, and tells us when you have seen it.
   What you write after /admin goes to the Epic Studios developer with your Minecraft name, not to the server you play on. These messages are deleted after 30 days.
   Epic Studios can also disconnect you from the server you are on. Your game then tells you so, and you can join again.</div>
-  <b>Never sent:</b> passwords or sign-in tokens, your files, worlds, screenshots, Minecraft's chat (only what you write after /admin) or anything else on your PC.
+  <div style="margin-bottom:10px"><b>Screenshots:</b> they stay on your PC. Only when you press Upload on one, that picture goes to our server and you get a link. Everyone who has the link can see it. It is deleted after 7 days, or when you press Delete link. So that nobody uploads without end, a scrambled form of your internet address is kept for one day.</div>
+  <b>Never sent:</b> passwords or sign-in tokens, your files, worlds, screenshots you don't upload, Minecraft's chat (only what you write after /admin) or anything else on your PC.
   Only the Epic Studios developer can see this list. Apart from your friends, other Epic Client players can only see that you use Epic Client, your rank, your name if they have your friend code, and your name on the lists of online players and of players on your server unless you turn that off. Sharing is required to use Epic Client. If you don't agree, please uninstall Epic Client.</div>`;
 function banNotice(ban) {
   if (!ban) return toast('Your Epic Client ban was lifted. You can play again.', 'ok');
@@ -688,7 +690,7 @@ const CLIENT_OLD = ['1.12.2', '1.8.9', '1.7.10'];
 const isClient = (i) => CLIENT_OLD.includes(i.gameVersion) ? i.loader === 'legacyfabric' : ['fabric', 'quilt'].includes(i.loader) && (['1.21.11', '1.21.1', '1.16.5'].includes(i.gameVersion) || /^26\./.test(i.gameVersion));
 
 /** The version whose news the Home banner shows, until it is hidden or the page is opened. */
-const CLIENT_NEWS = '1.6.5';
+const CLIENT_NEWS = '1.6.6';
 const clientLoader = (ver) => CLIENT_OLD.includes(ver) ? 'legacyfabric' : 'fabric';
 
 async function pageClient() {
@@ -790,9 +792,9 @@ async function pageHome() {
       <button class="btn primary" id="heroNew">${ic('plus')} New instance</button>
     </div>
     ${S.settings.seenClient === CLIENT_NEWS ? '' : `<div class="mega card" id="mega">
-      <div class="mega-t"><span class="mega-tag">1.6.5 · New update</span>
-        <h2>The Emote Update</h2>
-        <p>The Emote Skin Crate, 6 new emotes, 10 new animated capes, and an emote wheel that shows every move. Emotes are red, blue and green now: Legendary, Rare and Common.</p>
+      <div class="mega-t"><span class="mega-tag">1.6.6 · New update</span>
+        <h2>The Screenshot Update</h2>
+        <p>Press F2 and paste your screenshot anywhere, or send it as a link. Ranks show in the chat, capes have rarities, and you choose the 8 emotes on your wheel.</p>
         <div class="row"><button class="btn primary" id="megaGo">${ic('epyc')} Open the Shop</button><button class="btn ghost" id="megaX">Hide</button></div></div>
       <img src="img/client-menu.jpg" alt="The Epic Client menu in Minecraft"></div>`}
     ${recent.length ? `<h1>Jump in</h1><div class="jump">${recent.map((i) => `
@@ -1013,7 +1015,8 @@ async function renderShotsTab(inst) {
   body.innerHTML = `<div class="toolbar"><span class="muted">${shots.length} screenshot${shots.length === 1 ? '' : 's'} · press F2 in game to take one</span><span class="spacer"></span>
     <button class="btn sm" id="openShots">${ic('folder')} Open folder</button></div>
     ${shots.length ? `<div class="shots">${shots.map((x, i) => `<div class="shot" data-sh="${i}"><img loading="lazy" src="${fileUrl(x.path)}" alt="">
-      <div class="acts"><button data-shf="${i}" title="Show in folder">${ic('folder')}</button><button data-shd="${i}" title="Delete">${ic('trash')}</button></div></div>`).join('')}</div>`
+      ${x.link ? `<button class="tag" data-shx="${i}" title="Deletes the picture from the internet. It stays on your PC.">${ic('link')} Shared · Delete link</button>` : ''}
+      <div class="acts"><button data-shc="${i}" title="Copy the picture">${ic('copy')}</button><button data-shu="${i}" title="${x.link ? 'Copy the link' : 'Upload and get a link'}">${ic(x.link ? 'link' : 'upload')}</button><button data-shf="${i}" title="Show in folder">${ic('folder')}</button><button data-shd="${i}" title="Delete">${ic('trash')}</button></div></div>`).join('')}</div>`
       : `<div class="empty card">${ic('camera')}<div style="font-weight:700;color:var(--text);font-size:16px">No screenshots yet</div><div>Press F2 while playing.</div></div>`}`;
   $('#openShots').onclick = () => call('instances:openFolder', inst.id, 'screenshots');
   for (const el of $$('[data-sh]')) el.onclick = (e) => {
@@ -1026,7 +1029,16 @@ async function renderShotsTab(inst) {
     sfx.play('open');
   };
   for (const b of $$('[data-shf]')) b.onclick = () => call('shell:showItem', shots[+b.dataset.shf].path);
-  for (const b of $$('[data-shd]')) b.onclick = async () => { await call('inst:deleteInside', inst.id, 'screenshots', shots[+b.dataset.shd].name); renderShotsTab(inst); };
+  for (const b of $$('[data-shc]')) b.onclick = async () => { await call('screens:do', { op: 'copy', file: shots[+b.dataset.shc].path }); toast('Copied. Paste it anywhere with Ctrl + V.', 'ok'); };
+  for (const b of $$('[data-shu]')) b.onclick = async () => {
+    const x = shots[+b.dataset.shu];
+    if (!x.link && !await confirmBox('Upload this screenshot? Everyone who has the link can see it. It is deleted after 7 days.', 'Upload')) return;
+    b.disabled = true;
+    try { await call('screens:do', { op: 'upload', file: x.path }); toast('Link copied. Send it to anyone.', 'ok'); } catch { b.disabled = false; return; }
+    if (b.isConnected) renderShotsTab(inst);
+  };
+  for (const b of $$('[data-shx]')) b.onclick = async () => { await call('screens:do', { op: 'remove', id: shots[+b.dataset.shx].link.id }); toast('The link stops working within 10 minutes.', 'ok'); if (b.isConnected) renderShotsTab(inst); };
+  for (const b of $$('[data-shd]')) b.onclick = async () => { const { link } = shots[+b.dataset.shd]; if (link) await call('screens:do', { op: 'remove', id: link.id }); await call('inst:deleteInside', inst.id, 'screenshots', shots[+b.dataset.shd].name); renderShotsTab(inst); };
   stagger(body);
 }
 
@@ -1815,20 +1827,23 @@ const ownsCape = (id) => !capePrice(id) || !!(E.state && E.state.owned.includes(
 async function shopDo(body) { E.state = await api.call('shop:do', body); return E.state; }
 
 const emoteOf = (id) => Emotes.ALL.find((e) => e.id === id) || { id, name: id, rarity: 0 };
-const crateName = (p) => p.nothing ? 'Nothing' : p.double ? 'Daily Epyc x2' : p.rank ? `${RANK_NAMES[p.rank] || p.rank} rank` : p.cape ? (E.capes.find((c) => c.id === p.cape) || { name: p.cape }).name : p.emote ? emoteOf(p.emote).name : fmtEpyc(p.epyc);
-const crateTile = (p, more = '') => `<div class="cr-tile ${p.rank ? `rank-${p.rank}` : p.nothing ? 'none' : p.emote ? `rar rar-${emoteOf(p.emote).rarity}` : ''}">${p.cape ? `<canvas width="40" height="64" data-cape-id="${p.cape}"></canvas>` : p.emote ? `<canvas class="em" width="150" height="160" data-emote-id="${p.emote}"></canvas>` : `<div class="cr-pic">${p.double ? '<span class="cr-x2">x2</span>' : ic(p.nothing ? 'x' : p.rank ? 'crown' : 'epyc')}</div>`}<b>${esc(crateName(p))}</b>${more}</div>`;
+const capeOf = (id) => E.capes.find((c) => c.id === id) || { id, name: id, rarity: 0 };
+/** 2 legendary, 1 rare, 0 common. null for prizes that are no cape and no emote. */
+const rarityOf = (p) => (p.emote ? emoteOf(p.emote).rarity : p.cape ? capeOf(p.cape).rarity : null);
+const crateName = (p) => p.nothing ? 'Nothing' : p.double ? 'Daily Epyc x2' : p.rank ? `${RANK_NAMES[p.rank] || p.rank} rank` : p.cape ? capeOf(p.cape).name : p.emote ? emoteOf(p.emote).name : fmtEpyc(p.epyc);
+const crateTile = (p, more = '') => `<div class="cr-tile ${p.rank ? `rank-${p.rank}` : p.nothing ? 'none' : p.emote || p.cape ? `rar rar-${rarityOf(p)}` : ''}">${p.cape ? `<canvas width="40" height="64" data-cape-id="${p.cape}"></canvas>` : p.emote ? `<canvas class="em" width="150" height="160" data-emote-id="${p.emote}"></canvas>` : `<div class="cr-pic">${p.double ? '<span class="cr-x2">x2</span>' : ic(p.nothing ? 'x' : p.rank ? 'crown' : 'epyc')}</div>`}<b>${esc(crateName(p))}</b>${more}</div>`;
 /** Moves the capes and the emotes that the Shop and an open crate show. */
 function moveShop() {
   moveCapes($$('#shop canvas[data-cape-id], #modalRoot canvas[data-cape-id]').map((canvas) => ({ canvas, id: canvas.dataset.capeId })), () => null);
   moveEmotes();
 }
 const samePrize = (a, b) => ['rank', 'cape', 'emote', 'double', 'nothing'].every((k) => a[k] === b[k]) && (!!(b.rank || b.cape || b.emote || b.double) || a.epyc === b.epyc);
-const wonText = (w) => (w.nothing ? 'nothing this time' : w.double && !w.again ? 'twice the daily Epyc, every day from now on' : w.again ? `${fmtEpyc(w.epyc)}, because you already have ${w.double ? 'twice the daily Epyc' : w.rank ? 'a rank' : w.emote ? crateName(w) : `the ${crateName(w)} cape`}` : w.rank ? `the ${crateName(w)}` : w.cape ? `the ${crateName(w)} cape` : w.emote ? `${crateName(w)}, a ${Emotes.RARITY[emoteOf(w.emote).rarity].toLowerCase()} emote` : fmtEpyc(w.epyc));
+const wonText = (w) => (w.nothing ? 'nothing this time' : w.double && !w.again ? 'twice the daily Epyc, every day from now on' : w.again ? `${fmtEpyc(w.epyc)}, because you already have ${w.double ? 'twice the daily Epyc' : w.rank ? 'a rank' : w.emote ? crateName(w) : `the ${crateName(w)} cape`}` : w.rank ? `the ${crateName(w)}` : w.cape ? `${crateName(w)}, a ${Emotes.RARITY[rarityOf(w)].toLowerCase()} cape` : w.emote ? `${crateName(w)}, a ${Emotes.RARITY[emoteOf(w.emote).rarity].toLowerCase()} emote` : fmtEpyc(w.epyc));
 const CRATE_MS = { shake: 1100, open: 700, spin: 10000 };
 const CRATE_KINDS = { daily: 'Daily Crate', basic: 'Basic Crate', friday: 'Friday Crate', emote: 'Emote Skin Crate' };
 const crateOf = (s, kind) => (kind === 'daily' ? s.crate : s.crates && s.crates[kind]);
 const RARITY_COLORS = ['#58e02e', '#2fc8ff', '#ff2b2b']; // the same as in the game (Emote.java)
-const prizeColor = (w) => (w.nothing ? '#8b8799' : w.double ? '#2ee6c5' : w.rank ? { elite: '#ffb52e', epyc: '#a3ff12' }[w.rank] : w.cape ? '#c084fc' : w.emote ? RARITY_COLORS[emoteOf(w.emote).rarity] : 'var(--accent)');
+const prizeColor = (w) => (w.nothing ? '#8b8799' : w.double ? '#2ee6c5' : w.rank ? { elite: '#ffb52e', epyc: '#a3ff12' }[w.rank] : w.cape || w.emote ? RARITY_COLORS[rarityOf(w)] : 'var(--accent)');
 /** Opens n crates (kind: one of CRATE_KINDS) at the same time: they shake, light comes out, and the prizes spin for 10 seconds.
  *  The server has decided before anything moves; the prizes only stop at what it said. */
 async function openCrates(n, kind = 'daily') {
@@ -2076,7 +2091,7 @@ function drawShop() {
       <span class="sh-n">+${t.epyc}</span>${t.done ? '' : `<button class="btn ${code ? '' : 'primary'}" data-task="${id}">${code ? 'Open again' : open}</button>`}</div>`;
   };
   const d = s.daily, priced = E.capes.filter((c) => s.prices[c.id]);
-  const cape = (c) => { const own = ownsCape(c.id), on = own && E.worn === c.id; return `<div class="card sh-cape ${c.aura ? 'aura' : ''}" ${auraStyle(c)}><canvas width="40" height="64" data-cape-id="${c.id}"></canvas><b>${esc(c.name)}</b>
+  const cape = (c) => { const own = ownsCape(c.id), on = own && E.worn === c.id; return `<div class="card sh-cape rar rar-${c.rarity} ${c.aura ? 'aura' : ''}" ${auraStyle(c)}><canvas width="40" height="64" data-cape-id="${c.id}"></canvas><b>${esc(c.name)}</b>
     <button class="btn sm ${own ? '' : 'primary'}" data-buy="${c.id}" ${on ? 'disabled' : ''}>${on ? 'Wearing' : own ? 'Wear' : `${ic('epyc')} ${s.prices[c.id]}`}</button></div>`; };
   const when = (t) => new Date(t).toLocaleString([], { weekday: 'short', hour: '2-digit', minute: '2-digit' });
   const TABS = { crates: ['sparkles', 'Crates'], emotes: ['users', 'Emotes'], capes: ['shirt', 'Capes'], ranks: ['crown', 'Ranks'], earn: ['epyc', 'Earn Epyc'] };
@@ -2086,9 +2101,9 @@ function drawShop() {
   const body = {
     crates: () => `<div class="cr-grid">${kinds.map((k) => crateCard(s, k)).join('')}</div>
       ${open ? `<div class="card cr-chances" style="--k:${Crates.LOOK[open].c[1]}"><h3>${CRATE_KINDS[open]}: chances</h3>${chanceTiles(crateOf(s, open))}<div class="muted small cr-note">${againText(crateOf(s, open).again, open)}</div></div>` : ''}`,
-    emotes: () => `<div class="muted small sh-sub">Press B in Minecraft and pick one on the wheel. Other Epic Client players see it too.</div>${s.crates && s.crates.emote ? emoteCrateLine(s) : ''}${emoteShelf(s)}`,
+    emotes: () => `<div class="muted small sh-sub">Press B in Minecraft and pick one on the wheel. You choose its 8 emotes in the game: Right Shift, Cosmetics, Emotes. Other Epic Client players see it too.</div>${s.crates && s.crates.emote ? emoteCrateLine(s) : ''}${emoteShelf(s)}`,
     capes: () => `<div class="muted small sh-sub">The glowing ones have an aura: in Minecraft, light in their color moves around you. Other Epic Client players see it too.</div>
-      <div class="sh-capes">${[...priced].sort((a, b) => s.prices[b.id] - s.prices[a.id]).map(cape).join('')}</div>`,
+      ${[2, 1, 0].map((r) => { const all = priced.filter((c) => c.rarity === r).sort((a, b) => s.prices[b.id] - s.prices[a.id]); return `<div class="rar-h rar-${r}"><b>${Emotes.RARITY[r]}</b><span class="muted small">${all.filter((c) => ownsCape(c.id)).length} of ${all.length} yours</span></div><div class="sh-capes">${all.map(cape).join('')}</div>`; }).join('')}`,
     ranks: () => (s.ranks ? rankTable(s) : ''),
     earn: () => `<div class="sh-tasks">${Object.entries(s.tasks).map(task).join('')}${d && !d.ready ? daily : ''}</div><div class="muted small sh-sub" style="margin-top:12px">Crates can bring Epyc too. Every task pays once.</div>`,
   };
@@ -2304,19 +2319,18 @@ async function pageSkins() {
   if (!E.state) E.state = await api.call('shop:last').catch(() => null);
   let worn = await api.call('skins:epicCape').catch(() => null);
   if (worn && !ownsCape(worn)) worn = null; // from when all capes were free
-  const card = (c) => `<div class="cape ecape ${worn === c.id ? 'sel' : ''} ${c.aura ? 'aura' : ''}" ${auraStyle(c)} data-ecape="${c.id}" title="${esc(c.name)}"><canvas width="40" height="64"></canvas>${ownsCape(c.id) ? '' : `<span class="ecp">${ic('epyc')}${capePrice(c.id)}</span>`}<span class="ecn">${esc(c.name)}</span></div>`;
+  const card = (c) => `<div class="cape ecape rar rar-${c.rarity} ${worn === c.id ? 'sel' : ''} ${c.aura ? 'aura' : ''}" ${auraStyle(c)} data-ecape="${c.id}" title="${esc(c.name)} (${Emotes.RARITY[c.rarity]})"><canvas width="40" height="64"></canvas>${ownsCape(c.id) ? '' : `<span class="ecp">${ic('epyc')}${capePrice(c.id)}</span>`}<span class="ecn">${esc(c.name)}</span></div>`;
   $('#epicCapes').innerHTML = `<div class="sec-title">${ic('sparkles')} Epic Capes <button class="btn sm" id="skShop">${ic('epyc')} ${E.state ? fmtEpyc(E.state.balance) : 'Shop'}</button></div>
     <div class="muted small" style="margin:-4px 0 10px">Click one to wear it. Capes with a price cost Epyc, which you earn in the Shop. A glowing cape also has an aura in Minecraft. It goes over your Minecraft cape. You see it in Minecraft (press F5), and so do other Epic Client players on your server. You can also change it in the game with Right Shift, Cosmetics.</div>
     <div class="cape-sub">Animated</div>
-    <div class="cape-row">
-      <div class="cape ecape ${!worn ? 'sel' : ''}" data-ecape="">None</div>
-      ${capes.filter((c) => c.animated).sort((a, b) => capePrice(b.id) - capePrice(a.id)).map(card).join('')}
-    </div>
+    ${[2, 1, 0].map((r) => `<div class="rar-h rar-${r}"><b>${Emotes.RARITY[r]}</b></div><div class="cape-row">
+      ${r === 2 ? `<div class="cape ecape ${!worn ? 'sel' : ''}" data-ecape="">None</div>` : ''}
+      ${capes.filter((c) => c.animated && c.rarity === r).sort((a, b) => capePrice(b.id) - capePrice(a.id)).map(card).join('')}</div>`).join('')}
     <div class="cape-sub" style="margin-top:34px">Classic <span class="chip" style="color:var(--green);border-color:rgba(34,197,94,.4)">FREE</span></div>
     <div class="cape-row">${capes.filter((c) => !c.animated).map(card).join('')}</div><div style="height:34px"></div>`;
   $('#skShop').onclick = () => go({ page: 'shop' });
   $('#skEmotes').innerHTML = E.state && E.state.emotes ? `<div class="sec-title">${ic('users')} Emotes</div>
-    <div class="muted small" style="margin:-4px 0 10px">Press B in Minecraft and pick one of yours on the wheel. Players near you see it and hear its music.</div>
+    <div class="muted small" style="margin:-4px 0 10px">Press B in Minecraft and pick one on the wheel. You choose its 8 emotes in the game: Right Shift, Cosmetics, Emotes. Players near you see it and hear its music.</div>
     ${E.state.crates && E.state.crates.emote ? emoteCrateLine(E.state) : ''}${emoteShelf(E.state)}<div style="height:34px"></div>` : '';
   emoteButtons($('#skEmotes'), () => render());
   moveEmotes();
@@ -2700,9 +2714,15 @@ async function showUpdatedNote() {
 function newsModal() {
   sfx.play('success');
   const { el, close } = modal(`<div class="mm"><img src="img/client-rewind.jpg" alt="" style="height:225px;object-fit:cover">
-    <span class="mega-tag">1.6.5 · New update</span><h3>The Emote Update</h3>
-    <ul><li><b>New: Emote Skin Crate.</b> Always an emote, for 150 Epyc. Emotes have a rarity now: red is Legendary, blue is Rare, green is Common.</li>
-      <li><b>New emote wheel.</b> Press B: every slice shows a player doing the move. Pick with the mouse, W, A, S and D, or the keys 1 to 8. Scroll for the next page. The wheel only has emotes you own.</li>
+    <span class="mega-tag">1.6.6 · New update</span><h3>The Screenshot Update</h3>
+    <ul><li><b>New: share screenshots.</b> Press F2 and your screenshot is copied at once, so you can paste it anywhere with Ctrl + V. Press Upload in the chat to get a link that you can send to anyone. It works for 7 days, and you can delete it earlier. The Screenshots tab in the launcher can do the same.</li>
+      <li><b>New: ranks in the chat.</b> When a player with a rank writes, you see the Epic Client logo, their rank and their name in its color in front of the message. You can turn it off in the Epic Logo mod.</li>
+      <li><b>New: choose the 8 emotes on your wheel.</b> Press Right Shift, open Emotes and click the ones you want. The wheel has one page now.</li>
+      <li><b>Capes have a rarity now,</b> like emotes: red is Legendary, blue is Rare, green is Common.</li>
+      <li><b>Star Orb has a real star</b> that grows over your head, flies up and bursts.</li>
+      <li class="muted">And from 1.6.5:</li>
+      <li><b>New: Emote Skin Crate.</b> Always an emote, for 150 Epyc. Emotes have a rarity now: red is Legendary, blue is Rare, green is Common.</li>
+      <li><b>New emote wheel.</b> Press B: every slice shows a player doing the move. Pick with the mouse, W, A, S and D, or the keys 1 to 8. The wheel only has emotes you own.</li>
       <li><b>New: 6 emotes.</b> Star Orb, Shoulder Brush, Moonwalk, Shivering, Snooper and Salute, all with their own music. Take The L looks like the real one now.</li>
       <li><b>New: 10 animated capes.</b> Fire Dragon, Crossed Swords and Creeper Boom cost 150 Epyc. Ender Pearl, Night Train, Candy Swirl, Windmill, Reactor Core, Sky Whale and Sky Lanterns cost 100.</li>
       <li><b>Skins &amp; Cosmetics.</b> The page has your emotes too, and you can buy them there.</li>

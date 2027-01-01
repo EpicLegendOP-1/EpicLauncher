@@ -34,6 +34,7 @@ const currentServer = require('./current-server');
 const friends = require('./friends');
 const quiet = require('./quiet');
 const shop = require('./shop');
+const screenshots = require('./screenshots');
 let accountBridge = null;
 let updater = null;
 
@@ -385,7 +386,8 @@ handle('client:openFolder', () => { const d = videoFolder.current(); videoFolder
 
 // ---- worlds & screenshots
 handle('worlds:list', (id) => instances.listWorlds(id));
-handle('screens:list', (id) => instances.listScreenshots(id));
+handle('screens:list', (id) => screenshots.list(id));
+handle('screens:do', (ask) => screenshots.ask(ask));
 handle('inst:deleteInside', (id, sub, name) => { if (!['saves', 'screenshots'].includes(sub)) throw new Error('nope'); return instances.deleteInside(id, sub, name); });
 handle('shell:showItem', (p) => { if (path.resolve(p).startsWith(path.resolve(P.root) + path.sep)) shell.showItemInFolder(p); return true; });
 handle('shell:openPath', (p) => { if (path.resolve(p).startsWith(path.resolve(P.root) + path.sep)) shell.openPath(p); return true; });

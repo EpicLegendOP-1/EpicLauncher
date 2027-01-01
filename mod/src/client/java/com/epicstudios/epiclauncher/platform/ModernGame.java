@@ -21,6 +21,8 @@ import java.util.UUID;
 import net.fabricmc.loader.api.FabricLoader;
 import com.epicstudios.epiclauncher.client.mixin.ParticleAccessor;
 import com.epicstudios.epiclauncher.client.mixin.PartsAccessor;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.protocol.common.ServerboundClientInformationPacket;
 import net.minecraft.server.level.ClientInformation;
 import net.minecraft.client.particle.Particle;
@@ -178,6 +180,11 @@ public final class ModernGame extends Game {
 	}
 
 	@Override public UUID playerId() { return mc.player == null ? null : mc.player.getUUID(); }
+
+	@Override public UUID playerNamed(String name) {
+		PlayerInfo i = mc.getConnection() == null ? null : mc.getConnection().getPlayerInfo(name);
+		return i == null ? null : Api.id(i);
+	}
 
 	@Override public Collection<UUID> playerIds() {
 		return mc.getConnection() == null ? Collections.emptySet() : mc.getConnection().getOnlinePlayerIds();
@@ -509,7 +516,15 @@ public final class ModernGame extends Game {
 
 	@Override public void actionBar(String text) { Platform.actionBar(text); }
 
-	@Override public void tell(String text) {
+	@Override public void tell(String text) { tell(Component.literal(text)); }
+
+	@Override public void tell(String text, String[]... links) {
+		MutableComponent all = Component.literal(text);
+		for (String[] l : links) all.append(Component.literal("  \u00a7d\u00a7n" + l[0]).withStyle(s -> ChatLinks.link(s, l[1], Component.literal(l[2]))));
+		tell(all);
+	}
+
+	private static void tell(Component text) {
 		telling = true;
 		try {
 			RewindPlatform.tell(text);

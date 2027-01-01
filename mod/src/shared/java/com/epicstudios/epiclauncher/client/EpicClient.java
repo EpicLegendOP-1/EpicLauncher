@@ -58,6 +58,7 @@ public final class EpicClient {
 		Modules.CAPES.clock();
 		Friends.tick();
 		AdminMessages.tick();
+		Modules.SCREENSHOTS.always();
 		if (Game.I.inWorld()) Game.I.glint(Modules.GLINT); // also when it is off, and in replays with their own mods
 		if (Rewind.playing()) {
 			// only what the HUD needs; nothing may chat, beep or press keys in a replay

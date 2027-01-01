@@ -8,6 +8,7 @@
  * Messages from the maker of Epic Client, and /admin answers, go through here too (see messages.js).
  * So do Epyc and purchases in its Epic Capes menu (see shop.js).
  * Its editor can ask for the mod Iris, which shader packs need.
+ * After F2 the game has screenshots copied or uploaded through here (see screenshots.js).
  * The Friends page of the game reports and asks through here (see friends.js).
  * Epic Rewind also sends the frames of a video export through here (see video.js).
  */
@@ -19,6 +20,7 @@ const auth = require('./auth');
 const logo = require('./logo');
 const messages = require('./messages');
 const shop = require('./shop');
+const screenshots = require('./screenshots');
 const video = require('./video');
 const friends = require('./friends');
 const instances = require('./instances');
@@ -121,6 +123,9 @@ function start({ onChange = () => {} } = {}) {
     }
     if (req.method === 'POST' && req.url === '/shop') {
       try { return reply(200, { data: await shop.ask(await readBody(req)) }); } catch (e) { return reply(200, { error: e.message || 'Something went wrong' }); }
+    }
+    if (req.method === 'POST' && req.url === '/screenshot') {
+      try { return reply(200, { data: await screenshots.ask(await readBody(req)) }); } catch (e) { return reply(200, { error: e.message || 'Something went wrong' }); }
     }
     const fr = req.method === 'POST' && req.url.match(/^\/friends\/(\w+)$/);
     if (fr) {

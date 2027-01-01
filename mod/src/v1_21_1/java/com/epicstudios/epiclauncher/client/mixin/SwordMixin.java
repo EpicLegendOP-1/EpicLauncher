@@ -36,7 +36,7 @@ public class SwordMixin {
 	@Redirect(method = "render(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;ILnet/minecraft/world/entity/LivingEntity;FFFFFF)V", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/LivingEntity;getOffhandItem()Lnet/minecraft/world/item/ItemStack;"))
 	private ItemStack epic$other(LivingEntity p) { return epic$sword == null ? p.getOffhandItem() : epic$held(p.getMainArm() != HumanoidArm.RIGHT); }
 
-	@Unique private static ItemStack epic$held(boolean right) { return right ? new ItemStack(Items.DIAMOND_SWORD) : ItemStack.EMPTY; }
+	@Unique private ItemStack epic$held(boolean right) { return right ? new ItemStack(epic$sword[7] > 0 ? Items.NETHER_STAR : Items.DIAMOND_SWORD) : ItemStack.EMPTY; }
 
 	@Redirect(method = "renderArmWithItem", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/model/ArmedModel;translateToHand(Lnet/minecraft/world/entity/HumanoidArm;Lcom/mojang/blaze3d/vertex/PoseStack;)V"))
 	private void epic$place(ArmedModel model, HumanoidArm arm, PoseStack pose) {

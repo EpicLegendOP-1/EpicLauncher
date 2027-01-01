@@ -28,7 +28,7 @@ public class SwordMixin {
 	}
 
 	@Redirect(method = "render", at = @At(value = "INVOKE", target = "Lnet/minecraft/entity/LivingEntity;getStackInHand()Lnet/minecraft/item/ItemStack;"))
-	private ItemStack epic$held(LivingEntity p) { return epic$sword == null ? p.getStackInHand() : new ItemStack(Items.DIAMOND_SWORD); }
+	private ItemStack epic$held(LivingEntity p) { return epic$sword == null ? p.getStackInHand() : new ItemStack(epic$sword[7] > 0 ? Items.NETHER_STAR : Items.DIAMOND_SWORD); }
 
 	@Redirect(method = "render", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/render/entity/model/BiPedModel;setArmAngle(F)V"))
 	private void epic$place(BiPedModel model, float scale) {
