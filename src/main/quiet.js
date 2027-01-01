@@ -8,22 +8,28 @@ const { execFile } = require('child_process');
 const { P, readJson, writeJson } = require('./paths');
 
 const FILE = path.join(P.root, 'quiet.json');
-const NORMAL = os.constants.priority.PRIORITY_NORMAL, LOWER = os.constants.priority.PRIORITY_BELOW_NORMAL;
+const NORMAL = os.constants.priority.PRIORITY_NORMAL, LOWER = os.constants.priority.PRIORITY_BELOW_NORMAL, HIGHER = os.constants.priority.PRIORITY_ABOVE_NORMAL;
 /** Programs that start later, and new tabs of a browser, are found this often. */
 const AGAIN = 3 * 60 * 1000;
 
-/** Left alone by name: voice chat, recording, sound, connection, input devices, screen readers, antivirus, drivers, and Java (other games and servers). */
-const KEEP_NAMES = new RegExp('^(' + [
-  'discord', 'teamspeak', 'ts3client', 'mumble', 'ventrilo', 'guilded', 'skype', 'zoom', 'teams', 'ms-teams', 'msteams', 'slack', 'element', 'telegram', 'whatsapp', 'signal', 'viber', 'facetime', 'steam', 'gameoverlayui', 'curseforge voice',
+const named = (names) => new RegExp('^(' + names.map((n) => n.replace(/[.+-]/g, '\\$&')).join('|') + ')', 'i');
+/** Voice chat, recording and sound. They go up together with the game, so that voices and streams don't stutter next to it. */
+const LIVE = [
+  'discord', 'teamspeak', 'ts3client', 'mumble', 'ventrilo', 'guilded', 'skype', 'zoom', 'teams', 'ms-teams', 'msteams', 'slack', 'element', 'telegram', 'whatsapp', 'signal', 'viber', 'facetime', 'curseforge voice',
   'obs', 'streamlabs', 'xsplit', 'medal', 'outplayed', 'overwolf', 'bandicam', 'bdcam', 'fraps', 'action', 'sharex', 'elgato', 'streamdeck', 'touchportal', 'camtasia',
   'spotify', 'itunes', 'applemusic', 'deezer', 'tidal', 'vlc', 'foobar', 'aimp', 'winamp', 'musicbee', 'voicemeeter', 'voicemod', 'krisp', 'sonar', 'nahimic', 'equalizer', 'fxsound', 'dolby', 'waves', 'rtk', 'ravcpl', 'audio',
+];
+const LIVE_NAMES = named(LIVE);
+/** Left alone by name: voice chat, recording, sound, connection, input devices, screen readers, antivirus, drivers, and Java (other games and servers). */
+const KEEP_NAMES = named([
+  ...LIVE, 'steam', 'gameoverlayui',
   'exitlag', 'wtfast', 'noping', 'gearup', 'wireguard', 'openvpn', 'nordvpn', 'protonvpn', 'expressvpn', 'surfshark', 'mullvad', 'cloudflare', 'warp', 'tailscale', 'zerotier', 'hamachi', 'radmin', 'playit', 'ngrok', 'e4mc',
   'logi', 'lghub', 'lcore', 'razer', 'icue', 'corsair', 'steelseries', 'synapse', 'hyperx', 'ngenuity', 'glorious', 'wooting', 'roccat', 'armoury', 'autohotkey', 'syn', 'etd', 'elan', 'ds4windows', 'x360ce', 'rewasd', 'joytokey', 'mouse', 'xmouse', 'touchpad',
   'nvda', 'jfw', 'jaws', 'zoomtext',
   'nv', 'amd', 'radeon', 'cncmd', 'atie', 'igfx', 'igcc', 'intel', 'msiafterburner', 'rtss', 'rivatuner', 'fancontrol', 'throttlestop', 'hwinfo', 'lenovo', 'dell', 'hpsystem', 'acer', 'nitrosense', 'predatorsense', 'dragoncenter', 'msi',
   'avast', 'avg', 'avira', 'avp', 'kaspersky', 'mbam', 'malwarebytes', 'bitdefender', 'bdagent', 'eset', 'egui', 'norton', 'mcafee', 'mc-', 'sophos', 'panda', 'trend', 'fsecure', 'comodo', 'webroot', 'msmpeng', 'mpdefender', 'security', 'defender',
   'java', 'javaw', 'epic client', 'epiclauncher', 'electron',
-].map((n) => n.replace(/[.+-]/g, '\\$&')).join('|') + ')', 'i');
+]);
 const KEEP_PATHS = /\\(nvidia( corporation)?|amd|intel|realtek|synaptics|elantech|windows defender|windowsapps\\(microsoft\.(windows|sechealth|gaming)|nvidia|advancedmicro|appup\.intel|realtek))/i;
 
 /** True for a program that may be slowed down or closed. p: { name, path } */
@@ -52,7 +58,7 @@ function programs(priority = os.constants.priority.PRIORITY_HIGH) {
 const get = (pid) => { try { return os.getPriority(pid); } catch { return null; } };
 const set = (pid, to) => { try { os.setPriority(pid, to); return true; } catch { return false; } }; // refused for programs run as administrator
 
-let state = null; // { pids: [slowed by us], paths: [their files] } while a game runs
+let state = null; // { pids: [slowed by us], paths: [their files], raised: [the games and live programs] } while a game runs
 let before = new Set(); // programs that already had a low priority of their own
 let timer = null, busy = Promise.resolve();
 
@@ -60,9 +66,18 @@ function remember() {
   try { if (state) writeJson(FILE, state); else fs.rmSync(FILE, { force: true }); } catch {}
 }
 
+let games = () => []; // the process ids of the running games
+/** Puts normal programs a little above normal. What already has a priority of its own keeps it. */
+function raise(pids, now) {
+  let n = 0;
+  for (const pid of pids) if (!now.raised.includes(pid) && get(pid) === NORMAL && set(pid, HIGHER)) { now.raised.push(pid); n++; }
+  return n;
+}
+
 async function slowDown(scanPriority) {
   const all = await programs(scanPriority), now = state;
   if (!now) return 0; // the game ended while Windows was making the list
+  const up = raise(all.filter((p) => LIVE_NAMES.test(p.name)).map((p) => p.pid), now) + raise(games(), now); // the game last
   const ours = new Set(now.pids);
   let changed = 0;
   for (const p of all) {
@@ -75,13 +90,14 @@ async function slowDown(scanPriority) {
       changed++;
     } else if (level !== null && level > NORMAL) before.add(p.pid);
   }
-  if (changed) remember();
+  if (changed || up) remember();
   return changed;
 }
 
 /** Gives back what is known right now, so it also works while the launcher closes. */
 function giveBack(s) {
   for (const pid of s.pids) if (get(pid) === LOWER) set(pid, NORMAL);
+  for (const pid of s.raised) if (get(pid) === HIGHER) set(pid, NORMAL);
 }
 /** Then what those programs started since the last look. */
 async function giveBackRest(s, own) {
@@ -101,7 +117,7 @@ async function close(names) {
 /** A game started. settings: { quiet, quietClose }; log gets a line for the game's log. */
 function start(settings, log = () => {}) {
   if (process.platform !== 'win32' || !settings.quiet) return;
-  if (!state) { state = { pids: [], paths: [] }; before = new Set(); }
+  if (!state) { state = { pids: [], paths: [], raised: [] }; before = new Set(); }
   busy = busy.then(async () => {
     const closed = await close(settings.quietClose);
     if (closed.length) log(`[Epic Client] Asked these programs to close: ${closed.join(', ')}`);
@@ -128,7 +144,7 @@ function stop() {
 function resume(playing, settings) {
   if (process.platform !== 'win32') return;
   const old = readJson(FILE, null);
-  if (old && Array.isArray(old.pids) && Array.isArray(old.paths)) state = old;
+  if (old && Array.isArray(old.pids) && Array.isArray(old.paths)) state = { ...old, raised: old.raised || [] }; // 1.6.5 and older wrote no raised
   if (playing && settings.quiet) start({ quiet: true }); // nothing is closed a second time
   else stop();
 }
@@ -147,4 +163,7 @@ async function choices() {
   return [...byName.values()].filter((c) => c.window).sort((a, b) => b.memory - a.memory).slice(0, 30);
 }
 
-module.exports = { start, stop, resume, choices, mayTouch, programs };
+/** Tells how to find the process ids of the running games. */
+const watch = (find) => { games = find; };
+
+module.exports = { watch, start, stop, resume, choices, mayTouch, programs };

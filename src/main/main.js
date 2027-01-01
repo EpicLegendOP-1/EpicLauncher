@@ -40,6 +40,7 @@ let updater = null;
 let win;
 let winResting = false;
 const running = new Map(); // instanceId -> { proc: {pid, logFile}, started, mod, ready }
+quiet.watch(() => [...running.values()].map((r) => r.proc.pid));
 const logs = new Map(); // instanceId -> string[]
 const pendingLogs = []; // queued while the launcher window rests next to a running game
 const READY_RE = /Backend library|Sound engine started|OpenAL initialized|Created: \d+x\d+|Reloading ResourceManager/;

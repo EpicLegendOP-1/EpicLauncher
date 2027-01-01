@@ -10,6 +10,7 @@ import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
 import org.lwjgl.BufferUtils;
 import org.lwjgl.opengl.GL11;
+import org.lwjgl.opengl.GL15;
 
 /**
  * Draws the parts of a player, a piece of armor or a mob together. Minecraft tells the graphics driver about the place
@@ -75,6 +76,7 @@ public final class Shapes {
 		if (part.hide || !part.visible) return;
 		if (Speed.on() && put(part, scale)) return;
 		flush();
+		pieces += 2; // not all of it is in one piece here
 		part.render(scale);
 	}
 
@@ -127,13 +129,51 @@ public final class Shapes {
 		GL11.glVertexPointer(3, STRIDE, PLACE);
 		GL11.glTexCoordPointer(2, STRIDE, TEXTURE);
 		GL11.glNormalPointer(STRIDE, NORMAL);
+		draw(last = used / SIZE);
+		pieces++;
+		stored = false;
+		used = 0;
+	}
+
+	private static void draw(int corners) {
 		GL11.glEnableClientState(GL11.GL_VERTEX_ARRAY);
 		GL11.glEnableClientState(GL11.GL_TEXTURE_COORD_ARRAY);
 		GL11.glEnableClientState(GL11.GL_NORMAL_ARRAY);
-		GL11.glDrawArrays(GL11.GL_QUADS, 0, used / SIZE);
+		GL11.glDrawArrays(GL11.GL_QUADS, 0, corners);
 		GL11.glDisableClientState(GL11.GL_VERTEX_ARRAY);
 		GL11.glDisableClientState(GL11.GL_TEXTURE_COORD_ARRAY);
 		GL11.glDisableClientState(GL11.GL_NORMAL_ARRAY);
-		used = 0;
+	}
+
+	// ---- the same model again ----
+
+	/** How many pieces the last model was drawn in, and the corners of the last one. */
+	private static int pieces, last, buffer;
+	/** The last piece is in the buffer on the graphics card. */
+	private static boolean stored;
+
+	/** Before a model that may be drawn again. */
+	public static void mark() { pieces = 0; }
+
+	/**
+	 * Draws the model since mark() once more, for the two layers of shine on enchanted armor: nothing is worked out
+	 * again, and the corners are sent only once for both. False if it wasn't drawn in one piece.
+	 */
+	public static boolean again() {
+		if (pieces != 1 || !Speed.wantsRegions()) return false;
+		if (buffer == 0) buffer = GL15.glGenBuffers();
+		GL15.glBindBuffer(GL15.GL_ARRAY_BUFFER, buffer);
+		if (!stored) {
+			BYTES.limit(last * STRIDE);
+			GL15.glBufferData(GL15.GL_ARRAY_BUFFER, BYTES, GL15.GL_STREAM_DRAW);
+			BYTES.clear();
+			stored = true;
+		}
+		GL11.glVertexPointer(3, GL11.GL_FLOAT, STRIDE, 0);
+		GL11.glTexCoordPointer(2, GL11.GL_FLOAT, STRIDE, 12);
+		GL11.glNormalPointer(GL11.GL_FLOAT, STRIDE, 20);
+		GL15.glBindBuffer(GL15.GL_ARRAY_BUFFER, 0);
+		draw(last);
+		return true;
 	}
 }
