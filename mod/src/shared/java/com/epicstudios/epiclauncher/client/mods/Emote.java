@@ -63,7 +63,7 @@ public final class Emote {
 
 	/** The body after t seconds, and from SWORD on the sword, if this one has one. */
 	public float[] pose(double t) {
-		float[] p = new float[id.equals("sword") ? SWORD + 7 : SIZE + 1];
+		float[] p = new float[id.equals("sword") || id.equals("orb") ? SWORD + 7 : SIZE + 1];
 		// bow, twist and lean turn the upper body; tip and spin turn all of it around the middle; rh and lh: places the hands reach for
 		double up = 0, side = 0, lean = 0, bow = 0, twist = 0, tip = 0, spin = 0;
 		double[] head = v(0, 0, 0), ra = v(0, 1, 0), la = v(0, 1, 0), rl = v(0, 1, 0), ll = v(0, 1, 0), rh = null, lh = null;
@@ -308,6 +308,7 @@ public final class Emote {
 		joint(p, LEFT_ARM, all, upper, v(5, 2, 0), aim(la), lh, side, up);
 		joint(p, RIGHT_LEG, all, still, v(-1.9, 12, 0), aim(rl), null, side, up);
 		joint(p, LEFT_LEG, all, still, v(1.9, 12, 0), aim(ll), null, side, up);
+		if (id.equals("orb")) star(p, t);
 		if (sword != null) hold(p, sword[0], sword[1], 1.5 * ease(0, 0.05, t) * (1 - ease(8.7, 8.95, t)));
 		return p;
 	}
@@ -326,6 +327,27 @@ public final class Emote {
 		if (t < 1.1 || t > 6.15) return null;
 		double r = 8 * ease(0.9, 4.6, t) + 0.5 * Math.sin(t * 12), fly = Math.max(0, t - 5.55);
 		return new double[] {38 + r * 0.8 + 90 * fly * fly + 24 * fly, Math.max(0.5, r)};
+	}
+
+	/** The star inside that ball. It is an item like the sword, so it also shows where sparks don't. */
+	private static void star(float[] p, double t) {
+		double[] o = orb(t);
+		p[SWORD + 6] = 0;
+		if (o == null) return;
+		double[] h = Game.I.starHold(), a = frame(h[3], h[4], h[5], h[6], h[7], h[8]), b = frame(Math.sin(t * 2.6), 0, -Math.cos(t * 2.6), 0, -1, 0), all = new double[9];
+		for (int i = 0; i < 9; i++) for (int k = 0; k < 3; k++) all[i] += b[i / 3 * 3 + k] * a[i % 3 * 3 + k];
+		double player = 0.9375, scale = o[1] * 2.7 / 16 / h[9] / player; // players are drawn a little smaller than their model
+		double[] g = times(all, h[0] * scale, h[1] * scale, h[2] * scale);
+		p[SWORD] = (float) -g[0];
+		p[SWORD + 1] = (float) (24 - o[0] / player - g[1]);
+		p[SWORD + 2] = (float) -g[2];
+		angles(p, SWORD, all);
+		p[SWORD + 6] = (float) scale;
+	}
+
+	/** The directions of something flat as columns: where it faces, its top, and both crossed. */
+	private static double[] frame(double nx, double ny, double nz, double ux, double uy, double uz) {
+		return new double[] {nx, ux, ny * uz - nz * uy, ny, uy, nz * ux - nx * uz, nz, uz, nx * uy - ny * ux};
 	}
 
 	/** How to turn an arm or a leg so that it points in this direction. */
@@ -495,12 +517,12 @@ public final class Emote {
 			if (t % 4 == 0) spark(at, 0.6 + random(-0.2, 0.2), 2.05 + random(-0.1, 0.2), 0.1, RANDOM.nextBoolean() ? 0x5AFF8A : 0xFFFFFF, 0.7f);
 		} else if (id.equals("orb")) {
 			double[] o = orb(t / 20.0);
-			if (o != null) { // a ball of sparks, and two rings that cross around it
+			if (o != null) { // sparks around the star, and two rings that cross around it
 				double y0 = o[0] / 16, r = o[1] / 16;
-				int n = 2 + (int) (o[1] * 0.9);
+				int n = 1 + (int) (o[1] * 0.5);
 				for (int i = 0; i < n; i++) { // evenly over the ball
-					double h = 1 - 2 * ((i + 0.5) / n), w = Math.sqrt(1 - h * h) * r, a = i * 2.39996 + t * 0.35;
-					spark(at, Math.cos(a) * w, y0 + h * r, Math.sin(a) * w, i % 3 == 0 ? 0xFFFFFF : 0xFF4DE1, 1.1f);
+					double h = 1 - 2 * ((i + 0.5) / n), far = r * 1.35, w = Math.sqrt(1 - h * h) * far, a = i * 2.39996 + t * 0.35;
+					spark(at, Math.cos(a) * w, y0 + h * far, Math.sin(a) * w, i % 3 == 0 ? 0xFFFFFF : 0xFF4DE1, 0.9f);
 				}
 				for (int i = 0; i < 2; i++) {
 					double a = t * 0.55 + i * Math.PI, big = r * 1.6;

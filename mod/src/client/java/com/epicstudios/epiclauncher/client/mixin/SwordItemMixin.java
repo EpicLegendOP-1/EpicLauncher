@@ -16,7 +16,8 @@ import org.spongepowered.asm.mixin.injection.Redirect;
 public class SwordItemMixin {
 	@Redirect(method = "extractArmedEntityRenderState", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/LivingEntity;getItemHeldByArm(Lnet/minecraft/world/entity/HumanoidArm;)Lnet/minecraft/world/item/ItemStack;"))
 	private static ItemStack epic$sword(LivingEntity p, HumanoidArm arm) {
-		if (!Modules.EMOTES.any() || !(p instanceof Player) || Modules.EMOTES.sword(p.getUUID()) == null) return p.getItemHeldByArm(arm);
-		return arm == HumanoidArm.RIGHT ? new ItemStack(Items.DIAMOND_SWORD) : ItemStack.EMPTY;
+		float[] to = Modules.EMOTES.any() && p instanceof Player ? Modules.EMOTES.sword(p.getUUID()) : null;
+		if (to == null) return p.getItemHeldByArm(arm);
+		return arm == HumanoidArm.RIGHT ? new ItemStack(to[7] > 0 ? Items.NETHER_STAR : Items.DIAMOND_SWORD) : ItemStack.EMPTY;
 	}
 }

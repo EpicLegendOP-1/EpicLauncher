@@ -143,12 +143,16 @@ public final class Emotes extends Module {
 		return p;
 	}
 
-	/** Where the sword is that this player lifts, as a joint like the arm's and its size, or null as usual. */
+	/** The sword or the star that this player lifts: where it is, as a joint like the arm's, its size, and 1 for the star. Null as usual. */
 	public float[] sword(UUID player) {
 		Now n = player == null || now.isEmpty() ? null : now.get(player);
-		if (n == null || !n.emote.id.equals("sword")) return null;
+		boolean star = n != null && n.emote.id.equals("orb");
+		if (n == null || !star && !n.emote.id.equals("sword")) return null;
 		float[] p = pose(player);
-		return p == null ? null : java.util.Arrays.copyOfRange(p, Emote.SWORD, Emote.SWORD + 7);
+		if (p == null || star && p[Emote.SWORD + 6] == 0) return null;
+		float[] to = Arrays.copyOfRange(p, Emote.SWORD, Emote.SWORD + 8);
+		to[7] = star ? 1 : 0;
+		return to;
 	}
 
 	/** Starts one of the player's own emotes. */

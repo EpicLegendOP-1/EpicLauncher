@@ -523,6 +523,8 @@ public final class LegacyGame extends Game {
 		LegacySounds.play("minecraft:" + before, "player", volume, pitch, x, y, z);
 	}
 
+	@Override public double[] starHold() { return new double[] {0.6296, 8.4508, -4.7332, -0.1967, 0.9448, -0.262, 0.253, -0.2092, -0.9446, 0.5625}; }
+
 	@Override public double[] swordHold() { return new double[] {-1.36, 8.94, 1.08, -0.1724}; }
 
 	@Override public void copy(String text) { Screen.setClipboard(text); }

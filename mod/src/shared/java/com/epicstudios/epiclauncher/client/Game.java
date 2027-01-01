@@ -308,6 +308,12 @@ public abstract class Game {
 	 */
 	public double[] swordHold() { return new double[] {-1, 8.5, -0.3, 0.1736}; }
 
+	/**
+	 * Where Minecraft draws the nether star in the right hand, seen from the arm: its middle in sixteenths of a block, the
+	 * way its flat side faces, the way its top points, and how big it is in blocks.
+	 */
+	public double[] starHold() { return new double[] {-1, 9, -5, 0, -1, 0, 0, 0, -1, 0.55}; }
+
 	public abstract void copy(String text);
 
 	public abstract void clearChat();

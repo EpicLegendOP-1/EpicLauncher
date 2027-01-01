@@ -521,6 +521,8 @@ public final class LegacyGame extends Game {
 		LegacySounds.play("minecraft:" + Old.soundName(since19, before), "player", volume, pitch, x, y, z);
 	}
 
+	@Override public double[] starHold() { return Old.starHold(); }
+
 	@Override public double[] swordHold() { return Old.swordHold(); }
 
 	@Override public void copy(String text) { Screen.setClipboard(text); }
