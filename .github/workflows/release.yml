@@ -124,6 +124,9 @@ jobs:
             - **New Shop**, in the launcher and in the game. Chances are hidden until you press Show chances, and Open Crate lets you look at them first
             - **Changed: the Elite rank** is 1% in the Daily and the Basic Crate now, and 5% in the Friday Crate. 10 Epyc in the Daily Crate is 50.5%, 20 Epyc in the Basic Crate 13.5%, 200 Epyc in the Friday Crate 20%
             - **Faster crystal and mace fights**: explosion and smoke particles cost much less of your processor, and the fight looks the same. Battle Boost keeps every explosion and mace hit visible now
+            - **More FPS on Minecraft 1.8.9** with many armored players around you, most of all when they wear enchanted armor and stand further away
+            - **"Give Minecraft more of my PC"** now puts the game and voice chat first. Minecraft 1.16.5 and older waits less while it starts
+            - **Phones** get lighter video settings. What you chose yourself stays
             - **Linux laptops with two graphics cards**: the game uses the stronger one
             - **Less work in the background**: the launcher does less while you play, and the 1% low counter and Battle Boost's particle limit cost less
             - **Changed: Quick Kick** lets you kick the same player again without waiting

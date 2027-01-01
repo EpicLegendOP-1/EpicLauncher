@@ -2709,6 +2709,9 @@ function newsModal() {
       <li><b>A new Shop.</b> Better crates, in the launcher and in the game. Chances are hidden until you press Show chances, and Open Crate lets you look at them first.</li>
       <li><b>The Elite rank is easier to win:</b> 1% in the Daily and the Basic Crate, 5% in the Friday Crate.</li>
       <li><b>Faster crystal and mace fights.</b> Explosion and smoke particles cost much less of your processor, and the fight looks the same. Battle Boost keeps every explosion and mace hit visible now.</li>
+      <li><b>More FPS on Minecraft 1.8.9</b> with many armored players around you, most of all when they wear enchanted armor and stand further away.</li>
+      <li><b>"Give Minecraft more of my PC"</b> now puts the game and voice chat first. Minecraft 1.16.5 and older waits less while it starts.</li>
+      <li><b>Phones</b> get lighter video settings. What you chose yourself stays.</li>
       <li><b>Linux laptops with two graphics cards</b> use the stronger one now, and the launcher does less work in the background while you play.</li>
       <li><b>Quick Kick</b> lets you kick the same player again without waiting.</li>
       <li class="muted">And from 1.6.4:</li>
