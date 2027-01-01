@@ -20,17 +20,16 @@ import java.util.concurrent.ConcurrentHashMap;
  * shows, as eight switches of which it uses seven. To start an emote the game turns the eighth one on for a moment and puts
  * the number of the emote into the others. Players without Epic Client only see parts of the skin blink. The first three
  * switches hold 1 to 5, or 0 to stop. For all emotes after that they hold a 6, which Epic Client 1.6.1 and 1.6.2 leave alone,
- * and the next four count on from there. Minecraft 1.7.10 has no such switches, so there only the player sees their own emotes.
+ * and the next four count on from there, up to 21, so they are all in use. Minecraft 1.7.10 has no such switches, so there only the player sees their own emotes.
  */
 public final class Emotes extends Module {
-	/** Also in api/launcher/_epyc.js, which has the prices. The best one first. */
+	/** Also in api/launcher/_epyc.js, which has the prices. The rarest first, which is their order on the wheel too. */
 	public static final Emote[] ALL = {
-		new Emote(1, "l", "The L", 0xFFFF4B4B, 7), new Emote(2, "meditate", "Meditate", 0xFFA24BFF, 12), new Emote(3, "cheer", "Cheer", 0xFFFFD23F, 7),
-		new Emote(4, "groove", "Groove", 0xFFFF5AD0, 9), new Emote(5, "dab", "Dab", 0xFF5AA8FF, 7),
-		new Emote(6, "sword", "Hero Sword", 0xFF5AF0FF, 9), new Emote(7, "power", "Power Up", 0xFFFFD21F, 8), new Emote(8, "guitar", "Air Guitar", 0xFFFF5A3C, 8),
-		new Emote(9, "flip", "Backflip", 0xFFFF5AE0, 6), new Emote(10, "headspin", "Headspin", 0xFF4BFFB0, 6.5f), new Emote(11, "kick", "Kick Dance", 0xFFFF9A3F, 7),
-		new Emote(12, "robot", "Robot", 0xFF8AC4FF, 8), new Emote(13, "laugh", "Laugh", 0xFFFFE45A, 6), new Emote(14, "clap", "Clap", 0xFFFFB02A, 6),
-		new Emote(15, "wave", "Wave", 0xFF5AFF8A, 5),
+		new Emote(1, "l", "Take The L", 2, 7), new Emote(6, "sword", "Hero Sword", 2, 9), new Emote(16, "orb", "Star Orb", 2, 8), new Emote(7, "power", "Power Up", 2, 8),
+		new Emote(8, "guitar", "Air Guitar", 1, 8), new Emote(9, "flip", "Backflip", 1, 6), new Emote(10, "headspin", "Headspin", 1, 6.5f), new Emote(17, "brush", "Shoulder Brush", 1, 6),
+		new Emote(18, "moonwalk", "Moonwalk", 1, 8), new Emote(2, "meditate", "Meditate", 1, 12), new Emote(4, "groove", "Groove", 1, 9),
+		new Emote(5, "dab", "Dab", 0, 7), new Emote(3, "cheer", "Cheer", 0, 7), new Emote(11, "kick", "Kick Dance", 0, 7), new Emote(12, "robot", "Robot", 0, 8), new Emote(13, "laugh", "Laugh", 0, 6),
+		new Emote(14, "clap", "Clap", 0, 6), new Emote(15, "wave", "Wave", 0, 5), new Emote(19, "shiver", "Shivering", 0, 6), new Emote(20, "sneak", "Snooper", 0, 7), new Emote(21, "salute", "Salute", 0, 4.5f),
 	};
 	private static final int SIGN = 0x80, NUMBER = 7, MORE = 6, SIGN_TICKS = 6;
 	/** Sparks and sounds only for so many others at once; their moves cost nothing worth counting. */
@@ -65,6 +64,12 @@ public final class Emotes extends Module {
 	private int signLeft, view = -1;
 
 	public Emotes() { super("emotes", "Emotes", "Press B for a dance that other Epic Client players see too. Moving stops it.", Category.VISUAL, "user", true); }
+
+	/** The emote with this name on the server, or null. */
+	public static Emote find(String id) {
+		for (Emote e : ALL) if (e.id.equals(id)) return e;
+		return null;
+	}
 
 	static Emote find(int number) {
 		for (Emote e : ALL) if (e.number == number) return e;

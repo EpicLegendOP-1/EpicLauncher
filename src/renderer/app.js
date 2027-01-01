@@ -194,7 +194,7 @@ function setupChrome() {
   $('#fwdBtn').innerHTML = ic('right');
   $('#backBtn').onclick = () => { if (S.back.length) { S.fwd.push(S.route); S.route = S.back.pop(); render(); } };
   $('#fwdBtn').onclick = () => { if (S.fwd.length) { S.back.push(S.route); S.route = S.fwd.pop(); render(); } };
-  const nav = { home: ['home', 'Home'], client: ['rocket', 'In-game mods'], friends: ['users', 'Friends'], discover: ['compass', 'Discover'], skins: ['shirt', 'Skins & Capes'], shop: ['epyc', 'Shop'], settings: ['gear', 'Settings'] };
+  const nav = { home: ['home', 'Home'], client: ['rocket', 'In-game mods'], friends: ['users', 'Friends'], discover: ['compass', 'Discover'], skins: ['shirt', 'Skins & Cosmetics'], shop: ['epyc', 'Shop'], settings: ['gear', 'Settings'] };
   for (const b of $$('[data-nav]')) {
     const [i, t] = nav[b.dataset.nav];
     b.innerHTML = ic(i) + `<span class="lbl">${t}</span>${b.dataset.nav === 'friends' ? '<span class="fr-n hidden" id="friendsBadge"></span>' : ''}`;
@@ -224,7 +224,7 @@ function renderCrumbs() {
   if (r.page === 'home') parts = [['Home']];
   if (r.page === 'settings') parts = [['Settings']];
   if (r.page === 'shop') parts = [['Shop']];
-  if (r.page === 'skins') parts = [['Skins & Capes']];
+  if (r.page === 'skins') parts = [['Skins & Cosmetics']];
   if (r.page === 'friends') parts = [['Friends']];
   if (r.page === 'client') parts = [['In-game mods']];
   if (r.page === 'instance' && inst) parts = [[inst.name]];
@@ -680,7 +680,7 @@ const CLIENT_OLD = ['1.12.2', '1.8.9', '1.7.10'];
 const isClient = (i) => CLIENT_OLD.includes(i.gameVersion) ? i.loader === 'legacyfabric' : ['fabric', 'quilt'].includes(i.loader) && (['1.21.11', '1.21.1', '1.16.5'].includes(i.gameVersion) || /^26\./.test(i.gameVersion));
 
 /** The version whose news the Home banner shows, until it is hidden or the page is opened. */
-const CLIENT_NEWS = '1.6.4';
+const CLIENT_NEWS = '1.6.5';
 const clientLoader = (ver) => CLIENT_OLD.includes(ver) ? 'legacyfabric' : 'fabric';
 
 async function pageClient() {
@@ -782,9 +782,9 @@ async function pageHome() {
       <button class="btn primary" id="heroNew">${ic('plus')} New instance</button>
     </div>
     ${S.settings.seenClient === CLIENT_NEWS ? '' : `<div class="mega card" id="mega">
-      <div class="mega-t"><span class="mega-tag">1.6.4 · New update</span>
-        <h2>Two New Crates</h2>
-        <p>Open a Basic Crate for 100 Epyc as often as you like, and a free Friday Crate every week. Win capes, up to 1,000 Epyc, a rank, or twice the daily Epyc.</p>
+      <div class="mega-t"><span class="mega-tag">1.6.5 · New update</span>
+        <h2>The Emote Update</h2>
+        <p>The Emote Skin Crate, 6 new emotes, 10 new animated capes, and an emote wheel that shows every move. Emotes are red, blue and green now: Legendary, Rare and Common.</p>
         <div class="row"><button class="btn primary" id="megaGo">${ic('epyc')} Open the Shop</button><button class="btn ghost" id="megaX">Hide</button></div></div>
       <img src="img/client-menu.jpg" alt="The Epic Client menu in Minecraft"></div>`}
     ${recent.length ? `<h1>Jump in</h1><div class="jump">${recent.map((i) => `
@@ -1576,7 +1576,7 @@ async function pageSettings() {
     <div class="sec-title">Try them</div>
     <div class="row" style="flex-wrap:wrap">${[['click', 'Click'], ['toggleOn', 'Toggle'], ['page', 'Page'], ['install', 'Install'], ['success', 'Success'], ['error', 'Error'], ['launch', 'Launch']].map(([k, n]) => `<button class="btn sm" data-sfx="1" data-try="${k}">${ic('volume')} ${n}</button>`).join('')}</div>`;
   if (sec === 'sidebar') body = `
-    ${row('Show Skins & Capes button', 'Adds the Skins & Capes page to the left sidebar.', tog('sidebarSkins', s.sidebarSkins !== false))}
+    ${row('Show Skins & Cosmetics button', 'Adds the Skins & Cosmetics page to the left sidebar.', tog('sidebarSkins', s.sidebarSkins !== false))}
     ${row('Recent instances in sidebar', 'How many instance shortcuts to show.', `<select id="sideRecent">${[0, 3, 5, 8, 10].map((n) => `<option ${s.sidebarRecent == n ? 'selected' : ''}>${n}</option>`).join('')}</select>`)}`;
   if (sec === 'behavior') body = `
     ${row('When the game starts', 'What the launcher window does while you play.', `<select id="onLaunch"><option value="keep">Keep it open</option><option value="minimize">Minimize it</option><option value="hide">Hide it</option></select>`)}
@@ -1782,28 +1782,30 @@ const TASK_TEXT = {
 const fmtEpyc = (n) => `${Number(n || 0).toLocaleString('en-US')} Epyc`;
 /** The same prices as on the server, for when it never answered. */
 const PRICES = { coderain: 150, magma: 150, blackhole: 150, storm: 150, epicflow: 100, nebula: 100, wildfire: 100, aurora: 100, ocean: 100, sakura: 100, snow: 100, synthwave: 100, koi: 100, city: 100, lavalamp: 100, fireworks: 100, moonsea: 100, waterfall: 100, volcano: 100, jellyfish: 100, autumn: 100, ufo: 100, circuit: 100, butterfly: 100, lighthouse: 100, torii: 100, meteor: 100, fireflies: 100, saturn: 100, equalizer: 100, desert: 100, hourglass: 100,
+  dragon: 150, blade: 150, creeperboom: 150, pearl: 100, train: 100, candy: 100, windmill: 100, robotcore: 100, whale: 100, lantern: 100,
   arcane: 167, angel: 160, phoenix: 155, dragoneye: 150, rift: 145, prism: 140, frostfire: 135, soul: 130, plasma: 125, solar: 120, crystal: 115, portal: 112, spiral: 110, heart: 105, toxic: 100 };
 const capePrice = (id) => (E.state ? E.state.prices[id] : PRICES[id]) || 0;
-const RANK_NAMES = { elite: 'Elite', media: 'Media', epyc: 'Epyc' };
+const RANK_NAMES = { elite: 'Elite', media: 'Media', epyc: 'Epyc', mod: 'Mod' };
 const auraStyle = (c) => (c.aura ? `style="--a:${c.aura[0]};--b:${c.aura[c.aura.length - 1]}"` : '');
 const ownsCape = (id) => !capePrice(id) || !!(E.state && E.state.owned.includes(id));
 async function shopDo(body) { E.state = await api.call('shop:do', body); return E.state; }
 
-const crateName = (p) => p.nothing ? 'Nothing' : p.double ? 'Daily Epyc x2' : p.rank ? `${RANK_NAMES[p.rank] || p.rank} rank` : p.cape ? (E.capes.find((c) => c.id === p.cape) || { name: p.cape }).name : fmtEpyc(p.epyc);
-const crateTile = (p, more = '') => `<div class="cr-tile ${p.rank ? `rank-${p.rank}` : p.nothing ? 'none' : ''}">${p.cape ? `<canvas width="40" height="64" data-cape-id="${p.cape}"></canvas>` : `<div class="cr-pic">${p.double ? '<span class="cr-x2">x2</span>' : ic(p.nothing ? 'x' : p.rank ? 'crown' : 'epyc')}</div>`}<b>${esc(crateName(p))}</b>${more}</div>`;
-const moveShopCapes = () => moveCapes($$('#shop canvas[data-cape-id], .cr-reel canvas').map((canvas) => ({ canvas, id: canvas.dataset.capeId })), () => null);
-const samePrize = (a, b) => ['rank', 'cape', 'double', 'nothing'].every((k) => a[k] === b[k]) && (!!(b.rank || b.cape || b.double) || a.epyc === b.epyc);
-const wonText = (w) => (w.nothing ? 'nothing this time' : w.double && !w.again ? 'twice the daily Epyc, every day from now on' : w.again ? `${fmtEpyc(w.epyc)}, because you already have ${w.double ? 'twice the daily Epyc' : w.rank ? 'a rank' : `the ${crateName(w)} cape`}` : w.rank ? `the ${crateName(w)}` : w.cape ? `the ${crateName(w)} cape` : fmtEpyc(w.epyc));
-// body from light to dark, and the lid from light to dark
-const CRATE_COLORS = { daily: ['#8b5cf6', '#4c1d95', '#a78bfa', '#7c3aed'], basic: ['#3b9ef6', '#1d4e95', '#8bc8fa', '#2f7fe0'], friday: ['#22c58b', '#0f5c45', '#7be8bf', '#17a673'] };
-const crateArt = (kind, [a, b, c, d] = CRATE_COLORS[kind]) => `<svg class="cr-crate" viewBox="0 0 120 120" aria-hidden="true"><defs><linearGradient id="crg-${kind}" x1="0" y1="0" x2="1" y2="1"><stop stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient><linearGradient id="crl-${kind}" x1="0" y1="0" x2="1" y2="0"><stop stop-color="${c}"/><stop offset="1" stop-color="${d}"/></linearGradient></defs>
-  <g class="cr-body"><path d="M14 54h92v52H14z" fill="url(#crg-${kind})"/><path d="M14 54h92v7H14z" fill="#1b0b3a"/><path d="M14 78h92M14 92h92M44 61v45M76 61v45" stroke="#2e1065" stroke-width="2.5" opacity=".6"/><path d="M14 54h9v52h-9zM97 54h9v52h-9zM14 99h92v7H14z" fill="#ff8a1f"/><path d="M14 99h92v2H14zM14 54h2v52h-2zM97 54h2v52h-2z" fill="#ffd08a"/></g>
-  <g class="cr-lid"><path d="M9 34h102v21H9z" fill="url(#crl-${kind})"/><path d="M9 34h102v4H9z" fill="#ddd6fe"/><path d="M9 34h11v21H9zM100 34h11v21h-11z" fill="#ff8a1f"/><path d="M9 34h11v3H9zM100 34h11v3h-11z" fill="#ffd08a"/><path d="M50 44h20v21H50z" fill="#ff8a1f"/><path d="M50 44h20v3H50z" fill="#ffd08a"/><path d="M57 51h6v8h-6z" fill="#3b0764"/></g></svg>`;
+const emoteOf = (id) => Emotes.ALL.find((e) => e.id === id) || { id, name: id, rarity: 0 };
+const crateName = (p) => p.nothing ? 'Nothing' : p.double ? 'Daily Epyc x2' : p.rank ? `${RANK_NAMES[p.rank] || p.rank} rank` : p.cape ? (E.capes.find((c) => c.id === p.cape) || { name: p.cape }).name : p.emote ? emoteOf(p.emote).name : fmtEpyc(p.epyc);
+const crateTile = (p, more = '') => `<div class="cr-tile ${p.rank ? `rank-${p.rank}` : p.nothing ? 'none' : p.emote ? `rar rar-${emoteOf(p.emote).rarity}` : ''}">${p.cape ? `<canvas width="40" height="64" data-cape-id="${p.cape}"></canvas>` : p.emote ? `<canvas class="em" width="150" height="160" data-emote-id="${p.emote}"></canvas>` : `<div class="cr-pic">${p.double ? '<span class="cr-x2">x2</span>' : ic(p.nothing ? 'x' : p.rank ? 'crown' : 'epyc')}</div>`}<b>${esc(crateName(p))}</b>${more}</div>`;
+/** Moves the capes and the emotes that the Shop and an open crate show. */
+function moveShop() {
+  moveCapes($$('#shop canvas[data-cape-id], #modalRoot canvas[data-cape-id]').map((canvas) => ({ canvas, id: canvas.dataset.capeId })), () => null);
+  moveEmotes();
+}
+const samePrize = (a, b) => ['rank', 'cape', 'emote', 'double', 'nothing'].every((k) => a[k] === b[k]) && (!!(b.rank || b.cape || b.emote || b.double) || a.epyc === b.epyc);
+const wonText = (w) => (w.nothing ? 'nothing this time' : w.double && !w.again ? 'twice the daily Epyc, every day from now on' : w.again ? `${fmtEpyc(w.epyc)}, because you already have ${w.double ? 'twice the daily Epyc' : w.rank ? 'a rank' : w.emote ? crateName(w) : `the ${crateName(w)} cape`}` : w.rank ? `the ${crateName(w)}` : w.cape ? `the ${crateName(w)} cape` : w.emote ? `${crateName(w)}, a ${Emotes.RARITY[emoteOf(w.emote).rarity].toLowerCase()} emote` : fmtEpyc(w.epyc));
 const CRATE_MS = { shake: 1100, open: 700, spin: 10000 };
-const CRATE_KINDS = { daily: 'Daily Crate', basic: 'Basic Crate', friday: 'Friday Crate' };
+const CRATE_KINDS = { daily: 'Daily Crate', basic: 'Basic Crate', friday: 'Friday Crate', emote: 'Emote Skin Crate' };
 const crateOf = (s, kind) => (kind === 'daily' ? s.crate : s.crates && s.crates[kind]);
-const prizeColor = (w) => (w.nothing ? '#8b8799' : w.double ? '#2ee6c5' : w.rank ? { elite: '#ffb52e', epyc: '#a3ff12' }[w.rank] : w.cape ? '#c084fc' : 'var(--accent)');
-/** Opens n crates (kind: daily, basic or friday) at the same time: they shake, light comes out, and the prizes spin for 10 seconds.
+const RARITY_COLORS = ['#58e02e', '#2fc8ff', '#ff2b2b']; // the same as in the game (Emote.java)
+const prizeColor = (w) => (w.nothing ? '#8b8799' : w.double ? '#2ee6c5' : w.rank ? { elite: '#ffb52e', epyc: '#a3ff12' }[w.rank] : w.cape ? '#c084fc' : w.emote ? RARITY_COLORS[emoteOf(w.emote).rarity] : 'var(--accent)');
+/** Opens n crates (kind: one of CRATE_KINDS) at the same time: they shake, light comes out, and the prizes spin for 10 seconds.
  *  The server has decided before anything moves; the prizes only stop at what it said. */
 async function openCrates(n, kind = 'daily') {
   const { won, ...state } = await api.call('shop:do', { op: 'crate', n, kind });
@@ -1811,14 +1813,14 @@ async function openCrates(n, kind = 'daily') {
   const STOP = 58;
   let still = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const m = modal(`<h3>${won.length > 1 ? `${won.length} ${CRATE_KINDS[kind]}s` : CRATE_KINDS[kind]}</h3>
-    <div class="cr-stage kind-${kind}"><div class="cr-rays"></div><div class="cr-glow"></div><div class="cr-crates">${won.map(() => crateArt(kind)).join('')}</div>
+    <div class="cr-stage kind-${kind} ${won.length > 3 ? 'many' : ''}" style="--c:${Crates.LOOK[kind].c[1]}"><div class="cr-rays"></div><div class="cr-glow"></div><div class="cr-crates">${won.map((_, i) => Crates.art(kind, { id: `open${i}` })).join('')}</div>
       <div class="cr-reels">${won.map((w) => `<div class="cr-reel"><div class="cr-strip">${Array.from({ length: STOP + 6 }, (_, i) => crateTile(i === STOP ? prizes.find((p) => samePrize(p, w)) || w : draw())).join('')}</div></div>`).join('')}</div></div>
     <div class="cr-won"></div><div class="actions"><button class="btn" id="crSkip">Skip</button><button class="btn" data-close>Close</button></div>`, { wide: true });
   const el = (q) => $(q, m.el), stage = el('.cr-stage'), here = () => document.contains(m.el);
   // every step is an animation, so that Skip can end the one that runs and leave out the rest
   const move = (e, frames, ms, more = {}) => { const a = e.animate(frames, { duration: ms, fill: 'forwards', ...more }); if (still) a.finish(); return a.finished.catch(() => {}); };
   el('#crSkip').onclick = () => { still = true; for (const a of stage.getAnimations({ subtree: true })) if (a.effect.getTiming().iterations !== Infinity) a.finish(); };
-  moveShopCapes();
+  moveShop();
   const each = (q, f) => Promise.all($$(q, stage).map(f));
   const spark = (x, y, color, far) => {
     if (still) return;
@@ -1861,18 +1863,21 @@ async function openCrates(n, kind = 'daily') {
     if (here()) burst(at, ['#fff', prizeColor(won[i])], 26, 150);
   });
   stage.classList.add('done');
-  const best = won.find((w) => w.rank) || won.find((w) => w.double) || won.find((w) => w.cape) || won[0];
+  const best = won.find((w) => w.rank) || won.find((w) => w.double) || won.find((w) => w.cape || w.emote) || won[0];
   stage.style.setProperty('--c', prizeColor(best));
   if (here()) el('#crSkip').remove();
   E.state = state;
   const cape = won.find((w) => w.cape && !w.again), rank = won.find((w) => w.rank && !w.again);
   const line = (w) => `You won ${wonText(w)}${w.nothing ? '.' : '!'}`;
-  if (!here()) return toast(won.map(line).join(' '), 'ok'); // closed before they stopped
+  const count = {}; for (const w of won) count[line(w)] = (count[line(w)] || 0) + 1;
+  const lines = Object.entries(count).map(([l, n]) => (n > 1 ? `${n} times: ${l}` : l)); // the same prize more than once is one line
+  if (!here()) return toast(lines.join(' '), 'ok'); // closed before they stopped
   if (won.some((w) => !w.nothing)) sfx.play('success');
-  $('.cr-won', m.el).innerHTML = `${won.map((w) => `<b>${esc(line(w))}</b>`).join('')}${rank ? `<div>Others see your rank within a few minutes. You get ${state.crate.max} crates a day and ${fmtEpyc(state.daily ? state.daily.epyc : 0)} as your daily reward now.</div>` : ''}`;
-  if (kind === 'basic' && state.balance >= state.crates.basic.price) {
-    $('.actions', m.el).insertAdjacentHTML('beforeend', `<button class="btn" id="crMore">Open another for ${fmtEpyc(state.crates.basic.price)}</button>`);
-    $('#crMore', m.el).onclick = () => { m.close(); openCrates(1, 'basic').catch((e) => toast(e.message, 'err')).finally(() => { if ($('#shop')) { $('#shop').dataset.shown = ''; drawShop(); } }); };
+  $('.cr-won', m.el).innerHTML = `${lines.map((l) => `<b>${esc(l)}</b>`).join('')}${rank ? `<div>Others see your rank within a few minutes. You get ${state.crate.max} crates a day and ${fmtEpyc(state.daily ? state.daily.epyc : 0)} as your daily reward now.</div>` : ''}`;
+  const price = crateOf(state, kind).price;
+  if (price && state.balance >= price) {
+    $('.actions', m.el).insertAdjacentHTML('beforeend', `<button class="btn" id="crMore">Open another for ${fmtEpyc(price)}</button>`);
+    $('#crMore', m.el).onclick = () => { m.close(); openCrates(1, kind).catch((e) => toast(e.message, 'err')).finally(redrawShop); };
   }
   if (cape) {
     $('.actions', m.el).insertAdjacentHTML('beforeend', '<button class="btn primary" id="crWear">Wear the cape</button>');
@@ -1882,21 +1887,64 @@ async function openCrates(n, kind = 'daily') {
     };
   }
 }
-/** A crate in the shop, with everything that can be inside and how likely it is. */
-const crateBox = (kind, title, text, buttons, c) => `<div class="card cr-box kind-${kind}"><div class="sh-task">${crateArt(kind)}<div class="sh-t"><b>${CRATE_KINDS[kind]}</b><div>${title}</div><div class="muted small">${text}</div></div>${buttons}</div>
-      <div class="cr-in">${c.prizes.map((p) => crateTile(p, `<span class="cr-ch">${p.chance}%</span>`)).join('')}</div></div>`;
+function redrawShop() { if (S.route.page === 'skins') return render(); if ($('#shop')) { $('#shop').dataset.shown = ''; drawShop(); } }
+const chanceTiles = (c) => `<div class="cr-in">${c.prizes.map((p) => crateTile(p, `<span class="cr-ch">${p.chance}%</span>`)).join('')}</div>`;
+/** What one crate can do right now: how many wait, its price, whether it can be opened, and a line about it. */
+function crateInfo(s, kind) {
+  const c = crateOf(s, kind), when = (t) => new Date(t).toLocaleString([], { weekday: 'short', hour: '2-digit', minute: '2-digit' });
+  if (c.price) {
+    const short = c.price - s.balance;
+    return { c, can: short <= 0, left: 1, tag: `${ic('epyc')} ${c.price}`, button: 'Open Crate', why: short > 0 ? `You need ${fmtEpyc(short)} more.` : '', go: `Open for ${fmtEpyc(c.price)}`,
+      text: kind === 'emote' ? 'Always an emote. Open as many as you like.' : 'Capes, Epyc, and a small chance of a rank.' };
+  }
+  const more = c.max > 1 ? `You get ${c.max} ${kind === 'daily' ? 'a day' : 'a week'} with your rank.` : kind === 'daily' ? `${s.perks.elite.crates} a day with Elite or Media, ${s.perks.epyc.crates} with Epyc.` : 'Everybody gets one every Friday.';
+  return { c, can: c.left > 0, left: c.left, tag: c.left ? (c.left > 1 ? `${c.left} free` : 'Free') : 'Opened', button: c.left ? 'Open Crate' : `Next ${when(c.next)}`, why: c.left ? '' : `The next one comes ${when(c.next)}.`, go: 'Open', text: more };
+}
+/** A crate in the shop. Its chances stay hidden until somebody asks for them. */
+function crateCard(s, kind) {
+  const i = crateInfo(s, kind), on = E.chances === kind, free = !i.c.price;
+  return `<div class="card cr-card kind-${kind} ${i.can || !free ? '' : 'gone'}" style="--k:${Crates.LOOK[kind].c[1]};--kl:${Crates.LOOK[kind].glow}">
+    <span class="cr-tag ${free && i.can ? 'free' : ''}">${i.tag}</span><div class="cr-show">${Crates.art(kind)}</div>
+    <b class="cr-name">${CRATE_KINDS[kind]}</b><div class="muted small cr-text">${i.text}</div>
+    <button class="btn primary cr-open" data-crate="${kind}" ${free && !i.can ? 'disabled' : ''}>${i.button}</button>
+    <button class="cr-toggle" data-chances="${kind}" aria-expanded="${on}">${ic('chevron')} ${on ? 'Hide chances' : 'Show chances'}</button></div>`;
+}
+const againText = (a, kind) => kind === 'emote' ? `Already have the emote? You get ${fmtEpyc(a.emote)} instead.`
+  : `Already have the cape? You get ${fmtEpyc(a.cape)} instead. Already have a rank? You get ${fmtEpyc(a.elite)} instead of Elite, and ${fmtEpyc(a.epyc)} instead of Epyc.${kind === 'friday' ? ` Already have Daily Epyc x2? You get ${fmtEpyc(a.double)}.` : ''} With Elite or Media you can still win the Epyc rank.`;
+/** "Open Crate" asks first: look at the chances, or open it. */
+function crateModal(kind) {
+  const s = E.state, i = crateInfo(s, kind);
+  const m = modal(`<div class="cr-ask kind-${kind}" style="--k:${Crates.LOOK[kind].c[1]};--kl:${Crates.LOOK[kind].glow}"><button class="iconbtn cr-x" data-close title="Close">${ic('x')}</button>
+      <div class="cr-show">${Crates.art(kind, { id: 'ask' })}</div><b class="cr-name">${CRATE_KINDS[kind]}</b><div class="muted">${i.why || (i.c.price ? `You have ${fmtEpyc(s.balance)}.` : i.left > 1 ? `${i.left} to open. They cost nothing.` : 'It costs nothing.')}</div>
+      <div class="cr-two"><button class="btn" id="crSee">See chances</button>${i.left > 1 ? '<button class="btn" data-open="1">Open one</button>' : ''}<button class="btn primary" data-open="${i.left}" ${i.can ? '' : 'disabled'}>${i.left > 1 ? `Open all ${i.left}` : i.go}</button></div>
+      <div id="crSeen" class="hidden">${chanceTiles(i.c)}<div class="muted small cr-note">${againText(i.c.again, kind)}</div></div></div>`, { wide: true });
+  $('#crSee', m.el).onclick = (e) => { const off = $('#crSeen', m.el).classList.toggle('hidden'); e.currentTarget.textContent = off ? 'See chances' : 'Hide chances'; if (!off) moveShop(); };
+  for (const b of $$('[data-open]', m.el)) b.onclick = () => { m.close(); openCrates(+b.dataset.open, kind).catch((e) => toast(e.message, 'err')).finally(redrawShop); };
+}
+/** An emote in the Shop and on the Skins & Cosmetics page. */
+const emoteCard = (s, e) => { const own = s.emotes.owned.includes(e.id); return `<div class="card sh-cape sh-emote rar rar-${e.rarity}"><canvas width="220" height="224" data-emote-id="${e.id}"></canvas><b>${esc(e.name)}</b>
+      <button class="btn sm ${own ? '' : 'primary'}" data-emote="${e.id}" ${own ? 'disabled' : ''}>${own ? 'Yours' : `${ic('epyc')} ${s.emotes.prices[e.id]}`}</button></div>`; };
+const emoteShelf = (s) => [2, 1, 0].map((r) => `<div class="rar-h rar-${r}"><b>${Emotes.RARITY[r]}</b><span class="muted small">${Emotes.ALL.filter((e) => e.rarity === r && s.emotes.owned.includes(e.id)).length} of ${Emotes.ALL.filter((e) => e.rarity === r).length} yours</span></div>
+    <div class="sh-capes">${Emotes.ALL.filter((e) => e.rarity === r && s.emotes.prices[e.id]).sort((a, b) => s.emotes.prices[b.id] - s.emotes.prices[a.id]).map((e) => emoteCard(s, e)).join('')}</div>`).join('');
+const emoteCrateLine = (s) => `<div class="card em-crate" style="--k:${Crates.LOOK.emote.c[1]}">${Crates.art('emote', { id: 'line' })}<div class="sh-t"><b>Emote Skin Crate</b><div class="muted small">Always an emote, also the legendary ones, for ${fmtEpyc(s.crates.emote.price)}.</div></div><button class="btn primary" data-crate="emote">Open Crate</button></div>`;
+/** Makes the buttons of emotes and crates in this box work. then: after something was bought. */
+function emoteButtons(box, then) {
+  for (const b of $$('[data-emote]', box)) { const e = emoteOf(b.dataset.emote); b.onclick = () => buyModal(`emote:${e.id}`, e.name, E.state.emotes.prices[e.id], then); }
+  for (const b of $$('[data-crate]', box)) b.onclick = () => crateModal(b.dataset.crate);
+}
 /** What each rank brings, side by side. Ranks can't be bought. */
 function rankTable(s) {
-  const perks = { ...s.perks, media: s.media || { times: 2.5, crates: 2 } }, of = (id) => perks[id] || { times: 1, crates: 1 }, base = (s.daily && s.daily.base) || 10;
-  const IDS = ['', 'elite', 'media', 'epyc'], has = (id) => s.ranks.mine.some((r) => r.id === id), row = (name, f) => `<tr><td>${name}</td>${IDS.map((id) => `<td>${f(id, of(id))}</td>`).join('')}</tr>`;
+  const perks = { ...s.perks, media: s.media || { times: 2.5, crates: 2 }, mod: s.mod || {} }, of = (id) => perks[id] || { times: 1, crates: 1 }, base = (s.daily && s.daily.base) || 10;
+  const has = (id) => s.ranks.mine.some((r) => r.id === id), IDS = ['', 'elite', 'media', 'epyc', ...(has('mod') && s.mod ? ['mod'] : [])], row = (name, f) => `<tr><td>${name}</td>${IDS.map((id) => `<td>${f(id, of(id))}</td>`).join('')}</tr>`;
   const get = (id) => !id ? '' : has(id) ? '<span class="chip">Yours</span>' : id === 'media' ? '<button class="btn sm primary" id="rkMedia">How to get it</button>' : '<span class="muted small">Win it in a crate</span>';
   return `<div class="card rk-box"><table class="rk-t"><thead><tr><th></th>${IDS.map((id) => `<th>${id ? `<span class="rk rank-${id}">${RANK_NAMES[id]}</span>` : '<span class="muted">No rank</span>'}</th>`).join('')}</tr></thead><tbody>
       ${row('Daily reward', (id, p) => fmtEpyc(base * p.times))}
       ${row('Daily Crates', (id, p) => p.crates)}
       ${row('Open all Daily Crates at once', (id, p) => (p.crates > 1 ? ic('check') : '–'))}
-      ${row('Your name in Minecraft', (id) => ({ '': 'Plain', elite: 'Gold, with the rank', media: 'Red, with the rank', epyc: 'Lime, with a rank that glows' }[id]))}
-      ${row('Place in the Tab list', (id) => ({ '': 'After all ranks', elite: 'After Media', media: 'After Epyc', epyc: 'After Mod' }[id]))}
-      ${row('Friday Crate', () => '1 a week')}
+      ${row('Your name in Minecraft', (id) => ({ '': 'Plain', elite: 'Gold, with the rank', media: 'Red, with the rank', epyc: 'Lime, with a rank that glows', mod: 'In its color, with the rank' }[id]))}
+      ${row('Place in the Tab list', (id) => ({ '': 'After all ranks', elite: 'After Media', media: 'After Epyc', epyc: 'After Mod', mod: 'After the Owner' }[id]))}
+      ${row('Friday Crates a week', (id, p) => p.fridays || 1)}
+      ${has('mod') && s.mod ? row('Prices', (id, p) => (p.pays ? 'Half' : 'Full')) : ''}
       ${row('', get)}</tbody></table>
     ${s.ranks.mine.length > 1 ? `<div class="rk-show"><span>Others see you as</span>${s.ranks.mine.map((r) => `<button class="btn sm ${r.id === s.ranks.shown ? 'on' : ''}" data-show="${esc(r.id)}" style="color:${esc(r.color)}" ${r.id === s.ranks.shown ? 'disabled' : ''}>${esc(r.name)}</button>`).join('')}<span class="muted small">You keep everything your highest rank brings.</span></div>` : ''}</div>`;
 }
@@ -1933,16 +1981,21 @@ async function buyModal(item, name, price, then) {
 }
 
 let emoteTimer = 0;
-/** Moves the figures of the emotes. Like the capes, they rest while the launcher isn't in front. */
+let emoteEyes = null;
+/** Moves the figures of the emotes that are on the screen. Like the capes, they rest while the launcher isn't in front. */
 function moveEmotes() {
   clearInterval(emoteTimer);
-  const all = $$('#shop [data-emote-id]').map((canvas) => ({ canvas, e: Emotes.ALL.find((x) => x.id === canvas.dataset.emoteId) }));
-  const step = () => {
-    if (!all.length || !document.contains(all[0].canvas)) return clearInterval(emoteTimer);
-    for (const { canvas, e } of all) Emotes.draw(canvas, e, performance.now() / 1000);
-  };
-  step();
-  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) emoteTimer = setInterval(() => { if (!away) step(); }, 45);
+  if (emoteEyes) emoteEyes.disconnect();
+  const all = $$('#main [data-emote-id], #modalRoot [data-emote-id]'), seen = new Set();
+  const draw = (canvas) => Emotes.draw(canvas, emoteOf(canvas.dataset.emoteId), performance.now() / 1000);
+  for (const c of all) draw(c);
+  if (!all.length || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  emoteEyes = new IntersectionObserver((list) => { for (const e of list) seen[e.isIntersecting ? 'add' : 'delete'](e.target); });
+  for (const c of all) emoteEyes.observe(c);
+  emoteTimer = setInterval(() => {
+    if (!all.some((c) => c.isConnected)) { emoteEyes.disconnect(); return clearInterval(emoteTimer); }
+    if (!away) for (const c of seen) draw(c);
+  }, 45);
 }
 
 async function pageShop() {
@@ -1982,7 +2035,7 @@ function drawShop() {
   const box = $('#shop'), s = E.state;
   if (!box) return;
   // the same picture again would only make the capes flicker
-  const now = JSON.stringify([s, E.codes, E.problem, E.worn]);
+  const now = JSON.stringify([s, E.codes, E.problem, E.worn, E.tab, E.chances]);
   if (box.dataset.shown === now) return;
   box.dataset.shown = now;
   if (!s) {
@@ -2001,29 +2054,31 @@ function drawShop() {
   const d = s.daily, priced = E.capes.filter((c) => s.prices[c.id]);
   const cape = (c) => { const own = ownsCape(c.id), on = own && E.worn === c.id; return `<div class="card sh-cape ${c.aura ? 'aura' : ''}" ${auraStyle(c)}><canvas width="40" height="64" data-cape-id="${c.id}"></canvas><b>${esc(c.name)}</b>
     <button class="btn sm ${own ? '' : 'primary'}" data-buy="${c.id}" ${on ? 'disabled' : ''}>${on ? 'Wearing' : own ? 'Wear' : `${ic('epyc')} ${s.prices[c.id]}`}</button></div>`; };
-  const cr = s.crate;
   const when = (t) => new Date(t).toLocaleString([], { weekday: 'short', hour: '2-digit', minute: '2-digit' });
-  box.innerHTML = `<div class="sh-head"><div><h1>Shop</h1><div class="muted">Earn Epyc, and spend it on capes and emotes.</div></div>
+  const TABS = { crates: ['sparkles', 'Crates'], emotes: ['users', 'Emotes'], capes: ['shirt', 'Capes'], ranks: ['crown', 'Ranks'], earn: ['epyc', 'Earn Epyc'] };
+  const tab = TABS[E.tab] ? E.tab : 'crates', kinds = Object.keys(CRATE_KINDS).filter((k) => crateOf(s, k)), open = kinds.includes(E.chances) ? E.chances : null;
+  const daily = d ? `<div class="card sh-task sh-daily ${d.ready ? 'ready' : 'done'}">${ic(d.ready ? 'epyc' : 'check')}<div class="sh-t"><b>Daily reward</b><div class="muted small">${d.ready ? 'Ready to collect' : `Next one ${when(d.next)}`}</div></div>
+        <span class="sh-n">+${d.epyc}</span>${d.ready ? '<button class="btn primary" id="shDaily">Get it</button>' : ''}</div>` : '';
+  const body = {
+    crates: () => `<div class="cr-grid">${kinds.map((k) => crateCard(s, k)).join('')}</div>
+      ${open ? `<div class="card cr-chances" style="--k:${Crates.LOOK[open].c[1]}"><h3>${CRATE_KINDS[open]}: chances</h3>${chanceTiles(crateOf(s, open))}<div class="muted small cr-note">${againText(crateOf(s, open).again, open)}</div></div>` : ''}`,
+    emotes: () => `<div class="muted small sh-sub">Press B in Minecraft and pick one on the wheel. Other Epic Client players see it too.</div>${s.crates && s.crates.emote ? emoteCrateLine(s) : ''}${emoteShelf(s)}`,
+    capes: () => `<div class="muted small sh-sub">The glowing ones have an aura: in Minecraft, light in their color moves around you. Other Epic Client players see it too.</div>
+      <div class="sh-capes">${[...priced].sort((a, b) => s.prices[b.id] - s.prices[a.id]).map(cape).join('')}</div>`,
+    ranks: () => (s.ranks ? rankTable(s) : ''),
+    earn: () => `<div class="sh-tasks">${Object.entries(s.tasks).map(task).join('')}${d && !d.ready ? daily : ''}</div><div class="muted small sh-sub" style="margin-top:12px">Crates can bring Epyc too. Every task pays once.</div>`,
+  };
+  const at = $('#main').scrollTop;
+  box.innerHTML = `<div class="sh-head"><div><h1>Shop</h1><div class="muted">${s.ranks && s.mod && s.ranks.mine.some((r) => r.id === 'mod') ? 'As a Mod you pay half price for everything.' : 'Earn Epyc, and spend it on crates, emotes and capes.'}</div></div>
       <div class="card sh-bal">${ic('epyc')}<div><div class="muted small">You have</div><b>${fmtEpyc(s.balance)}</b></div></div></div>
-    ${E.problem ? `<div class="card tipbox">${esc(E.problem)}</div>` : ''}
-    <h2>Earn Epyc</h2>
-    <div class="sh-tasks">${Object.entries(s.tasks).map(task).join('')}
-      ${d ? `<div class="card sh-task ${d.ready ? '' : 'done'}">${ic(d.ready ? 'clock' : 'check')}<div class="sh-t"><b>Daily reward</b><div class="muted small">${d.ready ? 'Ready' : `Next one ${when(d.next)}`}</div></div>
-        <span class="sh-n">+${d.epyc}</span>${d.ready ? '<button class="btn primary" id="shDaily">Get it</button>' : ''}</div>` : ''}</div>
-    ${cr ? `<h2>Crates</h2>
-    ${crateBox('daily', cr.left ? `${cr.left} ${cr.left === 1 ? 'crate' : 'crates'} to open` : 'All opened for today', `${cr.left ? (cr.left > 1 ? 'They cost nothing.' : 'It costs nothing.') : `Next one ${when(cr.next)}.`} ${cr.max > 1 ? `You get ${cr.max} a day with your rank.` : `You get ${s.perks.elite.crates} a day with the Elite or Media rank, and ${s.perks.epyc.crates} with Epyc.`}`,
-      `${cr.left > 1 ? '<button class="btn" data-crates="1">Open one</button>' : ''}${cr.left ? `<button class="btn primary" data-crates="${cr.left}">${cr.left > 1 ? `Open all ${cr.left}` : 'Open crate'}</button>` : ''}`, cr)}
-    ${s.crates ? crateBox('basic', `${fmtEpyc(s.crates.basic.price)} each`, 'Open as many as you like.', `<button class="btn primary" data-crates="1" data-kind="basic" ${s.balance < s.crates.basic.price ? 'disabled' : ''}>${s.balance < s.crates.basic.price ? `You need ${fmtEpyc(s.crates.basic.price - s.balance)} more` : `Open for ${fmtEpyc(s.crates.basic.price)}`}</button>`, s.crates.basic)
-      + crateBox('friday', s.crates.friday.left ? '1 crate to open' : 'Opened for this week', `${s.crates.friday.left ? 'It costs nothing. Open it before' : 'Next one'} ${when(s.crates.friday.next)}. Everybody gets one every Friday, whatever their rank.`, s.crates.friday.left ? '<button class="btn primary" data-crates="1" data-kind="friday">Open crate</button>' : '', s.crates.friday) : ''}
-    <div class="muted small cr-note">Already have the cape? You get ${fmtEpyc(cr.again.cape)} instead. Already have a rank? You get ${fmtEpyc(cr.again.elite)} instead of Elite, and ${fmtEpyc(cr.again.epyc)} instead of Epyc.${cr.again.double ? ` Already have Daily Epyc x2? You get ${fmtEpyc(cr.again.double)}.` : ''} With Elite or Media you can still win the Epyc rank.</div>` : ''}
-    ${s.ranks ? `<h2>Ranks</h2>${rankTable(s)}` : ''}
-    ${s.emotes ? `<h2>Emotes</h2><div class="muted small sh-sub">Press B in Minecraft and pick one. Other Epic Client players see it too.</div>
-    <div class="sh-capes">${Emotes.ALL.filter((e) => s.emotes.prices[e.id]).sort((a, b) => s.emotes.prices[b.id] - s.emotes.prices[a.id]).map((e) => { const own = s.emotes.owned.includes(e.id); return `<div class="card sh-cape sh-emote"><canvas width="220" height="224" data-emote-id="${e.id}"></canvas><b>${esc(e.name)}</b>
-      <button class="btn sm ${own ? '' : 'primary'}" data-emote="${e.id}" ${own ? 'disabled' : ''}>${own ? 'Yours' : `${ic('epyc')} ${s.emotes.prices[e.id]}`}</button></div>`; }).join('')}</div>` : ''}
-    <h2>Animated capes</h2><div class="muted small sh-sub">The glowing ones have an aura: in Minecraft, light in their color moves around you. Other Epic Client players see it too.</div>
-    <div class="sh-capes">${[...priced].sort((a, b) => s.prices[b.id] - s.prices[a.id]).map(cape).join('')}</div>`;
-  moveShopCapes();
-  moveEmotes();
+    ${E.problem ? `<div class="card tipbox">${esc(E.problem)}</div>` : ''}${d && d.ready ? daily : ''}
+    <div class="tabs sh-tabs">${Object.entries(TABS).map(([k, [i, n]]) => `<button data-tab="${k}" class="${k === tab ? 'active' : ''}">${ic(i)} ${n}</button>`).join('')}</div>
+    <div class="sh-body">${body[tab]()}</div>`;
+  $('#main').scrollTop = at;
+  moveShop();
+  for (const b of $$('[data-tab]', box)) b.onclick = () => { E.tab = b.dataset.tab; drawShop(); };
+  for (const b of $$('[data-chances]', box)) b.onclick = () => { E.chances = E.chances === b.dataset.chances ? null : b.dataset.chances; drawShop(); if (E.chances) $('.cr-chances', box).scrollIntoView({ block: 'nearest', behavior: 'smooth' }); };
+  emoteButtons(box, drawShop);
   const busy = (b, f) => async () => { b.disabled = true; try { await f(); } catch (e) { toast(e.message, 'err'); } box.dataset.shown = ''; drawShop(); };
   for (const b of $$('[data-task]', box)) b.onclick = busy(b, async () => {
     const r = await shopDo({ op: 'task', task: b.dataset.task });
@@ -2032,12 +2087,7 @@ function drawShop() {
   });
   for (const b of $$('[data-copy]', box)) b.onclick = () => { navigator.clipboard.writeText(b.dataset.copy); toast('Copied', 'ok'); };
   if ($('#shDaily')) $('#shDaily').onclick = busy($('#shDaily'), async () => { const n = s.daily.epyc; await shopDo({ op: 'daily' }); toast(`You got ${fmtEpyc(n)}!`, 'ok'); });
-  for (const b of $$('[data-crates]', box)) b.onclick = busy(b, () => openCrates(+b.dataset.crates, b.dataset.kind));
   if ($('#rkMedia')) $('#rkMedia').onclick = mediaModal;
-  for (const b of $$('[data-emote]', box)) {
-    const e = Emotes.ALL.find((x) => x.id === b.dataset.emote);
-    b.onclick = () => buyModal(`emote:${e.id}`, e.name, s.emotes.prices[e.id], drawShop);
-  }
   for (const b of $$('[data-show]', box)) b.onclick = busy(b, async () => { await shopDo({ op: 'show', rank: b.dataset.show }); toast('Changed. Others see it within a few minutes.', 'ok'); });
   for (const b of $$('[data-buy]', box)) b.onclick = async () => {
     const c = E.capes.find((x) => x.id === b.dataset.buy);
@@ -2055,7 +2105,8 @@ async function pageSkins() {
   const saved = await api.call('skins:list').catch(() => []);
   const st = S.skinState || (S.skinState = { sel: null, anim: 'idle', rotate: true });
   $('#main').innerHTML = `
-    <div class="row" style="margin-bottom:14px"><h1 style="margin:0;flex:1">Skins &amp; Capes</h1>
+    <div class="row" style="margin-bottom:14px"><h1 style="margin:0;flex:1">Skins &amp; Cosmetics</h1>
+      <div class="tabs sk-jump"><button data-jump="#skCurrent">${ic('shirt')} Skins</button><button data-jump="#epicCapes">${ic('sparkles')} Capes</button><button data-jump="#skEmotes">${ic('users')} Emotes</button></div>
       <button class="btn primary" id="addSkin">${ic('plus')} Add skin</button></div>
     <div class="skins">
       <div class="card skin-stage">
@@ -2075,8 +2126,11 @@ async function pageSkins() {
         <div id="defSkins"></div>
         <div id="skCapes"></div>
         <div id="epicCapes"></div>
+        <div id="skEmotes"></div>
       </div>
     </div>`;
+
+  for (const b of $$('[data-jump]')) b.onclick = () => $(b.dataset.jump).scrollIntoView({ block: 'start', behavior: 'smooth' });
 
   // 3D viewer
   try {
@@ -2228,7 +2282,7 @@ async function pageSkins() {
   if (worn && !ownsCape(worn)) worn = null; // from when all capes were free
   const card = (c) => `<div class="cape ecape ${worn === c.id ? 'sel' : ''} ${c.aura ? 'aura' : ''}" ${auraStyle(c)} data-ecape="${c.id}" title="${esc(c.name)}"><canvas width="40" height="64"></canvas>${ownsCape(c.id) ? '' : `<span class="ecp">${ic('epyc')}${capePrice(c.id)}</span>`}<span class="ecn">${esc(c.name)}</span></div>`;
   $('#epicCapes').innerHTML = `<div class="sec-title">${ic('sparkles')} Epic Capes <button class="btn sm" id="skShop">${ic('epyc')} ${E.state ? fmtEpyc(E.state.balance) : 'Shop'}</button></div>
-    <div class="muted small" style="margin:-4px 0 10px">Click one to wear it. Capes with a price cost Epyc, which you earn in the Shop. A glowing cape also has an aura in Minecraft. It goes over your Minecraft cape. You see it in Minecraft (press F5), and so do other Epic Client players on your server. You can also change it in the game with Right Shift, Epic Capes.</div>
+    <div class="muted small" style="margin:-4px 0 10px">Click one to wear it. Capes with a price cost Epyc, which you earn in the Shop. A glowing cape also has an aura in Minecraft. It goes over your Minecraft cape. You see it in Minecraft (press F5), and so do other Epic Client players on your server. You can also change it in the game with Right Shift, Cosmetics.</div>
     <div class="cape-sub">Animated</div>
     <div class="cape-row">
       <div class="cape ecape ${!worn ? 'sel' : ''}" data-ecape="">None</div>
@@ -2237,8 +2291,14 @@ async function pageSkins() {
     <div class="cape-sub" style="margin-top:34px">Classic <span class="chip" style="color:var(--green);border-color:rgba(34,197,94,.4)">FREE</span></div>
     <div class="cape-row">${capes.filter((c) => !c.animated).map(card).join('')}</div><div style="height:34px"></div>`;
   $('#skShop').onclick = () => go({ page: 'shop' });
+  $('#skEmotes').innerHTML = E.state && E.state.emotes ? `<div class="sec-title">${ic('users')} Emotes</div>
+    <div class="muted small" style="margin:-4px 0 10px">Press B in Minecraft and pick one of yours on the wheel. Players near you see it and hear its music.</div>
+    ${E.state.crates && E.state.crates.emote ? emoteCrateLine(E.state) : ''}${emoteShelf(E.state)}<div style="height:34px"></div>` : '';
+  emoteButtons($('#skEmotes'), () => render());
+  moveEmotes();
   const knew = JSON.stringify(E.state);
   shopDo({ op: 'state' }).then((s) => { if (JSON.stringify(s) !== knew && S.route.page === 'skins' && document.contains($('#skShop'))) render(); }).catch(() => {});
+  if (S.route.emotes) $('#skEmotes').scrollIntoView({ block: 'start' });
   if (S.route.capes) $('#epicCapes').scrollIntoView({ block: 'start' }); // from the news
   const move = moveCapes($$('#epicCapes canvas').map((canvas) => ({ canvas, id: canvas.parentElement.dataset.ecape })), () => worn);
   for (const cp of $$('[data-ecape]')) cp.onclick = async () => {
@@ -2583,16 +2643,25 @@ async function showUpdatedNote() {
 function newsModal() {
   sfx.play('success');
   const { el, close } = modal(`<div class="mm"><img src="img/client-rewind.jpg" alt="" style="height:225px;object-fit:cover">
-    <span class="mega-tag">1.6.4 · New update</span><h3>Two New Crates</h3>
-    <ul><li><b>New: Basic Crate.</b> It costs 100 Epyc, and you can open as many as you like. Win one of 11 capes, 20 Epyc or the Epyc rank.</li>
+    <span class="mega-tag">1.6.5 · New update</span><h3>The Emote Update</h3>
+    <ul><li><b>New: Emote Skin Crate.</b> Always an emote, for 150 Epyc. Emotes have a rarity now: red is Legendary, blue is Rare, green is Common.</li>
+      <li><b>New emote wheel.</b> Press B: every slice shows a player doing the move. Pick with the mouse, W, A, S and D, or the keys 1 to 8. Scroll for the next page. The wheel only has emotes you own.</li>
+      <li><b>New: 6 emotes.</b> Star Orb, Shoulder Brush, Moonwalk, Shivering, Snooper and Salute, all with their own music. Take The L looks like the real one now.</li>
+      <li><b>New: 10 animated capes.</b> Fire Dragon, Crossed Swords and Creeper Boom cost 150 Epyc. Ender Pearl, Night Train, Candy Swirl, Windmill, Reactor Core, Sky Whale and Sky Lanterns cost 100.</li>
+      <li><b>Skins &amp; Cosmetics.</b> The page has your emotes too, and you can buy them there.</li>
+      <li><b>A new Shop.</b> Better crates, in the launcher and in the game. Chances are hidden until you press Show chances, and Open Crate lets you look at them first.</li>
+      <li><b>The Elite rank is easier to win:</b> 1% in the Daily and the Basic Crate, 5% in the Friday Crate.</li>
+      <li><b>Faster crystal and mace fights.</b> Explosion and smoke particles cost much less of your processor, and the fight looks the same. Battle Boost keeps every explosion and mace hit visible now.</li>
+      <li><b>Quick Kick</b> lets you kick the same player again without waiting.</li>
+      <li class="muted">And from 1.6.4:</li>
+      <li><b>New: Basic Crate.</b> It costs 100 Epyc, and you can open as many as you like. Win one of 11 capes, 20 Epyc or the Epyc rank.</li>
       <li><b>New: Friday Crate.</b> Everybody gets one every Friday, whatever their rank. Win up to 1,000 Epyc, a cape, the Elite or Epyc rank, or twice the daily Epyc, every day from then on.</li>
-      <li><b>Daily Crate:</b> new chances. 10 Epyc is 51% now, the Elite rank 0.5%, and the Epyc rank only comes from the other two crates.</li>
       <li><b>Waypoints are easy to see now.</b> A beam of light marks the place, an arrow at the edge of the screen shows the way when you look elsewhere, and waypoints in friends' worlds are still there when you join again. Press N to add one.</li>
       <li><b>Two new performance mods.</b> Ixeris keeps your FPS up while you move the mouse on Windows, and Battle Boost keeps big fights smooth by showing fewer particles.</li>
       <li class="muted">And from 1.6.3:</li>
       <li><b>New: the emote wheel.</b> Press B, pick with the mouse or W, A, S and D, then press Enter, E or Esc.</li>
       <li><b>New: 10 emotes.</b> In Hero Sword you pull a sword out of the ground and lift it into the air, for 500 Epyc. Power Up costs 400, Air Guitar, Backflip and Headspin 350, and Kick Dance, Robot, Laugh, Clap and Wave 200.</li>
-      <li><b>All 15 emotes have music and sounds.</b> Players near you hear them too. You can turn them down in the Emotes mod.</li>
+      <li><b>All emotes have music and sounds.</b> Players near you hear them too. You can turn them down in the Emotes mod.</li>
       <li><b>Join your friends.</b> See which server a friend plays on and join with one click. Friends see the server you are on too, and you can turn that off on the Friends page. Joining a friend's LAN world takes a moment now instead of many seconds.</li>
       <li><b>Discover shows Installed</b> for every mod you already have, also ones from a modpack or added by hand.</li>
       <li><b>New: the Media rank,</b> between Elite and Epyc, with 25 Epyc and two crates a day. Make a video about Epic Client, get 5,000 views on a Short or 250 on a long video, and open a ticket in our Discord server.</li>
@@ -2603,7 +2672,6 @@ function newsModal() {
       <li><b>The update button is at the top</b> of the launcher now, where it always fits. In small windows the sidebar scrolls.</li>
       <li><b>New: 5 emotes.</b> Press B in the game. Meditate, Cheer, Groove and Dab cost 200 Epyc, The L costs 250. Other Epic Client players see them.</li>
       <li><b>New: 35 animated capes.</b> 15 of them have an aura of light that moves around you, for 100 to 167 Epyc. The other 20, such as Volcano, UFO and Jellyfish, cost 100.</li>
-      <li><b>The Skins page is now Skins &amp; Capes.</b> Your skins, your Minecraft capes, the animated capes and the free classic ones are all there.</li>
       <li><b>New: a free crate every day.</b> Win Epyc, a cape, or even the Elite or Epyc rank. The Shop shows every prize and its chance.</li>
       <li><b>New: the Epyc rank.</b> Glowing lime, from crates. It brings 30 Epyc and three crates a day. Elite now brings 20 Epyc and two crates a day.</li>
       <li><b>Pick the rank others see,</b> if you have more than one. In the player list, Owner comes first, then Mod, Epyc, Media and Elite.</li>
@@ -2615,7 +2683,7 @@ function newsModal() {
       <li><b>One click to wear a cape.</b> No Equip button anymore. In a running game it changes at once, and other players see it within about 20 seconds.</li>
       <li><b>New: 12 animated Epic Capes.</b> Nebula, Black Hole, Magma, Thunderstorm, Cherry Blossom and more.</li>
       <li><b>New: Epic Capes in Minecraft.</b> Until now they only showed in the launcher. Now you wear them in the game, on elytras too, and other Epic Client players on your server see yours.</li>
-      <li><b>Pick one anywhere.</b> On the Skins &amp; Capes page, or press Right Shift in the game and open Epic Capes. There you can also hide the capes of other players.</li>
+      <li><b>Pick one anywhere.</b> On the Skins &amp; Cosmetics page, or press Right Shift in the game and open Cosmetics. There you can also hide the capes of other players.</li>
       <li><b>Moving capes cost no more FPS than still ones.</b></li>
       <li><b>Smoother game.</b> Better Java settings give more FPS and fewer stutters on Minecraft 1.18 and newer.</li>
       <li><b>More FPS on laptops.</b> With Intel or AMD graphics in the processor, press "Get more FPS" on the title screen. New instances start with fast settings. With two graphics cards, Windows now uses the fast one.</li>

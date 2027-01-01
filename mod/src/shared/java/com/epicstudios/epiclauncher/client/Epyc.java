@@ -1,6 +1,8 @@
 package com.epicstudios.epiclauncher.client;
 
 import com.epicstudios.epiclauncher.client.mods.CapeArt;
+import com.epicstudios.epiclauncher.client.mods.Emote;
+import com.epicstudios.epiclauncher.client.mods.Emotes;
 import com.epicstudios.epiclauncher.client.mods.EpicCapes;
 import com.epicstudios.epiclauncher.client.rewind.Rewind;
 import com.google.gson.JsonArray;
@@ -25,9 +27,9 @@ public final class Epyc {
 	/** The same prices as on the server, for when it never answered. */
 	private static final Map<String, Integer> PRICES = new HashMap<String, Integer>();
 	static {
-		for (String id : new String[] {"coderain", "magma", "blackhole", "storm"}) PRICES.put(id, 150);
+		for (String id : new String[] {"coderain", "magma", "blackhole", "storm", "dragon", "blade", "creeperboom"}) PRICES.put(id, 150);
 		for (String id : new String[] {"epicflow", "nebula", "wildfire", "aurora", "ocean", "sakura", "snow", "synthwave", "koi", "city", "lavalamp", "fireworks", "moonsea",
-			"waterfall", "volcano", "jellyfish", "autumn", "ufo", "circuit", "butterfly", "lighthouse", "torii", "meteor", "fireflies", "saturn", "equalizer", "desert", "hourglass"}) PRICES.put(id, 100);
+			"waterfall", "volcano", "jellyfish", "autumn", "ufo", "circuit", "butterfly", "lighthouse", "torii", "meteor", "fireflies", "saturn", "equalizer", "desert", "hourglass", "pearl", "train", "candy", "windmill", "robotcore", "whale", "lantern"}) PRICES.put(id, 100);
 		String[] auras = {"arcane", "angel", "phoenix", "dragoneye", "rift", "prism", "frostfire", "soul", "plasma", "solar", "crystal", "portal", "spiral", "heart", "toxic"};
 		int[] cost = {167, 160, 155, 150, 145, 140, 135, 130, 125, 120, 115, 112, 110, 105, 100};
 		for (int i = 0; i < cost.length; i++) PRICES.put(auras[i], cost[i]);
@@ -100,7 +102,7 @@ public final class Epyc {
 	/** What this emote costs, or 0 when the player has it. */
 	public static int emote(String id) {
 		JsonObject s = state == null ? null : state.getAsJsonObject("emotes");
-		if (s == null) return id.equals("sword") ? 500 : id.equals("power") ? 400 : id.equals("guitar") || id.equals("flip") || id.equals("headspin") ? 350 : id.equals("l") ? 250 : 200;
+		if (s == null) return id.equals("sword") ? 500 : id.equals("orb") ? 450 : id.equals("power") ? 400 : "guitar flip headspin brush moonwalk".contains(id) ? 350 : id.equals("l") ? 250 : 200;
 		for (JsonElement e : s.getAsJsonArray("owned")) if (e.getAsString().equals(id)) return 0;
 		JsonElement p = s.getAsJsonObject("prices").get(id);
 		return p == null ? 0 : p.getAsInt();
@@ -121,7 +123,7 @@ public final class Epyc {
 	/** Which crates are on the screen. */
 	private static volatile String kind = "daily";
 
-	/** The crate of this kind. "daily" and "friday": { left, max, next, prizes: [{ epyc | cape | rank, chance }], again }. "basic": { price, prizes, again }. Null if the server has none. */
+	/** The crate of this kind. "daily" and "friday": { left, max, next, prizes: [{ epyc | cape | rank, chance }], again }. "basic" and "emote": { price, prizes, again }. Null if the server has none. */
 	public static JsonObject crate(String kind) { return crate(state, kind); }
 
 	private static JsonObject crate(JsonObject s, String kind) {
@@ -147,11 +149,13 @@ public final class Epyc {
 		send("crate", "n", String.valueOf(n), null);
 	}
 
-	/** The first click asks, the second one pays and opens it. */
-	public static void buyCrate() {
-		JsonObject c = crate("basic");
-		if (busy || c == null || !confirmed("crate:basic", c.get("price").getAsInt(), "open it")) return;
-		openCrates("basic", 1);
+	/** Pays for a crate and opens it. The page asked before. */
+	public static void buyCrate(String which) {
+		JsonObject c = crate(which);
+		if (busy || c == null) return;
+		int price = c.get("price").getAsInt();
+		if (balance() < price) say("You need " + (price - balance()) + " more Epyc for this.", true);
+		else openCrates(which, 1);
 	}
 
 	private static boolean spinning() { return System.currentTimeMillis() - spinAt < OPEN + SPIN; }
@@ -184,6 +188,11 @@ public final class Epyc {
 	/** Goes straight to the end, or puts the opened crates away. */
 	public static void skip() { spinAt = spinning() ? System.currentTimeMillis() - OPEN - SPIN : 0; }
 
+	private static String emoteName(String id) {
+		Emote e = Emotes.find(id);
+		return e == null ? id : e.name;
+	}
+
 	private static String rankName(String id) { return id.equals("epyc") ? "Epyc" : id.equals("elite") ? "Elite" : id; }
 
 	/** Opens the crates on the screen and waits until they stop. Returns what to tell the player. */
@@ -192,7 +201,7 @@ public final class Epyc {
 		StringBuilder text = new StringBuilder("You won ");
 		for (int n = 0; n < at.length; n++) {
 			JsonObject won = all.get(n).getAsJsonObject();
-			String key = won.has("rank") ? "rank" : won.has("cape") ? "cape" : won.has("double") ? "double" : won.has("nothing") ? "nothing" : "epyc", what = won.get(key).getAsString();
+			String key = won.has("rank") ? "rank" : won.has("cape") ? "cape" : won.has("emote") ? "emote" : won.has("double") ? "double" : won.has("nothing") ? "nothing" : "epyc", what = won.get(key).getAsString();
 			JsonArray prizes = crate.getAsJsonArray("prizes");
 			for (int i = 0; i < prizes.size(); i++) {
 				JsonObject p = prizes.get(i).getAsJsonObject();
@@ -203,6 +212,7 @@ public final class Epyc {
 			else if (key.equals("double")) text.append("twice the daily Epyc, every day from now on");
 			else if (key.equals("nothing")) text.append("nothing this time");
 			else if (key.equals("rank")) text.append("the ").append(rankName(what)).append(" rank");
+			else if (key.equals("emote")) text.append("the ").append(emoteName(what)).append(" emote");
 			else if (key.equals("cape")) text.append("the ").append(EpicCapes.name(what)).append(" cape");
 			else text.append(what).append(" Epyc");
 		}

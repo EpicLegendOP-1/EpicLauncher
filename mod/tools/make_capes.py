@@ -1062,6 +1062,150 @@ def hourglass(t):
     for x in (8, 30): img[16:49, x:x + 2] = [176, 124, 48]; img[16:49, x + 1] = [116, 76, 30]
     return img
 
+# ---- since 1.6.5 ----
+def dragon(t):
+    img = ramp(Y / H, '12060f', '3a0c1c', '7a1c16', '1c080c'); img = glow(img, [70, 24, 10], smooth(.42, .8, drift(t, 0, -1, 701)))
+    f = math.sin(TAU * t); hx, hy = 23, 17 + .6 * f
+    fire = drift(t, 0, 2, 702, 6); cone = smooth(1, .2, np.abs(X - 13 + (Y - 24) * .28) / np.maximum(2 + (Y - 22) * .34, .5)) * (Y > 22)
+    heat = np.clip(cone * (.55 + .9 * fire) * smooth(64, 40, Y + 6 * fire), 0, 1); img = glow(img, [130, 50, 10], smooth(1, 0, np.hypot(X - 13, Y - 34) / 24) * (.5 + .12 * f))
+    img = mix(img, ramp(steps(heat, 9), '7a1408', 'e8380c', 'ff8a1a', 'ffd84a', 'fffbe0'), smooth(.12, .4, heat))
+    skin = ramp(steps(np.clip((Y - 2) / 50 + .25 * noise(X / 2.2, Y / 2.2, 20, 32, 703), 0, 1), 6), '5ad0a0', '1f8a70', '0e4a48', '08282e')
+    # neck, in rings that get thicker, then the head that looks down to the left
+    for i in range(26):
+        k = i / 25; x = 27 + 9 * math.sin(k * 2.3 + .15 * f) - 2 * k; y = hy + 3 + k * 46; r = 5 + 5.5 * k
+        m = oval(x, y, r, r * .9); img = mix(img, skin, m); img = mix(img, [205, 190, 120], oval(x - r * .55, y + 1, r * .42, r * .5) * .85)
+        if i % 3 == 1: img = mix(img, [255, 190, 70], inside([(x + r * .6, y - 3), (x + r + 4.5, y - 5), (x + r * .8, y + 2)]))
+    for a, b in (((28, hy - 6), (37, hy - 14)), ((25, hy - 7), (30, hy - 15))): img = mix(img, [244, 226, 180], smooth(1.7, .9, seg(*a, *b)))
+    head = [(31, hy - 5), (34, hy + 3), (28, hy + 9), (20, hy + 8), (12, hy + 9), (8, hy + 6), (9, hy + 2), (17, hy - 1), (22, hy - 7)]; img = mix(img, skin * 1.12, inside(head))
+    jaw = [(27, hy + 8), (20, hy + 9.5), (13, hy + 13), (11, hy + 11.5), (18, hy + 7.5)]; img = mix(img, [10, 50, 50], inside(jaw))
+    for x in (12, 15, 18): img = mix(img, [255, 250, 230], inside([(x - 1, hy + 8), (x + 1, hy + 8), (x, hy + 10.8)]))
+    for d, c in ((2.2, [255, 120, 20]), (1.2, [255, 240, 120])): img = mix(img, c, oval(22.5, hy - .5, d * 1.2, d))
+    put(img, 22, hy - .5, [30, 6, 6]); put(img, 10, hy + 3.4, [8, 30, 34]); sparks(img, t, 20, 704, [255, 190, 80], -1); return img
+def blade(t):
+    img = ramp(Y / H, '0a0a22', '1c1450', '34186a', '0c0820'); img = glow(img, [50, 30, 90], smooth(.42, .8, drift(t, 0, 0, 711)))
+    beat = (.5 + .5 * math.cos(TAU * t)) ** 3; cx, cy = 19.5, 27; d = np.hypot(X - cx, Y - cy); a = np.arctan2(Y - cy, X - cx)
+    img = glow(img, [150, 110, 255], np.exp(-d / 9) * (.45 + .6 * beat)); img = glow(img, [90, 70, 180], smooth(.75, 1, np.cos(a * 8 + TAU * t)) * np.exp(-d / 15) * .8)
+    for s, (light, mid, edge) in ((1, ('e8fbff', '5ad8ff', '1c6ad0')), (-1, ('ffe9ff', 'ff6ad8', '9a1c9a'))):
+        tip, grip = (cx + s * 15, 6), (cx - s * 12.5, 45); ux, uy = (tip[0] - grip[0]), (tip[1] - grip[1]); n = math.hypot(ux, uy); ux, uy = ux / n, uy / n
+        along = (X - grip[0]) * ux + (Y - grip[1]) * uy; across = (X - grip[0]) * -uy + (Y - grip[1]) * ux; end = n - along
+        wide = np.minimum(2.9, end * .75); m = (along > 9) & (end > 0) & (np.abs(across) < wide + .7); img = np.where(m[..., None], np.array([8, 6, 20.]), img)
+        m = (along > 9) & (end > .6) & (np.abs(across) < wide - .2); shine = np.exp(-((along - 9 - (n - 2) * ((t * 1 + (.5 if s < 0 else 0)) % 1) * 1.25) / 2.6) ** 2)
+        img = np.where(m[..., None], mix(ramp((across * s + 2.6) / 5.2, light, mid, edge), [255, 255, 255], shine * .9), img)
+        m = (np.abs(along - 8.2) < 1.5) & (np.abs(across) < 6); img = np.where(m[..., None], ramp((across + 6) / 12, '8a5a1e', 'ffe08a', '9a641e'), img)
+        m = (along > .5) & (along < 7) & (np.abs(across) < 1.3); img = np.where(m[..., None], np.where((np.floor(along) % 2 == 0)[..., None], hexes('6a3a22')[0], hexes('3a1c14')[0]), img); img = mix(img, hexes(mid)[0], oval(grip[0], grip[1], 2.1, 2.1))
+    img = glow(img, [255, 240, 255], np.exp(-np.hypot((X - cx) / 1.6, (Y - cy) / 1.6)) * (.6 + 1.2 * beat) + (np.exp(-np.abs(X - cx) / 1) * np.exp(-np.abs(Y - cy) / 9) + np.exp(-np.abs(Y - cy) / 1) * np.exp(-np.abs(X - cx) / 9)) * beat)
+    r = np.random.default_rng(712)
+    for _ in range(26): b, far, p = r.random() * TAU, 6 + 18 * r.random(), r.random(); q = (t + p) % 1; put(img, cx + math.cos(b) * far * q, cy + math.sin(b) * far * q + 9 * q * q, [255, 236, 190], (1 - q) * .95)
+    return img
+def creeperboom(t):
+    g = np.random.default_rng(721).random((16, 10)); n = g[(Y // 4).astype(int), (X // 4).astype(int)]
+    p = (.5 - .5 * math.cos(TAU * t)) ** 2; flash = p * (.6 + .4 * math.cos(TAU * 6 * t)); img = ramp(steps(n, 6), '1f6a24', '3aa032', '6ad85a', 'a8f59c')
+    d = np.hypot(X - 19.5, Y - 28); cr = np.abs(noise(X / 5, Y / 5, 8, 13, 722) - .5) * 10 + d * .035; hot = smooth(1.5 * p + .15, 0, cr)
+    img = mix(img, ramp(np.clip(hot, 0, 1), 'ff5a0a', 'ffc23a', 'fffbe0'), hot); img = mix(img, [255, 255, 255], flash * .45 * smooth(44, 0, d))
+    face = np.zeros((H, W), bool)
+    for x0, y0, x1, y1 in ((8, 16, 16, 24), (24, 16, 32, 24), (16, 24, 24, 36), (12, 28, 28, 36), (12, 36, 16, 42), (24, 36, 28, 42)): face[y0:y1, x0:x1] = True
+    img = np.where(face[..., None], mix(np.broadcast_to(np.array([8, 14, 10.]), (H, W, 3)), ramp(steps(np.clip(1 - np.abs(Y - 30) / 22 + .5 * drift(t, 0, 1, 723, 6), 0, 1), 6), '7a1404', 'ff5a0a', 'ffe05a'), .18 + .82 * p), img)
+    for q in (t, (t + .5) % 1): img = glow(img, [255, 190, 90], np.exp(-((d - 34 * q) / 1.5) ** 2) * (1 - q) * .9)
+    sparks(img, t, 26, 724, [255, 226, 130]); return img
+def pearl(t):
+    img = ramp(Y / H, '070312', '180a34', '0a1a2c', '05040e'); img = glow(img, [70, 20, 110], smooth(.42, .8, drift(t, 0, 0, 731))); stars(img, t, 24, 732)
+    cx, cy = 19.5, 29 + 1.3 * math.sin(TAU * t); d = np.hypot(X - cx, Y - cy); a = np.arctan2(Y - cy, X - cx); R = 11.5
+    img = glow(img, [20, 150, 120], np.exp(-np.maximum(d - R, 0) / 5) * (.55 + .12 * math.sin(TAU * 2 * t))); swirl = .5 + .5 * np.sin(3 * a + d * .55 - TAU * 2 * t + 2 * drift(t, 0, 0, 733, 6))
+    c = ramp(steps(swirl * .55 + .45 * (1 - d / R) + .1, 8), '04201f', '0a5a50', '18a888', '6af5c8', 'e0fff4') * np.clip(1.25 - np.hypot(X - cx + 4, Y - cy + 4) / 20, .35, 1.2)[..., None]; img = mix(img, c, smooth(R + .5, R - .4, d))
+    img = mix(img, [3, 26, 24], oval(cx, cy, 2.3, 7 + .6 * math.sin(TAU * 2 * t)) * .95); img = mix(img, [240, 255, 250], oval(cx - 5, cy - 5, 2.1, 1.5))
+    for k, (rx, ry, tilt) in enumerate(((17, 5, -.5), (16, 5, .6))):
+        for i in range(40):
+            q = TAU * (i / 40); u, v = rx * math.cos(q), ry * math.sin(q); x, y = cx + u * math.cos(tilt) - v * math.sin(tilt), cy + u * math.sin(tilt) + v * math.cos(tilt)
+            tail = ((i / 40 - t * (1 if k else -1)) * (1 if k else -1)) % 1
+            if v > 0 or math.hypot(x - cx, y - cy) > R: put(img, x, y, [[200, 110, 255], [120, 255, 220]][k], .15 + .85 * (1 - tail) ** 3)
+    r = np.random.default_rng(734)
+    for _ in range(24): x, y, p = r.random() * 40, r.random() * 64, r.random(); yy = (y - 64 * t) % 64; b = .5 + .5 * math.sin(TAU * (2 * t + p)); put(img, x + 2 * math.sin(TAU * (t + p)), yy, [210, 90, 255], b); put(img, x + 1 + 2 * math.sin(TAU * (t + p)), yy, [140, 50, 200], b * .8)
+    return img
+def train(t):
+    img = ramp(Y / 44, '070a26', '16205a', '4a3a8a', 'c06a8a'); stars(img, t, 26, 741, 0, 26, .12); img = mix(img, [255, 250, 220], oval(30, 11, 5, 5)); img = mix(img, ramp(Y / 44, '070a26', '16205a'), oval(27.6, 9.6, 4.6, 4.6)); img = glow(img, [60, 56, 70], np.exp(-np.hypot(X - 30, Y - 11) / 7) * .7)
+    for base, amp, per, k, c in ((32, 6, 20, 1, '2a2860'), (39, 4, 13.3333, 2, '161a44')):
+        x = X + 40 * k * t; hill = base + amp * np.sin(TAU * x / 40 * round(40 / per)) * .5 + 1.5 * np.sin(TAU * x / 40 * 3); img = np.where((Y > hill)[..., None], hexes(c)[0], img)
+    img[47:] = [10, 10, 26]; img[46:48] = [70, 60, 90]
+    for i in range(10): x = (i * 8 - 80 * t) % 80 - 20; img[48:56, int(max(0, min(39, x))):int(max(0, min(40, x + 2)))] = [34, 30, 58] # the bridge
+    for i in range(5): x = (i * 16 - 80 * t) % 80 - 20; img = mix(img, [26, 24, 48], ((np.abs(X - x) < 2) & (Y > 48)) * 1.)
+    # two carriages and the engine; it stays, the land goes by
+    jig = .4 * math.sin(TAU * 6 * t)
+    for x0, x1 in ((-2, 11), (13, 26)):
+        m = (X >= x0) & (X < x1) & (Y >= 34 + jig) & (Y < 44); img = np.where(m[..., None], ramp((Y - 34) / 10, 'e0485a', '9a1e3a', '5a1028'), img); img[34, max(0, x0):x1] = [255, 210, 120]
+        for w in range(x0 + 2, x1 - 2, 4): img[37:41, max(0, w):max(0, w + 3)] = [255, 226, 140]
+    img = np.where(((X >= 27) & (X < 38) & (Y >= 37) & (Y < 44))[..., None], ramp((Y - 37) / 7, '5a78b8', '2a3c78', '16204a'), img); img = np.where(((X >= 27) & (X < 32) & (Y >= 32) & (Y < 44))[..., None], ramp((Y - 32) / 12, 'e0485a', '8a1a34'), img); img[34:37, 28:31] = [255, 226, 140]; img[32:37, 34:36] = [30, 36, 70]; img[31, 33:37] = [255, 210, 120]; img[44:46, :39] = [24, 22, 44]
+    for x in list(range(1, 27, 4)) + [29, 33, 36]:
+        img = mix(img, [190, 196, 220], oval(x, 45, 1.7, 1.7)); q = TAU * 6 * t; put(img, x + .9 * math.cos(q), 45 + .9 * math.sin(q), [40, 40, 66])
+    img = glow(img, [200, 180, 100], ((X > 37) * np.exp(-np.abs(Y - 40) / 2)) * .9)
+    for i in range(7): q = (t * 2 + i / 7) % 1; img = mix(img, [220, 214, 236], oval(35 - 32 * q, 29 - 9 * q + math.sin(i * 2), 1.5 + 4 * q, 1.4 + 3 * q, .4) * (1 - q) * .8)
+    return img
+def candy(t):
+    d = np.hypot(X - 19.5, Y - 25); a = np.arctan2(Y - 25, X - 19.5); img = ramp((X + Y * 1) % 16 / 16 > .5, 'ffd0e8', 'ffe6f4'); img = mix(img, img * .9, smooth(10, 24, d) * .5)
+    img = mix(img, [250, 250, 255], smooth(1.7, 1, np.abs(X - 19.5)) * (Y > 38)); img = mix(img, [235, 90, 150], smooth(1.7, 1, np.abs(X - 19.5)) * (Y > 38) * (np.floor((Y - X) / 3) % 2)); img = mix(img, img * .75, smooth(18.5, 16, np.hypot(X - 21, Y - 27)) * .6)
+    s = (a / TAU * 2 + d / 11 - t * 1) % 1; c = ramp(s, 'ff3a8a', 'ff3a8a', 'fff4fa', 'fff4fa', '5ad0ff', '5ad0ff', 'ffe25a', 'ffe25a', 'ff3a8a'); c = c * np.clip(1.16 - np.hypot(X - 15, Y - 20) / 46, .6, 1.2)[..., None]
+    img = mix(img, [170, 20, 90], smooth(17, 16, d)); img = mix(img, c, smooth(16, 15, d)); img = mix(img, [255, 255, 255], oval(12.5, 17, 3.4, 1.8) * .85 + oval(9, 22, 1.3, 1.5) * .7)
+    r = np.random.default_rng(751)
+    for _ in range(26):
+        x, y, c, k = r.random() * 40, r.random() * 64, [(255, 90, 160), (90, 208, 255), (255, 214, 70), (130, 230, 120), (180, 120, 255)][r.integers(0, 5)], r.integers(0, 2); yy = (y + 64 * t) % 64
+        if math.hypot(x - 19.5, yy - 25) > 17.5:
+            for j in range(3): put(img, x + (j if k else 0), yy + (0 if k else j), c, .95)
+    return img
+def windmill(t):
+    img = ramp(Y / 46, '3a9af0', '8ad0ff', 'ffe9c0'); img = mix(img, [255, 250, 210], oval(8, 12, 4.5, 4.5)); img = glow(img, [60, 50, 20], np.exp(-np.hypot(X - 8, Y - 12) / 8))
+    for x, y, s, k in ((6, 24, 1, 1), (30, 9, 1.2, 1), (20, 33, .8, 1)):
+        q = (x + 52 * k * t) % 52 - 6
+        for dx, dy, r in ((-3, 0, 2), (0, -1.2, 2.8), (3.4, 0, 2.1)): img = mix(img, [255, 255, 255], oval(q + dx * s, y + dy * s, r * s * 1.3, r * s, .25) * .92)
+    for base, k, c, c2 in ((43, 15, '7ac85a', '4a9a44'), (51, 11, '52b04a', '2a7a3c')): top = base + 2.4 * np.sin(X / k * 2 + base); img = np.where((Y > top)[..., None], ramp((Y - top) / 14, c, c2), img)
+    tower = [(17, 27), (26, 27), (28.5, 52), (14.5, 52)]; img = mix(img, ramp((X - 14) / 15, 'fff4e0', 'e8cfae', 'b08a6a'), inside(tower))
+    for y in (33, 41): img = mix(img, [206, 72, 62], inside(tower) * (np.abs(Y - y) < 1.2))
+    img = mix(img, [196, 62, 54], inside([(15.5, 27.5), (21.5, 19.5), (27.5, 27.5)])); img[45:52, 20:24] = [110, 62, 40]; img[36:39, 20:23] = [90, 160, 210]
+    for i in range(4):
+        a = TAU * (i / 4 + t / 4); ca, sa = math.cos(a), math.sin(a); u, v = (X - 21.5) * ca + (Y - 25) * sa, -(X - 21.5) * sa + (Y - 25) * ca
+        sail = (u > 4) & (u < 19) & (v > 0) & (v < 5); img = np.where(sail[..., None], np.where(((np.floor(u) % 4 == 0) | (v > 4))[..., None], hexes('c88a5a')[0], hexes('fffaf0')[0]), img); img = mix(img, [120, 72, 44], smooth(1, .4, np.abs(v)) * (u > 0) * (u < 19.5))
+    img = mix(img, [90, 52, 34], oval(21.5, 25, 2, 2)); r = np.random.default_rng(761)
+    for _ in range(22): x, y, c = r.integers(0, 40), r.integers(54, 64), [(255, 90, 110), (255, 220, 80), (255, 255, 255), (200, 130, 255)][r.integers(0, 4)]; put(img, x + .6 * math.sin(TAU * t + x), y, c)
+    return img
+def robotcore(t):
+    plate = noise(X / 3, Y / 3, 14, 22, 771); img = ramp(steps(plate * .5 + .25 * (1 - Y / H), 5), '12161f', '232a38', '3a4458'); cx, cy = 19.5, 27; d = np.hypot(X - cx, Y - cy); a = np.arctan2(Y - cy, X - cx); pulse = .5 + .5 * math.sin(TAU * 2 * t)
+    for y in (4, 12, 46, 54): img[y] = [8, 10, 16]; img[y + 1] = [84, 96, 120]
+    for x in (5, 34): img[:, x] = [8, 10, 16]; img[:, x + 1] = [74, 86, 108]
+    for x, y in ((2, 2), (37, 2), (2, 61), (37, 61), (2, 30), (37, 30)): img = mix(img, [150, 164, 190], oval(x, y, 1.3, 1.3))
+    for s in (-1, 1): # cables with light that runs to the middle
+        path = cx + s * (7 + 5 * smooth(40, 60, Y)); m = (np.abs(X - path) < 1.6) & (Y > 38); run = np.exp(-(((Y + 24 * t) % 12 - 6) / 1.6) ** 2); img = np.where(m[..., None], np.array([14, 40, 52.]) + np.array([60, 200, 220.]) * run[..., None], img)
+    img = mix(img, [10, 12, 20], smooth(16.6, 16, d)); gear = (np.cos(a * 12 + TAU * t) > -.1) * 1.4; img = mix(img, ramp((X + Y - 30) / 34, 'aab6d0', '5a6884', '2c3448'), smooth(14.6, 14.2, d - gear)); img = mix(img, [14, 18, 28], smooth(11.6, 11, d))
+    seg_ = (np.cos(a * 8 - TAU * 2 * t) > .15) & (np.abs(d - 9) < 1.3); img = np.where(seg_[..., None], np.array([70, 235, 255.]), img); img = mix(img, [90, 104, 130], smooth(7, 6.4, d)); img = mix(img, [8, 30, 44], smooth(5.8, 5.3, d))
+    img = mix(img, ramp(d / 5, 'ffffff', 'b0faff', '22c8f0'), smooth(4.6 + pulse, 3.4 + pulse, d)); img = glow(img, [30, 150, 190], np.exp(-d / 8) * (.5 + .5 * pulse))
+    for k in range(3): q = TAU * (k / 3 + t / 1); img = mix(img, [90, 104, 130], smooth(1.2, .6, seg(cx + 4 * math.cos(q), cy + 4 * math.sin(q), cx + 8 * math.cos(q), cy + 8 * math.sin(q))))
+    f = int(round(t * N)) % N
+    for i in range(5): img[58:60, 12 + i * 3:14 + i * 3] = [80, 255, 160] if (f // 4) % 6 > i else [20, 60, 44]
+    return img
+def whale(t):
+    img = ramp(Y / H, '1a1a5e', '6a4ab0', 'f08ab0', 'ffd8a8'); stars(img, t, 22, 781, 0, 30, .15); cy = 27 + 1.8 * math.sin(TAU * t)
+    for x, y, s, k in ((8, 50, 1.5, 1), (30, 56, 1.8, 1), (22, 10, .8, 1)):
+        q = (x + 56 * k * t) % 56 - 8
+        for dx, dy, r in ((-4, 0, 2.4), (0, -1.4, 3.3), (4, 0, 2.6)): img = mix(img, [255, 236, 244], oval(q + dx * s, y + dy * s, r * s * 1.4, r * s, .3) * .85)
+    wag = 2.4 * math.sin(TAU * t + 1); tx, ty = 35, cy - 6 + wag
+    for pts in ([(33, cy + 1), (tx - 1, ty + 1), (tx + 1, ty + 3), (34, cy + 5)], [(tx - 1, ty + 2), (tx - 6, ty - 5), (tx + .5, ty - 1.5)], [(tx, ty + 2), (tx + 5, ty - 6), (tx + 2, ty + 1)]): img = mix(img, hexes('2a4a9a')[0], inside(pts))
+    bx, by = (X - 17) / 17, (Y - cy) / 9.5; m = smooth(1.05, .95, np.hypot(bx, by * (1 + .55 * np.clip(bx, 0, 1)))); body = ramp(steps(np.clip(.5 + by * .5, 0, 1), 7), '7ab8f0', '3a6ac0', '24408a'); belly = by > .25 + .25 * bx
+    img = mix(img, np.where(belly[..., None], np.where((np.floor(Y - cy) % 2 == 0)[..., None], hexes('dce8ff')[0], hexes('a8bce8')[0]), body), m)
+    for x, y in ((12, -5), (18, -6), (24, -4), (21, -2), (15, -3)): put(img, x, cy + y, [200, 236, 255], .5 + .5 * math.sin(TAU * (t + x / 9)))
+    img = mix(img, [18, 20, 50], oval(7, cy - .5, 1.5, 1.6)); put(img, 6.4, cy - 1, [255, 255, 255]); flap = 3 * math.sin(TAU * t); img = mix(img, hexes('1e3880')[0], inside([(13, cy + 3), (20, cy + 4), (21, cy + 13 + flap), (17, cy + 10 + flap)]))
+    r = np.random.default_rng(782)
+    for i in range(20): q = (t * 2 + i / 20) % 1; s = (r.random() - .5) * 2; put(img, 14 + s * 7 * q, cy - 10 - 13 * q + 12 * q * q, [215, 245, 255], 1 - q * .7)
+    return img
+def lantern(t):
+    img = ramp(Y / H, '070a24', '16164a', '4a2660', '2a1838'); stars(img, t, 26, 791, 0, 44, .1)
+    for y, k, c in ((52, 9, '1a1434'), (57, 6, '0c0a1e')): top = y - 3.4 * np.abs(np.sin(X / k + y)); img = np.where((Y > top)[..., None], hexes(c)[0], img)
+    r = np.random.default_rng(792)
+    for x, y, c, k in ((4, 57, 1, 1), (14, 59, 1, 1), (27, 57, 1, 1), (36, 60, 1, 1)): put(img, x, y, [255, 206, 110], .6 + .4 * math.sin(TAU * (t + x)))
+    for i in range(13):
+        size = [1, 1, 1, 1, 1.6, 1.6, 1.6, 2.4, 2.4, 2.4, 3.6, 3.6, 3.6][i]; x, y, p = (20, 6, 32, 13, 27, 4, 36, 30, 9, 20, 33, 7, 20)[i], i * 80 / 13 * 3 % 80, r.random(); k = 1
+        yy = (y - 80 * k * t) % 80 - 8; xx = x + 1.6 * math.sin(TAU * (t + p)); gl = .75 + .25 * math.sin(TAU * (3 * t + p))
+        img = glow(img, [170, 80, 20], np.exp(-np.hypot(X - xx, Y - yy) / (size * 2.1)) * gl * .9); w, h = size, size * 1.35; m = (np.abs(Y - yy) < h) * smooth(w * (.85 + .15 * np.clip((yy - Y) / h, -1, 1)) + .5, w * .8 - .1, np.abs(X - xx))
+        img = mix(img, ramp(np.clip((Y - yy + h) / (2 * h), 0, 1), 'd8501c', 'ff9a3a', 'ffe08a', 'fffbe0') * (.85 + .15 * gl), m)
+        if size > 2: img = mix(img, [140, 50, 20], m * (np.abs(X - xx) % 2.4 < .5) * .5); img = mix(img, [80, 30, 16], ((np.abs(Y - yy - h) < .7) & (np.abs(X - xx) < w * .8)) * 1.)
+    return img
+
 NEW = [
     ('epicflow', 'Epic Flow', epicflow), ('nebula', 'Nebula', nebula), ('blackhole', 'Black Hole', blackhole), ('magma', 'Magma', magma),
     ('wildfire', 'Wildfire', wildfire), ('storm', 'Thunderstorm', storm), ('aurora', 'Aurora', aurora), ('ocean', 'Deep Ocean', ocean),
@@ -1074,6 +1218,8 @@ NEW = [
     ('waterfall', 'Waterfall', waterfall), ('volcano', 'Volcano', volcano), ('jellyfish', 'Jellyfish', jellyfish), ('autumn', 'Autumn Leaves', autumn), ('ufo', 'UFO', ufo),
     ('circuit', 'Circuit', circuit), ('butterfly', 'Butterfly', butterfly), ('lighthouse', 'Lighthouse', lighthouse), ('torii', 'Red Sun', torii), ('meteor', 'Meteor Shower', meteor),
     ('fireflies', 'Fireflies', fireflies), ('saturn', 'Ringed Planet', saturn), ('equalizer', 'Equalizer', equalizer), ('desert', 'Desert', desert), ('hourglass', 'Hourglass', hourglass),
+    ('dragon', 'Fire Dragon', dragon), ('blade', 'Crossed Swords', blade), ('creeperboom', 'Creeper Boom', creeperboom), ('pearl', 'Ender Pearl', pearl), ('train', 'Night Train', train),
+    ('candy', 'Candy Swirl', candy), ('windmill', 'Windmill', windmill), ('robotcore', 'Reactor Core', robotcore), ('whale', 'Sky Whale', whale), ('lantern', 'Sky Lanterns', lantern),
 ]
 # The colors of the aura around the player. EpicCapes.java has the same ones, with how it moves
 AURA = {

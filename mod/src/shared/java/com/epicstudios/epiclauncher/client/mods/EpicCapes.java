@@ -48,6 +48,8 @@ public final class EpicCapes extends Module {
 		new CapeArt("waterfall", "Waterfall"), new CapeArt("volcano", "Volcano"), new CapeArt("jellyfish", "Jellyfish"), new CapeArt("autumn", "Autumn Leaves"), new CapeArt("ufo", "UFO"),
 		new CapeArt("circuit", "Circuit"), new CapeArt("butterfly", "Butterfly"), new CapeArt("lighthouse", "Lighthouse"), new CapeArt("torii", "Red Sun"), new CapeArt("meteor", "Meteor Shower"),
 		new CapeArt("fireflies", "Fireflies"), new CapeArt("saturn", "Ringed Planet"), new CapeArt("equalizer", "Equalizer"), new CapeArt("desert", "Desert"), new CapeArt("hourglass", "Hourglass"),
+		new CapeArt("dragon", "Fire Dragon"), new CapeArt("blade", "Crossed Swords"), new CapeArt("creeperboom", "Creeper Boom"), new CapeArt("pearl", "Ender Pearl"), new CapeArt("train", "Night Train"),
+		new CapeArt("candy", "Candy Swirl"), new CapeArt("windmill", "Windmill"), new CapeArt("robotcore", "Reactor Core"), new CapeArt("whale", "Sky Whale"), new CapeArt("lantern", "Sky Lanterns"),
 		new CapeArt("logo", "Epic Logo"), new CapeArt("epic", "Epic"), new CapeArt("crown", "Royal Crown"), new CapeArt("galaxy", "Galaxy"),
 		new CapeArt("ender", "Ender"), new CapeArt("fire", "Inferno"), new CapeArt("diamond", "Diamond"), new CapeArt("creeper", "Creeper"), new CapeArt("sunset", "Sunset"),
 	};
@@ -61,7 +63,7 @@ public final class EpicCapes extends Module {
 	private long read = -1;
 	private int ticks;
 
-	public EpicCapes() { super("capes", "Epic Capes", "Wear a cape that other Epic Client players see too. The animated ones cost Epyc.", Category.VISUAL, "shirt", true); }
+	public EpicCapes() { super("capes", "Cosmetics", "Capes, emotes and crates. Other Epic Client players see your cape and your emotes too.", Category.VISUAL, "shirt", true); }
 
 	static CapeArt find(String id) {
 		for (CapeArt c : ALL) if (c.id.equals(id)) return c;

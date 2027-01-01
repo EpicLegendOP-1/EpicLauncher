@@ -80,6 +80,8 @@ The key is in the source, so this stops copying the jar, not changing the code.
   Minecraft draws without a graphics driver. Each question is asked once per instance (`config/epic-client-*.txt`).
 - `BattleBoost` – at most 600 new particles a second (setting), spread evenly when more are asked for. Particles of auras are not
   counted. It asks through the same mixins as FPS Boost's "Particles shown".
+  The emitters of explosions and mace hits are never left out, or a whole explosion would be missing.
+- `ParticleLightMixin` – the light of a particle is looked up once per game step (`EpicClient.ticks`) and not for each picture.
 - `fast26` – the kept HUD (26.2 and newer, setting "Update the HUD 60 times a second" of FPS Boost). `FastHud` decides, `GuiMixin`
   leaves out working out the HUD, and `GuiRendererMixin` keeps the draws and their buffers and draws them again. It rests while
   a screen, a replay or an export is open, with map mods, and with the mods in `Modules.PINNED` (Waypoints only while there are some to show), whose drawings are tied to places
@@ -131,14 +133,14 @@ To test without the real server: `EPIC_LOGO_API` and `EPIC_ACTIVITY_API` for the
 
 `EpicCapes` in `src/shared` lists the capes and `CapeArt` reads their files. `tools/make_capes.py` draws them all from formulas and
 our own logo, so nothing in them belongs to anyone else, and writes each `.cape` file for the mod and the launcher.
-A new cape needs a line in both lists. Never add pictures from other cape sites, clients or Minecraft itself.
+A new cape needs a line in both lists, and its price in `PRICES` (`app.js`), `Epyc` and the server's `_epyc.js`. Never add pictures from other cape sites, clients or Minecraft itself.
 
 - Every frame of a moving cape is a texture of its own, uploaded the first time it is shown. After that a moving cape costs the
   same as one that stands still, because only another texture is picked. With 40 players in capes on 26.2: 20.7 ms per frame
   moving, 20.9 still, 19.1 without capes. Textures nobody looked at for 15 seconds are freed.
 - `CapeMixin` (one per family of versions) puts the texture on the player, over their Minecraft cape. Elytras use it too.
   In 1.7.10 the names in the mappings are swapped: `getSkinId` is the cape.
-- What the player wears is in `epic-cape.json` next to `epic-client.json`. The launcher's Skins page writes it as well, and the game
+- What the player wears is in `epic-cape.json` next to `epic-client.json`. The launcher's Skins & Cosmetics page writes it as well, and the game
   looks for changes four times a second. Others see a new one within about 20 seconds (`EpicLogo.USERS`).
 - Others learn about it through Epic Logo's `POST /logo` (`cape` with `me`, and `capes` in the answer). It needs
   `settings.activityNotice` 6, and like the logo nobody proves who they are for it.
@@ -153,9 +155,15 @@ A new cape needs a line in both lists. Never add pictures from other cape sites,
 family of versions) moves the parts of the player model after Minecraft did, and puts them back before its next turn. The launcher's
 shop draws the same moves with `src/renderer/emotes.js`, so change both.
 
+- The wheel has 8 slices a page and only emotes the player owns; buying happens in the menu and the launcher. `Figure` draws the gray
+  player from the same pose, out of plain fills, so nothing of it costs time while no menu is open. Each emote has a rarity:
+  0 Common (green), 1 Rare (blue), 2 Legendary (red), and the order of `Emotes.ALL` is the order on the wheel.
+- The slices and the crates are pictures: `tools/make_ui.js` draws them (the crates from `src/renderer/crates.js`, like the launcher).
+- All 21 numbers that the skin bits can tell are used. More emotes need another way to tell them.
+
 - Others see an emote without any request to our server. Minecraft tells everyone nearby which parts of a skin a player shows, as a
   byte of which it uses 7 bits. For 6 ticks the game sends that byte with the eighth bit on and the emote's number in the first
-  three, or from number 6 on a 6 there and the rest in the next four, which 1.6.1 and 1.6.2 ignore (`Game.parts`), and then the real one again. Emote 0 means stop. Only players who the Epic Logo knows are looked at.
+  three, or from number 6 on a 6 there and the rest in the next four, which 1.6.1 and 1.6.2 ignore (`Game.parts`; 1.6.3 and 1.6.4 ignore 16 to 21), and then the real one again. Emote 0 means stop. Only players who the Epic Logo knows are looked at.
   1.7.10 has no such byte, so there only the player sees their own.
 - The sword of Hero Sword is a real item: `SwordMixin` (and `SwordItemMixin`) puts a diamond sword into the drawn player's hand and moves
   it to where the pose has it. `CapeBodyMixin` keeps capes on the back in versions that don't do that themselves.
@@ -164,12 +172,12 @@ shop draws the same moves with `src/renderer/emotes.js`, so change both.
 
 ## Epyc and the shop
 
-`Epyc` in `src/shared` shows the balance, the tasks and the prices on the Epic Capes page, and `src/main/shop.js` does the same for
+`Epyc` in `src/shared` shows the balance, the tasks and the prices on the Cosmetics page, and `src/main/shop.js` does the same for
 the launcher's Shop page. The server decides about everything (`api/launcher/_epyc.js` in the EpicStudios repo has the prices and
 rewards; both apps have a copy of the cape prices for when it never answered). Its last answer is in `epyc.json` next to
 `epic-client.json`. Someone who changes that file only sees the cape themselves: `logo.js` on the server leaves out capes that
-the install hasn't bought. The crates (Daily, and since 1.6.4 Basic for Epyc and Friday once a week) come from there too: their
-prizes and chances are in the server's answer, and the server draws before the crate on the screen opens (`Epyc.opening`, `EpicMenu.crates`; the launcher's is `openCrates` in `app.js`). Ranks can't be bought: Elite and Epyc come from crates, and Media from a Discord ticket with a video. Players earn Epyc, it is not sold: Mojang's rules forbid making money from a mod, or selling capes.
+the install hasn't bought. The crates (Daily, since 1.6.4 Basic for Epyc and Friday once a week, since 1.6.5 Emote Skin for Epyc) come from there too: their
+prizes and chances are in the server's answer, and the server draws before the crate on the screen opens (`Epyc.opening`, `EpicMenu.crates`; the launcher's is `openCrates` in `app.js`). Chances stay hidden until the player asks for them. Mods get more of everything and pay half, which the server puts into the prices. Ranks can't be bought: Elite and Epyc come from crates, and Media from a Discord ticket with a video. Players earn Epyc, it is not sold: Mojang's rules forbid making money from a mod, or selling capes.
 To test without the real server: `EPIC_SHOP_API` for the launcher.
 
 ## Friends

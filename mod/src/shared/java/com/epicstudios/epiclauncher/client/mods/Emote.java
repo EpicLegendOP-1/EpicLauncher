@@ -18,17 +18,26 @@ public final class Emote {
 	/** The number that tells other players which one it is: the first five fit into three bits, see Emotes. */
 	public final int number;
 	public final String id, name;
-	public final int color;
+	/** 2 legendary, 1 rare, 0 common. The same groups as in api/launcher/_epyc.js, where the chances of the crate come from. */
+	public final int rarity;
 	/** How long it goes on, in seconds. */
 	public final float seconds;
 
-	Emote(int number, String id, String name, int color, float seconds) {
+	Emote(int number, String id, String name, int rarity, float seconds) {
 		this.number = number;
 		this.id = id;
 		this.name = name;
-		this.color = color;
+		this.rarity = rarity;
 		this.seconds = seconds;
 	}
+
+	private static final int[] COLORS = {0xFF58E02E, 0xFF2FC8FF, 0xFFFF2B2B};
+	private static final String[] NAMES = {"Common", "Rare", "Legendary"};
+
+	/** The color of its rarity: green, blue or red. */
+	public int color() { return COLORS[rarity]; }
+
+	public String rarityName() { return NAMES[rarity]; }
 
 	private static final double RAD = Math.PI / 180;
 
@@ -59,15 +68,17 @@ public final class Emote {
 		double[] head = v(0, 0, 0), ra = v(0, 1, 0), la = v(0, 1, 0), rl = v(0, 1, 0), ll = v(0, 1, 0), rh = null, lh = null;
 		double[][] sword = null;
 		if (id.equals("l")) {
-			double b = beat(t * 1.25);
-			up = 2.2 * Math.abs(Math.sin(t * 1.25 * 2 * Math.PI));
-			side = 1.2 * b;
-			lean = -5 * b;
-			head = v(4, 0, 7 * b);
-			ra = v(0.40, -0.78, -0.48);
-			la = v(0.75, 0.55 + 0.2 * b, -0.25);
-			rl = v(-0.55 * Math.max(0, b), 1, -0.25 * Math.max(0, b));
-			ll = v(0.55 * Math.max(0, -b), 1, -0.25 * Math.max(0, -b));
+			// the hand stays at the forehead, and the legs kick out to the sides in turns
+			double b = beat(t * 1.25), r = Math.max(0, b), l = Math.max(0, -b), a = 13 * b * RAD;
+			up = 3.2 * Math.abs(Math.sin(t * 1.25 * 2 * Math.PI));
+			side = -1.6 * b;
+			lean = 13 * b;
+			bow = -4;
+			head = v(6, 10, -6 * b);
+			rh = v(-3.2 + 19 * Math.sin(a), 12 - 19 * Math.cos(a), -4.5);
+			la = v(0.45 + 0.35 * r, 0.7 - 0.5 * r, -0.65);
+			rl = mix(v(-0.12, 1, 0), v(-1, 0.16, -0.25), r);
+			ll = mix(v(0.12, 1, 0), v(1, 0.16, -0.25), l);
 		} else if (id.equals("meditate")) {
 			up = 5 + 1.5 * Math.sin(t * 1.8);
 			head = v(10 + 3 * Math.sin(t * 1.8), 0, 0);
@@ -208,6 +219,74 @@ public final class Emote {
 			up = 0.7 * Math.abs(Math.sin(t / 0.6 * Math.PI));
 			rl = v(-0.1, 1, 0);
 			ll = v(0.12, 1, 0);
+		} else if (id.equals("orb")) { // lifts a ball of light over the head until it flies up and bursts
+			double on = ease(0.2, 1.1, t), go = ease(5.5, 5.7, t), down = ease(6.9, 7.6, t), shake = on * (1 - go) * ease(1, 5, t) * 0.5 * Math.sin(t * 60);
+			double[] o = orb(t);
+			up = -2.5 * ease(5.1, 5.45, t) * (1 - go) + (3 + Math.sin(t * 3)) * on * (1 - ease(5.0, 5.4, t)) + 6 * Math.sin(Math.PI * ease(5.5, 6.2, t));
+			side = shake;
+			bow = -6 * on * (1 - down);
+			head = v(-24 * on * (1 - down), 0, 0);
+			ra = mix(v(-0.15, 1, 0), v(-0.3 - 0.045 * (o == null ? 7 : o[1]), -1, -0.05), on * (1 - down));
+			la = v(-ra[0], ra[1], ra[2]);
+			rl = v(-0.16 - 0.1 * on, 1, 0.12 * on);
+			ll = v(0.12, 1, -0.2 * on * (1 - go));
+		} else if (id.equals("brush")) { // dusts off one shoulder, then the other
+			int n = (int) Math.floor(t / 1.5), s = n % 2 == 1 ? -1 : 1;
+			double c = t / 1.5 - n, on = ease(0.05, 0.25, c) * (1 - ease(0.82, 0.98, c)), w = Math.sin(c * 1.5 * 5 * Math.PI) * on;
+			double[] hand = mix(v(-s * 6.5, 11, -1), v(s * (5.2 + 2.2 * w), 0.2 - 0.7 * Math.abs(w), -4.2), on);
+			twist = -8 * s * on;
+			lean = -5 * s * on;
+			head = v(10 * on, -38 * s * on, 0);
+			up = 0.5 * Math.abs(w);
+			if (s > 0) {
+				rh = hand;
+				la = v(0.35, 1, 0.1);
+			} else {
+				lh = hand;
+				ra = v(-0.35, 1, 0.1);
+			}
+			rl = v(-0.2, 1, 0);
+			ll = v(0.2, 1, 0);
+		} else if (id.equals("moonwalk")) { // glides backwards without moving, a hand at the hat
+			double b = Math.sin(t * 1.25 * Math.PI * 2), c = Math.cos(t * 1.25 * Math.PI * 2), sway = Math.sin(t * 1.25 * Math.PI);
+			bow = 9;
+			side = 1.6 * sway;
+			up = -0.9 * Math.abs(b);
+			head = v(14, 8 * sway, 0);
+			twist = 7 * b;
+			rh = v(-2.6, -5.5, -7.5);
+			la = v(0.3, 1, 0.55 * b);
+			rl = v(-0.06, 1 - 0.22 * Math.max(0, c), 0.62 * b - 0.05);
+			ll = v(0.06, 1 - 0.22 * Math.max(0, -c), -0.62 * b - 0.05);
+		} else if (id.equals("shiver")) { // so cold
+			double z = Math.sin(t * 52), big = 0.5 + 0.5 * Math.sin(t * 2.2);
+			side = 0.28 * z * (0.6 + big);
+			bow = 13 + 4 * big;
+			twist = 2.5 * z;
+			head = v(16 + 3 * big, 5 * z, 0);
+			up = -0.7;
+			rh = v(3.6, 5.4 + 0.5 * z, -5);
+			lh = v(-3.6, 7.6 - 0.5 * z, -5.6);
+			rl = v(0.1, 1, -0.1 + 0.05 * z);
+			ll = v(-0.1, 1, -0.1 - 0.05 * z);
+		} else if (id.equals("sneak")) { // on tiptoe, looking around
+			double q = Math.sin(t * 1.1 * Math.PI), r = Math.max(0, q), l = Math.max(0, -q), look = Math.sin(t * 1.9);
+			bow = 24;
+			up = 0.9 * Math.abs(q) - 1;
+			side = 1.3 * q;
+			head = v(-16, 38 * look, 4 * look);
+			rh = v(-2.6, 5 - 1.2 * r, -9);
+			lh = v(2.6, 5 - 1.2 * l, -9);
+			rl = v(-0.1, 1 - 0.35 * r, -0.9 * r + 0.18 * l);
+			ll = v(0.1, 1 - 0.35 * l, -0.9 * l + 0.18 * r);
+		} else if (id.equals("salute")) { // stamps a foot, then the hand goes to the forehead
+			double stamp = Math.sin(Math.PI * ease(0, 0.45, t)), on = ease(0.55, 0.75, t) * (1 - ease(3.9, 4.2, t));
+			head = v(-5 * on, 0, 0);
+			up = 0.3 * on;
+			rh = mix(v(-6, 12, 0), v(-4.2, -5.6, -4.2), on);
+			la = v(0.06, 1, 0);
+			rl = v(-0.06, 1 - 0.45 * stamp, -0.9 * stamp);
+			ll = v(0.06, 1, 0);
 		} else { // dab: to one side, then to the other
 			double b = beat(t / 2.4), s = b > 0 ? 1 : -1, m = Math.abs(b);
 			double[] out = v(0.86 * s, -0.55, 0.05), into = v(0.72 * s, -0.42, -0.62);
@@ -232,13 +311,20 @@ public final class Emote {
 		return p;
 	}
 
-	/** Where the sword of a pose has its end and its tip, seen from the front: x, y, x, y. For the figures in the menu. */
+	/** Where the sword of a pose has its end and its tip: x, y, z and x, y, z. For the figures in the menu. */
 	public static double[] blade(float[] p) {
 		double[] h = Game.I.swordHold(), m = matrix(p[SWORD + 3], p[SWORD + 4], p[SWORD + 5]);
 		double k = p[SWORD + 6], bz = -Math.sqrt(1 - h[3] * h[3]);
 		double[] end = times(m, h[0] * k, h[1] * k, h[2] * k), way = times(m, 0, h[3], bz);
-		double x = p[SWORD] + end[0], y = p[SWORD + 1] + end[1];
-		return new double[] {x, y, x + way[0] * 15.4 * k, y + way[1] * 15.4 * k};
+		double x = p[SWORD] + end[0], y = p[SWORD + 1] + end[1], z = p[SWORD + 2] + end[2];
+		return new double[] {x, y, z, x + way[0] * 15.4 * k, y + way[1] * 15.4 * k, z + way[2] * 15.4 * k};
+	}
+
+	/** The ball of light of Star Orb: how far its middle is above the ground and its size, in sixteenths of a block, or null. */
+	public static double[] orb(double t) {
+		if (t < 1.1 || t > 6.15) return null;
+		double r = 8 * ease(0.9, 4.6, t) + 0.5 * Math.sin(t * 12), fly = Math.max(0, t - 5.55);
+		return new double[] {38 + r * 0.8 + 90 * fly * fly + 24 * fly, Math.max(0.5, r)};
 	}
 
 	/** How to turn an arm or a leg so that it points in this direction. */
@@ -247,13 +333,13 @@ public final class Emote {
 		return matrix(-Math.acos(d[1] / n), d[0] * d[0] + d[2] * d[2] < 1e-6 ? 0 : Math.atan2(-d[0], -d[2]), 0);
 	}
 
-	private static double[] times(double[] a, double[] b) {
+	public static double[] times(double[] a, double[] b) {
 		double[] m = new double[9];
 		for (int i = 0; i < 9; i++) for (int k = 0; k < 3; k++) m[i] += a[i / 3 * 3 + k] * b[k * 3 + i % 3];
 		return m;
 	}
 
-	private static double[] times(double[] m, double x, double y, double z) {
+	public static double[] times(double[] m, double x, double y, double z) {
 		return v(m[0] * x + m[1] * y + m[2] * z, m[3] * x + m[4] * y + m[5] * z, m[6] * x + m[7] * y + m[8] * z);
 	}
 
@@ -289,7 +375,7 @@ public final class Emote {
 	}
 
 	/** The turns in Minecraft's order: x first, z last. */
-	private static double[] matrix(double x, double y, double z) {
+	public static double[] matrix(double x, double y, double z) {
 		double a = Math.cos(x), b = Math.sin(x), c = Math.cos(y), d = Math.sin(y), e = Math.cos(z), f = Math.sin(z);
 		return new double[] {e * c, e * d * b - f * a, e * d * a + f * b, f * c, f * d * b + e * a, f * d * a - e * b, -d, c * b, c * a};
 	}
@@ -406,6 +492,40 @@ public final class Emote {
 			if (t % 8 == 4) for (int i = 0; i < 6; i++) spark(at, random(-0.3, 0.3), (high ? 2.1 : 1.1) + random(-0.2, 0.25), high ? 0.15 : 0.6, i % 2 == 0 ? 0xFFB02A : 0xFFF0C0, 0.8f);
 		} else if (id.equals("wave")) {
 			if (t % 4 == 0) spark(at, 0.6 + random(-0.2, 0.2), 2.05 + random(-0.1, 0.2), 0.1, RANDOM.nextBoolean() ? 0x5AFF8A : 0xFFFFFF, 0.7f);
+		} else if (id.equals("orb")) {
+			double[] o = orb(t / 20.0);
+			if (o != null) { // a ball of sparks, and two rings that cross around it
+				double y0 = o[0] / 16, r = o[1] / 16;
+				int n = 2 + (int) (o[1] * 0.9);
+				for (int i = 0; i < n; i++) { // evenly over the ball
+					double h = 1 - 2 * ((i + 0.5) / n), w = Math.sqrt(1 - h * h) * r, a = i * 2.39996 + t * 0.35;
+					spark(at, Math.cos(a) * w, y0 + h * r, Math.sin(a) * w, i % 3 == 0 ? 0xFFFFFF : 0xFF4DE1, 1.1f);
+				}
+				for (int i = 0; i < 2; i++) {
+					double a = t * 0.55 + i * Math.PI, big = r * 1.6;
+					spark(at, Math.cos(a) * big, y0 + Math.sin(a) * big * 0.5, Math.sin(a) * big * 0.85, 0x8FEFFF, 0.8f);
+					spark(at, Math.cos(-a) * big, y0 + Math.sin(a) * big * 0.5, Math.sin(-a) * big * 0.85, 0xB06BFF, 0.8f);
+				}
+			} else if (t < 22) for (int i = 0; i < 2; i++) { // light comes together over the head
+				double a = random(0, Math.PI * 2), r = 1.1 * (1 - t / 24.0);
+				spark(at, Math.cos(a) * r, 2.4, Math.sin(a) * r, 0xFF4DE1, 0.8f);
+			} else if (t >= 124 && t < 132) { // and bursts high above
+				double r = 0.5 + (t - 124) * 0.38;
+				ring(at, 0, 5.6, r, 16, t, 0xFF4DE1, 1.2f);
+				for (int i = 0; i < 6; i++) spark(at, random(-r, r), 5.6 + random(-r, r), random(-r, r), i % 2 == 0 ? 0xFFFFFF : 0x8FEFFF, 1);
+			} else if (t >= 132 && t % 2 == 0) spark(at, random(-1.6, 1.6), random(2, 5), random(-1.6, 1.6), 0xFFC6F6, 0.7f);
+		} else if (id.equals("brush")) { // dust off the shoulder
+			if (t % 30 > 6 && t % 30 < 25 && t % 4 == 0) for (int i = 0; i < 2; i++) spark(at, (t / 30 % 2 == 0 ? -1 : 1) * random(0.35, 0.6), 1.5 + random(-0.05, 0.15), random(0, 0.3), i == 0 ? 0xFFE9A8 : 0xFFFFFF, 0.6f);
+		} else if (id.equals("moonwalk")) { // light under the shoes
+			if (t % 4 == 0) spark(at, random(-0.3, 0.3), 0.06, random(-0.4, 0.5), t % 8 == 0 ? 0x5AE0FF : 0xFFFFFF, 0.8f);
+			if (t % 16 == 0) ring(at, 0, 0.06, 0.8, 10, t, 0x5AE0FF, 0.7f);
+		} else if (id.equals("shiver")) { // snow
+			if (t % 2 == 0) spark(at, random(-0.8, 0.8), random(1.4, 2.5), random(-0.8, 0.8), RANDOM.nextBoolean() ? 0xFFFFFF : 0xA8E4FF, 0.7f);
+		} else if (id.equals("sneak")) {
+			if (t % 18 == 9) for (int i = 0; i < 4; i++) spark(at, random(-0.25, 0.25), 0.06, 0.3 + random(-0.1, 0.2), 0x9A96B0, 0.6f);
+		} else if (id.equals("salute")) {
+			if (t == 9) ring(at, 0.1, 0.06, 0.5, 10, 0, 0xC8C8D0, 0.7f); // the stamp
+			else if (t > 14 && t < 80 && t % 6 == 0) spark(at, 0.3, 1.9 + random(0, 0.2), 0.3, 0xFFD23F, 0.7f);
 		} else if (t % 24 > 3 && t % 24 < 8) for (int i = 0; i < 4; i++) { // dab: a flash when the arms are out
 			double a = RANDOM.nextDouble() * Math.PI * 2;
 			Game.I.dust(x + Math.cos(a) * 0.85, y + 1.2 + RANDOM.nextDouble(), z + Math.sin(a) * 0.85, 0x5AA8FF, 0.8f);

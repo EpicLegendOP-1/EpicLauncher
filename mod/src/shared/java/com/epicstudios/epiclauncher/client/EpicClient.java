@@ -10,6 +10,8 @@ import com.epicstudios.epiclauncher.client.ui.HudEditor;
 /** Runs the mods and draws the HUD. The code for each Minecraft version calls these methods. */
 public final class EpicClient {
 	public static Key MENU_KEY;
+	/** Goes up 20 times a second, for things that stay the same until the next step of the game. */
+	public static int ticks;
 	private static int saveTimer;
 	private static boolean inWorld;
 
@@ -35,6 +37,7 @@ public final class EpicClient {
 
 	/** 20 times a second, also in menus. */
 	public static void tick() {
+		ticks++;
 		Style.nextTick();
 		FastVideo.tick();
 		if (++saveTimer >= 20) {

@@ -14,10 +14,13 @@ import com.epicstudios.epiclauncher.client.Modules;
 import com.epicstudios.epiclauncher.client.Setting;
 import com.epicstudios.epiclauncher.client.Style;
 import com.epicstudios.epiclauncher.client.mods.CapeArt;
+import com.epicstudios.epiclauncher.client.mods.Emote;
+import com.epicstudios.epiclauncher.client.mods.Emotes;
 import com.epicstudios.epiclauncher.client.mods.EpicCapes;
 import com.epicstudios.epiclauncher.client.rewind.Rewind;
 import com.epicstudios.epiclauncher.client.rewind.RewindListPage;
 import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -435,13 +438,17 @@ public class EpicMenu extends Canvas {
 		for (int i = 0; i < SHELVES.length; i++) {
 			final int to = i;
 			int x = X0 + i * wide;
-			button(g, i == 1 && left > 0 ? SHELVES[i] + " (" + left + ")" : SHELVES[i], x, y, wide - 3, 16, shelf == i);
-			hitIn(x, y, x + wide - 3, y + 16, b -> shelf = to);
+			button(g, i == 2 && left > 0 ? SHELVES[i] + " (" + left + ")" : SHELVES[i], x, y, wide - 3, 16, shelf == i);
+			hitIn(x, y, x + wide - 3, y + 16, b -> {
+				shelf = to;
+				asked = null;
+			});
 		}
 		y += 20;
 		if (shelf == 0) return capes(g, y);
-		if (shelf == 1) return crateShelf(g, y);
-		if (shelf == 2) return ranks(g, y);
+		if (shelf == 1) return emotes(g, y);
+		if (shelf == 2) return crateShelf(g, y);
+		if (shelf == 3) return ranks(g, y);
 		y = task(g, y, "discord", "Join the Epic Client Discord server");
 		y = task(g, y, "sarhad", "Download Sarhad Siege");
 		if (Epyc.task("discord") + Epyc.task("sarhad") > 0) return y;
@@ -450,10 +457,16 @@ public class EpicMenu extends Canvas {
 	}
 
 	/** The parts of the Epic Capes page. The capes come first, so that changing one needs no scrolling. */
-	private static final String[] SHELVES = {"Capes", "Crates", "Ranks", "Tasks"};
-	private static final String[] HINTS = {"Click a cape to wear it. Capes with a colored frame have an aura.", "One Daily Crate a day, one Friday Crate a week. All chances are below.",
+	private static final String[] SHELVES = {"Capes", "Emotes", "Crates", "Ranks", "Tasks"};
+	private static final String[] HINTS = {"Click a cape to wear it. Capes with a colored frame have an aura.", "Press B to use your emotes. Red is Legendary, blue is Rare, green is Common.", "Click a crate to open it or to see its chances.",
 			"Your best rank counts, whichever one you show.", "Every task pays once."};
 	private static int shelf;
+
+	/** The Cosmetics page with the emotes, for the wheel of somebody who has none. */
+	static EpicMenu emotes() {
+		shelf = 1;
+		return new EpicMenu(null, Modules.CAPES);
+	}
 
 	/** What each rank brings, how to get it, and which one others see. */
 	private int ranks(Gfx g, int y) {
@@ -470,6 +483,10 @@ public class EpicMenu extends Canvas {
 		y = actionRow(g, y, "Media: promote Epic Client. Short 5,000+ or video 250+ views", "Open Discord", Epyc::media);
 		JsonObject ranks = Epyc.ranks();
 		JsonArray mine = ranks == null ? new JsonArray() : ranks.getAsJsonArray("mine");
+		for (JsonElement r : mine) if (r.getAsJsonObject().get("id").getAsString().equals("mod")) {
+			rowBack(g, y, 21, "Mod: 5x daily reward, 5 Daily Crates, 2 Friday Crates, everything half price");
+			y += 24;
+		}
 		if (mine.size() < 2) return y;
 		int shown = 0;
 		for (int i = 0; i < mine.size(); i++) if (mine.get(i).getAsJsonObject().get("id").equals(ranks.get("shown"))) shown = i;
@@ -477,48 +494,106 @@ public class EpicMenu extends Canvas {
 		return actionRow(g, y, "Others see your " + mine.get(shown).getAsJsonObject().get("name").getAsString() + " rank", "Show " + next.get("name").getAsString(), () -> Epyc.show(next.get("id").getAsString()));
 	}
 
-	private static final String[] KINDS = {"daily", "basic", "friday"}, KIND_NAMES = {"Daily Crate", "Basic Crate", "Friday Crate"};
-	private static int kind;
+	private static final String[] KINDS = {"daily", "basic", "emote", "friday"}, KIND_NAMES = {"Daily Crate", "Basic Crate", "Emote Skin Crate", "Friday Crate"};
+	private static final int[] KIND_COLORS = {0xFF7C4DFF, 0xFF2F8FFF, 0xFFFF3355, 0xFF12B886};
+	/** The crate somebody clicked, which asks what to do, and the one whose chances show. Nothing at first. */
+	private static String asked, chances;
 
-	private int crateShelf(Gfx g, int y) {
-		// a server from before 1.6.4 only has the daily one
-		if (Epyc.crate("basic") == null) return crate(g, y, "daily");
-		int wide = (X1 - X0 + 3) / KINDS.length;
-		for (int i = 0; i < KINDS.length; i++) {
-			final int to = i, left = Epyc.crates(KINDS[i]), x = X0 + i * wide;
-			button(g, KIND_NAMES[i] + (left > 0 ? " (" + left + ")" : ""), x, y, wide - 3, 16, kind == i);
-			hitIn(x, y, x + wide - 3, y + 16, b -> kind = to);
-		}
-		return crate(g, y + 20, KINDS[kind]);
+	private static int kindColor(String kind) {
+		for (int i = 0; i < KINDS.length; i++) if (KINDS[i].equals(kind)) return KIND_COLORS[i];
+		return KIND_COLORS[0];
 	}
 
-	/** A crate, with everything that can be inside and how likely it is. */
-	private int crate(Gfx g, int y, String kind) {
-		JsonObject crate = Epyc.crate(kind);
-		if (crate == null) return y;
-		final int left = Epyc.crates(kind);
-		if (kind.equals("basic")) {
-			int price = crate.get("price").getAsInt();
-			y = actionRow(g, y, "One of these is inside. Open as many as you like.", Epyc.sure("crate:basic") ? "Click again" : "Open: " + price + " Epyc", Epyc::buyCrate);
-		} else if (kind.equals("friday")) {
-			if (left > 0) y = actionRow(g, y, "One of these is inside. Every rank gets one a week.", "Open crate", () -> Epyc.openCrates("friday", 1));
-			else {
-				rowBack(g, y, 21, "Opened for this week, the next one comes on Friday");
-				y += 24;
+	private static void crateArt(Gfx g, String kind, int x, int y, int size, int alpha) {
+		g.icon("crate-" + kind + "-body", x, y, size, Theme.alpha(0xFFFFFF, alpha));
+		g.icon("crate-" + kind + "-lid", x, y, size, Theme.alpha(0xFFFFFF, alpha));
+	}
+
+	/** What a crate costs, or 0 for a free one. */
+	private static int cost(JsonObject crate) { return crate.has("price") ? crate.get("price").getAsInt() : 0; }
+
+	private int crateShelf(Gfx g, int y) {
+		if (asked != null && Epyc.crate(asked) != null) return ask(g, y, asked);
+		int gap = 5, wide = (X1 - X0 + gap) / KINDS.length - gap, high = 124;
+		for (int i = 0; i < KINDS.length; i++) {
+			final String kind = KINDS[i];
+			JsonObject crate = Epyc.crate(kind);
+			if (crate == null) continue;
+			int x = X0 + i * (wide + gap), left = Epyc.crates(kind), price = cost(crate), color = KIND_COLORS[i];
+			boolean hover = inView() && over(x, y, x + wide, y + high), can = price > 0 || left > 0;
+			float in = ease("crate" + kind, hover);
+			g.round(x, y, x + wide, y + high, Style.card() | 0xFF000000);
+			g.gradient(x + 1, y + 2, x + wide - 1, y + 84, Theme.alpha(color, 0x58 + (int) (0x38 * in)), Theme.alpha(color, 0));
+			g.roundLine(x, y, x + wide, y + high, hover ? color : Theme.LINE);
+			int size = 72 + Math.round(6 * in);
+			crateArt(g, kind, x + (wide - size) / 2, y + 3 - Math.round(4 * in), size, can ? 255 : 110);
+			if (left > 1) {
+				g.round(x + wide - 22, y + 4, x + wide - 4, y + 17, color);
+				g.text("x" + left, x + wide - 13 - g.textWidth("x" + left) / 2, y + 7, 0xFFFFFFFF, false);
 			}
-		} else if (left > 0) {
-			y = actionRow(g, y, left == 1 ? "Daily crate: one of these is inside" : left + " daily crates: one of these is in each", left == 1 ? "Open crate" : "Open all " + left, () -> Epyc.openCrates("daily", left));
-			if (left > 1) y = actionRow(g, y, "Or open them one by one", "Open one", () -> Epyc.openCrates("daily", 1));
+			middle(g, KIND_NAMES[i], x, wide, y + 74, 0xFFFFFFFF);
+			middle(g, price > 0 ? price + " Epyc" : left > 0 ? "Free" : kind.equals("friday") ? "Back on Friday" : "Back tomorrow", x, wide, y + 86, price > 0 ? 0xFFFFD23F : left > 0 ? Theme.GREEN : Theme.MUTED);
+			button(g, can ? "Open Crate" : "See chances", x + 6, y + 102, wide - 12, 16, can);
+			hitIn(x, y, x + wide, y + high, b -> {
+				if (can) asked = kind;
+				else chances = kind.equals(chances) ? null : kind;
+			});
 		}
-		else {
-			rowBack(g, y, 21, "Daily crate: all opened for today, come back tomorrow");
-			y += 24;
+		y += high + 5;
+		return chances == null || Epyc.crate(chances) == null ? y : chances(g, y, chances);
+	}
+
+	private static void middle(Gfx g, String s, int x, int wide, int y, int argb) {
+		s = g.fit(s, wide - 4);
+		g.text(s, x + (wide - g.textWidth(s)) / 2, y, argb, false);
+	}
+
+	/** What to do with the clicked crate: see the chances, or open it. */
+	private int ask(Gfx g, int y, final String kind) {
+		JsonObject crate = Epyc.crate(kind);
+		final int left = Epyc.crates(kind), price = cost(crate), color = kindColor(kind), high = 128;
+		g.round(X0, y, X1, y + high, Style.card() | 0xFF000000);
+		g.gradient(X0 + 1, y + 2, X1 - 1, y + high - 2, Theme.alpha(color, 0x50), Theme.alpha(color, 0x08));
+		g.roundLine(X0, y, X1, y + high, color);
+		crateArt(g, kind, X0 + 14, y + 2 + (int) Math.round(2 * Math.sin(System.currentTimeMillis() / 400.0)), 122, 255);
+		int x = X0 + 152, wide = X1 - 12 - x;
+		iconButton(g, "x", X1 - 20, y + 4, 16, 16, Theme.MUTED);
+		for (int i = 0; i < KINDS.length; i++) if (KINDS[i].equals(kind)) {
+			g.push(x, y + 14, 1.5f);
+			g.text(KIND_NAMES[i], 0, 0, 0xFFFFFFFF, true);
+			g.pop();
 		}
-		JsonArray prizes = crate.getAsJsonArray("prizes");
-		int n = prizes.size(), cols = n > 8 ? 7 : Math.max(1, n), cell = (X1 - X0) / cols, high = 69;
+		String about = kind.equals("emote") ? "One emote: Legendary, Rare or Common." : kind.equals("basic") ? "A cape, Epyc or a rank. Open as many as you like." : kind.equals("friday") ? "The best prizes. A new one comes every Friday." : left > 1 ? "You have " + left + " of them today." : "A free prize, every day.";
+		g.text(g.fit(about, wide), x, y + 33, Theme.MUTED, false);
+		boolean show = kind.equals(chances);
+		button(g, show ? "Hide chances" : "See chances", x, y + 54, wide, 20, false);
+		hitIn(x, y + 54, x + wide, y + 74, b -> chances = show ? null : kind);
+		boolean two = price == 0 && left > 1;
+		int first = two ? wide * 2 / 3 : wide;
+		if (price > 0 || left > 0) {
+			button(g, price > 0 ? "Open for " + price + " Epyc" : two ? "Open all " + left : "Open", x, y + 80, first, 24, true);
+			hitIn(x, y + 80, x + first, y + 104, b -> {
+				if (price > 0) Epyc.buyCrate(kind);
+				else Epyc.openCrates(kind, left);
+			});
+			if (two) {
+				button(g, "Open one", x + first + 4, y + 80, wide - first - 4, 24, false);
+				hitIn(x + first + 4, y + 80, x + wide, y + 104, b -> Epyc.openCrates(kind, 1));
+			}
+		} else middle(g, kind.equals("friday") ? "The next one comes on Friday" : "The next one comes tomorrow", x, wide, y + 88, Theme.MUTED);
+		hitIn(X1 - 20, y + 4, X1 - 4, y + 20, b -> asked = null);
+		y += high + 5;
+		return show ? chances(g, y, kind) : y;
+	}
+
+	/** Everything that can be in this crate and how likely it is. */
+	private int chances(Gfx g, int y, String kind) {
+		JsonArray prizes = Epyc.crate(kind).getAsJsonArray("prizes");
+		int n = prizes.size(), cols = 7, cell = (X1 - X0 + 3) / cols, high = 69;
 		for (int i = 0; i < n; i++) {
 			JsonObject p = prizes.get(i).getAsJsonObject();
 			int x = X0 + i % cols * cell, mid = x + (cell - 3) / 2, top = y + i / cols * high;
+			if (top + high < viewTop || top > viewBottom) continue;
 			prize(g, p, x, top, cell - 3, high - 3, 1);
 			double chance = p.get("chance").getAsDouble();
 			String odds = (chance == Math.rint(chance) ? String.valueOf((int) chance) : String.valueOf(chance)) + "%";
@@ -527,7 +602,39 @@ public class EpicMenu extends Canvas {
 		return y + (n + cols - 1) / cols * high;
 	}
 
+	/** Every emote, to buy or to play. */
+	private int emotes(Gfx g, int y) {
+		final int cols = 7, cell = (X1 - X0 + 3) / cols, high = 78;
+		for (int i = 0; i < Emotes.ALL.length; i++) {
+			final Emote e = Emotes.ALL[i];
+			int x = X0 + i % cols * cell, top = y + i / cols * high, wide = cell - 3;
+			if (top + high < viewTop || top > viewBottom) continue;
+			final int price = Epyc.emote(e.id);
+			boolean hover = inView() && over(x, top, x + wide, top + high - 3);
+			g.round(x, top, x + wide, top + high - 3, Style.card() | 0xFF000000);
+			g.gradient(x + 1, top + 2, x + wide - 1, top + 50, Theme.alpha(e.color(), hover ? 0x90 : 0x58), Theme.alpha(e.color(), 0x08));
+			g.roundLine(x, top, x + wide, top + high - 3, Theme.alpha(e.color(), hover ? 0xFF : 0x80));
+			Figure.draw(g, e, System.currentTimeMillis() % 1_000_000 / 1000.0 + i, x + wide / 2, top + 47, e.id.equals("sword") ? 0.75 : tall(e) ? 0.95 : 1.15, 1);
+			g.layer();
+			middle(g, e.name, x, wide, top + 52, 0xFFFFFFFF);
+			middle(g, price == 0 ? "Yours" : Epyc.sure("emote:" + e.id) ? "Buy?" : price + " Epyc", x, wide, top + 63, price == 0 ? Theme.GREEN : 0xFFFFD23F);
+			hitIn(x, top, x + wide, top + high - 3, b -> {
+				if (price > 0) Epyc.buy("emote:" + e.id, null, price);
+				else if (Game.I.inWorld()) {
+					Game.I.show(null);
+					Modules.EMOTES.play(e);
+				}
+			});
+		}
+		return y + (Emotes.ALL.length + cols - 1) / cols * high;
+	}
+
+	/** Emotes that need room above the head. */
+	private static boolean tall(Emote e) { return e.id.equals("sword") || e.id.equals("flip") || e.id.equals("power") || e.id.equals("orb"); }
+
 	private static int prizeColor(JsonObject p) {
+		Emote e = p.has("emote") ? Emotes.find(p.get("emote").getAsString()) : null;
+		if (e != null) return e.color();
 		return p.has("nothing") ? 0xFF8B8799 : p.has("double") ? 0xFF2EE6C5 : p.has("rank") ? p.get("rank").getAsString().equals("epyc") ? 0xFFA3FF12 : 0xFFFFB52E : p.has("cape") ? 0xFFC084FC : 0xFFFF8A1F;
 	}
 
@@ -535,6 +642,13 @@ public class EpicMenu extends Canvas {
 	private void prize(Gfx g, JsonObject p, int x, int y, int wide, int high, float light) {
 		int mid = x + wide / 2, w = 25, h = 40;
 		g.round(x, y, x + wide, y + high, Theme.mix(0xFF0E0C16, Style.card() | 0xFF000000, light));
+		Emote emote = p.has("emote") ? Emotes.find(p.get("emote").getAsString()) : null;
+		if (emote != null) {
+			g.gradient(x + 1, y + 2, x + wide - 1, y + h + 4, Theme.alpha(emote.color(), (int) (0x70 * light)), Theme.alpha(emote.color(), 0));
+			Figure.draw(g, emote, System.currentTimeMillis() % 1_000_000 / 1000.0, mid, y + h, emote.id.equals("sword") ? 0.66 : tall(emote) ? 0.8 : 1, Math.max(0.4f, light));
+			middle(g, emote.name, x, wide, y + h + 6, emote.color());
+			return;
+		}
 		String rank = !p.has("rank") ? null : p.get("rank").getAsString().equals("epyc") ? "Epyc" : "Elite";
 		CapeArt cape = null;
 		if (p.has("cape")) for (CapeArt c : EpicCapes.ALL) if (c.id.equals(p.get("cape").getAsString())) cape = c;
@@ -555,7 +669,7 @@ public class EpicMenu extends Canvas {
 		JsonArray prizes = crate.getAsJsonArray("prizes");
 		int n = Math.max(1, Epyc.reels()), mid = W / 2, top = HEAD, bottom = H - 1, cy = (top + H - 44) / 2;
 		boolean done = t >= Epyc.OPEN + Epyc.SPIN;
-		int color = 0xFFFF8A1F;
+		int color = kindColor(Epyc.kind());
 		if (done) for (int i = 0; i < n; i++) {
 			JsonObject p = prizes.get(Epyc.prize(i, Epyc.STOP, prizes)).getAsJsonObject();
 			if (!p.has("epyc")) color = prizeColor(p);
@@ -568,7 +682,7 @@ public class EpicMenu extends Canvas {
 		if (calm < 1) for (int i = 0; i < n; i++) {
 			int x = mid + Math.round((i - (n - 1) / 2f) * 110);
 			if (lit > 0) beam(g, x, cy, lit * (1 - calm));
-			box(g, x, cy + 6, t + 130 * i, pop + 130 * i, 1 - calm, Epyc.kind());
+			box(g, x, cy, t + 130 * i, pop + 130 * i, 1 - calm, Epyc.kind());
 			sparks(g, x, cy - 6, color, t - pop);
 		}
 		if (t >= Epyc.OPEN) {
@@ -646,38 +760,16 @@ public class EpicMenu extends Canvas {
 		}
 	}
 
-	/** One crate, 60 wide. It shakes until `pop`, then its lid flies away. */
+	/** One crate. It shakes until `pop`, then its lid flies away. */
 	private static void box(Gfx g, int cx, int cy, long t, int pop, float show, String kind) {
-		int a = (int) (255 * show);
+		int a = (int) (255 * show), size = 112;
 		if (a < 8) return;
 		double wild = Math.min(1, t / (double) pop);
-		int x = cx - 30 + (t < pop ? (int) Math.round(Math.sin(t / 22.0) * 3 * wild) : 0), y = cy - 8 - (t < pop ? (int) Math.round(Math.abs(Math.sin(t / 90.0)) * 4 * wild) : 0);
-		int gold = Theme.alpha(0xFF8A1F, a), shine = Theme.alpha(0xFFD08A, a), dark = Theme.alpha(0x2E1065, a);
-		g.gradient(x, y, x + 60, y + 38, Theme.alpha(kind.equals("basic") ? 0x3B9EF6 : kind.equals("friday") ? 0x22C58B : 0x8B5CF6, a), Theme.alpha(kind.equals("basic") ? 0x1D4E95 : kind.equals("friday") ? 0x0F5C45 : 0x4C1D95, a));
-		g.fill(x, y, x + 60, y + 4, Theme.alpha(t < pop ? 0x1B0B3A : 0xFFF3D6, a));
-		g.fill(x, y + 16, x + 60, y + 17, dark);
-		g.fill(x, y + 26, x + 60, y + 27, dark);
-		g.fill(x + 20, y + 4, x + 21, y + 34, dark);
-		g.fill(x + 39, y + 4, x + 40, y + 34, dark);
-		g.fill(x, y, x + 6, y + 38, gold);
-		g.fill(x + 54, y, x + 60, y + 38, gold);
-		g.fill(x, y + 33, x + 60, y + 38, gold);
-		g.fill(x, y + 33, x + 60, y + 34, shine);
-		g.fill(x, y, x + 1, y + 38, shine);
+		int x = cx - size / 2 + (t < pop ? (int) Math.round(Math.sin(t / 22.0) * 3 * wild) : 0), y = cy - size / 2 - (t < pop ? (int) Math.round(Math.abs(Math.sin(t / 90.0)) * 4 * wild) : 0);
+		g.icon("crate-" + kind + "-body", x, y, size, Theme.alpha(0xFFFFFF, a));
 		float fly = Math.max(0, Math.min(1, (t - pop) / 550f));
 		a = (int) (a * (1 - fly));
-		if (a < 8) return;
-		x += Math.round(fly * 24);
-		y -= 14 + Math.round((1 - (1 - fly) * (1 - fly)) * 60);
-		gold = Theme.alpha(0xFF8A1F, a);
-		shine = Theme.alpha(0xFFD08A, a);
-		g.gradient(x - 3, y, x + 63, y + 15, Theme.alpha(kind.equals("basic") ? 0x8BC8FA : kind.equals("friday") ? 0x7BE8BF : 0xA78BFA, a), Theme.alpha(kind.equals("basic") ? 0x2F7FE0 : kind.equals("friday") ? 0x17A673 : 0x7C3AED, a));
-		g.fill(x - 3, y, x + 63, y + 2, Theme.alpha(0xDDD6FE, a));
-		g.fill(x - 3, y, x + 5, y + 15, gold);
-		g.fill(x + 55, y, x + 63, y + 15, gold);
-		g.fill(x + 23, y + 6, x + 37, y + 21, gold);
-		g.fill(x + 23, y + 6, x + 37, y + 8, shine);
-		g.fill(x + 28, y + 11, x + 32, y + 17, Theme.alpha(0x3B0764, a));
+		if (a >= 8) g.icon("crate-" + kind + "-lid", x + Math.round(fly * 24), y - Math.round((1 - (1 - fly) * (1 - fly)) * 60), size, Theme.alpha(0xFFFFFF, a));
 	}
 
 	private int task(Gfx g, int y, final String id, String label) {
