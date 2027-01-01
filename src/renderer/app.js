@@ -134,8 +134,10 @@ function updateRest() {
   document.body.classList.toggle('away', away);
   document.body.classList.toggle('calm', away || S.running.size > 0);
   if (skinViewer) skinViewer.renderPaused = away;
+  if (away || S.running.size > 0) disposeThumbViewer();
+  syncClock();
   if (away) return;
-  for (const l of missedLogs.splice(0)) addLogLine(l);
+  if (missedLogs.length) addLogLines(missedLogs.splice(0));
   tickClock();
 }
 for (const e of ['focus', 'blur']) window.addEventListener(e, updateRest);
@@ -164,7 +166,7 @@ document.addEventListener('pointerover', (e) => {
   if (b && !b.contains(e.relatedTarget)) sfx.play('hover');
 });
 document.addEventListener('pointermove', (e) => {
-  if (document.body.dataset.anim !== 'full') return;
+  if (away || document.body.dataset.anim !== 'full') return;
   const c = e.target.closest('.inst-card');
   if (!c) return;
   const r = c.getBoundingClientRect();
@@ -643,10 +645,16 @@ function renderLaunchPanel() {
   if ($('#lpRetry')) $('#lpRetry').onclick = () => playToggle(L.id);
   $('#lpLogs').onclick = () => go({ page: 'instance', id: L.id, tab: 'logs' });
   renderRunningPill();
+  syncClock();
 }
 const fmtClock = (s) => { s = Math.floor(s); const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), x = s % 60; return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(x).padStart(2, '0'); };
-function tickClock() { if (!away && S.launch && S.launch.status === 'playing' && !S.launch.hidden && !S.launch.min) { const sm = $('#lpHead .small'); if (sm) sm.textContent = 'Playing · ' + fmtClock((Date.now() - S.launch.started) / 1000); } }
-setInterval(tickClock, 1000);
+let clockTimer = 0;
+function clockNeeded() { return !away && !!(S.launch && S.launch.status === 'playing' && !S.launch.hidden && !S.launch.min); }
+function tickClock() { if (clockNeeded()) { const sm = $('#lpHead .small'); if (sm) sm.textContent = 'Playing · ' + fmtClock((Date.now() - S.launch.started) / 1000); } }
+function syncClock() {
+  if (clockNeeded()) { if (!clockTimer) clockTimer = setInterval(tickClock, 1000); }
+  else if (clockTimer) { clearInterval(clockTimer); clockTimer = 0; }
+}
 
 async function playToggle(id) {
   if (S.running.has(id)) return call('game:stop', id);
@@ -1673,8 +1681,15 @@ function drawSkinFront(canvas, img, slim) {
     part(4, 36, 4, 12, 4, 20); part(4, 52, 4, 12, 8, 20);
   }
 }
-let thumbViewer = null, thumbFailed = false, thumbQueue = Promise.resolve();
+let thumbViewer = null, thumbFailed = false, thumbQueue = Promise.resolve(), thumbIdle = 0;
+function disposeThumbViewer() {
+  clearTimeout(thumbIdle); thumbIdle = 0;
+  if (!thumbViewer) return;
+  try { thumbViewer.dispose(); } catch {}
+  thumbViewer = null;
+}
 function skinThumb(data, slim, cape) {
+  clearTimeout(thumbIdle);
   thumbQueue = thumbQueue.then(async () => {
     try {
       if (thumbFailed) throw new Error('no webgl');
@@ -1691,10 +1706,15 @@ function skinThumb(data, slim, cape) {
       return thumbViewer.canvas.toDataURL('image/png');
     } catch (e) {
       thumbFailed = true;
+      disposeThumbViewer();
       // no WebGL: flat but correctly proportioned 2D front view
       const c = document.createElement('canvas');
       drawSkinFront(c, await loadImg(data), slim);
       return c.toDataURL('image/png');
+    } finally {
+      // Release the offscreen WebGL context once thumbnails finish so it does not hold GPU memory during gameplay.
+      clearTimeout(thumbIdle);
+      thumbIdle = setTimeout(disposeThumbViewer, 2000);
     }
   });
   return thumbQueue;
@@ -2407,7 +2427,10 @@ async function render() {
   const p = S.route.page;
   const main = $('#main');
   main.scrollTop = 0;
-  if (p !== 'skins' && skinViewer) { try { skinViewer.dispose(); } catch {} skinViewer = null; }
+  if (p !== 'skins') {
+    if (skinViewer) { try { skinViewer.dispose(); } catch {} skinViewer = null; }
+    disposeThumbViewer();
+  }
   if (S.lastPage !== JSON.stringify([p, S.route.id, S.route.tab])) {
     S.lastPage = JSON.stringify([p, S.route.id, S.route.tab]);
     main.classList.remove('page-enter'); void main.offsetWidth; main.classList.add('page-enter');
@@ -2439,32 +2462,60 @@ api.onProgress((p) => {
   else S.tasks.set(p.task, { label: p.label, done: p.done, total: p.total });
   renderRight();
 });
-api.onLog(({ id, line }) => {
+function handleLogEntry({ id, line }, batch = false) {
   const L = S.launch;
   if (L && L.id === id) {
     const clean = line.replace(/<[^>]+>|<!\[CDATA\[|\]\]>/g, '').trim();
     if (clean && !/^\s*$/.test(clean)) L.lastLog = clean.slice(0, 200);
     const ready = L.status === 'launching' && READY_RE.test(line);
     if (ready) { L.status = 'playing'; L.step = 'window'; sfx.play('success'); if (S.settings.launchPanel !== false) L.min = true; }
-    if (ready) renderLaunchPanel();
-    else if (!L.hidden && !L.min && !(away && L.status === 'playing')) { const lg = $('#launchPanel .lp-log'); if (lg) { lg.textContent = L.lastLog; } else renderLaunchPanel(); }
+    if (!batch) {
+      if (ready) renderLaunchPanel();
+      else if (!L.hidden && !L.min && !(away && L.status === 'playing')) { const lg = $('#launchPanel .lp-log'); if (lg) { lg.textContent = L.lastLog; } else renderLaunchPanel(); }
+    }
   }
-  if (!away || !S.running.has(id)) return addLogLine({ id, line });
-  missedLogs.push({ id, line });
-  if (missedLogs.length > 5000) missedLogs.shift();
-});
-/** Adds a line to the Logs tab, if that is what the player is looking at. */
-function addLogLine({ id, line }) {
-  if (S.route.page === 'instance' && S.route.id === id && (S.route.tab || 'content') === 'logs') {
-    const box = $('#logBox');
-    if (!box) return;
-    if (box.firstChild && box.firstChild.classList && box.firstChild.classList.contains('muted')) box.innerHTML = '';
-    const stick = box.scrollTop + box.clientHeight >= box.scrollHeight - 30;
-    const d = document.createElement('div');
-    d.className = logClass(line); d.textContent = line; box.appendChild(d);
-    if (stick) box.scrollTop = box.scrollHeight;
+  if (!batch) {
+    if (!away || !S.running.has(id)) return addLogLine({ id, line });
+    missedLogs.push({ id, line });
+    if (missedLogs.length > 5500) missedLogs.splice(0, missedLogs.length - 5000);
   }
 }
+api.onLog((entry) => handleLogEntry(entry, false));
+if (api.onLogBatch) api.onLogBatch((entries) => {
+  if (!entries || !entries.length) return;
+  for (const e of entries) handleLogEntry(e, true);
+  if (S.launch && !S.launch.hidden && !S.launch.min) {
+    const lg = $('#launchPanel .lp-log');
+    if (lg && S.launch.lastLog) lg.textContent = S.launch.lastLog;
+  }
+  if (!away) addLogLines(entries);
+  else {
+    missedLogs.push(...entries);
+    if (missedLogs.length > 5500) missedLogs.splice(0, missedLogs.length - 5000);
+  }
+});
+/** Adds one or many lines to the Logs tab in a single DOM commit, keeping memory bounded. */
+function addLogLines(entries) {
+  if (S.route.page !== 'instance' || (S.route.tab || 'content') !== 'logs') return;
+  const box = $('#logBox');
+  if (!box) return;
+  const frag = document.createDocumentFragment();
+  let added = 0;
+  for (const { id, line } of entries) {
+    if (id !== S.route.id) continue;
+    const d = document.createElement('div');
+    d.className = logClass(line); d.textContent = line;
+    frag.appendChild(d);
+    added++;
+  }
+  if (!added) return;
+  if (box.firstChild && box.firstChild.classList && box.firstChild.classList.contains('muted')) box.innerHTML = '';
+  const stick = box.scrollTop + box.clientHeight >= box.scrollHeight - 30;
+  box.appendChild(frag);
+  while (box.childElementCount > 5000) box.firstElementChild.remove();
+  if (stick) box.scrollTop = box.scrollHeight;
+}
+function addLogLine(entry) { addLogLines([entry]); }
 api.onGameState(async ({ id, running, code }) => {
   if (running) S.running.add(id); else S.running.delete(id);
   updateRest();

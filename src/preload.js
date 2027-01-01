@@ -16,6 +16,7 @@ contextBridge.exposeInMainWorld('epic', {
   call,
   onProgress: on('progress'),
   onLog: on('game:log'),
+  onLogBatch: on('game:logs-batch'),
   onGameState: on('game:state'),
   onBan: on('ban'),
   onRank: on('rank'),

@@ -9,7 +9,7 @@ const { resolveProfile, getVanillaJson } = require('./versions');
 const { ensureForge } = require('./forge');
 const { ensureJava } = require('./java');
 const { fitMemory, javaSettings } = require('./java-args');
-const { preferFast } = require('./graphics-card');
+const { preferFast, linuxGpuEnv } = require('./graphics-card');
 
 const OS_NAME = process.platform === 'win32' ? 'windows' : process.platform === 'darwin' ? 'osx' : 'linux';
 const ARCH = process.arch === 'ia32' ? 'x86' : process.arch;
@@ -172,10 +172,8 @@ async function prepareLaunch(inst, account, settings, onProgress) {
   // Java
   const component = (vanillaFirst.javaVersion && vanillaFirst.javaVersion.component) || 'jre-legacy';
   let javaPath = inst.javaPath || settings.javaPath;
-  if (!javaPath) {
-    javaPath = await ensureJava(component, onProgress);
-    await preferFast(javaPath);
-  }
+  if (!javaPath) javaPath = await ensureJava(component, onProgress);
+  await preferFast(javaPath);
 
   // Client jar
   const vanillaJar = path.join(P.versions, vanillaFirst.id, `${vanillaFirst.id}.jar`);
@@ -286,29 +284,41 @@ async function prepareLaunch(inst, account, settings, onProgress) {
  * when the player closes the launcher themselves (see killProcess / main.js).
  */
 function tailFile(file, from, onLog) {
-  let pos = from, buf = '', busy = false, stopped = false;
+  let pos = from, buf = '', busy = false, stopped = false, timer = null, delay = 300;
   const read = () => {
-    if (busy || stopped) return;
+    if (busy || stopped) return false;
     busy = true;
+    let got = false;
     try {
       const size = fs.statSync(file).size;
       if (size < pos) pos = 0;
       if (size > pos) {
+        got = true;
         const fd = fs.openSync(file, 'r');
-        const chunk = Buffer.alloc(Math.min(size - pos, 4 * 1024 * 1024));
-        const n = fs.readSync(fd, chunk, 0, chunk.length, pos);
-        fs.closeSync(fd);
-        pos += n;
-        buf += chunk.slice(0, n).toString();
+        try {
+          const chunk = Buffer.alloc(Math.min(size - pos, 4 * 1024 * 1024));
+          const n = fs.readSync(fd, chunk, 0, chunk.length, pos);
+          pos += n;
+          buf += chunk.slice(0, n).toString();
+        } finally { fs.closeSync(fd); }
         const lines = buf.split(/\r?\n/);
         buf = lines.pop();
         for (const l of lines) onLog(l);
       }
     } catch {}
     busy = false;
+    return got;
   };
-  const timer = setInterval(read, 300);
-  return { flush: () => { read(); if (buf) { onLog(buf); buf = ''; } }, stop: () => { read(); stopped = true; clearInterval(timer); } };
+  // Poll quickly while startup output streams, then back off to 1 s while quiet so the launcher barely wakes during play.
+  const poll = () => {
+    if (stopped) return;
+    delay = read() ? 300 : Math.min(1000, delay + 150);
+    timer = setTimeout(poll, delay);
+    timer.unref?.();
+  };
+  timer = setTimeout(poll, delay);
+  timer.unref?.();
+  return { flush: () => { read(); if (buf) { onLog(buf); buf = ''; } }, stop: () => { read(); stopped = true; clearTimeout(timer); } };
 }
 
 function startProcess({ javaPath, args, gameDir }, onLog, onExit, env = {}) {
@@ -320,7 +330,7 @@ function startProcess({ javaPath, args, gameDir }, onLog, onExit, env = {}) {
   try {
     // No windowsHide here: Minecraft 1.12.2 and older (LWJGL 2) would open its window hidden on Windows.
     // javaw.exe has no console window that would need hiding.
-    child = spawn(javaPath, args, { cwd: gameDir, detached: true, stdio: ['ignore', fd, fd], env: { ...process.env, ...env } });
+    child = spawn(javaPath, args, { cwd: gameDir, detached: true, stdio: ['ignore', fd, fd], env: { ...process.env, ...linuxGpuEnv(process.env), ...env } });
   } finally { fs.closeSync(fd); }
   const tail = tailFile(logFile, 0, onLog);
   let done = false;
