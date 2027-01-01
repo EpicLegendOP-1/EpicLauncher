@@ -297,6 +297,56 @@
   "animated": true
  },
  {
+  "id": "dragon",
+  "name": "Fire Dragon",
+  "animated": true
+ },
+ {
+  "id": "blade",
+  "name": "Crossed Swords",
+  "animated": true
+ },
+ {
+  "id": "creeperboom",
+  "name": "Creeper Boom",
+  "animated": true
+ },
+ {
+  "id": "pearl",
+  "name": "Ender Pearl",
+  "animated": true
+ },
+ {
+  "id": "train",
+  "name": "Night Train",
+  "animated": true
+ },
+ {
+  "id": "candy",
+  "name": "Candy Swirl",
+  "animated": true
+ },
+ {
+  "id": "windmill",
+  "name": "Windmill",
+  "animated": true
+ },
+ {
+  "id": "robotcore",
+  "name": "Reactor Core",
+  "animated": true
+ },
+ {
+  "id": "whale",
+  "name": "Sky Whale",
+  "animated": true
+ },
+ {
+  "id": "lantern",
+  "name": "Sky Lanterns",
+  "animated": true
+ },
+ {
   "id": "logo",
   "name": "Epic Logo"
  },

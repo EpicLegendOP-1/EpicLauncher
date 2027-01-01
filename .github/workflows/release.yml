@@ -110,11 +110,21 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v${{ steps.v.outputs.version }}
-          name: "Epic Client ${{ steps.v.outputs.version }}: Two New Crates"
+          name: "Epic Client ${{ steps.v.outputs.version }}: The Emote Update"
           make_latest: true
           draft: false
           body: |
-            **Two new crates, with capes, up to 1,000 Epyc, ranks, and twice the daily Epyc.**
+            **A crate full of emotes, a new emote wheel, 6 new emotes and 10 new animated capes.**
+
+            - **New: Emote Skin Crate** for 150 Epyc, always with an emote inside: 4 Legendary ones (2% each), 7 Rare ones (4% each) and 10 Common ones (6.4% each). If you already have it, you get 50 Epyc
+            - **New emote wheel**: press B, and every slice shows a player doing the move. Pick with the mouse, with W, A, S and D or with the keys 1 to 8, and scroll for the next page. It shows the emotes you own
+            - **New emotes**: Star Orb for 450 Epyc, Shoulder Brush and Moonwalk for 350, Shivering, Snooper and Salute for 200. Take The L looks like the real one. Other players need Epic Client 1.6.5 to see the new ones, and on Minecraft 1.7.10 only you see yours
+            - **New animated capes**: Fire Dragon, Crossed Swords and Creeper Boom for 150 Epyc, Ender Pearl, Night Train, Candy Swirl, Windmill, Reactor Core, Sky Whale and Sky Lanterns for 100
+            - **Skins & Cosmetics**: the page Skins & Capes has your emotes too, and you can buy them there
+            - **New Shop**, in the launcher and in the game. Chances are hidden until you press Show chances, and Open Crate lets you look at them first
+            - **Changed: the Elite rank** is 1% in the Daily and the Basic Crate now, and 5% in the Friday Crate. 10 Epyc in the Daily Crate is 50.5%, 20 Epyc in the Basic Crate 13.5%, 200 Epyc in the Friday Crate 20%
+
+            **New in 1.6.4:**
 
             - **New: Basic Crate** for 100 Epyc, as many as you like: the capes Epic Flow (20%), Neon City, Koi Pond, Equalizer, Ringed Planet (10% each), Toxic, Wildfire, Frostfire, Nebula (5% each), Arcane Circle (2.9%) and Black Hole (2.5%), 20 Epyc (14.5%) or the Epyc rank (0.1%)
             - **New: Friday Crate**, free, one every Friday for everybody, whatever their rank: 200 Epyc (22.5%), 300 Epyc (15%), 1,000 Epyc (5%), the capes Solar Flare (15%), Void Rift, Thunderstorm, Prism (10% each) and Angel Wings (2.5%), the Elite rank (2.5%), twice the daily Epyc, every day from then on (2%), the Epyc rank (0.5%) or nothing (5%)

@@ -166,6 +166,30 @@ final class Tune {
 		tune("wave",
 			track("bell", 0.45, 0, 92, 3, "G4 . B4 D5 . . B4 . | C5 . B4 A4 . . . . | G4 . B4 D5 . E5 D5 . | B4 . G4 . . . . ."),
 			track("harp", 0.5, 0, 92, 6, "G3 D4 G4 D4 | A3 E4 F#4 D4 | G3 D4 G4 D4 | G3 D4 G4 ."), track("hat", 0.2, 3, 92, 6, "x"));
+		// it grows and hums higher and higher, flies up at tick 111 and bursts at tick 124
+		tune("orb",
+			once("glow", 0.5, 4, "0.8"), track("chime", 0.45, 20, 100, 4, "B3 F#4 B4 D5 | A3 E4 A4 C#5 | G3 D4 G4 B4 | A3 E4 C#5 E5 | B3 F#4 D5 F#5"),
+			track("bass", 0.8, 20, 100, 8, "B3 B3 A3 A3 G3 G3 A3 A3 B3 B3"), track("bit", 0.25, 60, 110, 2, "B3 D4 F#4 B4 | C4 D#4 G4 C5 | C#4 E4 G#4 C#5 | D4 F4 A4 D5 | D#4 F#4 A#4 D#5 | F#5 F#5 F#5 F#5 F#5"),
+			track("kick", 0.7, 60, 100, 8, "x"), track("kick", 0.8, 100, 112, 2, "1 1.2 1.4 1.6 1.8 2"), once("launch", 0.8, 111, "0.8"), once("boom", 0.5, 124, "1.2"), once("twinkle", 0.9, 126, "x"), once("twinkle", 0.6, 134, "1.3"),
+			track("pling", 0.5, 126, 158, 4, "B4 D5 F#5 . D5 F#5 . ."));
+		// cool and easy; the other shoulder every 30 ticks
+		tune("brush",
+			track("bass", 0.9, 0, 116, 5, "E4 . . E4 . D4 | B3 . . B3 . D4"), track("snare", 0.3, 10, 116, 20, "x"), track("kick", 0.7, 0, 116, 20, "x"), track("hat", 0.3, 0, 116, 5, "x 1.4"),
+			track("flute", 0.4, 0, 116, 5, "E5 . D5 B4 . . | . B4 D5 . E5 ."), track("swoosh", 0.2, 8, 116, 30, "1.8 1.9"));
+		// one step every 8 ticks
+		tune("moonwalk",
+			track("bass", 0.95, 0, 156, 4, "F#3 C#4 E4 F#4 | E4 C#4 B3 C#4"), track("kick", 0.8, 0, 156, 16, "x"), track("snare", 0.5, 8, 156, 16, "x"), track("hat", 0.3, 0, 156, 4, "x 1.3"),
+			track("bit", 0.3, 0, 156, 8, "F#4 . A4 . | G#4 . A4 B4"), track("swoosh", 0.12, 4, 156, 8, "1.9 2"));
+		// teeth that chatter
+		tune("shiver",
+			track("xylo", 0.35, 0, 116, 2, "1.7 1.8 1.7 1.8 . 1.7 1.8 . | 1.8 1.7 1.8 . 1.7 1.8 . ."), track("chime", 0.35, 0, 116, 12, "F#5 D5 B4 D5 F#5 C#5 B4 A4"), track("flute", 0.25, 0, 116, 24, "B3 A3 G3 F#3"));
+		// quiet steps
+		tune("sneak",
+			track("bass", 0.8, 0, 136, 6, "D4 . F4 . G#4 . A4 . | G#4 . F4 . D4 . C#4 ."), track("xylo", 0.35, 3, 136, 6, ". D5 . . . F5 . . | . D5 . . . C#5 . ."), track("hat", 0.25, 9, 136, 18, "0.8"));
+		// a short signal for a soldier
+		tune("salute",
+			once("land", 0.9, 8, "0.8"), track("snare", 0.45, 0, 84, 4, "x . x x | x . x . | x x x . | x . . ."),
+			track("pling", 0.5, 14, 84, 4, "G3 . C4 . | E4 . C4 E4 | G4 . . . | E4 C4 . ."), track("bass", 0.6, 14, 84, 16, "C4 C4 G3 C4"));
 	}
 
 	/** Plays what the emote sounds like at tick t. at: the player's feet. */
