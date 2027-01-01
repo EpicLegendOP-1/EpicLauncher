@@ -14,8 +14,17 @@ public final class EpicClient {
 	public static int ticks;
 	private static int saveTimer;
 	private static boolean inWorld;
+	private static Module[] allModules;
+	private static Gfx hudGfx;
+	private static final Runnable DRAW_HUD = EpicClient::drawHudBody;
 
 	private EpicClient() {}
+
+	private static Module[] allModules() {
+		Module[] a = allModules;
+		if (a == null) a = allModules = Modules.ALL.toArray(new Module[0]);
+		return a;
+	}
 
 	/** Game.I must be set before this. */
 	public static void init() {
@@ -52,7 +61,13 @@ public final class EpicClient {
 		if (Game.I.inWorld()) Game.I.glint(Modules.GLINT); // also when it is off, and in replays with their own mods
 		if (Rewind.playing()) {
 			// only what the HUD needs; nothing may chat, beep or press keys in a replay
-			if (Game.I.inWorld()) for (Module m : Modules.ALL) if (m instanceof HudModule && m.keys.isEmpty() && m.enabled()) m.tick();
+			if (Game.I.inWorld()) {
+				Module[] all = allModules();
+				for (int i = 0; i < all.length; i++) {
+					Module m = all[i];
+					if (m instanceof HudModule && m.keys.isEmpty() && m.enabled()) m.tick();
+				}
+			}
 			return;
 		}
 		if (!Game.I.inWorld()) {
@@ -70,7 +85,11 @@ public final class EpicClient {
 		if (open && Game.I.screen() == null) Game.I.show(new HudEditor(null));
 		if (Stats.follow(Game.I)) Modules.DEATH_POINT.died();
 		FastVideo.playing();
-		for (Module m : Modules.ALL) if (m.enabled()) m.tick();
+		Module[] all = allModules();
+		for (int i = 0; i < all.length; i++) {
+			Module m = all[i];
+			if (m.enabled()) m.tick();
+		}
 	}
 
 	/** The mods and menus the player saw when this was recorded. */
@@ -79,7 +98,9 @@ public final class EpicClient {
 		if (r.showsMods()) {
 			if (Modules.WAYPOINTS.enabled()) Modules.WAYPOINTS.draw(g);
 			if (Modules.CROSSHAIR.enabled()) Modules.CROSSHAIR.draw(g);
-			for (Module m : Modules.ALL) {
+			Module[] all = allModules();
+			for (int i = 0; i < all.length; i++) {
+				Module m = all[i];
 				if (m == Modules.REWIND || !m.enabled()) continue;
 				if (m.hasOverlay()) m.overlay(g);
 				if (m instanceof HudModule) ((HudModule) m).render(g, false);
@@ -114,15 +135,25 @@ public final class EpicClient {
 		if (Game.I.screen() instanceof HudEditor) return;
 		if (Modules.WAYPOINTS.enabled()) Modules.WAYPOINTS.draw(g);
 		if (Modules.CROSSHAIR.enabled()) Modules.CROSSHAIR.draw(g);
-		Game.I.drawHud(() -> {
-			boolean hidden = Modules.AUTO_HIDE.hidden();
-			for (Module m : Modules.ALL) {
-				if (!m.enabled()) continue;
-				if (m.hasOverlay()) m.overlay(g);
-				if ((!hidden || m == Modules.REWIND) && m instanceof HudModule) ((HudModule) m).render(g, false);
-			}
-			Friends.popups(g, g.width());
-			AdminMessages.draw(g);
-		});
+		hudGfx = g;
+		try {
+			Game.I.drawHud(DRAW_HUD);
+		} finally {
+			hudGfx = null;
+		}
+	}
+
+	private static void drawHudBody() {
+		Gfx g = hudGfx;
+		boolean hidden = Modules.AUTO_HIDE.hidden();
+		Module[] all = allModules();
+		for (int i = 0; i < all.length; i++) {
+			Module m = all[i];
+			if (!m.enabled()) continue;
+			if (m.hasOverlay()) m.overlay(g);
+			if ((!hidden || m == Modules.REWIND) && m instanceof HudModule) ((HudModule) m).render(g, false);
+		}
+		Friends.popups(g, g.width());
+		AdminMessages.draw(g);
 	}
 }
