@@ -163,10 +163,13 @@ the price comes from its rarity. `test/rarity.test.js` compares the lists. Every
   It walks at the side of its player, falls behind when they run, and jumps to them when they are more than 12 blocks away.
 - Each version draws the boxes itself: `LevelRendererMixin` (1.16.5 and newer) and `PetPainter` (older ones), with the light of the place
   where the pet is. Boxes marked as glowing stay bright at night. At most 30 pets within 48 blocks.
+- They must not cost FPS (Amir's rule). `Game.view` gives the view once per picture; a pet outside of it costs about 0.1 microseconds and
+  one in it about 6 (26.2, with handing over its corners). `PetArt.corners` leaves out every side that faces away from the camera, so
+  boxes must stay closed, and takes its sines from a table. 1.7.10 gives the player's eyes as the camera; `Pets.look` corrects that.
 - Which one follows the player is in `epic-pet.json` next to `epic-client.json`, written by the launcher and the game, like the cape.
 - Others learn about it through `POST /logo` (`pet` with `me`, and `pets` in the answer). It needs `settings.activityNotice` 8 (phone: 7).
   The server leaves out pets that the install doesn't own.
-- The test driver has `pet <id|none>`, and `capes <n> none` with `petsof <n>` for a crowd with pets (1.21.1 and newer).
+- The test driver has `pet <id|none>`, `petcost <times>` (microseconds per picture; run it twice, the game must be alone on the computer), and `capes <n> none` with `petsof <n>` for a crowd with pets (1.21.1 and newer).
 
 ## Emotes
 

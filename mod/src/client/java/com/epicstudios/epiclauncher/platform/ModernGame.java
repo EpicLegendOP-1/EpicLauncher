@@ -520,6 +520,21 @@ public final class ModernGame extends Game {
 		return new double[] {s.x * ahead, s.y * ahead, ahead};
 	}
 
+	/** Asking Minecraft is slow here, because it puts its matrices together each time. So it is asked once, for the width and height of the view. */
+	@Override public double[][] view(double[] at) {
+		Camera cam = Platform.camera();
+		Vec3 p = Api.pos(cam);
+		double yaw = Math.toRadians(Api.yaw(cam)), pitch = Math.toRadians(Api.pitch(cam)), a = Math.sin(yaw), b = Math.cos(yaw), c = Math.sin(pitch), d = Math.cos(pitch);
+		double[][] view = {{-b, 0, -a, 0}, {-a * c, d, b * c, 0}, {-a * d, -c, b * d, 0}};
+		Vec3 s = Api.toScreen(new Vec3(p.x + view[0][0] + view[1][0] + view[2][0], p.y + view[1][1] + view[2][1], p.z + view[0][2] + view[1][2] + view[2][2]));
+		for (int i = 0; i < 3; i++) {
+			view[0][i] *= s.x;
+			view[1][i] *= s.y;
+		}
+		for (double[] v : view) v[3] = v[0] * (at[0] - p.x) + v[1] * (at[1] - p.y) + v[2] * (at[2] - p.z);
+		return view;
+	}
+
 	// ---- doing things ----
 
 	private static boolean telling;

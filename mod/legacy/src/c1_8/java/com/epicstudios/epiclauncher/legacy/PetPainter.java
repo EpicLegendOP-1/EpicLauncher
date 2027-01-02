@@ -22,11 +22,11 @@ public final class PetPainter {
 		GlStateManager.disableLighting();
 		GlStateManager.disableCull();
 		GlStateManager.color(1, 1, 1, 1);
-		Modules.PETS.draw(camera.prevTickX + (camera.x - camera.prevTickX) * t, camera.prevTickY + (camera.y - camera.prevTickY) * t, camera.prevTickZ + (camera.z - camera.prevTickZ) * t, t, (texture, v, glow, x, y, z) -> {
+		Modules.PETS.draw(camera.prevTickX + (camera.x - camera.prevTickX) * t, camera.prevTickY + (camera.y - camera.prevTickY) * t, camera.prevTickZ + (camera.z - camera.prevTickZ) * t, t, (texture, v, glow, end, x, y, z) -> {
 			mc.getTextureManager().bindTexture((Identifier) texture);
 			int light = mc.world.getLight(new BlockPos(x, y + 0.4, z), 0);
 			sides(v, 0, glow, light);
-			sides(v, glow, v.length, 0xF000F0);
+			sides(v, glow, end, 0xF000F0);
 		});
 		GlStateManager.enableCull();
 		// the game turns its own light on again behind this

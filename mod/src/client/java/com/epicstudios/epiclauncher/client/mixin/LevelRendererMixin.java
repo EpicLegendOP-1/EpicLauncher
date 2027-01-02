@@ -36,12 +36,12 @@ public class LevelRendererMixin {
 	@Inject(method = "submitEntities", at = @At("TAIL"))
 	private void epic$pets(PoseStack pose, @Coerce Object state, SubmitNodeCollector out, CallbackInfo ci) {
 		double[] eye = Game.I.camera();
-		Modules.PETS.draw(eye[0], eye[1], eye[2], Api.timer().getGameTimeDeltaPartialTick(true), (texture, v, glow, x, y, z) -> {
+		Modules.PETS.draw(eye[0], eye[1], eye[2], Api.timer().getGameTimeDeltaPartialTick(true), (texture, v, glow, end, x, y, z) -> {
 			var level = Minecraft.getInstance().level;
 			BlockPos at = BlockPos.containing(x, y + 0.4, z);
 			int light = level.getBrightness(LightLayer.BLOCK, at) << 4 | level.getBrightness(LightLayer.SKY, at) << 20;
 			out.submitCustomGeometry(pose, RenderTypes.entityCutout(Capes.id(texture)), (p, c) -> {
-				for (int i = 0; i < v.length; i += 8)
+				for (int i = 0; i < end; i += 8)
 					c.addVertex(p, v[i], v[i + 1], v[i + 2]).setColor(-1).setUv(v[i + 3], v[i + 4]).setOverlay(OverlayTexture.NO_OVERLAY).setLight(i < glow ? light : 0xF000F0).setNormal(p, v[i + 5], v[i + 6], v[i + 7]);
 			});
 		});

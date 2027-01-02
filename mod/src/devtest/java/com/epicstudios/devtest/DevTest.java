@@ -323,6 +323,19 @@ public class DevTest implements ClientModInitializer {
 			case "faster" -> { // what the FPS Upscaler does right now
 				return Modules.UPSCALER.status().replace("\n", " | ");
 			}
+			case "petcost" -> { // petcost <times>: microseconds of the game thread for one picture and one step of all pets, without handing the corners to the game
+				var pets = Modules.PETS; var eye = Game.I.camera(); int n = Integer.parseInt(a[1]); long[] r = new long[2]; int[] seen = new int[2];
+				var threads = (com.sun.management.ThreadMXBean) java.lang.management.ManagementFactory.getThreadMXBean();
+				long mem = 0;
+				for (int k = 0; k < 2; k++) { // the first round warms up
+					seen[0] = 0; mem = threads.getThreadAllocatedBytes(Thread.currentThread().getId()); long t = System.nanoTime();
+					for (int i = 0; i < n; i++) pets.draw(eye[0], eye[1], eye[2], i % 10 / 10f, (x, v, g, end, px, py, pz) -> { seen[0]++; seen[1] = end / 32; });
+					r[0] = System.nanoTime() - t; mem = threads.getThreadAllocatedBytes(Thread.currentThread().getId()) - mem; t = System.nanoTime();
+					for (int i = 0; i < n; i++) pets.clock();
+					r[1] = System.nanoTime() - t;
+				}
+				return "pets drawn " + seen[0] / n + ", sides of the last " + seen[1] + ", picture " + r[0] / 1000.0 / n + " us, step " + r[1] / 1000.0 / n + " us, bytes per picture " + mem / n;
+			}
 			case "time" -> { // time <frames>: milliseconds for each frame, waiting for the graphics card
 				long t = System.nanoTime();
 				for (int i = 0; i < Integer.parseInt(a[1]); i++) { com.epicstudios.epiclauncher.platform.RewindPlatform.renderFrame(com.epicstudios.epiclauncher.platform.Api.timer(), null); org.lwjgl.opengl.GL11.glFinish(); }

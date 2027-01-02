@@ -288,6 +288,21 @@ public abstract class Game {
 	 */
 	public abstract double[] aim(double x, double y, double z);
 
+	/**
+	 * The same for everything drawn in this picture, without asking the game for each point: what one block along x, y and z adds
+	 * to each number of aim(), and then the number itself at this place.
+	 */
+	public double[][] view(double[] at) {
+		double[] from = aim(at[0], at[1], at[2]);
+		double[][] view = new double[3][4];
+		for (int i = 0; i < 3; i++) {
+			double[] to = aim(at[0] + (i == 0 ? 1 : 0), at[1] + (i == 1 ? 1 : 0), at[2] + (i == 2 ? 1 : 0));
+			for (int k = 0; k < 3; k++) view[k][i] = to[k] - from[k];
+			view[i][3] = from[i];
+		}
+		return view;
+	}
+
 	/** Where a point of the world is on a screen of this size, or null when it is out of view. */
 	public final float[] project(double x, double y, double z, int width, int height) {
 		double[] a = aim(x, y, z);

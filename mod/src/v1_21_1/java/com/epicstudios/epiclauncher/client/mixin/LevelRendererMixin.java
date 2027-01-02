@@ -51,12 +51,12 @@ public class LevelRendererMixin {
 	@Inject(method = "renderLevel", at = @At(value = "INVOKE_STRING", target = "Lnet/minecraft/util/profiling/ProfilerFiller;popPush(Ljava/lang/String;)V", args = "ldc=blockentities"))
 	private void epic$pets(CallbackInfo ci) {
 		double[] eye = Game.I.camera();
-		Modules.PETS.draw(eye[0], eye[1], eye[2], Api.timer().getGameTimeDeltaPartialTick(true), (texture, v, glow, x, y, z) -> {
+		Modules.PETS.draw(eye[0], eye[1], eye[2], Api.timer().getGameTimeDeltaPartialTick(true), (texture, v, glow, end, x, y, z) -> {
 			BlockPos at = BlockPos.containing(x, y + 0.4, z);
 			int light = Minecraft.getInstance().level.getBrightness(LightLayer.BLOCK, at) << 4 | Minecraft.getInstance().level.getBrightness(LightLayer.SKY, at) << 20;
 			RenderType type = RenderType.entityCutoutNoCull((ResourceLocation) texture);
 			VertexConsumer c = renderBuffers.bufferSource().getBuffer(type);
-			for (int i = 0; i < v.length; i += 8)
+			for (int i = 0; i < end; i += 8)
 				c.addVertex(v[i], v[i + 1], v[i + 2]).setColor(-1).setUv(v[i + 3], v[i + 4]).setOverlay(OverlayTexture.NO_OVERLAY).setLight(i < glow ? light : 0xF000F0).setNormal(v[i + 5], v[i + 6], v[i + 7]);
 			renderBuffers.bufferSource().endBatch(type);
 		});

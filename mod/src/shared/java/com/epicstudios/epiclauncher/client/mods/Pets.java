@@ -24,9 +24,9 @@ import java.util.UUID;
  */
 @SuppressWarnings("deprecation") // the parser call that also exists in the Gson of Minecraft 1.8.9
 public final class Pets extends Module {
-	/** Draws the sides of one pet: corners like in PetArt, seen from the camera. From glowFrom on they shine in the dark. The place in the world is for its light. */
+	/** Draws the sides of one pet: corners like in PetArt up to end, seen from the camera. From glowFrom on they shine in the dark. The place in the world is for its light. */
 	public interface Painter {
-		void pet(Object texture, float[] corners, int glowFrom, double x, double y, double z);
+		void pet(Object texture, float[] corners, int glowFrom, int end, double x, double y, double z);
 	}
 
 	/** Pets further away than this aren't drawn, and never more than MOST. */
@@ -133,7 +133,31 @@ public final class Pets extends Module {
 	public void draw(double x, double y, double z, float partial, Painter out) {
 		if (here.isEmpty() || !enabled()) return;
 		double[] eye = Game.I.camera();
+		look(eye);
 		for (Follower f : here.values()) f.draw(x, y, z, eye, partial, out);
+	}
+
+	/** Game.view at the camera. And how far a block can get from the sides of the picture. */
+	private static double[][] view;
+	private static double wide, high;
+
+	private static void look(double[] eye) {
+		view = Game.I.view(eye);
+		double[] a = view[0], b = view[1], c = view[2];
+		if (a[3] * a[3] + b[3] * b[3] + c[3] * c[3] > 1e-4) { // 1.7.10 gives the eyes of the player, so look for the place where all three are 0
+			double x = b[1] * c[2] - b[2] * c[1], y = b[2] * c[0] - b[0] * c[2], z = b[0] * c[1] - b[1] * c[0], all = a[0] * x + a[1] * y + a[2] * z;
+			eye[0] -= (a[3] * x + b[3] * (a[2] * c[1] - a[1] * c[2]) + c[3] * (a[1] * b[2] - a[2] * b[1])) / all;
+			eye[1] -= (a[3] * y + b[3] * (a[0] * c[2] - a[2] * c[0]) + c[3] * (a[2] * b[0] - a[0] * b[2])) / all;
+			eye[2] -= (a[3] * z + b[3] * (a[1] * c[0] - a[0] * c[1]) + c[3] * (a[0] * b[1] - a[1] * b[0])) / all;
+		}
+		wide = Math.sqrt(1 + a[0] * a[0] + a[1] * a[1] + a[2] * a[2]);
+		high = Math.sqrt(1 + b[0] * b[0] + b[1] * b[1] + b[2] * b[2]);
+	}
+
+	/** Whether something so big can be in the picture. x, y, z: its middle, seen from the camera. */
+	private static boolean visible(double x, double y, double z, double round) {
+		double ahead = view[2][0] * x + view[2][1] * y + view[2][2] * z;
+		return ahead > -round && Math.abs(view[0][0] * x + view[0][1] * y + view[0][2] * z) < ahead + round * wide && Math.abs(view[1][0] * x + view[1][1] * y + view[1][2] * z) < ahead + round * high;
 	}
 
 	private static final class Follower {
@@ -225,13 +249,14 @@ public final class Pets extends Module {
 			double ax = lastX + (x - lastX) * t, ay = lastY + (y - lastY) * t, az = lastZ + (z - lastZ) * t;
 			double ex = ax - eye[0], ey = ay + 0.3 - eye[1], ez = az - eye[2], far = ex * ex + ey * ey + ez * ez;
 			if (far < 0.5 || far > FAR * FAR * 2) return; // not inside the camera
+			if (!visible(ex, ay + art.middle() - eye[1], ez, art.round() + 0.1)) return;
 			pose.t = (age + t) / 20.0;
 			pose.walk = lastWalk + (walk - lastWalk) * t;
 			pose.step = lastStep + (step - lastStep) * t;
 			pose.air = lastAir + (air - lastAir) * t;
 			pose.yaw = -Math.toRadians(lastHead + (head - lastHead) * t);
-			art.corners(corners, pose, ax - camX, ay - camY, az - camZ, lastYaw + (yaw - lastYaw) * t);
-			out.pet(art.texture(), corners, art.glowFrom(), ax, ay, az);
+			int end = art.corners(corners, pose, ax - camX, ay - camY, az - camZ, lastYaw + (yaw - lastYaw) * t, eye[0] - camX, eye[1] - camY, eye[2] - camZ);
+			out.pet(art.texture(), corners, pose.glow, end, ax, ay, az);
 		}
 
 		private static double wrap(double d) {

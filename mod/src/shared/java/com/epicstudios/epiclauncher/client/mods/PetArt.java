@@ -46,6 +46,7 @@ public final class PetArt {
 	private int[] pixels;
 	private Object texture;
 	float unit;
+	private float round;
 	boolean fly, hop;
 
 	private PetArt(String id, String name, int rarity) {
@@ -80,10 +81,14 @@ public final class PetArt {
 
 	Object texture() { return texture; }
 
-	/** How many floats the corners of this pet take, and where those of the glowing sides begin. */
-	int size() { return quads * QUAD; }
+	/** Nothing of it is further from its middle than this, in blocks. */
+	float round() { return round; }
 
-	int glowFrom() { return (quads - glowing) * QUAD; }
+	/** How high its middle is above its feet. */
+	float middle() { return 8 * unit; }
+
+	/** How many floats the corners of this pet take at most. */
+	int size() { return quads * QUAD; }
 
 	private static void load() {
 		try (InputStreamReader in = new InputStreamReader(PetArt.class.getResourceAsStream("/assets/epiclauncher/pets.json"), StandardCharsets.UTF_8)) {
@@ -126,6 +131,19 @@ public final class PetArt {
 				if (b[8] != 0) glowing += 6;
 			}
 		}
+		float[][] at = new float[list.length][12];
+		float most = 0;
+		for (int i = 0; i < list.length; i++) {
+			if (list[i].on < 0) System.arraycopy(list[i].rest, 0, at[i], 0, 12);
+			else times(at[i], at[list[i].on], list[i].rest);
+			float[] m = at[i];
+			for (float[] b : list[i].boxes) for (int c = 0; c < 8; c++) {
+				float x = b[0] + (c & 1) * b[3], y = b[1] + (c >> 1 & 1) * b[4], z = b[2] + (c >> 2) * b[5];
+				float X = m[0] * x + m[1] * y + m[2] * z + m[3], Y = m[4] * x + m[5] * y + m[6] * z + m[7] - 8, Z = m[8] * x + m[9] * y + m[10] * z + m[11];
+				most = Math.max(most, X * X + Y * Y + Z * Z);
+			}
+		}
+		round = ((float) Math.sqrt(most) * 1.1f + 5) * unit; // 5: it hops or floats
 		parts = list;
 	}
 
@@ -137,7 +155,7 @@ public final class PetArt {
 
 	/** Turns around x, then y, then z, makes it bigger, and puts it there: 3 rows of 4. */
 	private static void matrix(float[] m, double x, double y, double z, double atX, double atY, double atZ, double scale) {
-		double a = Math.cos(x), b = Math.sin(x), c = Math.cos(y), d = Math.sin(y), e = Math.cos(z), f = Math.sin(z);
+		double a = cos(x), b = sin(x), c = cos(y), d = sin(y), e = cos(z), f = sin(z);
 		m[0] = (float) (e * c * scale);
 		m[1] = (float) ((e * d * b - f * a) * scale);
 		m[2] = (float) ((e * d * a + f * b) * scale);
@@ -162,38 +180,48 @@ public final class PetArt {
 	/** What a pet does right now. t: seconds, walk: 0 to 1, step: how far its walk is, air: 0 to 1 while it hops, yaw and pitch: where its head looks. */
 	static final class Pose {
 		double t, walk, step, air, yaw, pitch;
+		/** Set by corners: where the glowing sides begin. */
+		int glow;
 	}
+
+	/** Sines from a table, because every picture needs many of them. They are exact to a tenth of a degree, and nobody can see that. */
+	private static final float[] SIN = new float[4096];
+	static { for (int i = 0; i < SIN.length; i++) SIN[i] = (float) Math.sin(i * 2 * Math.PI / SIN.length); }
+
+	private static double sin(double a) { return SIN[(int) Math.floor(a * (4096 / (2 * Math.PI)) + 0.5) & 4095]; }
+
+	private static double cos(double a) { return sin(a + Math.PI / 2); }
 
 	private static void turn(float[] out, String move, Pose p) {
 		double t = p.t, fast = t * 7 + p.step * 0.4, x = 0, y = 0, z = 0;
 		switch (move) {
-			case "step": x = Math.sin(p.step) * 0.75 * p.walk; break;
-			case "pets": x = -Math.sin(p.step) * 0.75 * p.walk; break;
+			case "step": x = sin(p.step) * 0.75 * p.walk; break;
+			case "pets": x = -sin(p.step) * 0.75 * p.walk; break;
 			case "kick": x = 0.9 * p.air; break;
 			case "head":
-				x = p.pitch + 0.05 * Math.sin(t * 1.7);
+				x = p.pitch + 0.05 * sin(t * 1.7);
 				y = p.yaw;
-				z = 0.04 * Math.sin(t * 0.9);
+				z = 0.04 * sin(t * 0.9);
 				break;
-			case "ear": z = -0.05 - 0.05 * Math.sin(t * 2.1) - 0.25 * p.air; break;
-			case "rae": z = 0.05 + 0.05 * Math.sin(t * 2.1 + 0.6) + 0.25 * p.air; break;
-			case "wag": y = 0.4 * Math.sin(t * 6); break;
+			case "ear": z = -0.05 - 0.05 * sin(t * 2.1) - 0.25 * p.air; break;
+			case "rae": z = 0.05 + 0.05 * sin(t * 2.1 + 0.6) + 0.25 * p.air; break;
+			case "wag": y = 0.4 * sin(t * 6); break;
 			case "tail":
-				x = 0.1 * Math.sin(t * 1.6);
-				y = 0.18 * Math.sin(t * 2);
+				x = 0.1 * sin(t * 1.6);
+				y = 0.18 * sin(t * 2);
 				break;
-			case "sway": z = 0.1 * Math.sin(p.step) * p.walk + 0.03 * Math.sin(t * 1.5); break;
-			case "flap": z = 0.1 + 0.1 * Math.sin(t * 2) + 0.5 * p.walk * Math.abs(Math.sin(p.step)); break;
-			case "palf": z = -0.1 - 0.1 * Math.sin(t * 2) - 0.5 * p.walk * Math.abs(Math.sin(p.step)); break;
-			case "wing": z = 0.2 + 0.55 * Math.sin(fast); break;
-			case "gniw": z = -0.2 - 0.55 * Math.sin(fast); break;
-			case "wing2": z = -0.1 + 0.5 * Math.sin(fast - 0.9); break;
-			case "2gniw": z = 0.1 - 0.5 * Math.sin(fast - 0.9); break;
+			case "sway": z = 0.1 * sin(p.step) * p.walk + 0.03 * sin(t * 1.5); break;
+			case "flap": z = 0.1 + 0.1 * sin(t * 2) + 0.5 * p.walk * Math.abs(sin(p.step)); break;
+			case "palf": z = -0.1 - 0.1 * sin(t * 2) - 0.5 * p.walk * Math.abs(sin(p.step)); break;
+			case "wing": z = 0.2 + 0.55 * sin(fast); break;
+			case "gniw": z = -0.2 - 0.55 * sin(fast); break;
+			case "wing2": z = -0.1 + 0.5 * sin(fast - 0.9); break;
+			case "2gniw": z = 0.1 - 0.5 * sin(fast - 0.9); break;
 			case "flick":
-				x = 0.09 * Math.sin(t * 5.3);
-				z = 0.09 * Math.sin(t * 4.1);
+				x = 0.09 * sin(t * 5.3);
+				z = 0.09 * sin(t * 4.1);
 				break;
-			case "dangle": x = 0.3 + 0.15 * Math.sin(t * 2.3); break;
+			case "dangle": x = 0.3 + 0.15 * sin(t * 2.3); break;
 			case "orbit": y = t * 1.3; break;
 			default:
 		}
@@ -204,24 +232,39 @@ public final class PetArt {
 	private static float[][] spots = new float[0][];
 	private static final float[] ROOT = new float[12], REST = new float[12], TURN = new float[12];
 
-	/** Writes the corners of every side, four for each, with the feet at this place. yaw: like Minecraft's, in degrees. The glowing sides come last. */
-	void corners(float[] out, Pose pose, double x, double y, double z, double yaw) {
+	/** Where the eye is for the corners, so that the sides facing away can be left out. */
+	private static float eyeX, eyeY, eyeZ;
+
+	/**
+	 * Writes the corners of every side that faces the eye, four for each, with the feet at this place, and says where they end.
+	 * The boxes are closed, so the other half never shows. yaw: like Minecraft's, in degrees. The glowing sides come last.
+	 */
+	int corners(float[] out, Pose pose, double x, double y, double z, double yaw, double seeX, double seeY, double seeZ) {
+		eyeX = (float) seeX;
+		eyeY = (float) seeY;
+		eyeZ = (float) seeZ;
 		Part[] parts = this.parts;
 		if (spots.length < parts.length) spots = new float[parts.length][12];
-		double up = fly ? 2 + 1.1 * Math.sin(pose.t * 2.2) : hop ? 5 * pose.air : 0;
+		double up = fly ? 2 + 1.1 * sin(pose.t * 2.2) : hop ? 5 * pose.air : 0;
 		matrix(ROOT, 0, Math.toRadians(-yaw), 0, x, y + up * unit, z, unit);
-		int plain = 0, glow = glowFrom();
+		int plain = 0, glowFrom = (quads - glowing) * QUAD, glow = glowFrom;
 		for (int i = 0; i < parts.length; i++) {
 			Part p = parts[i];
 			float[] m = spots[i];
-			times(REST, p.on < 0 ? ROOT : spots[p.on], p.rest);
-			turn(TURN, p.move, pose);
-			times(m, REST, TURN);
+			if (p.move.isEmpty()) times(m, p.on < 0 ? ROOT : spots[p.on], p.rest);
+			else {
+				times(REST, p.on < 0 ? ROOT : spots[p.on], p.rest);
+				turn(TURN, p.move, pose);
+				times(m, REST, TURN);
+			}
 			for (float[] b : p.boxes) {
 				if (b[8] != 0) glow = box(out, glow, m, b);
 				else plain = box(out, plain, m, b);
 			}
 		}
+		System.arraycopy(out, glowFrom, out, plain, glow - glowFrom);
+		pose.glow = plain;
+		return plain + glow - glowFrom;
 	}
 
 	/** The sides unfold in the picture like the boxes of Minecraft's own models. */
@@ -238,9 +281,11 @@ public final class PetArt {
 
 	/** A, B and C are the corners at the top left, top right and bottom left of its place in the picture. */
 	private int side(float[] out, int n, float[] m, float ax, float ay, float az, float bx, float by, float bz, float cx, float cy, float cz, float nx, float ny, float nz, float u, float v, float pw, float ph) {
+		float fx = (m[0] * nx + m[1] * ny + m[2] * nz) / unit, fy = (m[4] * nx + m[5] * ny + m[6] * nz) / unit, fz = (m[8] * nx + m[9] * ny + m[10] * nz) / unit;
+		float px = m[0] * ax + m[1] * ay + m[2] * az + m[3], py = m[4] * ax + m[5] * ay + m[6] * az + m[7], pz = m[8] * ax + m[9] * ay + m[10] * az + m[11];
+		if (fx * (eyeX - px) + fy * (eyeY - py) + fz * (eyeZ - pz) <= 0) return n; // it faces away
 		// a tiny bit inside the edge, so that no pixel of the side beside it shows
-		float u0 = (u + 0.02f) / w, v0 = (v + 0.02f) / h, u1 = (u + pw - 0.02f) / w, v1 = (v + ph - 0.02f) / h, s = 1 / unit;
-		float fx = (m[0] * nx + m[1] * ny + m[2] * nz) * s, fy = (m[4] * nx + m[5] * ny + m[6] * nz) * s, fz = (m[8] * nx + m[9] * ny + m[10] * nz) * s;
+		float u0 = (u + 0.02f) / w, v0 = (v + 0.02f) / h, u1 = (u + pw - 0.02f) / w, v1 = (v + ph - 0.02f) / h;
 		n = corner(out, n, m, ax, ay, az, u0, v0, fx, fy, fz);
 		n = corner(out, n, m, cx, cy, cz, u0, v1, fx, fy, fz);
 		n = corner(out, n, m, bx + cx - ax, by + cy - ay, bz + cz - az, u1, v1, fx, fy, fz);
