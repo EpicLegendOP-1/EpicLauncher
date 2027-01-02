@@ -4,6 +4,7 @@ import com.epicstudios.epiclauncher.client.mods.CapeArt;
 import com.epicstudios.epiclauncher.client.mods.Emote;
 import com.epicstudios.epiclauncher.client.mods.Emotes;
 import com.epicstudios.epiclauncher.client.mods.EpicCapes;
+import com.epicstudios.epiclauncher.client.mods.PetArt;
 import com.epicstudios.epiclauncher.client.rewind.Rewind;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
@@ -46,6 +47,7 @@ public final class Epyc {
 	private static volatile String note;
 	private static volatile boolean bad, busy;
 	private static volatile CapeArt bought;
+	private static volatile PetArt boughtPet;
 	/** Which prizes the last crates had, and when they started to open (0: put away). */
 	private static volatile int[] wonAt = {};
 	private static volatile long spinAt;
@@ -64,6 +66,11 @@ public final class Epyc {
 		if (c != null) {
 			bought = null;
 			Modules.CAPES.wear(c);
+		}
+		PetArt pet = boughtPet;
+		if (pet != null) {
+			boughtPet = null;
+			Modules.PETS.take(pet);
 		}
 		if (spinning()) return; // the launcher has written it already, but the player shouldn't see the prize yet
 		Path f = file();
@@ -111,6 +118,14 @@ public final class Epyc {
 		return p == null ? 0 : p.getAsInt();
 	}
 
+	/** What this pet costs, or 0 when the player has it. */
+	public static int pet(PetArt pet) {
+		JsonObject s = state == null ? null : state.getAsJsonObject("pets");
+		if (s != null) for (JsonElement e : s.getAsJsonArray("owned")) if (e.getAsString().equals(pet.id)) return 0;
+		JsonElement p = s == null ? null : s.getAsJsonObject("prices").get(pet.id);
+		return p != null ? p.getAsInt() : pet.rarity == 2 ? 400 : pet.rarity == 1 ? 300 : 250; // also when the server doesn't answer
+	}
+
 	/** What this task ("discord" or "sarhad") still brings, or 0. */
 	public static int task(String id) {
 		JsonObject all = state == null ? null : state.getAsJsonObject("tasks"), t = all == null ? null : all.getAsJsonObject(id);
@@ -126,7 +141,7 @@ public final class Epyc {
 	/** Which crates are on the screen. */
 	private static volatile String kind = "daily";
 
-	/** The crate of this kind. "daily" and "friday": { left, max, next, prizes: [{ epyc | cape | rank, chance }], again }. "basic" and "emote": { price, prizes, again }. Null if the server has none. */
+	/** The crate of this kind. "daily" and "friday": { left, max, next, prizes: [{ epyc | cape | rank, chance }], again }. "basic", "emote" and "pet": { price, prizes, again }. Null if the server has none. */
 	public static JsonObject crate(String kind) { return crate(state, kind); }
 
 	private static JsonObject crate(JsonObject s, String kind) {
@@ -196,6 +211,11 @@ public final class Epyc {
 		return e == null ? id : e.name;
 	}
 
+	private static String petName(String id) {
+		PetArt p = PetArt.find(id);
+		return p == null ? id : p.name;
+	}
+
 	private static String rankName(String id) { return id.equals("epyc") ? "Epyc" : id.equals("elite") ? "Elite" : id; }
 
 	/** Opens the crates on the screen and waits until they stop. Returns what to tell the player. */
@@ -204,7 +224,7 @@ public final class Epyc {
 		StringBuilder text = new StringBuilder("You won ");
 		for (int n = 0; n < at.length; n++) {
 			JsonObject won = all.get(n).getAsJsonObject();
-			String key = won.has("rank") ? "rank" : won.has("cape") ? "cape" : won.has("emote") ? "emote" : won.has("double") ? "double" : won.has("nothing") ? "nothing" : "epyc", what = won.get(key).getAsString();
+			String key = won.has("rank") ? "rank" : won.has("cape") ? "cape" : won.has("emote") ? "emote" : won.has("pet") ? "pet" : won.has("double") ? "double" : won.has("nothing") ? "nothing" : "epyc", what = won.get(key).getAsString();
 			JsonArray prizes = crate.getAsJsonArray("prizes");
 			for (int i = 0; i < prizes.size(); i++) {
 				JsonObject p = prizes.get(i).getAsJsonObject();
@@ -216,6 +236,7 @@ public final class Epyc {
 			else if (key.equals("nothing")) text.append("nothing this time");
 			else if (key.equals("rank")) text.append("the ").append(rankName(what)).append(" rank");
 			else if (key.equals("emote")) text.append("the ").append(emoteName(what)).append(" emote");
+			else if (key.equals("pet")) text.append("the ").append(petName(what)).append(" pet");
 			else if (key.equals("cape")) text.append("the ").append(EpicCapes.name(what)).append(" cape (").append(EpicCapes.rarity(what)).append(")");
 			else text.append(what).append(" Epyc");
 		}
@@ -243,7 +264,7 @@ public final class Epyc {
 	/** True once this was clicked a moment ago, so that nobody buys something by accident. */
 	public static boolean sure(String item) { return item.equals(sure) && System.currentTimeMillis() - sureAt < SURE; }
 
-	/** The first click asks, the second one buys. cape: null for an emote. */
+	/** The first click asks, the second one buys. cape: null for an emote or a pet. */
 	public static void buy(String item, CapeArt cape, int price) {
 		if (busy) return;
 		if (confirmed(item, price, "buy it")) send("buy", "item", item, cape);
@@ -314,7 +335,9 @@ public final class Epyc {
 						: "Press a download button on the page that opened in your browser.", false);
 				} else if (op.equals("buy")) {
 					if (cape != null) bought = cape;
-					say(cape == null ? "The emote is yours!" : "The " + cape.name + " cape is yours, and you wear it now!", false);
+					PetArt pet = value.startsWith("pet:") ? PetArt.find(value.substring(4)) : null;
+					if (pet != null) boughtPet = pet;
+					say(pet != null ? pet.name + " is yours, and follows you now!" : cape == null ? "The emote is yours!" : "The " + cape.name + " cape is yours, and you wear it now!", false);
 				} else if (prize != null) say(prize, false);
 				else if (op.equals("show")) say("Others see your new rank in about 20 seconds.", false);
 				else if (op.equals("daily")) say("See you tomorrow for the next one!", false);

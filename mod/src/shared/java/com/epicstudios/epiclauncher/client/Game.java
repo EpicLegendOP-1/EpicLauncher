@@ -127,6 +127,12 @@ public abstract class Game {
 	/** Where a player stands: x, y of the feet and z. Null when they aren't near, are invisible, or the game is paused. */
 	public abstract double[] body(UUID player);
 
+	/**
+	 * How high the ground is at this place, for somebody whose feet are at y: the top of the highest block up to a bit more than one
+	 * block above and 5 below. NaN inside a wall, and -1000 when there is nothing.
+	 */
+	public abstract double floor(double x, double y, double z);
+
 	/** One glowing speck, for the sparks of emotes. Must not be called while the game is paused. */
 	public abstract void dust(double x, double y, double z, int rgb, float size);
 

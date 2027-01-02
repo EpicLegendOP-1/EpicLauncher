@@ -33,6 +33,7 @@ public final class EpicClient {
 		ClientConfig.load();
 		Epyc.update();
 		Modules.CAPES.update();
+		Modules.PETS.update();
 		FastVideo.init();
 		Watermark.nameB = " Client";
 	}
@@ -56,6 +57,7 @@ public final class EpicClient {
 			ClientConfig.saveIfChanged();
 		}
 		Modules.CAPES.clock();
+		Modules.PETS.clock();
 		Friends.tick();
 		AdminMessages.tick();
 		Modules.SCREENSHOTS.always();

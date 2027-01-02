@@ -25,6 +25,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.protocol.common.ServerboundClientInformationPacket;
 import net.minecraft.server.level.ClientInformation;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.client.particle.Particle;
 import net.minecraft.client.particle.SimpleAnimatedParticle;
 import net.minecraft.core.particles.ParticleTypes;
@@ -193,6 +194,20 @@ public final class ModernGame extends Game {
 	@Override public double[] body(UUID player) {
 		Player p = mc.level == null || mc.isPaused() ? null : mc.level.getPlayerByUUID(player);
 		return p == null || p.isInvisible() || p.isSpectator() ? null : new double[] {p.getX(), p.getY(), p.getZ(), p.yBodyRot};
+	}
+
+	@Override public double floor(double x, double y, double z) {
+		if (mc.level == null) return -1000;
+		int bx = (int) Math.floor(x), bz = (int) Math.floor(z), from = (int) Math.floor(y + 1.25);
+		BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos();
+		for (int by = from; by >= from - 6; by--) {
+			at.set(bx, by, bz);
+			double top = -1;
+			for (AABB b : mc.level.getBlockState(at).getCollisionShape(mc.level, at).toAabbs())
+				if (x - bx >= b.minX && x - bx <= b.maxX && z - bz >= b.minZ && z - bz <= b.maxZ) top = Math.max(top, b.maxY);
+			if (top >= 0) return by + top > y + 1.25 ? Double.NaN : by + top;
+		}
+		return -1000;
 	}
 
 	@Override public int parts(UUID player) {

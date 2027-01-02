@@ -16,3 +16,14 @@ test('every cape has the same rarity in the launcher and in the game', () => {
     assert.equal(c.rarity === 2, (prices[id] || 0) >= 150, id + ' costs ' + prices[id]);
   }
 });
+
+test('the launcher and the game have the same pets', () => {
+  const mod = 'mod/src/shared/java/com/epicstudios/epiclauncher/client/mods/';
+  const file = read('src/renderer/pets.json');
+  assert.equal(read('mod/src/shared/resources/assets/epiclauncher/pets.json'), file);
+  const game = [...read(mod + 'PetArt.java').matchAll(/new PetArt\("(\w+)", "([^"]+)", (\d)\)/g)].map((m) => [m[1], m[2], +m[3]]);
+  const pets = JSON.parse(file).map((p) => [p.id, p.name, p.rarity]);
+  assert.deepEqual(game, pets);
+  assert.deepEqual([2, 1, 0].map((r) => pets.filter((p) => p[2] === r).length), [3, 5, 7]);
+  for (const [id] of pets) assert.ok(fs.existsSync(path.join(__dirname, '../mod/src/shared/resources/assets/epiclauncher/textures/icons/pet-' + id + '.png')), id);
+});

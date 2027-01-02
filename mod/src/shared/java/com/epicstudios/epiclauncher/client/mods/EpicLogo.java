@@ -19,7 +19,6 @@ import java.util.IdentityHashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Function;
@@ -58,6 +57,9 @@ public final class EpicLogo extends Module {
 	private volatile Map<UUID, Rank> ranks = Collections.emptyMap();
 	/** The capes of others, by their names in EpicCapes. */
 	private volatile Map<UUID, String> capes = Collections.emptyMap();
+	/** The pets that follow others, by their names in PetArt. */
+	private volatile Map<UUID, String> pets = Collections.emptyMap();
+	/** The own cape and pet, as they were told. */
 	private String toldCape;
 	private volatile boolean busy;
 	private volatile long pause;
@@ -218,6 +220,9 @@ public final class EpicLogo extends Module {
 	/** Who else wears which cape. Never changed, only replaced. */
 	Map<UUID, String> capes() { return capes; }
 
+	/** Which pet follows whom. Never changed, only replaced. */
+	Map<UUID, String> pets() { return pets; }
+
 	/** The name of the cape another player wears, or null. */
 	String cape(UUID player) { return capes.get(player); }
 
@@ -244,6 +249,7 @@ public final class EpicLogo extends Module {
 		users = Collections.emptySet();
 		ranks = Collections.emptyMap();
 		capes = Collections.emptyMap();
+		pets = Collections.emptyMap();
 		told = 0;
 	}
 
@@ -268,22 +274,22 @@ public final class EpicLogo extends Module {
 			if (at == null) next.put(id, now + FIRST);
 			else if (at <= now && due.size() < MOST) due.add(id);
 		}
-		String cape = Modules.CAPES.worn();
-		boolean changed = !Objects.equals(cape, toldCape);
+		String cape = Modules.CAPES.worn(), pet = Modules.PETS.shown(), look = cape + " " + pet;
+		boolean changed = !look.equals(toldCape);
 		if (changed) told = 0;
 		// a new cape doesn't wait for the gap, only until the player has stopped clicking through them
-		boolean hurry = changed && Objects.equals(cape, lastCape);
-		lastCape = cape;
+		boolean hurry = changed && look.equals(lastCape);
+		lastCape = look;
 		boolean tell = now - told > AGAIN && real(self) && (others || !Game.I.singleplayer());
 		if (busy || now < pause || now < gap && !(hurry && tell) || !tell && due.isEmpty()) return;
 		for (UUID id : due) next.put(id, now + (asked.add(id) ? SOON : users.contains(id) ? USERS : OTHERS));
 		if (tell) {
 			told = now;
-			toldCape = cape;
+			toldCape = look;
 		}
 		gap = now + GAP;
 		busy = true;
-		ask(tell ? self : null, cape, due);
+		ask(tell ? self : null, cape, pet, due);
 	}
 
 	/** Drops players who left, so they are asked about again when they come back. */
@@ -293,10 +299,11 @@ public final class EpicLogo extends Module {
 		asked.retainAll(now);
 	}
 
-	private void ask(final UUID self, final String cape, final List<UUID> ids) {
+	private void ask(final UUID self, final String cape, final String pet, final List<UUID> ids) {
 		JsonObject o = new JsonObject();
 		if (self != null) o.addProperty("me", self.toString());
 		if (self != null && cape != null) o.addProperty("cape", cape);
+		if (self != null && pet != null) o.addProperty("pet", pet);
 		JsonArray a = new JsonArray();
 		for (UUID id : ids) a.add(new com.google.gson.JsonPrimitive(id.toString()));
 		o.add("ask", a);
@@ -309,13 +316,17 @@ public final class EpicLogo extends Module {
 				if (self != null) given.remove(self);
 				Map<UUID, String> worn = new HashMap<UUID, String>(capes);
 				worn.keySet().removeAll(ids);
+				Map<UUID, String> with = new HashMap<UUID, String>(pets);
+				with.keySet().removeAll(ids);
 				// a rank belongs to an install, so the one that says "me" has to show which it is
 				JsonObject answer = Online.send("logo", o, self != null);
 				for (JsonElement e : answer.getAsJsonArray("users")) now.add(UUID.fromString(e.getAsString()));
 				if (answer.has("ranks")) for (Map.Entry<String, JsonElement> e : answer.getAsJsonObject("ranks").entrySet()) given.put(UUID.fromString(e.getKey()), Rank.of(e.getValue().getAsJsonObject()));
 				if (answer.has("capes")) for (Map.Entry<String, JsonElement> e : answer.getAsJsonObject("capes").entrySet()) worn.put(UUID.fromString(e.getKey()), e.getValue().getAsString());
+				if (answer.has("pets")) for (Map.Entry<String, JsonElement> e : answer.getAsJsonObject("pets").entrySet()) with.put(UUID.fromString(e.getKey()), e.getValue().getAsString());
 				if (enabled()) {
 					capes = worn;
+					pets = with;
 					users = now;
 					ranks = given;
 				}

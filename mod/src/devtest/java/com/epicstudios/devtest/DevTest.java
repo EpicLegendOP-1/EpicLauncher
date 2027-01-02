@@ -153,6 +153,15 @@ public class DevTest implements ClientModInitializer {
 				f.setAccessible(true);
 				f.set(Modules.LOGO, capes);
 			}
+			case "pet" -> Modules.PETS.take(com.epicstudios.epiclauncher.client.mods.PetArt.find(a[1])); // pet <id|none>: the player's own
+			case "petsof" -> { // petsof <n>: every player from "capes" gets another pet (only on this side)
+				var pets = new java.util.HashMap<java.util.UUID, String>();
+				var all = com.epicstudios.epiclauncher.client.mods.PetArt.ALL;
+				for (int i = 0; i < Integer.parseInt(a[1]); i++) pets.put(new java.util.UUID(0x4000L, i), all[i % all.length].id);
+				var f = com.epicstudios.epiclauncher.client.mods.EpicLogo.class.getDeclaredField("pets");
+				f.setAccessible(true);
+				f.set(Modules.LOGO, pets);
+			}
 			case "emote" -> Modules.EMOTES.play(com.epicstudios.epiclauncher.client.mods.Emotes.ALL[Integer.parseInt(a[1])]); // emote <index>: the player's own
 			case "cost" -> { // cost: milliseconds of the game thread for particles and emotes
 				var out = new StringBuilder();

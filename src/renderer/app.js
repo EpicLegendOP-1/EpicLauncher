@@ -691,7 +691,7 @@ const CLIENT_OLD = ['1.12.2', '1.8.9', '1.7.10'];
 const isClient = (i) => CLIENT_OLD.includes(i.gameVersion) ? i.loader === 'legacyfabric' : ['fabric', 'quilt'].includes(i.loader) && (['1.21.11', '1.21.1', '1.16.5'].includes(i.gameVersion) || /^26\./.test(i.gameVersion));
 
 /** The version whose news the Home banner shows, until it is hidden or the page is opened. */
-const CLIENT_NEWS = '1.6.7';
+const CLIENT_NEWS = '1.7.0';
 const clientLoader = (ver) => CLIENT_OLD.includes(ver) ? 'legacyfabric' : 'fabric';
 
 async function pageClient() {
@@ -793,9 +793,9 @@ async function pageHome() {
       <button class="btn primary" id="heroNew">${ic('plus')} New instance</button>
     </div>
     ${S.settings.seenClient === CLIENT_NEWS ? '' : `<div class="mega card" id="mega">
-      <div class="mega-t"><span class="mega-tag">1.6.7 · New update</span>
-        <h2>The Friends Update</h2>
-        <p>Join your friends' worlds, also when your PCs can't reach each other directly. Then the game goes through our server, without any setup. Both of you need this update.</p>
+      <div class="mega-t"><span class="mega-tag">1.7.0 · New update</span>
+        <h2>The Pet Update</h2>
+        <p>15 pets that follow you everywhere, into every fight too. Other Epic Client players see yours. Buy the one you like, or open the new Pet Crate for 250 Epyc.</p>
         <div class="row"><button class="btn primary" id="megaGo">${ic('epyc')} Open the Shop</button><button class="btn ghost" id="megaX">Hide</button></div></div>
       <img src="img/client-menu.jpg" alt="The Epic Client menu in Minecraft"></div>`}
     ${recent.length ? `<h1>Jump in</h1><div class="jump">${recent.map((i) => `
@@ -2753,8 +2753,12 @@ async function showUpdatedNote() {
 function newsModal() {
   sfx.play('success');
   const { el, close } = modal(`<div class="mm"><img src="img/client-rewind.jpg" alt="" style="height:225px;object-fit:cover">
-    <span class="mega-tag">1.6.7 · New update</span><h3>The Friends Update</h3>
-    <ul><li><b>New: a second way into a friend's world.</b> When your PCs can't reach each other directly, the game goes through our server, encrypted. You don't have to set anything up, but both of you need 1.6.7. The ping is higher that way, and how much can go through it each day is limited.</li>
+    <span class="mega-tag">1.7.0 · New update</span><h3>The Pet Update</h3>
+    <ul><li><b>New: 15 pets.</b> Your pet walks, hops or flies beside you, in every world and in every fight, and other Epic Client players see it. It can't be hit and doesn't fight itself. Three are Legendary (400 Epyc), five Rare (300) and seven Common (250).</li>
+      <li><b>New: the Pet Crate.</b> Always a pet, for 250 Epyc.</li>
+      <li><b>Take one along</b> in the Shop, on the Skins & Cosmetics page, or in the game with Right Shift under Pets. It stays with you until you pick another one or turn it off. Press F5 to see it best.</li>
+      <li class="muted">And from 1.6.7:</li>
+      <li><b>New: a second way into a friend's world.</b> When your PCs can't reach each other directly, the game goes through our server, encrypted. You don't have to set anything up, but both of you need 1.6.7. The ping is higher that way, and how much can go through it each day is limited.</li>
       <li><b>A join that fails says why.</b></li>
       <li><b>The sparks around players with a cape are gone.</b></li>
       <li class="muted">And from 1.6.6:</li>

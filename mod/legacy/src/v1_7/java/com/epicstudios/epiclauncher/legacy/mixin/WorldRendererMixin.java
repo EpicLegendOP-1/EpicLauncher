@@ -2,6 +2,9 @@ package com.epicstudios.epiclauncher.legacy.mixin;
 
 import com.epicstudios.epiclauncher.client.Modules;
 import com.epicstudios.epiclauncher.legacy.LegacyReplay;
+import com.epicstudios.epiclauncher.legacy.PetPainter;
+import net.minecraft.client.render.CameraView;
+import net.minecraft.entity.LivingEntity;
 import net.minecraft.client.render.WorldRenderer;
 import org.lwjgl.opengl.GL11;
 import org.spongepowered.asm.mixin.Mixin;
@@ -10,7 +13,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/** Block outline colour and width. */
+/** Block outline colour and width, and the pets. */
 @Mixin(WorldRenderer.class)
 public class WorldRendererMixin {
 	/** The free camera of a replay aims at nothing. */
@@ -31,4 +34,7 @@ public class WorldRendererMixin {
 	private void epic$width(float w) {
 		GL11.glLineWidth(Modules.OUTLINE.enabled() ? Modules.OUTLINE.width.f() : w);
 	}
+
+	@Inject(method = "method_6887", at = @At(value = "INVOKE_STRING", target = "Lnet/minecraft/util/profiler/Profiler;swap(Ljava/lang/String;)V", args = "ldc=blockentities"))
+	private void epic$pets(LivingEntity camera, CameraView view, float t, CallbackInfo ci) { PetPainter.draw(camera, t); }
 }
