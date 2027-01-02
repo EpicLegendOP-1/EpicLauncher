@@ -409,6 +409,8 @@ handle('skins:reset', () => skins.resetDefault());
 handle('skins:cape', (id) => skins.setCape(id));
 handle('skins:epicCape', () => skins.epicCape());
 handle('skins:wearEpicCape', (id) => skins.wearEpicCape(id));
+handle('skins:pet', () => skins.pet());
+handle('skins:takePet', (id) => skins.takePet(id));
 
 // ---- shop
 handle('shop:last', () => shop.last());

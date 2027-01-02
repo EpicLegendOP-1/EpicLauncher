@@ -6,6 +6,7 @@ const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '
 
 // ---------- icons (lucide-style paths) ----------
 const ICONS = {
+  paw: '<ellipse cx="5.500" cy="11" rx="2" ry="2.600"/><ellipse cx="9.500" cy="6" rx="2" ry="2.800"/><ellipse cx="14.500" cy="6" rx="2" ry="2.800"/><ellipse cx="18.500" cy="11" rx="2" ry="2.600"/><path d="M12 11.500c3 0 5.500 3.200 5.500 5.600 0 2-1.500 2.900-3.100 2.500-1.800-.5-3-.5-4.800 0-1.600.4-3.100-.5-3.100-2.500 0-2.400 2.500-5.600 5.500-5.600z"/>',
   crown: '<path d="M3 7l4.5 4L12 4l4.5 7L21 7l-2 12H5z"/>',
   epyc: '<path d="M12 2.5l8.2 4.7v9.6L12 21.5l-8.2-4.7V7.2z"/><path d="M15.5 8.5h-6v7h6M9.5 12h5"/>',
   play: '<path d="M6 4l14 8-14 8z"/>',
@@ -341,7 +342,7 @@ const SHARE_LIST = `<div class="small"><b>What Epic Client sends</b>
   <div style="margin-bottom:10px"><b>Epic Client logo:</b> while you play on a server, your player ID is shared so other Epic Client players see the logo next to your name and see you first in the player list.
   This also works in versions without the Epic Client menu and with Forge. The IDs of the players on your server are checked for the same reason and are not kept.
   You can turn this off with the Epic Logo mod (Right Shift) or in Settings, Privacy.</div>
-  <div style="margin-bottom:10px"><b>Epic Capes:</b> when you wear one, its name is shared together with your player ID so other Epic Client players see it on you. It is deleted a few minutes after you stop playing. Wear no cape to share nothing.</div>
+  <div style="margin-bottom:10px"><b>Epic Capes and pets:</b> when you wear a cape or a pet follows you, its name is shared together with your player ID so other Epic Client players see it. It is deleted a few minutes after you stop playing. Wear no cape and turn your pet off to share nothing.</div>
   <div style="margin-bottom:10px"><b>Epyc:</b> your balance, finished tasks, purchases and crate prizes are kept on our server. When you open a crate, a scrambled form of your internet address is kept for one day, so that nobody opens crates without end. If you do the Discord task, your Discord account's ID is kept too, so that it counts only once.</div>
   <div style="margin-bottom:10px"><b>Friends:</b> your friend code, friends, requests and blocked players are kept on our server. Your friends see your name, whether you are online,
   your Minecraft version, the address of the server you are playing on, and whether your world is open. They can join you there. You can hide your server from them on the Friends page. Messages and invites wait on our server until your friend's Epic Client has them, at most 14 days, and are then deleted there. They are not end-to-end encrypted.
@@ -364,11 +365,11 @@ function banNotice(ban) {
     <div style="margin-top:10px">You can't start Minecraft from Epic Client while you are banned. If you think this is a mistake, contact Epic Studios.</div>
     <div class="actions"><button class="btn primary" data-close>OK</button></div>`);
 }
-const NOTICE = 7; // goes up when Epic Client sends something new; main.js and the game wait for it
+const NOTICE = 8; // goes up when Epic Client sends something new; main.js and the game wait for it
 function privacyNotice(then = () => {}) {
   const again = S.settings.activityNoticeSeen;
   const m = modal(`<h3><span style="display:flex;align-items:center;gap:10px">${ic('shield')} ${again ? 'What Epic Client shares has changed' : 'Epic Client anti-cheat'}</span></h3>
-    <div>${again ? '<b>New:</b> your friends see the address of the server you are playing on and can join you there, unless you turn that off on the Friends page. Your PC may connect to a friend\'s as soon as they look at your open world, so that joining is quick. Other Epic Client players see the Epic Cape you wear. Players who are on the same Minecraft server as you and also use Epic Client can send you a friend request, also when you use a local account. Microsoft accounts are on the list of who is online too. One switch on the Friends page turns both off. Friends can join worlds you open to LAN, unless you turn that off. Players also see your rank, if Epic Studios gave you one. Epic Studios can disconnect you from a server. Here is the full list.' : 'To help catch players who use hacked clients, Epic Client shares your activity with the Epic Studios developer.'}</div>
+    <div>${again ? '<b>New:</b> your friends see the address of the server you are playing on and can join you there, unless you turn that off on the Friends page. Your PC may connect to a friend\'s as soon as they look at your open world, so that joining is quick. Other Epic Client players see the Epic Cape you wear and the pet that follows you. Players who are on the same Minecraft server as you and also use Epic Client can send you a friend request, also when you use a local account. Microsoft accounts are on the list of who is online too. One switch on the Friends page turns both off. Friends can join worlds you open to LAN, unless you turn that off. Players also see your rank, if Epic Studios gave you one. Epic Studios can disconnect you from a server. Here is the full list.' : 'To help catch players who use hacked clients, Epic Client shares your activity with the Epic Studios developer.'}</div>
     <div class="card" style="padding:14px;margin-top:10px">${SHARE_LIST}</div>
     <div class="actions"><button class="btn primary" id="shareOk">OK</button></div>`);
   $('#modalRoot').onclick = null; // read it and press OK; clicking outside doesn't close it
@@ -1827,22 +1828,23 @@ async function shopDo(body) { E.state = await api.call('shop:do', body); return 
 
 const emoteOf = (id) => Emotes.ALL.find((e) => e.id === id) || { id, name: id, rarity: 0 };
 const capeOf = (id) => E.capes.find((c) => c.id === id) || { id, name: id, rarity: 0 };
-/** 2 legendary, 1 rare, 0 common. null for prizes that are no cape and no emote. */
-const rarityOf = (p) => (p.emote ? emoteOf(p.emote).rarity : p.cape ? capeOf(p.cape).rarity : null);
-const crateName = (p) => p.nothing ? 'Nothing' : p.double ? 'Daily Epyc x2' : p.rank ? `${RANK_NAMES[p.rank] || p.rank} rank` : p.cape ? capeOf(p.cape).name : p.emote ? emoteOf(p.emote).name : fmtEpyc(p.epyc);
-const crateTile = (p, more = '') => `<div class="cr-tile ${p.rank ? `rank-${p.rank}` : p.nothing ? 'none' : p.emote || p.cape ? `rar rar-${rarityOf(p)}` : ''}">${p.cape ? `<canvas width="40" height="64" data-cape-id="${p.cape}"></canvas>` : p.emote ? `<canvas class="em" width="150" height="160" data-emote-id="${p.emote}"></canvas>` : `<div class="cr-pic">${p.double ? '<span class="cr-x2">x2</span>' : ic(p.nothing ? 'x' : p.rank ? 'crown' : 'epyc')}</div>`}<b>${esc(crateName(p))}</b>${more}</div>`;
-/** Moves the capes and the emotes that the Shop and an open crate show. */
+const petOf = (id) => Pets.ALL.find((p) => p.id === id) || { id, name: id, rarity: 0 };
+/** 2 legendary, 1 rare, 0 common. null for prizes that are no cape, emote or pet. */
+const rarityOf = (p) => (p.pet ? petOf(p.pet).rarity : p.emote ? emoteOf(p.emote).rarity : p.cape ? capeOf(p.cape).rarity : null);
+const crateName = (p) => p.nothing ? 'Nothing' : p.double ? 'Daily Epyc x2' : p.rank ? `${RANK_NAMES[p.rank] || p.rank} rank` : p.cape ? capeOf(p.cape).name : p.emote ? emoteOf(p.emote).name : p.pet ? petOf(p.pet).name : fmtEpyc(p.epyc);
+const crateTile = (p, more = '') => `<div class="cr-tile ${p.rank ? `rank-${p.rank}` : p.nothing ? 'none' : p.emote || p.cape || p.pet ? `rar rar-${rarityOf(p)}` : ''}">${p.cape ? `<canvas width="40" height="64" data-cape-id="${p.cape}"></canvas>` : p.emote ? `<canvas class="em" width="150" height="160" data-emote-id="${p.emote}"></canvas>` : p.pet ? `<canvas class="em" width="150" height="160" data-pet-id="${p.pet}"></canvas>` : `<div class="cr-pic">${p.double ? '<span class="cr-x2">x2</span>' : ic(p.nothing ? 'x' : p.rank ? 'crown' : 'epyc')}</div>`}<b>${esc(crateName(p))}</b>${more}</div>`;
+/** Moves the capes, the emotes and the pets that the Shop and an open crate show. */
 function moveShop() {
   moveCapes($$('#shop canvas[data-cape-id], #modalRoot canvas[data-cape-id]').map((canvas) => ({ canvas, id: canvas.dataset.capeId })), () => null);
   moveEmotes();
 }
-const samePrize = (a, b) => ['rank', 'cape', 'emote', 'double', 'nothing'].every((k) => a[k] === b[k]) && (!!(b.rank || b.cape || b.emote || b.double) || a.epyc === b.epyc);
-const wonText = (w) => (w.nothing ? 'nothing this time' : w.double && !w.again ? 'twice the daily Epyc, every day from now on' : w.again ? `${fmtEpyc(w.epyc)}, because you already have ${w.double ? 'twice the daily Epyc' : w.rank ? 'a rank' : w.emote ? crateName(w) : `the ${crateName(w)} cape`}` : w.rank ? `the ${crateName(w)}` : w.cape ? `${crateName(w)}, a ${Emotes.RARITY[rarityOf(w)].toLowerCase()} cape` : w.emote ? `${crateName(w)}, a ${Emotes.RARITY[emoteOf(w.emote).rarity].toLowerCase()} emote` : fmtEpyc(w.epyc));
+const samePrize = (a, b) => ['rank', 'cape', 'emote', 'pet', 'double', 'nothing'].every((k) => a[k] === b[k]) && (!!(b.rank || b.cape || b.emote || b.pet || b.double) || a.epyc === b.epyc);
+const wonText = (w) => (w.nothing ? 'nothing this time' : w.double && !w.again ? 'twice the daily Epyc, every day from now on' : w.again ? `${fmtEpyc(w.epyc)}, because you already have ${w.double ? 'twice the daily Epyc' : w.rank ? 'a rank' : w.emote || w.pet ? crateName(w) : `the ${crateName(w)} cape`}` : w.rank ? `the ${crateName(w)}` : w.cape ? `${crateName(w)}, a ${Emotes.RARITY[rarityOf(w)].toLowerCase()} cape` : w.emote ? `${crateName(w)}, a ${Emotes.RARITY[emoteOf(w.emote).rarity].toLowerCase()} emote` : w.pet ? `${crateName(w)}, a ${Emotes.RARITY[rarityOf(w)].toLowerCase()} pet` : fmtEpyc(w.epyc));
 const CRATE_MS = { shake: 1100, open: 700, spin: 10000 };
-const CRATE_KINDS = { daily: 'Daily Crate', basic: 'Basic Crate', friday: 'Friday Crate', emote: 'Emote Skin Crate' };
+const CRATE_KINDS = { daily: 'Daily Crate', basic: 'Basic Crate', friday: 'Friday Crate', emote: 'Emote Skin Crate', pet: 'Pet Crate' };
 const crateOf = (s, kind) => (kind === 'daily' ? s.crate : s.crates && s.crates[kind]);
 const RARITY_COLORS = ['#58e02e', '#2fc8ff', '#ff2b2b']; // the same as in the game (Emote.java)
-const prizeColor = (w) => (w.nothing ? '#8b8799' : w.double ? '#2ee6c5' : w.rank ? { elite: '#ffb52e', epyc: '#a3ff12' }[w.rank] : w.cape || w.emote ? RARITY_COLORS[rarityOf(w)] : 'var(--accent)');
+const prizeColor = (w) => (w.nothing ? '#8b8799' : w.double ? '#2ee6c5' : w.rank ? { elite: '#ffb52e', epyc: '#a3ff12' }[w.rank] : w.cape || w.emote || w.pet ? RARITY_COLORS[rarityOf(w)] : 'var(--accent)');
 /** Opens n crates (kind: one of CRATE_KINDS) at the same time: they shake, light comes out, and the prizes spin for 10 seconds.
  *  The server has decided before anything moves; the prizes only stop at what it said. */
 async function openCrates(n, kind = 'daily') {
@@ -1901,11 +1903,11 @@ async function openCrates(n, kind = 'daily') {
     if (here()) burst(at, ['#fff', prizeColor(won[i])], 26, 150);
   });
   stage.classList.add('done');
-  const best = won.find((w) => w.rank) || won.find((w) => w.double) || won.find((w) => w.cape || w.emote) || won[0];
+  const best = won.find((w) => w.rank) || won.find((w) => w.double) || won.find((w) => w.cape || w.emote || w.pet) || won[0];
   stage.style.setProperty('--c', prizeColor(best));
   if (here()) el('#crSkip').remove();
   E.state = state;
-  const cape = won.find((w) => w.cape && !w.again), rank = won.find((w) => w.rank && !w.again);
+  const cape = won.find((w) => w.cape && !w.again), pet = won.find((w) => w.pet && !w.again), rank = won.find((w) => w.rank && !w.again);
   const line = (w) => `You won ${wonText(w)}${w.nothing ? '.' : '!'}`;
   const count = {}; for (const w of won) count[line(w)] = (count[line(w)] || 0) + 1;
   const lines = Object.entries(count).map(([l, n]) => (n > 1 ? `${n} times: ${l}` : l)); // the same prize more than once is one line
@@ -1924,6 +1926,10 @@ async function openCrates(n, kind = 'daily') {
       m.close(); drawShop();
     };
   }
+  if (pet) {
+    $('.actions', m.el).insertAdjacentHTML('beforeend', '<button class="btn primary" id="crPet">Take the pet with you</button>');
+    $('#crPet', m.el).onclick = async () => { await takePet(pet.pet); m.close(); redrawShop(); };
+  }
 }
 function redrawShop() { if (S.route.page === 'skins') return render(); if ($('#shop')) { $('#shop').dataset.shown = ''; drawShop(); } }
 const chanceTiles = (c) => `<div class="cr-in">${c.prizes.map((p) => crateTile(p, `<span class="cr-ch">${p.chance}%</span>`)).join('')}</div>`;
@@ -1933,7 +1939,7 @@ function crateInfo(s, kind) {
   if (c.price) {
     const short = c.price - s.balance;
     return { c, can: short <= 0, left: 1, tag: `${ic('epyc')} ${c.price}`, button: 'Open Crate', why: short > 0 ? `You need ${fmtEpyc(short)} more.` : '', go: `Open for ${fmtEpyc(c.price)}`,
-      text: kind === 'emote' ? 'Always an emote. Open as many as you like.' : 'Capes, Epyc, and a small chance of a rank.' };
+      text: kind === 'pet' ? 'Always a pet. Open as many as you like.' : kind === 'emote' ? 'Always an emote. Open as many as you like.' : 'Capes, Epyc, and a small chance of a rank.' };
   }
   const more = c.max > 1 ? `You get ${c.max} ${kind === 'daily' ? 'a day' : 'a week'} with your rank.` : kind === 'daily' ? `${s.perks.elite.crates} a day with Elite or Media, ${s.perks.epyc.crates} with Epyc.` : 'Everybody gets one every Friday.';
   return { c, can: c.left > 0, left: c.left, tag: c.left ? (c.left > 1 ? `${c.left} free` : 'Free') : 'Opened', button: c.left ? 'Open Crate' : `Next ${when(c.next)}`, why: c.left ? '' : `The next one comes ${when(c.next)}.`, go: 'Open', text: more };
@@ -1947,7 +1953,8 @@ function crateCard(s, kind) {
     <button class="btn primary cr-open" data-crate="${kind}" ${free && !i.can ? 'disabled' : ''}>${i.button}</button>
     <button class="cr-toggle" data-chances="${kind}" aria-expanded="${on}">${ic('chevron')} ${on ? 'Hide chances' : 'Show chances'}</button></div>`;
 }
-const againText = (a, kind) => kind === 'emote' ? `Already have the emote? You get ${fmtEpyc(a.emote)} instead.`
+const againText = (a, kind) => kind === 'pet' ? `Already have the pet? You get ${fmtEpyc(a.pet)} instead.`
+  : kind === 'emote' ? `Already have the emote? You get ${fmtEpyc(a.emote)} instead.`
   : `Already have the cape? You get ${fmtEpyc(a.cape)} instead. Already have a rank? You get ${fmtEpyc(a.elite)} instead of Elite, and ${fmtEpyc(a.epyc)} instead of Epyc.${kind === 'friday' ? ` Already have Daily Epyc x2? You get ${fmtEpyc(a.double)}.` : ''} With Elite or Media you can still win the Epyc rank.`;
 /** "Open Crate" asks first: look at the chances, or open it. */
 function crateModal(kind) {
@@ -1965,9 +1972,24 @@ const emoteCard = (s, e) => { const own = s.emotes.owned.includes(e.id); return 
 const emoteShelf = (s) => [2, 1, 0].map((r) => `<div class="rar-h rar-${r}"><b>${Emotes.RARITY[r]}</b><span class="muted small">${Emotes.ALL.filter((e) => e.rarity === r && s.emotes.owned.includes(e.id)).length} of ${Emotes.ALL.filter((e) => e.rarity === r).length} yours</span></div>
     <div class="sh-capes">${Emotes.ALL.filter((e) => e.rarity === r && s.emotes.prices[e.id]).sort((a, b) => s.emotes.prices[b.id] - s.emotes.prices[a.id]).map((e) => emoteCard(s, e)).join('')}</div>`).join('');
 const emoteCrateLine = (s) => `<div class="card em-crate" style="--k:${Crates.LOOK.emote.c[1]}">${Crates.art('emote', { id: 'line' })}<div class="sh-t"><b>Emote Skin Crate</b><div class="muted small">Always an emote, also the legendary ones, for ${fmtEpyc(s.crates.emote.price)}.</div></div><button class="btn primary" data-crate="emote">Open Crate</button></div>`;
-/** Makes the buttons of emotes and crates in this box work. then: after something was bought. */
+/** A pet in the Shop and on the Skins & Cosmetics page. */
+const petCard = (s, p) => { const own = s.pets.owned.includes(p.id), on = own && E.pet === p.id; return `<div class="card sh-cape sh-emote rar rar-${p.rarity} ${on ? 'on' : ''}"><canvas width="220" height="224" data-pet-id="${p.id}"></canvas><b>${esc(p.name)}</b>
+      <button class="btn sm ${own ? '' : 'primary'}" data-pet="${p.id}">${on ? 'Turn off' : own ? 'Take with you' : `${ic('epyc')} ${s.pets.prices[p.id]}`}</button></div>`; };
+const petShelf = (s) => [2, 1, 0].map((r) => { const all = Pets.ALL.filter((p) => p.rarity === r && s.pets.prices[p.id]); return `<div class="rar-h rar-${r}"><b>${Emotes.RARITY[r]}</b><span class="muted small">${all.filter((p) => s.pets.owned.includes(p.id)).length} of ${all.length} yours</span></div>
+    <div class="sh-capes">${all.map((p) => petCard(s, p)).join('')}</div>`; }).join('');
+const petText = (s) => `${E.pet && s.pets.owned.includes(E.pet) ? `<b>${esc(petOf(E.pet).name)} is with you.</b> ` : ''}Your pet follows you in every world and every fight until you pick another one or turn it off. It only looks good: it doesn't attack, and nobody can hit it. Other Epic Client players see it too.`;
+const petCrateLine = (s) => `<div class="card em-crate" style="--k:${Crates.LOOK.pet.c[1]}">${Crates.art('pet', { id: 'pline' })}<div class="sh-t"><b>Pet Crate</b><div class="muted small">Always a pet, also the legendary ones, for ${fmtEpyc(s.crates.pet.price)}.</div></div><button class="btn primary" data-crate="pet">Open Crate</button></div>`;
+/** Lets this pet follow the player, or none (null). */
+async function takePet(id) {
+  try { await api.call('skins:takePet', id); E.pet = id; toast(id ? `${petOf(id).name} follows you now!` : 'No pet follows you now.', 'ok'); } catch (e) { toast(e.message, 'err'); }
+}
+/** Makes the buttons of emotes, pets and crates in this box work. then: after something was bought. */
 function emoteButtons(box, then) {
   for (const b of $$('[data-emote]', box)) { const e = emoteOf(b.dataset.emote); b.onclick = () => buyModal(`emote:${e.id}`, e.name, E.state.emotes.prices[e.id], then); }
+  for (const b of $$('[data-pet]', box)) {
+    const p = petOf(b.dataset.pet);
+    b.onclick = () => (E.state.pets.owned.includes(p.id) ? takePet(E.pet === p.id ? null : p.id).then(then) : buyModal(`pet:${p.id}`, p.name, E.state.pets.prices[p.id], then));
+  }
   for (const b of $$('[data-crate]', box)) b.onclick = () => crateModal(b.dataset.crate);
 }
 /** What each rank brings, side by side. Ranks can't be bought. */
@@ -2009,9 +2031,9 @@ async function buyModal(item, name, price, then) {
     $('#buyOk', m.el).disabled = true;
     try {
       await shopDo({ op: 'buy', item });
-      const emote = item.startsWith('emote:');
-      if (!emote) await api.call('skins:wearEpicCape', item);
-      toast(emote ? `${name} is yours! Press B in Minecraft to use it.` : `The ${name} cape is yours, and you wear it now!`, 'ok');
+      const emote = item.startsWith('emote:'), pet = item.startsWith('pet:') && item.slice(4);
+      if (pet) { await api.call('skins:takePet', pet); E.pet = pet; } else if (!emote) await api.call('skins:wearEpicCape', item);
+      toast(emote ? `${name} is yours! Press B in Minecraft to use it.` : pet ? `${name} is yours, and it follows you now!` : `The ${name} cape is yours, and you wear it now!`, 'ok');
     } catch (e) { toast(e.message, 'err'); }
     m.close();
     then();
@@ -2020,12 +2042,12 @@ async function buyModal(item, name, price, then) {
 
 let emoteTimer = 0;
 let emoteEyes = null;
-/** Moves the figures of the emotes that are on the screen. Like the capes, they rest while the launcher isn't in front. */
+/** Moves the figures of the emotes and the pets that are on the screen. Like the capes, they rest while the launcher isn't in front. */
 function moveEmotes() {
   clearInterval(emoteTimer);
   if (emoteEyes) emoteEyes.disconnect();
-  const all = $$('#main [data-emote-id], #modalRoot [data-emote-id]'), seen = new Set();
-  const draw = (canvas) => Emotes.draw(canvas, emoteOf(canvas.dataset.emoteId), performance.now() / 1000);
+  const all = $$('#main :is([data-emote-id], [data-pet-id]), #modalRoot :is([data-emote-id], [data-pet-id])'), seen = new Set();
+  const draw = (canvas) => canvas.dataset.petId ? petOf(canvas.dataset.petId).parts && Pets.show(canvas, petOf(canvas.dataset.petId), performance.now() / 1000) : Emotes.draw(canvas, emoteOf(canvas.dataset.emoteId), performance.now() / 1000);
   for (const c of all) draw(c);
   if (!all.length || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   emoteEyes = new IntersectionObserver((list) => { for (const e of list) seen[e.isIntersecting ? 'add' : 'delete'](e.target); });
@@ -2036,6 +2058,10 @@ function moveEmotes() {
   }, 45);
 }
 
+async function knowPets() {
+  await Pets.load().catch(() => {});
+  E.pet = await api.call('skins:pet').catch(() => null);
+}
 async function pageShop() {
   const main = $('#main');
   if (!(S.settings.activityNotice >= NOTICE)) {
@@ -2046,6 +2072,7 @@ async function pageShop() {
   if (!E.state) E.state = await api.call('shop:last').catch(() => null);
   E.capes = await epicCapes();
   E.worn = await api.call('skins:epicCape').catch(() => null);
+  await knowPets();
   if (S.route.page !== 'shop') return;
   main.innerHTML = '<div class="shop" id="shop"></div>';
   drawShop();
@@ -2073,7 +2100,7 @@ function drawShop() {
   const box = $('#shop'), s = E.state;
   if (!box) return;
   // the same picture again would only make the capes flicker
-  const now = JSON.stringify([s, E.codes, E.problem, E.worn, E.tab, E.chances]);
+  const now = JSON.stringify([s, E.codes, E.problem, E.worn, E.pet, E.tab, E.chances]);
   if (box.dataset.shown === now) return;
   box.dataset.shown = now;
   if (!s) {
@@ -2093,13 +2120,14 @@ function drawShop() {
   const cape = (c) => { const own = ownsCape(c.id), on = own && E.worn === c.id; return `<div class="card sh-cape rar rar-${c.rarity}"><canvas width="40" height="64" data-cape-id="${c.id}"></canvas><b>${esc(c.name)}</b>
     <button class="btn sm ${own ? '' : 'primary'}" data-buy="${c.id}" ${on ? 'disabled' : ''}>${on ? 'Wearing' : own ? 'Wear' : `${ic('epyc')} ${s.prices[c.id]}`}</button></div>`; };
   const when = (t) => new Date(t).toLocaleString([], { weekday: 'short', hour: '2-digit', minute: '2-digit' });
-  const TABS = { crates: ['sparkles', 'Crates'], emotes: ['users', 'Emotes'], capes: ['shirt', 'Capes'], ranks: ['crown', 'Ranks'], earn: ['epyc', 'Earn Epyc'] };
+  const TABS = { crates: ['sparkles', 'Crates'], ...(s.pets ? { pets: ['paw', 'Pets'] } : {}), emotes: ['users', 'Emotes'], capes: ['shirt', 'Capes'], ranks: ['crown', 'Ranks'], earn: ['epyc', 'Earn Epyc'] };
   const tab = TABS[E.tab] ? E.tab : 'crates', kinds = Object.keys(CRATE_KINDS).filter((k) => crateOf(s, k)), open = kinds.includes(E.chances) ? E.chances : null;
   const daily = d ? `<div class="card sh-task sh-daily ${d.ready ? 'ready' : 'done'}">${ic(d.ready ? 'epyc' : 'check')}<div class="sh-t"><b>Daily reward</b><div class="muted small">${d.ready ? 'Ready to collect' : `Next one ${when(d.next)}`}</div></div>
         <span class="sh-n">+${d.epyc}</span>${d.ready ? '<button class="btn primary" id="shDaily">Get it</button>' : ''}</div>` : '';
   const body = {
     crates: () => `<div class="cr-grid">${kinds.map((k) => crateCard(s, k)).join('')}</div>
       ${open ? `<div class="card cr-chances" style="--k:${Crates.LOOK[open].c[1]}"><h3>${CRATE_KINDS[open]}: chances</h3>${chanceTiles(crateOf(s, open))}<div class="muted small cr-note">${againText(crateOf(s, open).again, open)}</div></div>` : ''}`,
+    pets: () => `<div class="muted small sh-sub">${petText(s)}</div>${s.crates && s.crates.pet ? petCrateLine(s) : ''}${petShelf(s)}`,
     emotes: () => `<div class="muted small sh-sub">Press B in Minecraft and pick one on the wheel. You choose its 8 emotes in the game: Right Shift, Cosmetics, Emotes. Other Epic Client players see it too.</div>${s.crates && s.crates.emote ? emoteCrateLine(s) : ''}${emoteShelf(s)}`,
     capes: () => `<div class="muted small sh-sub">You see your cape in Minecraft when you press F5. Other Epic Client players see it too.</div>
       ${[2, 1, 0].map((r) => { const all = priced.filter((c) => c.rarity === r).sort((a, b) => s.prices[b.id] - s.prices[a.id]); return `<div class="rar-h rar-${r}"><b>${Emotes.RARITY[r]}</b><span class="muted small">${all.filter((c) => ownsCape(c.id)).length} of ${all.length} yours</span></div><div class="sh-capes">${all.map(cape).join('')}</div>`; }).join('')}`,
@@ -2107,7 +2135,7 @@ function drawShop() {
     earn: () => `<div class="sh-tasks">${Object.entries(s.tasks).map(task).join('')}${d && !d.ready ? daily : ''}</div><div class="muted small sh-sub" style="margin-top:12px">Crates can bring Epyc too. Every task pays once.</div>`,
   };
   const at = $('#main').scrollTop;
-  box.innerHTML = `<div class="sh-head"><div><h1>Shop</h1><div class="muted">${s.ranks && s.mod && s.ranks.mine.some((r) => r.id === 'mod') ? 'As a Mod you pay half price for everything.' : 'Earn Epyc, and spend it on crates, emotes and capes.'}</div></div>
+  box.innerHTML = `<div class="sh-head"><div><h1>Shop</h1><div class="muted">${s.ranks && s.mod && s.ranks.mine.some((r) => r.id === 'mod') ? 'As a Mod you pay half price for everything.' : 'Earn Epyc, and spend it on crates, pets, emotes and capes.'}</div></div>
       <div class="card sh-bal">${ic('epyc')}<div><div class="muted small">You have</div><b>${fmtEpyc(s.balance)}</b></div></div></div>
     ${E.problem ? `<div class="card tipbox">${esc(E.problem)}</div>` : ''}${d && d.ready ? daily : ''}
     <div class="tabs sh-tabs">${Object.entries(TABS).map(([k, [i, n]]) => `<button data-tab="${k}" class="${k === tab ? 'active' : ''}">${ic(i)} ${n}</button>`).join('')}</div>
@@ -2144,7 +2172,7 @@ async function pageSkins() {
   const st = S.skinState || (S.skinState = { sel: null, anim: 'idle', rotate: true });
   $('#main').innerHTML = `
     <div class="row" style="margin-bottom:14px"><h1 style="margin:0;flex:1">Skins &amp; Cosmetics</h1>
-      <div class="tabs sk-jump"><button data-jump="#skCurrent">${ic('shirt')} Skins</button><button data-jump="#epicCapes">${ic('sparkles')} Capes</button><button data-jump="#skEmotes">${ic('users')} Emotes</button></div>
+      <div class="tabs sk-jump"><button data-jump="#skCurrent">${ic('shirt')} Skins</button><button data-jump="#epicCapes">${ic('sparkles')} Capes</button><button data-jump="#skEmotes">${ic('users')} Emotes</button><button data-jump="#skPets">${ic('paw')} Pets</button></div>
       <button class="btn primary" id="addSkin">${ic('plus')} Add skin</button></div>
     <div class="skins">
       <div class="card skin-stage">
@@ -2165,6 +2193,7 @@ async function pageSkins() {
         <div id="skCapes"></div>
         <div id="epicCapes"></div>
         <div id="skEmotes"></div>
+        <div id="skPets"></div>
       </div>
     </div>`;
 
@@ -2332,7 +2361,18 @@ async function pageSkins() {
     <div class="muted small" style="margin:-4px 0 10px">Press B in Minecraft and pick one on the wheel. You choose its 8 emotes in the game: Right Shift, Cosmetics, Emotes. Players near you see it and hear its music.</div>
     ${E.state.crates && E.state.crates.emote ? emoteCrateLine(E.state) : ''}${emoteShelf(E.state)}<div style="height:34px"></div>` : '';
   emoteButtons($('#skEmotes'), () => render());
-  moveEmotes();
+  await knowPets();
+  if (!$('#skPets')) return;
+  const drawPets = () => {
+    const s = E.state, at = $('#main').scrollTop;
+    $('#skPets').innerHTML = s && s.pets ? `<div class="sec-title">${ic('paw')} Pets</div>
+      <div class="muted small" style="margin:-4px 0 10px">${petText(s)}</div>${s.crates && s.crates.pet ? petCrateLine(s) : ''}${petShelf(s)}<div style="height:34px"></div>` : '';
+    $('#main').scrollTop = at;
+    emoteButtons($('#skPets'), drawPets);
+    moveEmotes();
+  };
+  drawPets();
+  if (S.route.pets) $('#skPets').scrollIntoView({ block: 'start' });
   const knew = JSON.stringify(E.state);
   shopDo({ op: 'state' }).then((s) => { if (JSON.stringify(s) !== knew && S.route.page === 'skins' && document.contains($('#skShop'))) render(); }).catch(() => {});
   if (S.route.emotes) $('#skEmotes').scrollIntoView({ block: 'start' });

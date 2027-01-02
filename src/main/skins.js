@@ -129,4 +129,12 @@ function wearEpicCape(id) {
   return true;
 }
 
-module.exports = { list, add, addFromData, update, remove, profile, apply, resetDefault, setCape, epicCape, wearEpicCape };
+// Which pet follows the player. The game reads and writes this file too (mod: Pets.java).
+const EPIC_PET = path.join(P.root, 'epic-pet.json');
+const pet = () => (readJson(EPIC_PET, {}) || {}).pet || null;
+function takePet(id) {
+  writeJson(EPIC_PET, id ? { pet: String(id) } : {});
+  return true;
+}
+
+module.exports = { list, add, addFromData, update, remove, profile, apply, resetDefault, setCape, epicCape, wearEpicCape, pet, takePet };

@@ -6,6 +6,7 @@ window.Crates = (() => {
     basic: { c: ['#8fd0ff', '#2f8fff', '#0d2f70'], glow: '#9fdcff', sign: '<path d="M80 91.500l11.5 12-11.5 12-11.5-12z" fill="none" stroke-width="3.2"/><path d="M80 98l5.2 5.5-5.2 5.5-5.2-5.500z" stroke="none"/>' },
     friday: { c: ['#8df5c4', '#12b886', '#063f34'], glow: '#a8ffd9', sign: '<path d="M80 91l3.7 8.3 9 .9-6.8 6 2 8.8-7.9-4.6-7.9 4.6 2-8.8-6.8-6 9-.9z" stroke="none"/>' },
     emote: { c: ['#ff9db0', '#ff3355', '#6b0a26'], glow: '#ffb3c4', sign: '<circle cx="80" cy="94.5" r="3.7" stroke="none"/><path d="M80 99v8M80 101l-8-5M80 101l7.5-1 2.5-6.500M80 107l-9 3.500M80 107l3 8.5" fill="none" stroke-width="3.2"/>' },
+    pet: { c: ['#ffd59a', '#ff8a1f', '#6b2a04'], glow: '#ffe3b8', sign: '<path d="M80 101.500c5 0 9.500 4.800 9.500 8.700 0 3-2.300 4.300-4.700 3.700-2-.5-3.200-.8-4.800-.8s-2.800.3-4.800.8c-2.400.6-4.700-.7-4.700-3.700 0-3.900 4.500-8.700 9.500-8.700z" stroke="none"/><ellipse cx="70.300" cy="101" rx="2.700" ry="3.700" stroke="none" transform="rotate(-24 70.300 101)"/><ellipse cx="76.300" cy="95.500" rx="2.800" ry="4" stroke="none"/><ellipse cx="83.700" cy="95.500" rx="2.800" ry="4" stroke="none"/><ellipse cx="89.700" cy="101" rx="2.700" ry="3.700" stroke="none" transform="rotate(24 89.700 101)"/>' },
   };
   const rivets = (...at) => at.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="1.7" fill="#fff3cf"/><circle cx="${x + 0.5}" cy="${y + 0.6}" r="1.1" fill="#8a4a10"/>`).join('');
   /** part: "body" or "lid" draws only that. open: the lid is gone, so one sees the light inside. */
