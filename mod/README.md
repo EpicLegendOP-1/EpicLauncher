@@ -152,6 +152,25 @@ A new cape needs a line in both lists, and its price in `PRICES` (`app.js`), `Ep
   `settings.activityNotice` 6, and like the logo nobody proves who they are for it.
 - The test driver has `capes <n> <cape|mixed|none>` (26.2) for a crowd in capes.
 
+## Pets
+
+`PetArt` in `src/shared` reads `pets.json` (boxes with a picture, and how each part moves) and `Pets` decides where a pet is, hops and
+turns. `tools/make_pets.py` draws all 15 and writes the same file for the mod and the launcher (`src/renderer/pets.js` draws it there),
+and their pictures for the menu. A new pet needs a line there and in `PetArt`, and a line in `PETS` of the server's `_epyc.js`;
+the price comes from its rarity. `test/rarity.test.js` compares the lists. Everything is our own art.
+
+- A pet is never an entity. It is only drawn, so no server notices it, nobody can hit it and it can't be in the way of a click.
+  It walks at the side of its player, falls behind when they run, and jumps to them when they are more than 12 blocks away.
+- Each version draws the boxes itself: `LevelRendererMixin` (1.16.5 and newer) and `PetPainter` (older ones), with the light of the place
+  where the pet is. Boxes marked as glowing stay bright at night. At most 30 pets within 48 blocks.
+- They must not cost FPS (Amir's rule). `Game.view` gives the view once per picture; a pet outside of it costs about 0.1 microseconds and
+  one in it about 6 (26.2, with handing over its corners). `PetArt.corners` leaves out every side that faces away from the camera, so
+  boxes must stay closed, and takes its sines from a table. 1.7.10 gives the player's eyes as the camera; `Pets.look` corrects that.
+- Which one follows the player is in `epic-pet.json` next to `epic-client.json`, written by the launcher and the game, like the cape.
+- Others learn about it through `POST /logo` (`pet` with `me`, and `pets` in the answer). It needs `settings.activityNotice` 8 (phone: 7).
+  The server leaves out pets that the install doesn't own.
+- The test driver has `pet <id|none>`, `petcost <times>` (microseconds per picture; run it twice, the game must be alone on the computer), and `capes <n> none` with `petsof <n>` for a crowd with pets (1.21.1 and newer).
+
 ## Emotes
 
 `Emote` in `src/shared` has the moves and sparks, `Emotes` starts and stops them, `EmotePage` is the wheel (B), and `Tune` has the music, made of Minecraft's own sounds. `EmoteMixin` (one per
@@ -179,7 +198,7 @@ shop draws the same moves with `src/renderer/emotes.js`, so change both.
 the launcher's Shop page. The server decides about everything (`api/launcher/_epyc.js` in the EpicStudios repo has the prices and
 rewards; both apps have a copy of the cape prices for when it never answered). Its last answer is in `epyc.json` next to
 `epic-client.json`. Someone who changes that file only sees the cape themselves: `logo.js` on the server leaves out capes that
-the install hasn't bought. The crates (Daily, since 1.6.4 Basic for Epyc and Friday once a week, since 1.6.5 Emote Skin for Epyc) come from there too: their
+the install hasn't bought. The crates (Daily, since 1.6.4 Basic for Epyc and Friday once a week, since 1.6.5 Emote Skin and since 1.7.0 Pet for Epyc) come from there too: their
 prizes and chances are in the server's answer, and the server draws before the crate on the screen opens (`Epyc.opening`, `EpicMenu.crates`; the launcher's is `openCrates` in `app.js`). Chances stay hidden until the player asks for them. Mods get more of everything and pay half, which the server puts into the prices. Ranks can't be bought: Elite and Epyc come from crates, and Media from a Discord ticket with a video. Players earn Epyc, it is not sold: Mojang's rules forbid making money from a mod, or selling capes.
 To test without the real server: `EPIC_SHOP_API` for the launcher.
 

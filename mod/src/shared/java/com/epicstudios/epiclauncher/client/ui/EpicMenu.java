@@ -17,6 +17,7 @@ import com.epicstudios.epiclauncher.client.mods.CapeArt;
 import com.epicstudios.epiclauncher.client.mods.Emote;
 import com.epicstudios.epiclauncher.client.mods.Emotes;
 import com.epicstudios.epiclauncher.client.mods.EpicCapes;
+import com.epicstudios.epiclauncher.client.mods.PetArt;
 import com.epicstudios.epiclauncher.client.rewind.Rewind;
 import com.epicstudios.epiclauncher.client.rewind.RewindListPage;
 import com.google.gson.JsonArray;
@@ -259,11 +260,11 @@ public class EpicMenu extends Canvas {
 		}
 		for (Key k : m.keys) y = keyRow(g, k, y);
 		if (m == Modules.CAPES) y = shop(g, y);
-		if (m == Modules.EMOTES) {
+		if (m == Modules.EMOTES || m == Modules.PETS) {
 			Epyc.look();
 			String note = Epyc.note();
-			g.text(g.fit(note == null ? HINTS[1] : note, X1 - X0 - 14), X0 + 7, y + 3, note == null ? Theme.MUTED : Epyc.bad() ? 0xFFFCA5A5 : Theme.GREEN, false);
-			y = emotes(g, y + 16);
+			g.text(g.fit(note == null ? HINTS[m == Modules.PETS ? 2 : 1] : note, X1 - X0 - 14), X0 + 7, y + 3, note == null ? Theme.MUTED : Epyc.bad() ? 0xFFFCA5A5 : Theme.GREEN, false);
+			y = m == Modules.PETS ? pets(g, y + 16) : emotes(g, y + 16);
 		}
 		y = settings(g, m.settings, y);
 		if (m instanceof HudModule) {
@@ -444,7 +445,7 @@ public class EpicMenu extends Canvas {
 		for (int i = 0; i < SHELVES.length; i++) {
 			final int to = i;
 			int x = X0 + i * wide;
-			button(g, i == 2 && left > 0 ? SHELVES[i] + " (" + left + ")" : SHELVES[i], x, y, wide - 3, 16, shelf == i);
+			button(g, i == 3 && left > 0 ? SHELVES[i] + " (" + left + ")" : SHELVES[i], x, y, wide - 3, 16, shelf == i);
 			hitIn(x, y, x + wide - 3, y + 16, b -> {
 				shelf = to;
 				asked = null;
@@ -453,8 +454,9 @@ public class EpicMenu extends Canvas {
 		y += 20;
 		if (shelf == 0) return capes(g, y);
 		if (shelf == 1) return emotes(g, y);
-		if (shelf == 2) return crateShelf(g, y);
-		if (shelf == 3) return ranks(g, y);
+		if (shelf == 2) return pets(g, y);
+		if (shelf == 3) return crateShelf(g, y);
+		if (shelf == 4) return ranks(g, y);
 		y = task(g, y, "discord", "Join the Epic Client Discord server");
 		y = task(g, y, "sarhad", "Download Sarhad Siege");
 		if (Epyc.task("discord") + Epyc.task("sarhad") > 0) return y;
@@ -463,8 +465,8 @@ public class EpicMenu extends Canvas {
 	}
 
 	/** The parts of the Epic Capes page. The capes come first, so that changing one needs no scrolling. */
-	private static final String[] SHELVES = {"Capes", "Emotes", "Crates", "Ranks", "Tasks"};
-	private static final String[] HINTS = {"Red is Legendary, blue is Rare, green is Common.", "Click your emotes to choose up to 8 for the wheel (B). Click a number to take it off.", "Click a crate to open it or to see its chances.",
+	private static final String[] SHELVES = {"Capes", "Emotes", "Pets", "Crates", "Ranks", "Tasks"};
+	private static final String[] HINTS = {"Red is Legendary, blue is Rare, green is Common.", "Click your emotes to choose up to 8 for the wheel (B). Click a number to take it off.", "Click one of your pets to take it with you. Click it again to turn it off.", "Click a crate to open it or to see its chances.",
 			"Your best rank counts, whichever one you show.", "Every task pays once."};
 	private static int shelf;
 
@@ -500,8 +502,8 @@ public class EpicMenu extends Canvas {
 		return actionRow(g, y, "Others see your " + mine.get(shown).getAsJsonObject().get("name").getAsString() + " rank", "Show " + next.get("name").getAsString(), () -> Epyc.show(next.get("id").getAsString()));
 	}
 
-	private static final String[] KINDS = {"daily", "basic", "emote", "friday"}, KIND_NAMES = {"Daily Crate", "Basic Crate", "Emote Skin Crate", "Friday Crate"};
-	private static final int[] KIND_COLORS = {0xFF7C4DFF, 0xFF2F8FFF, 0xFFFF3355, 0xFF12B886};
+	private static final String[] KINDS = {"daily", "basic", "emote", "pet", "friday"}, KIND_NAMES = {"Daily Crate", "Basic Crate", "Emote Skin Crate", "Pet Crate", "Friday Crate"};
+	private static final int[] KIND_COLORS = {0xFF7C4DFF, 0xFF2F8FFF, 0xFFFF3355, 0xFFFF8A1F, 0xFF12B886};
 	/** The crate somebody clicked, which asks what to do, and the one whose chances show. Nothing at first. */
 	private static String asked, chances;
 
@@ -537,7 +539,7 @@ public class EpicMenu extends Canvas {
 				g.round(x + wide - 22, y + 4, x + wide - 4, y + 17, color);
 				g.text("x" + left, x + wide - 13 - g.textWidth("x" + left) / 2, y + 7, 0xFFFFFFFF, false);
 			}
-			middle(g, KIND_NAMES[i], x, wide, y + 74, 0xFFFFFFFF);
+			whole(g, KIND_NAMES[i], x, wide, y + 74, 0xFFFFFFFF);
 			middle(g, price > 0 ? price + " Epyc" : left > 0 ? "Free" : kind.equals("friday") ? "Back on Friday" : "Back tomorrow", x, wide, y + 86, price > 0 ? 0xFFFFD23F : left > 0 ? Theme.GREEN : Theme.MUTED);
 			button(g, can ? "Open Crate" : "See chances", x + 6, y + 102, wide - 12, 16, can);
 			hitIn(x, y, x + wide, y + high, b -> {
@@ -552,6 +554,18 @@ public class EpicMenu extends Canvas {
 	private static void middle(Gfx g, String s, int x, int wide, int y, int argb) {
 		s = g.fit(s, wide - 4);
 		g.text(s, x + (wide - g.textWidth(s)) / 2, y, argb, false);
+	}
+
+	/** Like middle, but a name that is too long gets smaller letters. */
+	private static void whole(Gfx g, String s, int x, int wide, int y, int argb) {
+		float w = g.textWidth(s), small = Math.min(1, (wide - 4) / w);
+		if (small == 1) {
+			middle(g, s, x, wide, y, argb);
+			return;
+		}
+		g.push(x + Math.round((wide - w * small) / 2), y + 1, small);
+		g.text(s, 0, 0, argb, false);
+		g.pop();
 	}
 
 	/** What to do with the clicked crate: see the chances, or open it. */
@@ -569,7 +583,7 @@ public class EpicMenu extends Canvas {
 			g.text(KIND_NAMES[i], 0, 0, 0xFFFFFFFF, true);
 			g.pop();
 		}
-		String about = kind.equals("emote") ? "One emote: Legendary, Rare or Common." : kind.equals("basic") ? "A cape, Epyc or a rank. Open as many as you like." : kind.equals("friday") ? "The best prizes. A new one comes every Friday." : left > 1 ? "You have " + left + " of them today." : "A free prize, every day.";
+		String about = kind.equals("pet") ? "One pet: Legendary, Rare or Common." : kind.equals("emote") ? "One emote: Legendary, Rare or Common." : kind.equals("basic") ? "A cape, Epyc or a rank. Open as many as you like." : kind.equals("friday") ? "The best prizes. A new one comes every Friday." : left > 1 ? "You have " + left + " of them today." : "A free prize, every day.";
 		g.text(g.fit(about, wide), x, y + 33, Theme.MUTED, false);
 		boolean show = kind.equals(chances);
 		button(g, show ? "Hide chances" : "See chances", x, y + 54, wide, 20, false);
@@ -644,6 +658,35 @@ public class EpicMenu extends Canvas {
 		return y + (Emotes.ALL.length + cols - 1) / cols * high;
 	}
 
+	/** Every pet, to buy, to take along or to turn off. */
+	private int pets(Gfx g, int y) {
+		if (open == Modules.CAPES) { // the page of the mod says it above
+			rowBack(g, y, 21, Modules.PETS.status());
+			y += 24;
+		}
+		final int cols = 7, cell = (X1 - X0 + 3) / cols, high = 78;
+		for (int i = 0; i < PetArt.ALL.length; i++) {
+			final PetArt p = PetArt.ALL[i];
+			int x = X0 + i % cols * cell, top = y + i / cols * high, wide = cell - 3;
+			if (top + high < viewTop || top > viewBottom) continue;
+			final int price = Epyc.pet(p);
+			final boolean with = Modules.PETS.mine() == p;
+			boolean hover = inView() && over(x, top, x + wide, top + high - 3);
+			g.round(x, top, x + wide, top + high - 3, Style.card() | 0xFF000000);
+			g.gradient(x + 1, top + 2, x + wide - 1, top + 50, Theme.alpha(p.color(), hover || with ? 0x90 : 0x58), Theme.alpha(p.color(), 0x08));
+			g.roundLine(x, top, x + wide, top + high - 3, Theme.alpha(p.color(), hover || with ? 0xFF : 0x80));
+			int size = 46 + Math.round(4 * ease(p, hover));
+			g.icon("pet-" + p.id, x + (wide - size) / 2, top + 50 - size, size, 0xFFFFFFFF);
+			whole(g, p.name, x, wide, top + 52, 0xFFFFFFFF);
+			middle(g, with ? hover ? "Turn off" : "With you" : price == 0 ? hover ? "Take along" : "Yours" : Epyc.sure("pet:" + p.id) ? "Buy?" : price + " Epyc", x, wide, top + 63, price == 0 ? Theme.GREEN : 0xFFFFD23F);
+			hitIn(x, top, x + wide, top + high - 3, b -> {
+				if (price > 0) Epyc.buy("pet:" + p.id, null, price);
+				else Modules.PETS.take(with ? null : p);
+			});
+		}
+		return y + (PetArt.ALL.length + cols - 1) / cols * high;
+	}
+
 	/** Emotes that need room above the head. */
 	private static boolean tall(Emote e) { return e.id.equals("sword") || e.id.equals("flip") || e.id.equals("power") || e.id.equals("orb"); }
 
@@ -655,6 +698,8 @@ public class EpicMenu extends Canvas {
 	private static int prizeColor(JsonObject p) {
 		Emote e = p.has("emote") ? Emotes.find(p.get("emote").getAsString()) : null;
 		if (e != null) return e.color();
+		PetArt pet = p.has("pet") ? PetArt.find(p.get("pet").getAsString()) : null;
+		if (pet != null) return pet.color();
 		CapeArt c = p.has("cape") ? cape(p.get("cape").getAsString()) : null;
 		if (c != null) return c.color();
 		return p.has("nothing") ? 0xFF8B8799 : p.has("double") ? 0xFF2EE6C5 : p.has("rank") ? p.get("rank").getAsString().equals("epyc") ? 0xFFA3FF12 : 0xFFFFB52E : p.has("cape") ? 0xFFC084FC : 0xFFFF8A1F;
@@ -669,6 +714,13 @@ public class EpicMenu extends Canvas {
 			g.gradient(x + 1, y + 2, x + wide - 1, y + h + 4, Theme.alpha(emote.color(), (int) (0x70 * light)), Theme.alpha(emote.color(), 0));
 			Figure.draw(g, emote, System.currentTimeMillis() % 1_000_000 / 1000.0, mid, y + h, emote.id.equals("sword") ? 0.66 : tall(emote) ? 0.8 : 1, Math.max(0.4f, light));
 			middle(g, emote.name, x, wide, y + h + 6, emote.color());
+			return;
+		}
+		PetArt pet = p.has("pet") ? PetArt.find(p.get("pet").getAsString()) : null;
+		if (pet != null) {
+			g.gradient(x + 1, y + 2, x + wide - 1, y + h + 4, Theme.alpha(pet.color(), (int) (0x70 * light)), Theme.alpha(pet.color(), 0));
+			g.icon("pet-" + pet.id, mid - 21, y + 2, 42, Theme.mix(0xFF404040, 0xFFFFFFFF, light));
+			whole(g, pet.name, x, wide, y + h + 6, pet.color());
 			return;
 		}
 		String rank = !p.has("rank") ? null : p.get("rank").getAsString().equals("epyc") ? "Epyc" : "Elite";

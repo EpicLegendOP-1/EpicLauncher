@@ -1,6 +1,12 @@
 {
   "items": [
     {
+      "version": "1.7.0",
+      "date": "2027-01-02T10:00:00Z",
+      "title": "The Pet Update",
+      "text": "New: 15 pets that follow you everywhere, into every fight too. They walk, hop or fly beside you, and other Epic Client players see yours. Ember Dragon, Phoenix and Galaxy Wolf are Legendary and cost 400 Epyc. Frost Fox, Unicorn, Robo Buddy, Little Ghost and Wizard Owl are Rare and cost 300. Puppy, Kitten, Bunny, Penguin, Duckling, Frog and Turtle are Common and cost 250. The new Pet Crate costs 250 Epyc and always has a pet inside. Take a pet along in the Shop, on the Skins & Cosmetics page, or in the game: press Right Shift and open Pets. It stays with you until you pick another one or turn it off. Pets can't be hit and don't fight themselves."
+    },
+    {
       "version": "1.6.7",
       "date": "2027-01-01T22:00:00Z",
       "title": "The Friends Update",

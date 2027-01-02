@@ -25,6 +25,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.protocol.common.ServerboundClientInformationPacket;
 import net.minecraft.server.level.ClientInformation;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.client.particle.Particle;
 import net.minecraft.client.particle.SimpleAnimatedParticle;
 import net.minecraft.core.particles.ParticleTypes;
@@ -193,6 +194,20 @@ public final class ModernGame extends Game {
 	@Override public double[] body(UUID player) {
 		Player p = mc.level == null || mc.isPaused() ? null : mc.level.getPlayerByUUID(player);
 		return p == null || p.isInvisible() || p.isSpectator() ? null : new double[] {p.getX(), p.getY(), p.getZ(), p.yBodyRot};
+	}
+
+	@Override public double floor(double x, double y, double z) {
+		if (mc.level == null) return -1000;
+		int bx = (int) Math.floor(x), bz = (int) Math.floor(z), from = (int) Math.floor(y + 1.25);
+		BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos();
+		for (int by = from; by >= from - 6; by--) {
+			at.set(bx, by, bz);
+			double top = -1;
+			for (AABB b : mc.level.getBlockState(at).getCollisionShape(mc.level, at).toAabbs())
+				if (x - bx >= b.minX && x - bx <= b.maxX && z - bz >= b.minZ && z - bz <= b.maxZ) top = Math.max(top, b.maxY);
+			if (top >= 0) return by + top > y + 1.25 ? Double.NaN : by + top;
+		}
+		return -1000;
 	}
 
 	@Override public int parts(UUID player) {
@@ -503,6 +518,21 @@ public final class ModernGame extends Game {
 		}
 		Vec3 s = Api.toScreen(new Vec3(x, y, z));
 		return new double[] {s.x * ahead, s.y * ahead, ahead};
+	}
+
+	/** Asking Minecraft is slow here, because it puts its matrices together each time. So it is asked once, for the width and height of the view. */
+	@Override public double[][] view(double[] at) {
+		Camera cam = Platform.camera();
+		Vec3 p = Api.pos(cam);
+		double yaw = Math.toRadians(Api.yaw(cam)), pitch = Math.toRadians(Api.pitch(cam)), a = Math.sin(yaw), b = Math.cos(yaw), c = Math.sin(pitch), d = Math.cos(pitch);
+		double[][] view = {{-b, 0, -a, 0}, {-a * c, d, b * c, 0}, {-a * d, -c, b * d, 0}};
+		Vec3 s = Api.toScreen(new Vec3(p.x + view[0][0] + view[1][0] + view[2][0], p.y + view[1][1] + view[2][1], p.z + view[0][2] + view[1][2] + view[2][2]));
+		for (int i = 0; i < 3; i++) {
+			view[0][i] *= s.x;
+			view[1][i] *= s.y;
+		}
+		for (double[] v : view) v[3] = v[0] * (at[0] - p.x) + v[1] * (at[1] - p.y) + v[2] * (at[2] - p.z);
+		return view;
 	}
 
 	// ---- doing things ----

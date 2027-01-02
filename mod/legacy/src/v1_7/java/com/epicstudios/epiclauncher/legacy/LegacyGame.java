@@ -1,6 +1,7 @@
 package com.epicstudios.epiclauncher.legacy;
 
 import net.minecraft.client.texture.NativeImageBackedTexture;
+import net.minecraft.util.math.Box;
 import net.minecraft.util.Identifier;
 import com.epicstudios.epiclauncher.client.EpicClient;
 import com.epicstudios.epiclauncher.client.Game;
@@ -183,6 +184,18 @@ public final class LegacyGame extends Game {
 	@Override public double[] body(UUID player) {
 		PlayerEntity p = mc().world == null || mc().isPaused() ? null : mc().world.getPlayerByUuid(player);
 		return p == null || p.isInvisible() ? null : new double[] {p.x, p.boundingBox.minY, p.z, p.bodyYaw};
+	}
+
+	@Override public double floor(double x, double y, double z) {
+		if (mc().world == null || mc().field_3805 == null) return -1000;
+		double most = y + 1.25, top = -1000;
+		for (Object o : mc().world.doesBoxCollide(mc().field_3805, Box.of(x - 0.05, y - 5, z - 0.05, x + 0.05, most, z + 0.05))) {
+			Box b = (Box) o;
+			if (b.minY > most) continue;
+			if (b.maxY > most) return Double.NaN;
+			top = Math.max(top, b.maxY);
+		}
+		return top;
 	}
 
 	/** This version has a switch for the cape only. */

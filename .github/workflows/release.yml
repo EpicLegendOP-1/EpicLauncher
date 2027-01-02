@@ -110,11 +110,18 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v${{ steps.v.outputs.version }}
-          name: "Epic Client ${{ steps.v.outputs.version }}: The Emote Update"
+          name: "Epic Client ${{ steps.v.outputs.version }}: The Pet Update"
           make_latest: true
           draft: false
           body: |
-            **Join your friends' worlds, also when your PCs can't reach each other directly.**
+            **15 pets that follow you everywhere, into every fight too.**
+
+            - **New: 15 pets** that walk, hop or fly beside you in every world and on every server. Other Epic Client players see yours. They can't be hit and don't fight themselves
+            - **Legendary** (400 Epyc): Ember Dragon, Phoenix, Galaxy Wolf. **Rare** (300): Frost Fox, Unicorn, Robo Buddy, Little Ghost, Wizard Owl. **Common** (250): Puppy, Kitten, Bunny, Penguin, Duckling, Frog, Turtle
+            - **New: Pet Crate** for 250 Epyc, always with a pet inside: 3 Legendary ones (3% each), 5 Rare ones (5.6% each) and 7 Common ones (9% each). If you already have the pet, you get 80 Epyc
+            - **Take one along** in the Shop, on the Skins & Cosmetics page (not on phones), or in the game: press Right Shift and open Pets. It stays until you pick another one or turn it off. There you also choose where it walks, and whether you see other players' pets
+
+            **New in 1.6.7:**
 
             - **New: a second way into a friend's world** (not on phones): when there is no direct way, the game goes through our server, encrypted. You don't have to set anything up. Both players need 1.6.7. The ping is higher than with a direct connection, and there is a limit: 700 MB a day for two friends, and 3 GB a month for all players together
             - **Friends with the same internet provider** can find a direct way more often

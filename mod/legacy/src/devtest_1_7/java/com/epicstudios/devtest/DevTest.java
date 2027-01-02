@@ -76,6 +76,21 @@ public class DevTest implements ClientModInitializer {
 
 	private String run(MinecraftClient mc, String[] a) throws Exception {
 		switch (a[0]) {
+			case "petcost": { // petcost <times>: how many pets are drawn, where the camera is for them, and microseconds for one picture
+				final int[] seen = new int[2];
+				double[] eye = Game.I.camera();
+				int n = Integer.parseInt(a[1]);
+				long t = 0;
+				for (int k = 0; k < 2; k++) { // the first round warms up
+					seen[0] = 0;
+					t = System.nanoTime();
+					for (int i = 0; i < n; i++) Modules.PETS.draw(eye[0], eye[1], eye[2], i % 10 / 10f, new com.epicstudios.epiclauncher.client.mods.Pets.Painter() {
+						@Override public void pet(Object x, float[] v, int glow, int end, double px, double py, double pz) { seen[0]++; seen[1] = end / 32; }
+					});
+				}
+				return "pets drawn " + seen[0] / n + ", sides of the last " + seen[1] + ", picture " + (System.nanoTime() - t) / 1000.0 / n + " us";
+			}
+			case "pet": Modules.PETS.take(com.epicstudios.epiclauncher.client.mods.PetArt.find(a[1])); break; // pet <id|none>
 			case "emote": Modules.EMOTES.play(com.epicstudios.epiclauncher.client.mods.Emotes.ALL[Integer.parseInt(a[1])]); break;
 			case "emotes": Game.I.show(new com.epicstudios.epiclauncher.client.ui.EmotePage()); break;
 			case "menu": Game.I.show(new EpicMenu(null, a.length > 1 ? Modules.find(a[1]) : null)); break;

@@ -64,7 +64,7 @@ public final class EpicCapes extends Module {
 	private long read = -1;
 	private int ticks;
 
-	public EpicCapes() { super("capes", "Cosmetics", "Capes, emotes and crates. Other Epic Client players see your cape and your emotes too.", Category.VISUAL, "shirt", true); }
+	public EpicCapes() { super("capes", "Cosmetics", "Capes, emotes, pets and crates. Other Epic Client players see them too.", Category.VISUAL, "shirt", true); }
 
 	static CapeArt find(String id) {
 		for (CapeArt c : ALL) if (c.id.equals(id)) return c;

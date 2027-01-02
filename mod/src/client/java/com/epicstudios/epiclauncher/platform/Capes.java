@@ -21,7 +21,7 @@ public final class Capes {
 
 	static void free(Object texture) { Textures.remove(id(texture)); }
 
-	static Identifier id(Object texture) { return ((ClientAsset.ResourceTexture) texture).texturePath(); }
+	public static Identifier id(Object texture) { return ((ClientAsset.ResourceTexture) texture).texturePath(); }
 
 	/** The skin with the player's Epic Cape, which elytras use too. last: the answer for the same player before, so it can stay the same. */
 	public static PlayerSkin on(UUID player, PlayerSkin skin, PlayerSkin last) {

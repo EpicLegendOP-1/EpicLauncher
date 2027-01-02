@@ -10,6 +10,7 @@ import com.epicstudios.epiclauncher.client.mods.HudMods;
 import com.epicstudios.epiclauncher.client.mods.MoreHud;
 import com.epicstudios.epiclauncher.client.mods.MoreMods;
 import com.epicstudios.epiclauncher.client.mods.MotionBlur;
+import com.epicstudios.epiclauncher.client.mods.Pets;
 import com.epicstudios.epiclauncher.client.mods.Screenshots;
 import com.epicstudios.epiclauncher.client.mods.UtilityMods;
 import com.epicstudios.epiclauncher.client.mods.VisualMods;
@@ -56,6 +57,7 @@ public final class Modules {
 	public static final EpicLogo LOGO = add(new EpicLogo());
 	public static final EpicCapes CAPES = add(new EpicCapes());
 	public static final Emotes EMOTES = add(new Emotes());
+	public static final Pets PETS = add(new Pets());
 	public static final VisualMods.Nametags NAMETAGS = add(new VisualMods.Nametags());
 	public static final VisualMods.CleanView CLEAN_VIEW = add(new VisualMods.CleanView());
 	public static final VisualMods.WaypointsMod WAYPOINTS = add(new VisualMods.WaypointsMod());
@@ -101,7 +103,7 @@ public final class Modules {
 		LIST.add(new MoreMods.DistanceKeys());
 		MoreMods.addOptions(LIST);
 		MOTION_BLUR.fresh = SHIELD_FIX.fresh = GLINT.fresh = UPSCALER.fresh = true;
-		WAYPOINTS.fresh = LOGO.fresh = NAMETAGS.fresh = CAPES.fresh = EMOTES.fresh = BATTLE.fresh = SCREENSHOTS.fresh = true;
+		WAYPOINTS.fresh = LOGO.fresh = NAMETAGS.fresh = CAPES.fresh = EMOTES.fresh = PETS.fresh = BATTLE.fresh = SCREENSHOTS.fresh = true;
 		if (!Screenshots.possible()) LIST.remove(SCREENSHOTS);
 		// some mods make no sense in some Minecraft versions, for example elytras in 1.8.9
 		for (int i = LIST.size() - 1; i >= 0; i--) if (!Game.I.supports(LIST.get(i).id)) LIST.remove(i);

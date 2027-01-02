@@ -44,7 +44,7 @@ private const val TAG = "EpicSharing"
  */
 object EpicSharing {
     /** Goes up when Epic Client sends something new, so players see the notice again first. */
-    private const val NOTICE = 6
+    private const val NOTICE = 7
     private const val API = "https://epicstudios.vercel.app/api/launcher/report"
     private const val REPORT_EVERY = 60_000L
     private const val CHECK_SERVER_EVERY = 5_000L
@@ -317,9 +317,9 @@ object EpicSharing {
             "Your Epyc balance, finished tasks, purchases and crate prizes are kept on our server. When you open a crate, a scrambled form of your internet address is kept for one day, so that nobody opens crates without end. If you do the Discord task, your Discord account's ID is kept too, so that it counts only once.",
             style = MaterialTheme.typography.bodySmall
         )
-        Text("Epic Capes", style = MaterialTheme.typography.titleSmall)
+        Text("Epic Capes and pets", style = MaterialTheme.typography.titleSmall)
         Text(
-            "When you wear one, its name is shared together with your player ID so other Epic Client players see it on you. It is deleted a few minutes after you stop playing. Wear no cape to share nothing.",
+            "When you wear a cape or a pet follows you, its name is shared together with your player ID so other Epic Client players see it. It is deleted a few minutes after you stop playing. Wear no cape and turn your pet off to share nothing.",
             style = MaterialTheme.typography.bodySmall
         )
         Text("Messages from Epic Studios", style = MaterialTheme.typography.titleSmall)
