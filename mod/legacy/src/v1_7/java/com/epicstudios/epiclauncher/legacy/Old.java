@@ -36,7 +36,7 @@ public final class Old {
 
 	private static MinecraftClient mc() { return MinecraftClient.getInstance(); }
 
-	/** Looks like the spark of a firework, for auras: it glows, also at night. */
+	/** Looks like the spark of a firework, for emotes: it glows, also at night. */
 	private static final class Spark extends net.minecraft.client.particle.Particle {
 		Spark(double x, double y, double z, int rgb, float size) {
 			super(mc().world, x, y, z);

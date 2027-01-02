@@ -78,7 +78,7 @@ The key is in the source, so this stops copying the jar, not changing the code.
   Laptops with graphics inside the processor (`CHIP`, by the name of the graphics card) count as small too. It also offers
   OpenGL when Vulkan stayed below 60 FPS for a minute of playing (the game can only change after a restart), and says when
   Minecraft draws without a graphics driver. Each question is asked once per instance (`config/epic-client-*.txt`).
-- `BattleBoost` – at most 600 new particles a second (setting), spread evenly when more are asked for. Particles of auras are not
+- `BattleBoost` – at most 600 new particles a second (setting), spread evenly when more are asked for. Sparks of emotes are not
   counted. It asks through the same mixins as FPS Boost's "Particles shown".
   The emitters of explosions and mace hits are never left out, or a whole explosion would be missing.
 - `ParticleLightMixin` – the light of a particle is looked up once per game step (`EpicClient.ticks`) and not for each picture.
@@ -150,9 +150,6 @@ A new cape needs a line in both lists, and its price in `PRICES` (`app.js`), `Ep
   looks for changes four times a second. Others see a new one within about 20 seconds (`EpicLogo.USERS`).
 - Others learn about it through Epic Logo's `POST /logo` (`cape` with `me`, and `capes` in the answer). It needs
   `settings.activityNotice` 6, and like the logo nobody proves who they are for it.
-- 15 capes have an `Aura`: a few of Minecraft's firework sparks around the player every tick, drawn by each Epic Client for itself.
-  Only the 8 nearest players have one, fewer below 90 and 45 FPS. The sparks don't look for blocks in their way
-  (`ParticleAccessor`), which was most of their cost.
 - The test driver has `capes <n> <cape|mixed|none>` (26.2) for a crowd in capes.
 
 ## Emotes
@@ -226,7 +223,14 @@ friend as being in the world once a game uses it (`playing`). Hosts tell their f
 in the list), so older hosts are not connected to ahead of time. Between the normal polls the launcher only asks for
 connection messages (`quick`, one storage command): every 3 seconds with a world that friends can join, faster while
 connecting. `src/main/upnp.js` asks the router to let the friend's PC in on the port in use, which lets two strict
-routers connect without a relay if at least one of them has UPnP on.
+routers connect without a relay if at least one of them has UPnP on. When the router's own address is inside the provider's
+network, the friend gets that one: two homes behind one provider address often reach each other only there.
+
+No direct way (1.6.7, `src/main/friends-tunnel.js`): once the player pressed Join and the direct try failed, both launchers
+connect to `api/launcher/relay.js` in the EpicStudios repo, a WebSocket function that joins two connections. It offers the
+same channels as WebRTC, so the rest stays the same. Hosts say `tunnel` in their answer when they can do this. The key comes
+from X25519 halves in the signals. Functions end after 5 minutes, so the launchers open a new connection every 200 s and
+repeat what the friend hasn't confirmed. Limits are in `_relay.js` there. Test: `test/relay.test.js` in that repo.
 
 The server a friend is on (1.6.3): the launcher sends the address from `current-server.js` (never one inside a home
 network), friends get it as `server` for 3 minutes, and "Friends see my server" turns it off. Join in the game calls

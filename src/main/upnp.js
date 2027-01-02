@@ -11,10 +11,16 @@ const os = require('os');
 const SEARCH_MS = 2500, ASK_MS = 3000, KEEP_MS = 10 * 60000, LEASE = 4 * 3600;
 const KINDS = ['urn:schemas-upnp-org:service:WANIPConnection:2', 'urn:schemas-upnp-org:service:WANIPConnection:1', 'urn:schemas-upnp-org:service:WANPPPConnection:1'];
 const HOME = /^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|169\.254\.)/;
-/** Addresses that can't be reached from outside: the provider has a router of its own in between. */
+/**
+ * Addresses that can't be reached from outside: the provider has a router of its own in between, which many homes share.
+ * Two friends behind the same one often can't use their common address from outside, but can reach each other's router
+ * inside the provider's network, so such an address is still worth telling the friend.
+ */
 const SHARED = /^(0\.|10\.|127\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|169\.254\.|100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.)/;
 
-let found = null, foundAt = 0; // promise of { local, ip, url, kind } or null
+const NOWHERE = /^(0|127|169\.254)\./;
+
+let found = null, foundAt = 0; // promise of { local, ip, inner: only reachable inside the provider's network, url, kind } or null
 
 function request(url, { method = 'GET', headers = {}, body = '' } = {}) {
   return new Promise((resolve, reject) => {
@@ -70,13 +76,13 @@ async function look() {
           if (!url || url.hostname !== new URL(at).hostname) continue;
           const d = { local, kind, url: url.href };
           const ip = tag((await soap(d, 'GetExternalIPAddress')).text, 'NewExternalIPAddress');
-          if (/^\d+\.\d+\.\d+\.\d+$/.test(ip || '') && !SHARED.test(ip)) return { ...d, ip };
+          if (/^\d+\.\d+\.\d+\.\d+$/.test(ip || '') && !NOWHERE.test(ip)) return { ...d, ip, inner: SHARED.test(ip) };
         }
       } catch {}
     }
     return null;
   }));
-  return tried.find(Boolean) || null;
+  return tried.find((d) => d && !d.inner) || tried.find(Boolean) || null;
 }
 /** Finds the router. Called early, so the answer is there when it is needed. */
 function prepare() {
@@ -84,7 +90,7 @@ function prepare() {
   return found;
 }
 
-/** Lets friends in on this UDP port of this PC. Returns { ip, port, close } as seen from outside, or null. */
+/** Lets friends in on this UDP port of this PC. Returns { ip, inner, port, close } as seen from outside, or null. */
 async function openPort(ports) {
   const d = await prepare();
   const own = d && ports.find((p) => p.address === d.local);
@@ -92,7 +98,7 @@ async function openPort(ports) {
   for (const [port, lease] of [[own.port, LEASE], [own.port, 0], [20000 + Math.floor(Math.random() * 40000), LEASE]]) {
     const r = await soap(d, 'AddPortMapping', { NewRemoteHost: '', NewExternalPort: port, NewProtocol: 'UDP', NewInternalPort: own.port, NewInternalClient: d.local, NewEnabled: 1, NewPortMappingDescription: 'Epic Client', NewLeaseDuration: lease }).catch(() => null);
     if (!r) return null;
-    if (r.ok) return { ip: d.ip, port, close: () => soap(d, 'DeletePortMapping', { NewRemoteHost: '', NewExternalPort: port, NewProtocol: 'UDP' }).catch(() => {}) };
+    if (r.ok) return { ip: d.ip, inner: d.inner, port, close: () => soap(d, 'DeletePortMapping', { NewRemoteHost: '', NewExternalPort: port, NewProtocol: 'UDP' }).catch(() => {}) };
   }
   return null;
 }

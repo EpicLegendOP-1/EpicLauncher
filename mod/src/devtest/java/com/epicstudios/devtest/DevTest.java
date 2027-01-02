@@ -154,14 +154,10 @@ public class DevTest implements ClientModInitializer {
 				f.set(Modules.LOGO, capes);
 			}
 			case "emote" -> Modules.EMOTES.play(com.epicstudios.epiclauncher.client.mods.Emotes.ALL[Integer.parseInt(a[1])]); // emote <index>: the player's own
-			case "cost" -> { // cost: milliseconds of the game thread for capes, auras and emotes
+			case "cost" -> { // cost: milliseconds of the game thread for particles and emotes
 				var out = new StringBuilder();
-				var auras = java.util.Arrays.stream(com.epicstudios.epiclauncher.client.mods.EpicCapes.ALL).filter(c -> c.aura != null).toList();
-				var tick = com.epicstudios.epiclauncher.client.mods.Aura.class.getDeclaredMethod("tick", double.class, double.class, double.class, int.class); tick.setAccessible(true);
 				for (int round = 0; round < 3; round++) {
 					long t = System.nanoTime();
-					for (int k = 0; k < 40; k++) for (int i = 0; i < 8; i++) tick.invoke(auras.get(i).aura, mc.player.getX(), mc.player.getY(), mc.player.getZ(), k);
-					out.append(String.format("8 auras/tick %.3f; ", (System.nanoTime() - t) / 1e6 / 40));
 					t = System.nanoTime();
 					for (int k = 0; k < 10; k++) mc.particleEngine.tick();
 					out.append(String.format("particles/tick %.3f; ", (System.nanoTime() - t) / 1e6 / 10));

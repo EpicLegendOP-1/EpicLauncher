@@ -347,7 +347,7 @@ const SHARE_LIST = `<div class="small"><b>What Epic Client sends</b>
   your Minecraft version, the address of the server you are playing on, and whether your world is open. They can join you there. You can hide your server from them on the Friends page. Messages and invites wait on our server until your friend's Epic Client has them, at most 14 days, and are then deleted there. They are not end-to-end encrypted.
   When you open one of your worlds to LAN, your friends see its name and can join without an invite. You can turn that off on the Friends page.
   When you invite a friend to your world, or join theirs, your two PCs connect to each other. So that joining is quick, this already happens when a friend whose game can join your open world looks at their Multiplayer screen or Friends page. For that, both get to know each other's IP address, so only add people you trust.
-  The addresses pass through our server and are deleted after 2 minutes. The game itself goes directly between you, or through a relay when your routers don't allow that, and is always encrypted. While you play with a friend, Epic Client may ask your router to let the friend's PC in on one port, and closes it again afterwards.</div>
+  The addresses pass through our server and are deleted after 2 minutes. The game itself goes directly between you, or through a relay (ours or Cloudflare's) when your routers don't allow that, and is always encrypted. While you play with a friend, Epic Client may ask your router to let the friend's PC in on one port, and closes it again afterwards.</div>
   <div style="margin-bottom:10px"><b>Online players:</b> with a Microsoft account, your Minecraft name is on a list that every Epic Client player can see while your Epic Client is open. It doesn't show what or where you play.
   Local accounts are never on it. <b>Players on your server:</b> while you play on a server, or in a friend's world, your player ID there and your friend code are kept on our server for 7 minutes, so that Epic Client players who are there too can see that you use it and add you. This includes local accounts.
   Both can send you a friend request, and can only write to you after you accept. One switch on the Friends page takes you off both lists.</div>
@@ -690,7 +690,7 @@ const CLIENT_OLD = ['1.12.2', '1.8.9', '1.7.10'];
 const isClient = (i) => CLIENT_OLD.includes(i.gameVersion) ? i.loader === 'legacyfabric' : ['fabric', 'quilt'].includes(i.loader) && (['1.21.11', '1.21.1', '1.16.5'].includes(i.gameVersion) || /^26\./.test(i.gameVersion));
 
 /** The version whose news the Home banner shows, until it is hidden or the page is opened. */
-const CLIENT_NEWS = '1.6.6';
+const CLIENT_NEWS = '1.6.7';
 const clientLoader = (ver) => CLIENT_OLD.includes(ver) ? 'legacyfabric' : 'fabric';
 
 async function pageClient() {
@@ -792,9 +792,9 @@ async function pageHome() {
       <button class="btn primary" id="heroNew">${ic('plus')} New instance</button>
     </div>
     ${S.settings.seenClient === CLIENT_NEWS ? '' : `<div class="mega card" id="mega">
-      <div class="mega-t"><span class="mega-tag">1.6.6 · New update</span>
-        <h2>The Screenshot Update</h2>
-        <p>Press F2 and paste your screenshot anywhere, or send it as a link. Ranks show in the chat, capes have rarities, and you choose the 8 emotes on your wheel.</p>
+      <div class="mega-t"><span class="mega-tag">1.6.7 · New update</span>
+        <h2>The Friends Update</h2>
+        <p>Join your friends' worlds, also when your PCs can't reach each other directly. Then the game goes through our server, without any setup. Both of you need this update.</p>
         <div class="row"><button class="btn primary" id="megaGo">${ic('epyc')} Open the Shop</button><button class="btn ghost" id="megaX">Hide</button></div></div>
       <img src="img/client-menu.jpg" alt="The Epic Client menu in Minecraft"></div>`}
     ${recent.length ? `<h1>Jump in</h1><div class="jump">${recent.map((i) => `
@@ -1465,7 +1465,7 @@ function drawFriends() {
     st.host ? `<div class="card fr-state ready"><span class="dot"></span><span>Your world ${st.host.world ? `"${esc(st.host.world)}" ` : ''}is open. ${st.host.open ? 'Friends can join it' : 'Only friends you invite can join'}.</span><button class="toggle ${st.host.open ? 'on' : ''}" id="frOpen" aria-label="Friends can join without an invite"></button></div>` : '',
     st.maker ? `<div class="card fr-state"><span>${esc(st.maker.name)}, the maker of Epic Client, gets operator (/op) in worlds of yours that they join.</span><button class="toggle ${st.maker.op ? 'on' : ''}" id="frOp" aria-label="Operator for ${esc(st.maker.name)}"></button></div>` : '',
     // only on the maker's own PC
-    st.playersKnown !== undefined && st.relay && st.relay !== 'on' ? `<form class="card fr-relay" id="frRelay"><b>The relay is off (${esc(st.relay)})</b><span class="muted small">Friends whose routers block direct connections can't join each other without it. In Cloudflare, open Realtime, TURN Server, create a TURN key and paste its two values here. Only you see this.</span>
+    st.playersKnown !== undefined && st.relay && st.relay !== 'on' ? `<form class="card fr-relay" id="frRelay"><b>The relay is off (${esc(st.relay)})</b><span class="muted small">You don't need it: friends without a direct way join through our own server. Cloudflare's relay carries more and is often faster. To use it, open Realtime, TURN Server in Cloudflare, create a TURN key and paste its two values here. Only you see this.</span>
       <div><input name="key" placeholder="Turn Token ID" aria-label="Turn Token ID" autocomplete="off"><input name="token" type="password" placeholder="API Token" aria-label="API Token" autocomplete="off"><button class="btn primary sm">Turn on</button></div></form>` : '',
   ].join('');
   if ($('#frRelay')) $('#frRelay').onsubmit = async (e) => {
@@ -1822,7 +1822,6 @@ const PRICES = { coderain: 150, magma: 150, blackhole: 150, storm: 150, epicflow
   arcane: 167, angel: 160, phoenix: 155, dragoneye: 150, rift: 145, prism: 140, frostfire: 135, soul: 130, plasma: 125, solar: 120, crystal: 115, portal: 112, spiral: 110, heart: 105, toxic: 100 };
 const capePrice = (id) => (E.state ? E.state.prices[id] : PRICES[id]) || 0;
 const RANK_NAMES = { elite: 'Elite', media: 'Media', epyc: 'Epyc', mod: 'Mod' };
-const auraStyle = (c) => (c.aura ? `style="--a:${c.aura[0]};--b:${c.aura[c.aura.length - 1]}"` : '');
 const ownsCape = (id) => !capePrice(id) || !!(E.state && E.state.owned.includes(id));
 async function shopDo(body) { E.state = await api.call('shop:do', body); return E.state; }
 
@@ -2091,7 +2090,7 @@ function drawShop() {
       <span class="sh-n">+${t.epyc}</span>${t.done ? '' : `<button class="btn ${code ? '' : 'primary'}" data-task="${id}">${code ? 'Open again' : open}</button>`}</div>`;
   };
   const d = s.daily, priced = E.capes.filter((c) => s.prices[c.id]);
-  const cape = (c) => { const own = ownsCape(c.id), on = own && E.worn === c.id; return `<div class="card sh-cape rar rar-${c.rarity} ${c.aura ? 'aura' : ''}" ${auraStyle(c)}><canvas width="40" height="64" data-cape-id="${c.id}"></canvas><b>${esc(c.name)}</b>
+  const cape = (c) => { const own = ownsCape(c.id), on = own && E.worn === c.id; return `<div class="card sh-cape rar rar-${c.rarity}"><canvas width="40" height="64" data-cape-id="${c.id}"></canvas><b>${esc(c.name)}</b>
     <button class="btn sm ${own ? '' : 'primary'}" data-buy="${c.id}" ${on ? 'disabled' : ''}>${on ? 'Wearing' : own ? 'Wear' : `${ic('epyc')} ${s.prices[c.id]}`}</button></div>`; };
   const when = (t) => new Date(t).toLocaleString([], { weekday: 'short', hour: '2-digit', minute: '2-digit' });
   const TABS = { crates: ['sparkles', 'Crates'], emotes: ['users', 'Emotes'], capes: ['shirt', 'Capes'], ranks: ['crown', 'Ranks'], earn: ['epyc', 'Earn Epyc'] };
@@ -2102,7 +2101,7 @@ function drawShop() {
     crates: () => `<div class="cr-grid">${kinds.map((k) => crateCard(s, k)).join('')}</div>
       ${open ? `<div class="card cr-chances" style="--k:${Crates.LOOK[open].c[1]}"><h3>${CRATE_KINDS[open]}: chances</h3>${chanceTiles(crateOf(s, open))}<div class="muted small cr-note">${againText(crateOf(s, open).again, open)}</div></div>` : ''}`,
     emotes: () => `<div class="muted small sh-sub">Press B in Minecraft and pick one on the wheel. You choose its 8 emotes in the game: Right Shift, Cosmetics, Emotes. Other Epic Client players see it too.</div>${s.crates && s.crates.emote ? emoteCrateLine(s) : ''}${emoteShelf(s)}`,
-    capes: () => `<div class="muted small sh-sub">The glowing ones have an aura: in Minecraft, light in their color moves around you. Other Epic Client players see it too.</div>
+    capes: () => `<div class="muted small sh-sub">You see your cape in Minecraft when you press F5. Other Epic Client players see it too.</div>
       ${[2, 1, 0].map((r) => { const all = priced.filter((c) => c.rarity === r).sort((a, b) => s.prices[b.id] - s.prices[a.id]); return `<div class="rar-h rar-${r}"><b>${Emotes.RARITY[r]}</b><span class="muted small">${all.filter((c) => ownsCape(c.id)).length} of ${all.length} yours</span></div><div class="sh-capes">${all.map(cape).join('')}</div>`; }).join('')}`,
     ranks: () => (s.ranks ? rankTable(s) : ''),
     earn: () => `<div class="sh-tasks">${Object.entries(s.tasks).map(task).join('')}${d && !d.ready ? daily : ''}</div><div class="muted small sh-sub" style="margin-top:12px">Crates can bring Epyc too. Every task pays once.</div>`,
@@ -2319,9 +2318,9 @@ async function pageSkins() {
   if (!E.state) E.state = await api.call('shop:last').catch(() => null);
   let worn = await api.call('skins:epicCape').catch(() => null);
   if (worn && !ownsCape(worn)) worn = null; // from when all capes were free
-  const card = (c) => `<div class="cape ecape rar rar-${c.rarity} ${worn === c.id ? 'sel' : ''} ${c.aura ? 'aura' : ''}" ${auraStyle(c)} data-ecape="${c.id}" title="${esc(c.name)} (${Emotes.RARITY[c.rarity]})"><canvas width="40" height="64"></canvas>${ownsCape(c.id) ? '' : `<span class="ecp">${ic('epyc')}${capePrice(c.id)}</span>`}<span class="ecn">${esc(c.name)}</span></div>`;
+  const card = (c) => `<div class="cape ecape rar rar-${c.rarity} ${worn === c.id ? 'sel' : ''}" data-ecape="${c.id}" title="${esc(c.name)} (${Emotes.RARITY[c.rarity]})"><canvas width="40" height="64"></canvas>${ownsCape(c.id) ? '' : `<span class="ecp">${ic('epyc')}${capePrice(c.id)}</span>`}<span class="ecn">${esc(c.name)}</span></div>`;
   $('#epicCapes').innerHTML = `<div class="sec-title">${ic('sparkles')} Epic Capes <button class="btn sm" id="skShop">${ic('epyc')} ${E.state ? fmtEpyc(E.state.balance) : 'Shop'}</button></div>
-    <div class="muted small" style="margin:-4px 0 10px">Click one to wear it. Capes with a price cost Epyc, which you earn in the Shop. A glowing cape also has an aura in Minecraft. It goes over your Minecraft cape. You see it in Minecraft (press F5), and so do other Epic Client players on your server. You can also change it in the game with Right Shift, Cosmetics.</div>
+    <div class="muted small" style="margin:-4px 0 10px">Click one to wear it. Capes with a price cost Epyc, which you earn in the Shop. It goes over your Minecraft cape. You see it in Minecraft (press F5), and so do other Epic Client players on your server. You can also change it in the game with Right Shift, Cosmetics.</div>
     <div class="cape-sub">Animated</div>
     ${[2, 1, 0].map((r) => `<div class="rar-h rar-${r}"><b>${Emotes.RARITY[r]}</b></div><div class="cape-row">
       ${r === 2 ? `<div class="cape ecape ${!worn ? 'sel' : ''}" data-ecape="">None</div>` : ''}
@@ -2714,8 +2713,12 @@ async function showUpdatedNote() {
 function newsModal() {
   sfx.play('success');
   const { el, close } = modal(`<div class="mm"><img src="img/client-rewind.jpg" alt="" style="height:225px;object-fit:cover">
-    <span class="mega-tag">1.6.6 · New update</span><h3>The Screenshot Update</h3>
-    <ul><li><b>New: share screenshots.</b> Press F2 and your screenshot is copied at once, so you can paste it anywhere with Ctrl + V. Press Upload in the chat to get a link that you can send to anyone. It works for 7 days, and you can delete it earlier. The Screenshots tab in the launcher can do the same.</li>
+    <span class="mega-tag">1.6.7 · New update</span><h3>The Friends Update</h3>
+    <ul><li><b>New: a second way into a friend's world.</b> When your PCs can't reach each other directly, the game goes through our server, encrypted. You don't have to set anything up, but both of you need 1.6.7. The ping is higher that way, and how much can go through it each day is limited.</li>
+      <li><b>A join that fails says why.</b></li>
+      <li><b>The sparks around players with a cape are gone.</b></li>
+      <li class="muted">And from 1.6.6:</li>
+      <li><b>New: share screenshots.</b> Press F2 and your screenshot is copied at once, so you can paste it anywhere with Ctrl + V. Press Upload in the chat to get a link that you can send to anyone. It works for 7 days, and you can delete it earlier. The Screenshots tab in the launcher can do the same.</li>
       <li><b>New: ranks in the chat.</b> When a player with a rank writes, you see the Epic Client logo, their rank and their name in its color in front of the message. You can turn it off in the Epic Logo mod.</li>
       <li><b>New: choose the 8 emotes on your wheel.</b> Press Right Shift, open Emotes and click the ones you want. The wheel has one page now.</li>
       <li><b>Capes have a rarity now,</b> like emotes: red is Legendary, blue is Rare, green is Common.</li>

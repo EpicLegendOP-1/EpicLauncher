@@ -68,6 +68,8 @@ function offer(sid, iceServers, listen) { links.set(sid, listen); return ask('of
 function answer(sid, iceServers, sdp, port, listen) { links.set(sid, listen); return ask('answer', { sid, iceServers, sdp, port }); }
 /** Guest, step 2. Returns the port on this PC that leads to the friend's world, or 0 when there is no way to them. */
 const finish = (sid, sdp) => ask('finish', { sid, sdp });
+/** Both, when there is no direct way: through our server. o: { url, ticket, key, port: of the world, for the host }. The guest gets a port. */
+function tunnel(sid, o, listen) { links.set(sid, listen); return ask('tunnel', { sid, ...o }); }
 function close(sid) {
   if (!links.has(sid)) return;
   forget(sid);
@@ -81,4 +83,4 @@ function prepare() {
   if (idle) { clearTimeout(closing); closing = setTimeout(() => { if (!links.size && win) win.destroy(); }, 3 * 60000); }
 }
 
-module.exports = { prepare, offer, answer, finish, close };
+module.exports = { prepare, offer, answer, finish, tunnel, close };

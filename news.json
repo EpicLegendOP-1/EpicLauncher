@@ -1,6 +1,12 @@
 {
   "items": [
     {
+      "version": "1.6.7",
+      "date": "2027-01-01T22:00:00Z",
+      "title": "The Friends Update",
+      "text": "Joining a friend's world works in many more homes. When your PCs can't reach each other directly, the game now goes through our server. You don't have to set anything up, but both of you need this update. The ping is higher that way than with a direct connection. The sparks around players with a cape are gone."
+    },
+    {
       "version": "1.6.6",
       "date": "2027-01-01T20:00:00Z",
       "title": "The Screenshot Update",

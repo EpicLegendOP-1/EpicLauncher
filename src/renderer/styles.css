@@ -773,5 +773,4 @@ kbd { font: inherit; font-size: .9em; font-weight: 700; padding: 1px 8px; border
 .rk-show .btn { font-weight: 800; }
 .rk-show .btn.on { opacity: 1; border-color: currentColor; }
 .sh-sub { margin: -4px 0 12px; }
-.sh-cape.aura canvas, .ecape.aura canvas { box-shadow: 0 0 14px 2px var(--a), 0 0 26px 5px color-mix(in srgb, var(--b) 45%, transparent); }
 @media (prefers-reduced-motion: reduce) { .rk.rank-epyc, .cr-rays, .cr-tile.won { animation: none; } }

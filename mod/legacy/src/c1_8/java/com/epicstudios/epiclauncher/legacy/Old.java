@@ -42,7 +42,7 @@ final class Old {
 		return new net.minecraft.network.packet.c2s.play.ClientSettingsC2SPacket(o.language, o.viewDistance, o.chatVisibilityType, o.chatColor, bits);
 	}
 
-	/** The spark of a firework, for auras: it glows, also at night. */
+	/** The spark of a firework, for emotes: it glows, also at night. */
 	private static final class Spark extends net.minecraft.client.particle.FireworksSparkParticle.Explosion {
 		Spark(double x, double y, double z, int rgb, float size) {
 			super(mc().world, x, y, z, 0, 0.03, 0, mc().particleManager);
