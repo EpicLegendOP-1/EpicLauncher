@@ -102,7 +102,10 @@ public final class Epyc {
 	/** What this emote costs, or 0 when the player has it. */
 	public static int emote(String id) {
 		JsonObject s = state == null ? null : state.getAsJsonObject("emotes");
-		if (s == null) return id.equals("sword") ? 500 : id.equals("orb") ? 450 : id.equals("power") ? 400 : "guitar flip headspin brush moonwalk".contains(id) ? 350 : id.equals("l") ? 250 : 200;
+		if (s == null) {
+			for (Emote e : Emotes.ALL) if (e.id.equals(id)) return 200 + 50 * e.rarity; // common 200, rare 250, legendary 300
+			return 200;
+		}
 		for (JsonElement e : s.getAsJsonArray("owned")) if (e.getAsString().equals(id)) return 0;
 		JsonElement p = s.getAsJsonObject("prices").get(id);
 		return p == null ? 0 : p.getAsInt();
